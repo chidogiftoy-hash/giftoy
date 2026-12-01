@@ -138,7 +138,7 @@
             <div class="gn-t">{{ $title }}</div>
         @endif
         @foreach($items as [$label, $icon, $url, $view, $blank])
-            <a class="gn-i" href="{{ $url }}" @if($view) data-v="{{ $view }}" @endif @if($blank) target="_blank" rel="noopener" data-ext="1" @endif>
+            <a class="gn-i" href="{{ $url }}" data-ic="{{ $icon }}" @if($view) data-v="{{ $view }}" @endif @if($blank) target="_blank" rel="noopener" data-ext="1" @endif>
                 <svg viewBox="0 0 24 24" aria-hidden="true">{!! $ic[$icon] !!}</svg>
                 <span class="gn-l">{{ $label }}</span>
                 <button type="button" class="gn-p" aria-label="მთავარ გვერდზე გამოტანა">☆</button>
@@ -147,6 +147,6 @@
     @endforeach
     <button type="button" class="gn-i gn-e" id="gn-edit">
         <svg viewBox="0 0 24 24" aria-hidden="true">{!! $ic['star'] !!}</svg>
-        <span class="gn-l">გარეთ გამოტანა (<span id="gn-n">0</span>/6)</span>
+        <span class="gn-l">გარეთ გამოტანა (<span id="gn-n">0</span>)</span>
     </button>
 </nav>

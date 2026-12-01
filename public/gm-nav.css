@@ -1,17 +1,38 @@
 /* ერთიანი გვერდითი მენიუ — admin/partials/nav.blade.php */
 html.gn-page,html.gn-page body{margin:0;background:#0b1a30;overflow-x:hidden;scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
 html.gn-page ::-webkit-scrollbar{display:none}
-#gm-nav{display:flex;flex-direction:column;gap:2px;padding:8px 8px 20px;background:#0b1a30;font-family:"Noto Sans Georgian",system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-tap-highlight-color:transparent}
-#gm-nav .gn-t{padding:14px 12px 5px;color:#8fa3c4;font-size:12px;font-weight:700;letter-spacing:.02em}
-#gm-nav .gn-i{display:flex;align-items:center;gap:12px;min-height:42px;padding:8px 10px;border:0;border-radius:10px;background:none;color:#e8edf5;font:inherit;font-size:15px;font-weight:600;line-height:1.25;text-align:left;text-decoration:none;cursor:pointer;width:100%;box-sizing:border-box}
-#gm-nav .gn-i svg{flex:0 0 22px;width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#gm-nav{display:flex;flex-direction:column;gap:4px;padding:12px 12px 22px;background:#0b1a30;font-family:"Noto Sans Georgian",system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-tap-highlight-color:transparent}
+
+/* ჯგუფის სათაური ხაზით */
+#gm-nav .gn-t{display:flex;align-items:center;gap:12px;padding:14px 6px 6px;color:#8fa3c4;font-size:13px;font-weight:700;letter-spacing:.02em}
+#gm-nav .gn-t::after{content:"";flex:1;height:1px;background:rgba(159,176,204,.3)}
+
+/* პუნქტი: ხატულა ფილაში + სახელი */
+#gm-nav .gn-i{position:relative;display:flex;align-items:center;gap:14px;min-height:52px;padding:5px 8px 5px 6px;border:0;border-radius:14px;background:none;color:#eef2f8;font:inherit;font-size:16px;font-weight:600;line-height:1.25;text-align:left;text-decoration:none;cursor:pointer;width:100%;box-sizing:border-box}
+#gm-nav .gn-i svg{flex:0 0 42px;width:42px;height:42px;padding:9px;box-sizing:border-box;border-radius:12px;background:#17294a;color:#7fd4ff;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 #gm-nav .gn-l{flex:1 1 auto;min-width:0}
-#gm-nav .gn-i:active{background:rgba(255,255,255,.08)}
-@media(hover:hover){#gm-nav .gn-i:hover{background:rgba(255,255,255,.06)}}
-#gm-nav .gn-i.on{background:rgba(52,211,153,.15);color:#34d399}
+#gm-nav .gn-i:active{background:rgba(255,255,255,.07)}
+@media(hover:hover){#gm-nav .gn-i:hover{background:rgba(255,255,255,.05)}}
+
+/* ხატულების ფერები ჯგუფის მიხედვით */
+#gm-nav .gn-i[data-ic=req] svg,#gm-nav .gn-i[data-ic=clock] svg,#gm-nav .gn-i[data-ic=chat] svg,#gm-nav .gn-i[data-ic=survey] svg,#gm-nav .gn-i[data-ic=folder] svg,#gm-nav .gn-i[data-ic=card] svg,#gm-nav .gn-i[data-ic=star] svg{background:#1d2748;color:#b9c4ff}
+#gm-nav .gn-i[data-ic=wallet] svg{background:#3a2e12;color:#fbbf24}
+#gm-nav .gn-i[data-ic=warn] svg{background:#17294a;color:#7fd4ff}
+#gm-nav .gn-i[data-ic=globe] svg,#gm-nav .gn-e svg{background:#1d2748;color:#c7d2fe}
+
+/* მიმდინარე გვერდი */
+#gm-nav .gn-i.on{background:rgba(16,185,129,.16);color:#fff}
+#gm-nav .gn-i.on::before{content:"";position:absolute;left:-6px;top:10px;bottom:10px;width:5px;border-radius:4px;background:#34d399}
+#gm-nav .gn-i.on svg{background:rgba(52,211,153,.2);color:#6ee7b7}
+
 #gm-nav .gn-i[data-ext] .gn-l::after{content:" ↗";color:#8fa3c4;font-weight:400}
-#gm-nav .gn-p{display:none;flex:0 0 auto;width:30px;height:30px;margin:-4px -4px -4px 0;border:0;border-radius:8px;background:none;color:#6b7fa3;font-size:18px;line-height:1;cursor:pointer}
+
+/* ვარსკვლავი: მთავარ გვერდზე გამოტანა */
+#gm-nav .gn-p{display:none;flex:0 0 auto;width:34px;height:34px;margin:-4px -2px -4px 0;border:0;border-radius:9px;background:none;color:#6b7fa3;font-size:20px;line-height:1;cursor:pointer}
 #gm-nav.gn-pm .gn-p{display:block}
 #gm-nav .gn-p.on{color:#fbbf24}
-#gm-nav .gn-e{margin-top:10px;border-top:1px solid rgba(255,255,255,.1);border-radius:0 0 10px 10px;padding-top:12px;color:#9fb0cc;font-size:14px}
+#gm-nav .gn-e{color:#c3cee3}
 #gm-nav.gn-pm .gn-e{color:#fbbf24}
+#gm-nav.gn-pm .gn-e svg{color:#fbbf24}
+
+@media(max-width:300px){#gm-nav{padding:10px 8px 20px}#gm-nav .gn-i{gap:11px;font-size:15px;min-height:48px}#gm-nav .gn-i svg{flex-basis:38px;width:38px;height:38px;padding:8px}}

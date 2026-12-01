@@ -5,7 +5,7 @@
   var d = document, nav = d.getElementById('gm-nav');
   if (!nav) return;
   var framed = window.top !== window, P = framed ? window.parent : window;
-  var KEY = 'gm_pins', MAX = 6;
+  var KEY = 'gm_pins';
 
   function pins() { try { return JSON.parse(localStorage.getItem(KEY) || '[]') || []; } catch (e) { return []; } }
   function save(list) {
@@ -51,11 +51,11 @@
       var list = pins(), k = keyOf(a), i = -1;
       list.forEach(function (p, j) { if (p.k === k) i = j; });
       if (i > -1) list.splice(i, 1);
-      else if (list.length < MAX) {
+      else {
         var v = a.getAttribute('data-v') || '', sv = a.querySelector('svg');
         list.push({ k: k, v: v, h: v ? '' : a.href, t: a.target || '',
                     l: a.querySelector('.gn-l').textContent.trim(), i: sv ? sv.innerHTML : '' });
-      } else return;
+      }
       save(list); drawPins();
       return;
     }
