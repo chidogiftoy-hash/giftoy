@@ -11,3 +11,6 @@ html:root:root:root .bottombar{background:var(--bg,#fbf7f2)!important}
 @media(max-width:860px){html:root body #gm-drawer .gm-panel{width:min(330px,84vw)!important}}
 /* გარეთ გამოტანილი ღილაკები დიდ ეკრანზე: ზემოთ, მისალმების ქვეშ, კომპაქტურ რიგებად */
 @media(min-width:1000px){.employee-home>.eh-tiles{order:2;display:grid!important;grid-template-columns:repeat(auto-fill,minmax(150px,1fr))!important;gap:12px!important;max-width:none!important;margin:0!important}.employee-home>.eh-tiles.gm-empty{display:none!important}.employee-home>.eh-workday{order:3}.employee-home .home-r{order:4}.employee-home .home-l{order:5}.employee-home>.as-workspace{order:6}}
+.dtop-r{display:flex!important;align-items:center;gap:8px}
+.gm-dprof{width:44px;height:44px;flex:0 0 44px;display:grid;place-items:center;border-radius:14px;border:1px solid var(--line,#eae2ec);background:var(--surface,#fff);color:var(--accent,#7c6bc4);font:inherit;font-size:14px;font-weight:800;cursor:pointer}
+.gm-dprof:hover{background:var(--accent-soft,#efeaf9)}
