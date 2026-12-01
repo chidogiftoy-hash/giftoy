@@ -8,4 +8,6 @@ if(document.body)st();else document.addEventListener("DOMContentLoaded",st)})();
 ;(function(){/* HR-ში არჩეული ინტერფეისი (თემა) მთელ საიტზე: ინახება cookie ghr_tid-ში, ადმინის გვერდები იქიდან კითხულობს */
 function put(id){try{document.cookie="ghr_tid="+encodeURIComponent(id||"")+";path=/;max-age=31536000;SameSite=Lax"}catch(e){}}
 function hook(){try{if(typeof curTheme!=="function"||typeof applyTheme!=="function")return false;put(curTheme());if(!window.__gmth){var o=window.applyTheme;window.applyTheme=function(id){put(id);return o.apply(this,arguments)};window.__gmth=1}return true}catch(e){return false}}
-if(!hook()){var n=0,iv=setInterval(function(){if(hook()||++n>40)clearInterval(iv)},250)}})();
+if(!hook()){var n=0,iv=setInterval(function(){if(hook()||++n>40)clearInterval(iv)},250)}
+function again(){try{if(typeof curTheme==="function")put(curTheme())}catch(e){}}
+[1500,4000,9000].forEach(function(t){setTimeout(again,t)});addEventListener("pagehide",again);document.addEventListener("visibilitychange",again)})();
