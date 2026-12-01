@@ -28,3 +28,20 @@ LS().setItem("gm_shell",JSON.stringify({v:1,t:Date.now(),attrs:attrs,vars:vars,c
 [2000,5000,10000].forEach(function(t){setTimeout(snap,t)});addEventListener("pagehide",snap);
 document.addEventListener("visibilitychange",snap);
 document.addEventListener("click",function(e){if(e.target.closest&&e.target.closest(".th-card"))setTimeout(snap,400)},true)})();
+;(function(){/* ხმოვანი სიგნალი ახალ შეტყობინებაზე, ჩატის წერილზე და SOS-ზე (როცა აპი ღიაა).
+   გამორთვა: localStorage gm_sound = "0". ბრაუზერი ხმას მხოლოდ გვერდზე პირველი შეხების შემდეგ უშვებს. */
+var ctx=null,last=null,lastSos=null;
+function unlock(){try{if(!ctx){var C=window.AudioContext||window.webkitAudioContext;if(!C)return;ctx=new C()}if(ctx.state==="suspended")ctx.resume()}catch(e){}}
+["pointerdown","keydown","touchstart"].forEach(function(ev){addEventListener(ev,unlock,{passive:true,capture:true})});
+function tone(f,at,len,vol){var o=ctx.createOscillator(),g=ctx.createGain();o.type="sine";o.frequency.value=f;g.gain.setValueAtTime(0.0001,at);g.gain.exponentialRampToValueAtTime(vol,at+0.02);g.gain.exponentialRampToValueAtTime(0.0001,at+len);o.connect(g);g.connect(ctx.destination);o.start(at);o.stop(at+len+0.02)}
+function muted(){try{return localStorage.getItem("gm_sound")==="0"}catch(e){return false}}
+window.gmDing=function(urgent){try{if(muted())return"muted";unlock();if(!ctx||ctx.state!=="running")return"locked";var t=ctx.currentTime+0.02;
+if(urgent){[0,0.28,0.56].forEach(function(d){tone(1175,t+d,0.2,0.35)})}else{tone(880,t,0.18,0.22);tone(1320,t+0.16,0.26,0.22)}
+try{if(navigator.vibrate)navigator.vibrate(urgent?[180,90,180,90,180]:[120])}catch(e){}return"played"}catch(e){return"error"}};
+function author(x){return x.byEmp||x.by||x.fromEmp||x.from||x.emp||x.author||x.employeeId||""}
+function count(){if(typeof S==="undefined"||typeof col==="undefined"||!S.emp)return null;var me=S.emp.id,n=0,s=0;
+(col.notifications||[]).forEach(function(x){if(x.employeeId===me&&!x.read)n++});
+["igmsg","chatmsg","chats","dmsgs","hrmsgs"].forEach(function(k){(col[k]||[]).forEach(function(x){if(author(x)!==me)n++})});
+(col.sos||[]).forEach(function(x){if(x.status!=="resolved"&&x.byEmp!==me)s++});return{n:n,s:s,me:me}}
+var who=null;setInterval(function(){try{var c=count();if(!c)return;if(who!==c.me){who=c.me;last=c.n;lastSos=c.s;return}
+if(c.s>lastSos)window.gmDing(true);else if(c.n>last)window.gmDing(false);last=c.n;lastSos=c.s}catch(e){}},4000)})();
