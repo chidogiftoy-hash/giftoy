@@ -14,3 +14,7 @@ html:root:root:root .bottombar{background:var(--bg,#fbf7f2)!important}
 .dtop-r{display:flex!important;align-items:center;gap:8px}
 .gm-dprof{width:44px;height:44px;flex:0 0 44px;display:grid;place-items:center;border-radius:14px;border:1px solid var(--line,#eae2ec);background:var(--surface,#fff);color:var(--accent,#7c6bc4);font:inherit;font-size:14px;font-weight:800;cursor:pointer}
 .gm-dprof:hover{background:var(--accent-soft,#efeaf9)}
+/* მუქი თემა: ბარათები, რომლებიც ღია ფერის რჩებოდა (სამუშაო დღე, რეიტინგი, ხელფასის გვერდი) */
+:root[data-theme=dark] .wd,:root[data-theme=dark] .as-team-card,:root[data-theme=dark] .ps-mcard,:root[data-theme=dark] .ps-card,:root[data-theme=dark] .ps-work{background:var(--surface)!important;background-image:none!important;border:1px solid var(--line)!important;color:var(--fg)!important}
+:root[data-theme=dark] .ps-tabs,:root[data-theme=dark] .wd-pill,:root[data-theme=dark] .ev-av,:root[data-theme=dark] .pf-av{background:var(--surface2)!important;color:var(--fg)!important}
+:root[data-theme=dark] .wd :not(button):not(button *):not(svg):not(svg *),:root[data-theme=dark] .as-team-card :not(svg):not(svg *),:root[data-theme=dark] .ps-mcard :not(button):not(button *):not(svg):not(svg *),:root[data-theme=dark] .ps-card :not(button):not(button *):not(svg):not(svg *),:root[data-theme=dark] .ps-work :not(button):not(button *):not(svg):not(svg *){color:var(--fg)!important}
