@@ -90,6 +90,12 @@ class HrController extends Controller
             return $this->refuse(500, 'HR-ის მონაცემების ჩატვირთვა ან შენახვა ვერ მოხერხდა. სცადეთ ხელახლა.');
         }
 
+        // ცვლილების სიგნალი: ბრაუზერები ამ პატარა სტატიკურ ფაილს ხშირად ამოწმებენ (PHP-ის გარეშე)
+        // და მონაცემებს მხოლოდ მაშინ ტვირთავენ, როცა ის შეიცვალა — ჩატი თითქმის მყისიერად ახლდება.
+        if (!$read && $result['status'] < 400) {
+            @file_put_contents(public_path('hr-pulse.txt'), (string) hrtime(true), LOCK_EX);
+        }
+
         $reply = ['Cache-Control' => 'private, no-store', 'X-Content-Type-Options' => 'nosniff'];
         foreach ($result['headers'] as $name => $value) {
             if (in_array(strtolower($name), self::RETURN, true)) {

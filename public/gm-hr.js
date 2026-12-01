@@ -44,4 +44,11 @@ function count(){if(typeof S==="undefined"||typeof col==="undefined"||!S.emp)ret
 ["igmsg","chatmsg","chats","dmsgs","hrmsgs"].forEach(function(k){(col[k]||[]).forEach(function(x){if(author(x)!==me)n++})});
 (col.sos||[]).forEach(function(x){if(x.status!=="resolved"&&x.byEmp!==me)s++});return{n:n,s:s,me:me}}
 var who=null;setInterval(function(){try{var c=count();if(!c)return;if(who!==c.me){who=c.me;last=c.n;lastSos=c.s;return}
-if(c.s>lastSos)window.gmDing(true);else if(c.n>last)window.gmDing(false);last=c.n;lastSos=c.s}catch(e){}},4000)})();
+if(c.s>lastSos)window.gmDing(true);else if(c.n>last)window.gmDing(false);last=c.n;lastSos=c.s}catch(e){}},1500)})();
+;(function(){/* თითქმის მყისიერი სინქრონი: სერვერი ყოველ ცვლილებაზე ანახლებს /hr-pulse.txt-ს;
+   აქ მას 2.5 წამში ერთხელ ვამოწმებთ და ცვლილებისას აპის ჩვეულებრივ განახლებას ვუშვებთ. */
+var last=null,busy=false;
+function tick(){if(busy||document.hidden)return;busy=true;
+fetch("/hr-pulse.txt",{cache:"no-cache",credentials:"omit"}).then(function(r){return r.ok?r.text():null}).then(function(t){
+if(t===null)return;if(last!==null&&t!==last){try{window.dispatchEvent(new Event("focus"))}catch(e){}}last=t}).catch(function(){}).then(function(){busy=false})}
+setInterval(tick,2500);document.addEventListener("visibilitychange",function(){if(!document.hidden)tick()})})();

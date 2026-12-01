@@ -35,3 +35,4 @@ auth.json
 /public/last_data.json
 /public/stock.json
 /public/categories.json
+/public/hr-pulse.txt
