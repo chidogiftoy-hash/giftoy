@@ -270,7 +270,11 @@ function simulationCanEdit(table,old,r,s,data,edits){
     case 'sos':
       if(!old)return r?.byEmp===emp;
       if(s.manager&&s.team.has(row.byEmp))return true;
-      return old.byEmp===emp&&old.status==='open'&&r?.noticeRetry===(old.noticeRetry||0)+1&&
+      if(old.byEmp!==emp||old.status!=='open'||!r)return false;
+      // The sender may close their own open request ("resolved"); nothing else about it may change.
+      if(r.status==='resolved'&&r.resolvedBy===emp)
+        return Object.keys({...old,...r}).every(k=>k==='status'||k==='resolvedBy'||k==='resolvedAt'||simSame(old[k],r[k]));
+      return r.noticeRetry===(old.noticeRetry||0)+1&&
         Object.keys({...old,...r}).every(k=>k==='noticeRetry'||simSame(old[k],r[k]));
     case 'feedback':return !old&&r&&(r.anon&&!r.fromId||r.fromId===emp);
     case 'sms':return !old&&r;
