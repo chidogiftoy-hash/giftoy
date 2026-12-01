@@ -40,7 +40,7 @@
       '#gm-drawer iframe{display:block;width:100%;height:100%;border:0;background:#0b1a30}' +
       '@keyframes gmIn{from{transform:translateX(-100%)}to{transform:none}}' +
       /* გვერდის შიგთავსი თემის ფერებით: ბარათები, ცხრილები, ველები, ღილაკები, ბმულები, გვერდების ნომრები */
-      'html.gm-shell .page-content,html.gm-shell .page-content p,html.gm-shell .page-content td,html.gm-shell .page-content th,html.gm-shell .page-content label,html.gm-shell .page-content span:not(.badge){color:var(--fg)}' +
+      'html.gm-shell .page-content,html.gm-shell .page-content p,html.gm-shell .page-content td,html.gm-shell .page-content th,html.gm-shell .page-content label{color:var(--fg)}' +
       'html.gm-shell .page-title-box h4,html.gm-shell .card-title{color:var(--fg)!important}' +
       'html.gm-shell .card,html.gm-shell .modal-content,html.gm-shell .dropdown-menu{background:var(--surface)!important;border:1px solid var(--line)!important;color:var(--fg)!important}' +
       'html.gm-shell .table{color:var(--fg)!important;border-color:var(--line)!important}' +
