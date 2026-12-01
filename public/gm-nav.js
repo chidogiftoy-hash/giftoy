@@ -18,14 +18,15 @@
   // HR-ის ხედზე გადასვლა: მენიუდან პირდაპირ, ადმინის გვერდიდან /hr-ის გავლით.
   function openView(v) {
     if (framed) { try { P.go(v); closeDrawer(); return; } catch (e) {} }
-    try { window.name = 'gmgo:' + v; } catch (e) {}
+    try { P.name = 'gmgo:' + v; } catch (e) {}
+    closeDrawer();
     P.location.href = '/hr';
   }
 
   // მიმდინარე გვერდის მონიშვნა.
   var cur = null;
   try { if (framed) { var pv = P.eval('S.view'); if (pv) cur = 'v:' + pv; } } catch (e) {}
-  if (!cur && !framed) cur = location.pathname;
+  if (!cur) { try { cur = P.location.pathname; } catch (e) {} }
   var items = [].slice.call(nav.querySelectorAll('a.gn-i'));
   items.forEach(function (a) { if (cur && keyOf(a) === cur) a.classList.add('on'); });
 

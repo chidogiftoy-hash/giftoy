@@ -13,8 +13,8 @@ function again(){try{if(typeof curTheme==="function")put(curTheme())}catch(e){}}
 [1500,4000,9000].forEach(function(t){setTimeout(again,t)});addEventListener("pagehide",again);document.addEventListener("visibilitychange",again)})();
 ;(function(){/* HR-ის მიმდინარე სახის შენახვა ადმინის გვერდებისთვის (იხ. gm-shell.js) */
 var F=null;function LS(){if(!F){F=document.createElement("iframe");F.style.display="none";F.setAttribute("aria-hidden","true");document.documentElement.appendChild(F)}return F.contentWindow.localStorage}
-var RX=/bottombar|\.ico\b|\.gi\b|\.gf\b|\.navtile|\.has3|\.burger-ico/;
-function snap(){try{var h=document.documentElement,bb=document.querySelector(".bottombar");if(!bb||typeof S==="undefined"||!S.emp||S.workspace==="admin")return;
+var RX=/bottombar|\.topbar|\.tb-|\.dtop|\.gm-dprof|\.ico\b|\.gi\b|\.gf\b|\.navtile|\.has3|\.burger-ico/;
+function snap(){try{var h=document.documentElement,bb=document.querySelector(".bottombar");if(typeof S==="undefined"||!S.emp)return;var prev={};try{prev=JSON.parse(LS().getItem("gm_shell")||"{}")||{}}catch(e){}if(bb&&!bb.offsetWidth)bb=null;
 var attrs={},vars={},names={},css=[],i,a;
 for(i=0;i<h.attributes.length;i++){a=h.attributes[i];if(a.name.indexOf("data-")===0)attrs[a.name]=a.value}
 function walk(list,wrap){for(var j=0;j<list.length;j++){var r=list[j];if(r.style){for(var q=0;q<r.style.length;q++){var p=r.style[q];if(p.indexOf("--")===0)names[p]=1}}
@@ -23,8 +23,10 @@ else if(r.selectorText&&RX.test(r.selectorText)){css.push(wrap?wrap+r.cssText+"}
 for(i=0;i<document.styleSheets.length;i++){try{walk(document.styleSheets[i].cssRules,"")}catch(e){}}
 for(i=0;i<h.style.length;i++){if(h.style[i].indexOf("--")===0)names[h.style[i]]=1}
 var cs=getComputedStyle(h);for(var n in names){var v=cs.getPropertyValue(n);if(v&&v.trim())vars[n]=v.trim()}
-var c=bb.cloneNode(true);[].forEach.call(c.querySelectorAll(".badge"),function(x){x.remove()});
-LS().setItem("gm_shell",JSON.stringify({v:1,t:Date.now(),attrs:attrs,vars:vars,css:css.join("\n"),bar:c.outerHTML}))}catch(e){}}
+var bar=prev.bar||"";if(bb){var c=bb.cloneNode(true);[].forEach.call(c.querySelectorAll(".badge"),function(x){x.remove()});bar=c.outerHTML}
+var top=prev.top||"",wide=window.innerWidth>860,te=[".main .dtop",".topbar"].map(function(q){return document.querySelector(q)}).filter(function(x){return x&&x.offsetWidth>0})[0];
+var tops=prev.tops||{};if(te){var tc=te.cloneNode(true);[].forEach.call(tc.querySelectorAll(".badge,.tb-badge"),function(x){x.remove()});tops[wide?"w":"n"]=tc.outerHTML}
+LS().setItem("gm_shell",JSON.stringify({v:2,t:Date.now(),attrs:attrs,vars:vars,css:css.join("\n"),bar:bar,tops:tops}))}catch(e){}}
 [2000,5000,10000].forEach(function(t){setTimeout(snap,t)});addEventListener("pagehide",snap);
 document.addEventListener("visibilitychange",snap);
 document.addEventListener("click",function(e){if(e.target.closest&&e.target.closest(".th-card"))setTimeout(snap,400)},true)})();
@@ -59,3 +61,6 @@ var t=src?src.textContent.replace(/\s+/g,"").slice(0,3):"";if(t)b.textContent=t;
 b.onclick=function(){try{go("profile")}catch(e){}};r.appendChild(b)}catch(e){}}
 var t=0;function start(){try{new MutationObserver(function(){if(t)return;t=setTimeout(function(){t=0;add()},120)}).observe(document.body,{childList:true,subtree:true})}catch(e){}add()}
 if(document.body)start();else document.addEventListener("DOMContentLoaded",start)})();
+;(function(){/* ადმინის გვერდის ზედა ზოლიდან მოთხოვნილი მოქმედება (SOS, ჩატი, ძიება) — იხ. gm-shell.js */
+var M={sos:function(){sosOpen()},chat:function(){tbChatGo()},fn:function(){openFn()},notice:function(){tbTestNotice()}};
+var n=0,iv=setInterval(function(){try{if(typeof go==="function"&&typeof S!=="undefined"&&S.emp){clearInterval(iv);var w=window.name||"";if(w.indexOf("gmdo:")===0){window.name="";var f=M[w.slice(5)];if(f)setTimeout(function(){try{f()}catch(e){}},300)}}}catch(e){}if(++n>80)clearInterval(iv)},250)})();
