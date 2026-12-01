@@ -207,5 +207,5 @@ user-scalable=no">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery.inputmask/3.3.4/jquery.inputmask.bundle.min.js"></script>
 @stack('js')
 <link rel="stylesheet" href="/gm-unify.css?v=6">
-<script src="/gm-menu.js?v=16"></script></body>
+<script src="/gm-menu.js?v=17"></script></body>
 </html>
