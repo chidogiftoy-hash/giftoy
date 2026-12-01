@@ -38,7 +38,26 @@
       '#gm-drawer .gm-scrim{position:absolute;left:0;top:0;right:0;bottom:0;background:rgba(15,23,42,.38)}' +
       '#gm-drawer .gm-panel{position:absolute;left:0;top:0;bottom:0;width:min(330px,84vw);background:#0b1a30;box-shadow:6px 0 28px rgba(0,0,0,.3);animation:gmIn .18s ease-out}' +
       '#gm-drawer iframe{display:block;width:100%;height:100%;border:0;background:#0b1a30}' +
-      '@keyframes gmIn{from{transform:translateX(-100%)}to{transform:none}}';
+      '@keyframes gmIn{from{transform:translateX(-100%)}to{transform:none}}' +
+      /* გვერდის შიგთავსი თემის ფერებით: ბარათები, ცხრილები, ველები, ღილაკები, ბმულები, გვერდების ნომრები */
+      'html.gm-shell .page-content,html.gm-shell .page-content p,html.gm-shell .page-content td,html.gm-shell .page-content th,html.gm-shell .page-content label,html.gm-shell .page-content span:not(.badge){color:var(--fg)}' +
+      'html.gm-shell .page-title-box h4,html.gm-shell .card-title{color:var(--fg)!important}' +
+      'html.gm-shell .card,html.gm-shell .modal-content,html.gm-shell .dropdown-menu{background:var(--surface)!important;border:1px solid var(--line)!important;color:var(--fg)!important}' +
+      'html.gm-shell .table{color:var(--fg)!important;border-color:var(--line)!important}' +
+      'html.gm-shell .table>:not(caption)>*>*{border-color:var(--line)!important;color:inherit}' +
+      'html.gm-shell .table thead th{background:var(--surface2)!important;color:var(--fg)!important}' +
+      'html.gm-shell .form-control,html.gm-shell .form-select,html.gm-shell .page-content select,html.gm-shell .page-content textarea,html.gm-shell .page-content input:not([type=checkbox]):not([type=radio]):not([type=submit]):not([type=button]),html.gm-shell .select2-container .select2-selection{background:var(--surface2)!important;color:var(--fg)!important;border-color:var(--line)!important}' +
+      'html.gm-shell .form-control:focus,html.gm-shell .form-select:focus{border-color:var(--accent)!important;box-shadow:0 0 0 3px var(--accent-soft)!important}' +
+      'html.gm-shell .btn-primary,html.gm-shell .btn-info,html.gm-shell .bg-primary,html.gm-shell .page-item.active .page-link,html.gm-shell .paginate_button.current,html.gm-shell .dt-button{background:var(--accent)!important;border-color:var(--accent)!important;color:var(--accent-fg)!important}' +
+      'html.gm-shell .btn-secondary,html.gm-shell .btn-light,html.gm-shell .btn-outline-primary,html.gm-shell .btn-outline-secondary{background:var(--accent-soft)!important;border-color:var(--line)!important;color:var(--accent)!important}' +
+      'html.gm-shell .btn-success,html.gm-shell .bg-success{background:var(--ok)!important;border-color:var(--ok)!important;color:#fff!important}' +
+      'html.gm-shell .btn-danger,html.gm-shell .bg-danger{background:var(--bad)!important;border-color:var(--bad)!important;color:#fff!important}' +
+      'html.gm-shell .btn-warning,html.gm-shell .bg-warning{background:var(--warn-soft)!important;border-color:var(--warn-soft)!important;color:var(--warn)!important}' +
+      'html.gm-shell .page-link{background:var(--surface)!important;border-color:var(--line)!important;color:var(--fg)!important}' +
+      'html.gm-shell .page-content a:not(.btn):not(.page-link):not(.dropdown-item),html.gm-shell .text-primary{color:var(--accent)!important}' +
+      'html.gm-shell .text-muted,html.gm-shell .dataTables_info,html.gm-shell .dataTables_length,html.gm-shell .dataTables_filter{color:var(--muted)!important}' +
+      'html.gm-shell .page-content input[type=checkbox],html.gm-shell .page-content input[type=radio]{accent-color:var(--accent)}' +
+      'html.gm-shell .footer{color:var(--muted)!important;border-color:var(--line)!important}';
     d.head.appendChild(s);
   } catch (e) {}
   window.__gmShell = 1;
@@ -115,4 +134,13 @@
     }
   }
   if (d.readyState === 'loading') d.addEventListener('DOMContentLoaded', build); else build();
+
+  // HR-ში ინტერფეისის შეცვლისას ღია ადმინის გვერდიც მაშინვე იღებს ახალ სახეს.
+  window.addEventListener('storage', function (e) {
+    if (e.key !== 'gm_shell' || !e.newValue) return;
+    try {
+      var nv = JSON.parse(e.newValue);
+      if (JSON.stringify(nv.attrs) !== JSON.stringify(st.attrs) || JSON.stringify(nv.vars) !== JSON.stringify(st.vars)) location.reload();
+    } catch (x) {}
+  });
 })();
