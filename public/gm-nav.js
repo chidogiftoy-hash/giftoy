@@ -24,7 +24,7 @@
 
   // მიმდინარე გვერდის მონიშვნა.
   var cur = null;
-  try { if (framed && P.S && P.S.view) cur = 'v:' + P.S.view; } catch (e) {}
+  try { if (framed) { var pv = P.eval('S.view'); if (pv) cur = 'v:' + pv; } } catch (e) {}
   if (!cur && !framed) cur = location.pathname;
   var items = [].slice.call(nav.querySelectorAll('a.gn-i'));
   items.forEach(function (a) { if (cur && keyOf(a) === cur) a.classList.add('on'); });
