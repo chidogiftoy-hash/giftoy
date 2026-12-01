@@ -1,0 +1,1 @@
+import{a as s,b as t}from"./chunk-5UGTNIBU.js";self.onmessage=async({data:e})=>{try{let r=await t({data:new Uint8ClampedArray(e.buffer),width:e.width,height:e.height});self.postMessage({id:e.id,result:r})}catch(r){self.postMessage({id:e.id,error:r.message||"Decoder error"})}};s().then(()=>self.postMessage({ready:!0})).catch(()=>self.postMessage({initError:!0}));

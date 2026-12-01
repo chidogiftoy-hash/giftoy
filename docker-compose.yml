@@ -1,0 +1,148 @@
+# Giftoy / Chido — test.chido.ge
+# ყველა პარამეტრი .env-შია (იხ. .env.docker.example). გაშვება: docker compose up -d --build
+name: ${COMPOSE_PROJECT_NAME:-chido-test}
+
+x-app: &app
+  build:
+    context: .
+    dockerfile: _docker/app/Dockerfile
+    args:
+      user: ${APP_USER:-giftoy}
+      uid: ${APP_UID:-1002}
+      gid: ${APP_GID:-1002}
+  image: ${COMPOSE_PROJECT_NAME:-chido-test}-php:latest
+  restart: unless-stopped
+  working_dir: ${APP_DIR:-/var/www}
+  # .env-ს Laravel თავად კითხულობს (./ მიმაგრებულია). env_file აქ განზრახ არ არის:
+  # კონტეინერის ცვლადები .env-ზე უპირატესია და მაგ. ცარიელი APP_KEY მას გადაფარავდა.
+  environment:
+    APP_DIR: ${APP_DIR:-/var/www}
+    APP_USER: ${APP_USER:-giftoy}
+    APP_UID: ${APP_UID:-1002}
+    APP_GID: ${APP_GID:-1002}
+  volumes:
+    - ./:${APP_DIR:-/var/www}
+  depends_on:
+    db:
+      condition: service_healthy
+
+services:
+  # PHP-FPM: master — root (მხოლოდ უფლებების გასასწორებლად), workers — ${APP_USER}
+  app:
+    <<: *app
+    container_name: ${COMPOSE_PROJECT_NAME:-chido-test}-app
+    environment:
+      CONTAINER_ROLE: app
+      APP_DIR: ${APP_DIR:-/var/www}
+      APP_USER: ${APP_USER:-giftoy}
+      APP_UID: ${APP_UID:-1002}
+      APP_GID: ${APP_GID:-1002}
+      RUN_MIGRATIONS: ${RUN_MIGRATIONS:-false}
+      WRITABLE_DIRS: ${WRITABLE_DIRS:-}
+    healthcheck:
+      test: ["CMD-SHELL", "php-fpm -t >/dev/null 2>&1 && test -f vendor/autoload.php"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 180s
+
+  # QUEUE_CONNECTION=database — რიგის დამუშავება (მეილები, ექსპორტი...)
+  queue:
+    <<: *app
+    container_name: ${COMPOSE_PROJECT_NAME:-chido-test}-queue
+    environment:
+      CONTAINER_ROLE: worker
+      APP_DIR: ${APP_DIR:-/var/www}
+      APP_USER: ${APP_USER:-giftoy}
+      APP_UID: ${APP_UID:-1002}
+      APP_GID: ${APP_GID:-1002}
+    command: ["php", "artisan", "queue:work", "--sleep=3", "--tries=3", "--max-time=3600"]
+    depends_on:
+      app:
+        condition: service_healthy
+
+  # Laravel scheduler (cron-ის ნაცვლად)
+  scheduler:
+    <<: *app
+    container_name: ${COMPOSE_PROJECT_NAME:-chido-test}-scheduler
+    environment:
+      CONTAINER_ROLE: worker
+      APP_DIR: ${APP_DIR:-/var/www}
+      APP_USER: ${APP_USER:-giftoy}
+      APP_UID: ${APP_UID:-1002}
+      APP_GID: ${APP_GID:-1002}
+    command: ["php", "artisan", "schedule:work"]
+    depends_on:
+      app:
+        condition: service_healthy
+
+  # ვებ სერვერი + ავტომატური HTTPS (Let's Encrypt). პროფილი "web" (COMPOSE_PROFILES=web)
+  caddy:
+    image: caddy:2
+    container_name: ${COMPOSE_PROJECT_NAME:-chido-test}-caddy
+    profiles: ["web"]
+    restart: unless-stopped
+    ports:
+      - "${HTTP_PORT:-80}:80"
+      - "${HTTPS_PORT:-443}:443"
+      - "${HTTPS_PORT:-443}:443/udp"
+    environment:
+      SITE_DOMAIN: ${SITE_DOMAIN:-test.chido.ge}
+      ACME_EMAIL: ${ACME_EMAIL:-admin@chido.ge}
+      APP_DIR: ${APP_DIR:-/var/www}
+    volumes:
+      - ./_docker/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./:${APP_DIR:-/var/www}:ro            # იგივე გზა, რაც app-ში (php_fastcgi-სთვის აუცილებელია)
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - app
+
+  db:
+    image: mariadb:10.11
+    container_name: ${COMPOSE_PROJECT_NAME:-chido-test}-db
+    restart: unless-stopped
+    environment:
+      MARIADB_DATABASE: ${DB_DATABASE}
+      MARIADB_USER: ${DB_USERNAME}
+      MARIADB_PASSWORD: ${DB_PASSWORD}
+      MARIADB_RANDOM_ROOT_PASSWORD: "1"
+      TZ: Asia/Tbilisi
+    command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_unicode_ci", "--max-allowed-packet=256M"]
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 60s
+    ports:
+      - "127.0.0.1:${DB_EXTERNAL_PORT:-9098}:3306"   # მხოლოდ სერვერიდან (SSH tunnel); ინტერნეტში ღია არ არის
+    volumes:
+      - db_data:/var/lib/mysql
+      - ./_docker/db/init:/docker-entrypoint-initdb.d:ro   # *.sql — მხოლოდ პირველ გაშვებაზე (ცარიელი ბაზისას)
+
+  # FTP (სურვილისამებრ): COMPOSE_PROFILES=web,ftp
+  ftp:
+    image: fauria/vsftpd
+    container_name: ${COMPOSE_PROJECT_NAME:-chido-test}-ftp
+    profiles: ["ftp"]
+    restart: unless-stopped
+    ports:
+      - "${FTP_PORT:-2121}:21"
+      - "${FTP_PASV_MIN:-21120}-${FTP_PASV_MAX:-21130}:${FTP_PASV_MIN:-21120}-${FTP_PASV_MAX:-21130}"
+    environment:
+      FTP_USER: ${FTP_USER}
+      FTP_PASS: ${FTP_PASS}
+      PASV_ADDRESS: ${FTP_HOST}
+      PASV_ENABLE: "YES"
+      PASV_MIN_PORT: ${FTP_PASV_MIN:-21120}
+      PASV_MAX_PORT: ${FTP_PASV_MAX:-21130}
+      LOCAL_UMASK: "002"
+      FILE_OPEN_MODE: "0664"
+    volumes:
+      - ./:/home/vsftpd/${FTP_USER}
+
+volumes:
+  db_data:
+  caddy_data:
+  caddy_config:

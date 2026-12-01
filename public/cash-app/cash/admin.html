@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="ka">
+<head>
+<meta charset="utf-8"><script src="../shared/config.js?v=2026113005"></script><script src="../shared/common.js?v=2026113005"></script><script src="../shared/session.js?v=2026113005"></script><script src="domain.js?v=2026113005"></script><script src="api.js?v=2026113005"></script><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#451952">
+<title>Giftoy — ადმინის პანელი</title>
+<link rel="icon" href="favicon.svg">
+<link rel="stylesheet" href="control.css?v=2026113005">
+<link rel="stylesheet" href="giftoy-brand.css?v=2026113005">
+<link rel="stylesheet" href="suite-theme.css?v=2026113005">
+<link rel="stylesheet" href="suite-cash.css?v=2026113005"><link rel="stylesheet" href="register-grid.css?v=2026113005"><script data-suite-presentation>if(window.parent!==window)document.documentElement.classList.add('suite-embedded')</script></head>
+<body>
+<div class="workspace">
+<main>
+<div class="view-only-bar"><span id="viewOnlyNote"><svg class="eye-ico" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 12S5.5 5 12 5s10.5 7 10.5 7-4 7-10.5 7S1.5 12 1.5 12z"/><circle cx="12" cy="12" r="3.2"/></svg> <b>მხოლოდ დათვალიერება · ბოლო 30 დღე</b></span><a href="employee.html" id="viewOnlyBack">← დაბრუნება</a></div>
+<div id="backbar" hidden>
+<button class="link" data-nav="overview">← უკან · ყველა სალარო</button>
+</div>
+<div class="heading" id="viewHeading" hidden>
+<div>
+
+<h1 id="title">მთავარი<span>.</span>
+</h1>
+<p id="subtitle">სმენები, სხვაობები და თანამშრომლები.</p>
+</div>
+<label class="month-label" hidden>თვე<input type="month" id="month" aria-label="თვე">
+</label>
+</div>
+<div class="practice-entry" id="practiceEntry" hidden>
+<a class="secondary" href="employee.html?practice=1">＋ მომხმარებელი / სალარო · ტესტის დაწყება</a>
+</div>
+<button type="button" id="filterToggle" class="secondary m-filter-toggle" aria-expanded="false">⚲ ფილტრი</button>
+<div id="selectionSummary" class="selection-summary">
+</div>
+<div class="date-range" id="dateRange">
+<label>რიცხვიდან<span class="date-wrap"><input type="date" id="dateFrom" aria-label="რიცხვიდან"><span class="date-text" aria-hidden="true"></span></span>
+</label>
+<label>რიცხვამდე<span class="date-wrap"><input type="date" id="dateTo" aria-label="რიცხვამდე"><span class="date-text" aria-hidden="true"></span></span>
+</label>
+<div class="quick-range"><button type="button" class="secondary" data-quick="0">დღეს</button><button type="button" class="secondary" data-quick="yesterday">გუშინ</button><button type="button" class="secondary" data-quick="7">7 დღე</button><button type="button" class="secondary" data-quick="30">30 დღე</button><button type="button" class="secondary" data-quick="month">თვე</button></div>
+<button class="primary" id="dateSearch">გაფილტვრა</button>
+<input type="search" id="actionSearch" aria-label="მოქმედების ძიება" placeholder="მოქმედების ძიება" enterkeyhint="search">
+</div>
+<div class="filterbar" id="filterbar" hidden>
+<label class="search">⌕ <input id="search" placeholder="სახელი ან საწყობი" aria-label="ძიება">
+</label>
+<label class="filter-choice">
+<span>სალაროს მიხედვით</span>
+<select id="branch" aria-label="ობიექტის ფილტრი">
+<option value="">ყველა სალარო</option>
+</select>
+</label>
+<label class="filter-choice">
+<span>თანამშრომლის მიხედვით</span>
+<select id="employee" aria-label="თანამშრომლის ფილტრი">
+<option value="">ყველა თანამშრომელი</option>
+</select>
+</label>
+<button id="export" class="secondary">↓ ჩამოტვირთვა</button>
+</div>
+<div id="content" aria-live="polite">
+<div class="empty">მონაცემები იტვირთება…</div>
+</div>
+<section id="practiceBar" class="practice-bar" hidden>
+</section>
+<details><summary>გვერდის არჩევა</summary>
+<nav class="manager-pages" aria-label="მენეჯერის გვერდები">
+<button type="button" data-nav="overview" aria-current="page">ყველა საქმე</button>
+<button type="button" data-nav="reports">ანგარიშები</button>
+</nav>
+</details>
+</main>
+</div>
+<dialog id="modal">
+<div class="modal-head">
+<h2 id="modalTitle">
+</h2>
+<button id="modalClose" class="icon" aria-label="დახურვა">×</button>
+</div>
+<div id="modalBody">
+</div>
+</dialog>
+<div id="toast" role="status" hidden>
+</div><script src="corrections-ui.js?v=2026113005"></script><script src="control.js?v=2026113005"></script><script>(()=>{const q=new URLSearchParams(location.search),o={};for(const k of ["practice","branch","employee"])if(q.get(k))o[k]=q.get(k);const a=document.getElementById("viewOnlyBack");if(a&&q.get("viewOnly")==="1")a.href="employee.html"+(Object.keys(o).length?"?"+new URLSearchParams(o):"")})()</script></body>
+</html>

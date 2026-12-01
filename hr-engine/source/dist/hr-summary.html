@@ -1,0 +1,13 @@
+<!doctype html><html lang="ka"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>თანამშრომლების სტატისტიკა · CHIDO HR</title>
+<link rel="icon" type="image/png" href="/app-icons/chido-hr-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="/app-icons/chido-hr-180.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<style>*{box-sizing:border-box}body{background:#f3f6f4;color:#19382e;margin:0;font:16px/1.55 system-ui}main{max-width:750px;margin:auto;padding:24px 14px}header,section{background:white;border:1px solid #dbe4df;border-radius:18px;padding:18px;margin:12px 0}h1,h2,p{margin:4px 0 10px}h2{font-size:20px}dl{display:grid;grid-template-columns:1fr auto;gap:9px}dd{font-weight:750;margin:0}table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:7px 2px;border-bottom:1px solid #dae3de}small{color:#53695f}</style><main><header><div style="display:flex;align-items:center;gap:10px" lang="en"><img src="/app-icons/chido-hr-192.png" width="36" height="36" alt=""><b>CHIDO HR</b></div><small>v40</small><h1>თანამშრომლების სტატისტიკა</h1></header><div id="report">გახსენი ჩატში გამოგზავნილი სრული ბმული.</div></main><script>
+try{
+ const [total,active,shifts,attendance,days,apps,start,end,cases]=JSON.parse(atob((new URLSearchParams(location.search).get('v')||location.hash.slice(1)).replace(/-/g,'+').replace(/_/g,'/')));
+ const n=x=>{if(!Number.isSafeInteger(x)||x<0)throw Error();return x.toLocaleString('ka-GE')};
+ const date=x=>{if(!/^\d{4}-\d{2}-\d{2}$/.test(x))throw Error();return x.split('-').reverse().join('.')};
+ const rows=arr=>arr.map(([label,value])=>'<dt>'+label+'</dt><dd>'+n(value)+'</dd>').join('');
+ document.querySelector('#report').innerHTML='<section><h2>თანამშრომლები და გრაფიკი</h2><dl>'+rows([['თანამშრომელი',total],['აქტიური',active],['დაგეგმილი ცვლა',shifts]])+'</dl><small>გრაფიკის პერიოდი · '+date(start)+' – '+date(end)+'</small></section><section><h2>დასწრების ისტორია</h2><p>სულ '+n(attendance)+' ჩანაწერი</p><table><tr><th>თარიღი</th><th>ჩანაწერი</th><th>თანამშრომელი</th></tr>'+days.map(([d,c,e])=>'<tr><td>'+date(d)+'</td><td>'+n(c)+'</td><td>'+n(e)+'</td></tr>').join('')+'</table></section><section><h2>განცხადებები</h2><dl>'+rows([['დამტკიცებული',apps[0]],['მოლოდინში',apps[1]],['გაუქმებული',apps[2]]])+'</dl></section><section><h2>შეფასება</h2><p>შენახული შეფასების შემთხვევები · '+n(cases)+'</p></section>';
+}catch{}
+</script></html>

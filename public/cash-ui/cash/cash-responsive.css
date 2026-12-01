@@ -1,0 +1,73 @@
+/* =========================================================
+   Giftoy · თანამშრომლის სალარო — responsive გასწორება
+   იტვირთება ბოლოს (suite-cash.css-ის შემდეგ).
+   ვიწრო ეკრანზე კუპიურის/მონეტის ბარათი ვერტიკალურად ლაგდება,
+   რომ რაოდენობის ველი არ დაიმალოს.
+   ========================================================= */
+
+/* ყოველთვის: ველი არასოდეს უნდა შეიკუმშოს 0-მდე */
+.cash-card { min-width: 0; }
+.cash-entry { min-width: 0; flex: 1 1 auto; }
+.countbox { display: flex; width: 100%; min-width: 0; box-sizing: border-box; }
+.countbox .minus { flex: 0 0 auto; }
+.countbox input[type=number] { flex: 1 1 auto; min-width: 3ch; width: 100%; }
+
+/* ტაბლეტი / ვიწრო iframe: ბარათი — სურათი ზემოთ, ველი ქვემოთ */
+@media (max-width: 640px) {
+  .cash-card,
+  .coins .cash-card {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    padding: 10px;
+    min-height: 0;
+  }
+  .cash-card .currency-art {
+    width: 100%;
+    max-width: 120px;
+    align-self: center;
+    margin: 0;
+  }
+  .cash-card .currency-art.coin {
+    width: 46px;
+    max-width: 46px;
+    margin: 0;
+  }
+  .cash-entry { width: 100%; }
+  .cash-label {
+    text-align: center;
+    white-space: nowrap;
+    font-size: 11px;
+    margin-bottom: 6px;
+  }
+  .countbox,
+  .coins .countbox {
+    max-width: none;
+    height: 44px;
+    padding-right: 0;
+  }
+  .countbox .minus {
+    min-width: 40px;
+    width: 40px;
+    height: 42px;
+    min-height: 42px;
+  }
+  .countbox input[type=number],
+  .coins .countbox input[type=number] {
+    font-size: 18px;
+    min-height: 42px;
+    padding: 0 4px;
+  }
+}
+
+/* ტელეფონი: მონეტები 2 სვეტად */
+@media (max-width: 420px) {
+  .cash-grid { gap: 8px; }
+  .coins { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* ძალიან ვიწრო (≤ 300px): ყველაფერი 1 სვეტად */
+@media (max-width: 300px) {
+  .cash-grid,
+  .coins { grid-template-columns: 1fr; }
+}

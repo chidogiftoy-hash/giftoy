@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="ka">
+<meta charset="utf-8"><script src="../shared/config.js?v=2026113005"></script><script src="../shared/common.js?v=2026113005"></script><script src="../shared/session.js?v=2026113005"></script><script src="domain.js?v=2026113005"></script><script src="api.js?v=2026113005"></script>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Giftoy | თანამშრომლის სალარო</title>
+<link rel="icon" href="favicon.svg">
+<link rel="stylesheet" href="employee.css?v=2026113005">
+<link rel="stylesheet" href="design.css?v=2026113005">
+<link rel="stylesheet" href="receipts.css?v=2026113005">
+<link rel="stylesheet" href="giftoy-brand.css?v=2026113005">
+<link rel="stylesheet" href="suite-theme.css?v=2026113005">
+<link rel="stylesheet" href="suite-cash.css?v=2026113005"><link rel="stylesheet" href="new-shift.css?v=2026113005"><script data-suite-presentation>if(window.parent!==window)document.documentElement.classList.add('suite-embedded')</script><main>
+<style>.top-links{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin:0 0 10px}.top-links[hidden],.top-links a[hidden]{display:none}.top-links a{gap:8px;display:inline-flex;align-items:center;line-height:1.25;text-align:left;min-height:42px;padding:8px 16px;border-radius:12px;border:2px solid #7d4ab0;color:#5b2d8a;font-weight:700;text-decoration:none;background:#f6efff;font-size:14px}.top-links a>span{min-width:0}.top-links .eye-ico{flex:0 0 auto}.fin-badge{flex:0 0 auto;margin-left:auto;min-width:22px;height:22px;padding:0 6px;border-radius:999px;background:#c0392b;color:#fff;font-size:13px;display:inline-flex;align-items:center;justify-content:center}.fin-badge[hidden]{display:none}.pending-panel{margin:0 0 12px}.pending-panel[hidden]{display:none}.pending-list-link{display:block;text-align:right;margin:0 4px 6px;color:#1d6b38;font-weight:700}.top-links #finishedLink{border-color:#3f9a5e;color:#1d6b38;background:#eaf6ee}@media(max-width:700px){.top-links a{flex:1 1 140px;justify-content:center}}</style><div id="branchView" class="top-links" hidden><a class="secondary" id="finishedLink" href="#" hidden><span>დასასრულებელი საქმეები</span><b id="finishedBadge" class="fin-badge" hidden></b></a><a class="secondary" id="branchViewLink" href="#"><svg class="eye-ico" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 12S5.5 5 12 5s10.5 7 10.5 7-4 7-10.5 7S1.5 12 1.5 12z"/><circle cx="12" cy="12" r="3.2"/></svg><span>ჩემი ობიექტის სალარო</span></a></div><div id="pendingPanel" class="pending-panel" hidden><div data-pending-slot></div></div>
+<div class="metrics" id="metrics">
+</div>
+<div class="layout">
+<section class="card">
+<div class="steps" id="steps">
+</div>
+<div id="body">
+</div>
+</section>
+</div>
+<details class="demo-tools" hidden>
+<summary>დემო · 3 თანამშრომლის მონაცვლეობის ნახვა</summary>
+<div class="demo-control">
+<label>დემოში შესული თანამშრომელი <select id="demoEmployee" onchange="switchEmployee(this.value)">
+<option value="mariam">იტვირთება…</option>
+<option value="lela">სატესტო თანამშრომელი 2</option>
+<option value="salome">სატესტო თანამშრომელი 3</option>
+</select>
+</label>
+<button class="link" onclick="resetDemo()">დემოს თავიდან დაწყება</button>
+</div>
+<p>დემო ინახება ამ ბრაუზერში. რეალურ სისტემაში თანამშრომელი განისაზღვრება შესული ანგარიშით.</p>
+</details>
+</main>
+<div class="toast" id="toast">
+</div>
+<script src="live-camera.js?v=2026113005"></script><script src="employee.js?v=2026113005"></script><script src="employee-bridge.js?v=2026113005"></script><script src="receipts.js?v=2026113005"></script><script src="mobile-field.js?v=2026113005"></script><script>(()=>{const q=new URLSearchParams(location.search);window.setupTopLinks=()=>{const e=window.GIFTOY_EMPLOYEE||{},b=q.get("branch")||e.branchId||"",u=q.get("employee")||e.id||"";if(!b&&!u)return false;const base=q.get("practice")==="1"?{practice:"1"}:{};const a=document.getElementById("branchViewLink");if(b){a.href="admin.html?"+new URLSearchParams({...base,viewOnly:"1",branch:b,...(u?{employee:u}:{})});a.hidden=false}else a.hidden=true;const f=document.getElementById("finishedLink");if(u){f.hidden=false;f.onclick=ev=>{ev.preventDefault();const pn=document.getElementById("pendingPanel");pn.hidden=!pn.hidden;delete pn.dataset.auto}}document.getElementById("branchView").hidden=false;const ex=document.getElementById("pendingDeposits"),slot=document.querySelector("[data-pending-slot]");if(ex&&!slot.contains(ex)){if(ex.tagName==="DETAILS")ex.open=true;slot.replaceChildren(ex)}return true};let n=0;const t=setInterval(()=>{if(setupTopLinks()||++n>40)clearInterval(t)},300);setupTopLinks()})()</script></html>

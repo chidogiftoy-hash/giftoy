@@ -1,0 +1,5 @@
+#!/bin/sh
+cd "$(dirname "$0")/.."
+envv() { sed -n "s/^$1=//p" .env 2>/dev/null | tail -1 | tr -d '"\r'; }
+APP_UID="$(envv APP_UID)"; APP_GID="$(envv APP_GID)"
+exec docker compose exec -u "${APP_UID:-1002}:${APP_GID:-1002}" app composer "$@"

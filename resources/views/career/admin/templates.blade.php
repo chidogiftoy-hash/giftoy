@@ -1,0 +1,6 @@
+@extends('career.partials.admin-start')
+@section('career-title','პოზიციის შაბლონები')
+@section('career-body')
+<div class="go-intro"><div><span class="go-kicker">GIFTOY · HR</span><h2>პოზიციის შაბლონები</h2><p>შაბლონში ერთიანდება პოზიციის ყველა პირობა, დამატებითი სექციები, ანაზღაურება და გასაუბრების შეფასების კითხვები.</p></div>@if($editor)<a class="go-action" href="{{ route('admin.career.templates.create') }}">＋ ახალი შაბლონი</a>@endif</div>
+<div class="go-cards">@forelse($templates as $t)<article class="go-template-card"><div class="go-template-top"><span>პოზიციის შაბლონი</span><strong>✳</strong></div><h3>{{ $t['title']??$t['name']??'უსახელო შაბლონი' }}</h3><p>{{ \Illuminate\Support\Str::limit($t['d']['desc']??'აღწერა ჯერ არ არის დამატებული',175) }}</p><div class="go-template-details"><span>☑ {{ count($t['qs']??[]) }} შეფასების კითხვა</span><span>▦ {{ count($t['extra']??[]) }} დამატებითი სექცია</span>@if(!empty($t['d']['salary']))<span>₾ {{ $t['d']['salary'] }}</span>@endif</div>@if($editor)<a class="go-action go-outline" href="{{ route('admin.career.templates.edit',$t['id']) }}">სრული პირობების რედაქტირება →</a>@endif</article>@empty<div class="gc-empty gc-wide">შაბლონები ჯერ არ არის — დამატებისას ყველა ველი შენარჩუნდება.</div>@endforelse</div>
+@endsection

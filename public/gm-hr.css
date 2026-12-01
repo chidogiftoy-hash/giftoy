@@ -1,0 +1,6 @@
+html:root:root:root .bottombar{background:var(--bg,#fbf7f2)!important}
+@media(max-width:860px){.topbar{margin-left:-16px!important;margin-right:-16px!important;padding-left:16px!important;padding-right:16px!important;border-bottom:1px solid var(--line,#eae2ec)}}
+@media(max-width:420px){.v3tabs button{font-size:12px!important;padding-left:8px!important;padding-right:8px!important}.t-sectabs button{font-size:13px!important;padding-left:6px!important;padding-right:6px!important}.pf-save{font-size:14px!important}}
+.modal:has(.th-name) .btn.sm[onclick="closeModal()"]{display:none!important}
+@media(max-width:860px){html:root body #gm-drawer .gm-panel{width:min(236px,62vw)!important}}
+.toast{z-index:3000!important;bottom:calc(var(--employee-nav-height,76px) + 24px + env(safe-area-inset-bottom,0px))!important;min-width:min(280px,86vw);max-width:90vw;text-align:center}

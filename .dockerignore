@@ -1,0 +1,12 @@
+.git
+node_modules
+vendor
+storage
+bootstrap/cache
+public/storage
+.env
+.env.*
+!.env.docker.example
+*.zip
+*.sql
+_docker/db

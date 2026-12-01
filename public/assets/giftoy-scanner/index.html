@@ -1,0 +1,32 @@
+
+<link rel="stylesheet" href="styles.css">
+<link rel="modulepreload" href="assets/scanner.js">
+
+<div class="shell">
+
+<main>
+<div class="intro"><div><h1>პროდუქტის სკანირება</h1></div><p>შტრიხკოდი ჩარჩოში მოათავსე.</p></div>
+<section class="scanner-card" aria-label="შტრიხკოდის სკანირება">
+<div class="card-top"><span id="state-label"><i class="status-dot"></i> მზადაა დასასკანერებლად</span><button id="camera-off" class="camera-off" type="button" hidden aria-label="კამერის გამორთვა">გამორთვა <span aria-hidden="true">×</span></button><span class="camera-label" id="camera-label">კამერა გამორთულია</span></div>
+<div class="viewfinder" id="viewfinder">
+<video id="video" playsinline muted autoplay aria-label="კამერის გამოსახულება"></video>
+<div class="idle-visual" id="idle-visual" aria-hidden="true"><div class="sample-label"><div class="mini-brand">GIFTOY</div><svg viewBox="0 0 240 76" class="barcode"><path d="M8 2v58m5-58v58m8-58v58m6-58v58m9-58v58m8-58v58m5-58v58m12-58v58m7-58v58m5-58v58m8-58v58m10-58v58m6-58v58m8-58v58m4-58v58m9-58v58m8-58v58m7-58v58m9-58v58m5-58v58m8-58v58m12-58v58m7-58v58m5-58v58m8-58v58m10-58v58m4-58v58m7-58v58" stroke="currentColor" stroke-width="3"/><path d="M20 2v58m31-58v58m45-58v58m39-58v58m28-58v58m38-58v58m23-58v58" stroke="currentColor" stroke-width="1"/><text x="120" y="75" text-anchor="middle" fill="currentColor" font-size="10" letter-spacing="4">0 12345 67890 5</text></svg></div></div>
+<div class="guide" id="guide" aria-hidden="true"><span></span><span></span><span></span><span></span><div class="scan-line"></div></div>
+<button id="scan" class="primary" type="button"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M8 4H4v4m12-4h4v4M4 16v4h4m12-4v4h-4M8 8v8m4-8v8m4-8v8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="scan-text">შტრიხკოდის სკანირება</span><span class="button-arrow" aria-hidden="true">↗</span></button>
+<div class="camera-hint" id="camera-hint">კოდი სრულად უნდა ჩანდეს ჩარჩოში</div>
+<div class="success-overlay" id="success-overlay" hidden><span aria-hidden="true">✓</span><strong>კოდი წაკითხულია</strong></div>
+</div>
+<div class="card-body">
+<div class="result" id="result" hidden><div class="result-heading"><span>✓ მიღებული კოდი</span><span id="result-meta"></span></div><output id="result-code" dir="ltr"></output><p id="result-note"></p></div>
+<p id="message" class="message" role="status" aria-live="polite" hidden></p>
+
+<p class="permission-note" id="permission-note">ჩართე კამერა და დაიწყე სკანირება</p>
+</div>
+</section>
+<details id="manual"><summary><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><rect x="2" y="4" width="16" height="12" rx="2" stroke="currentColor" stroke-width="1.4"/><path d="M5 8h1m3 0h1m3 0h2M5 11h1m3 0h1m3 0h2M6 14h8" stroke="currentColor" stroke-linecap="round"/></svg>კოდის ხელით შეყვანა<span>+</span></summary><form id="manual-form"><label for="manual-code">პროდუქტის შტრიხკოდი</label><div class="input-row"><input id="manual-code" type="text" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="80" placeholder="მაგ. 5901234123457" required><button type="submit">შეყვანა</button></div><p id="manual-error" class="manual-error" role="alert"></p></form></details>
+<div class="details-row"><span><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="m10 2 6 2v5c0 4-6 8-6 8s-6-4-6-8V4l6-2Z" stroke="currentColor" stroke-width="1.3"/><path d="m7 9 2 2 4-4" stroke="currentColor" stroke-width="1.3"/></svg>კამერის კადრები ტელეფონშივე მუშავდება</span><span>EAN · UPC · CODE 128</span></div>
+</main>
+
+</div>
+<script type="module">import "./assets/app.js"; document.getElementById("scan").click();</script>
+

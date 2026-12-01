@@ -1,0 +1,17 @@
+http://giftoy.ge {
+    redir https://giftoy.ge{uri} permanent
+}
+
+giftoy.ge, www.giftoy.ge {
+    root * /var/www/public
+    encode gzip
+    php_fastcgi app:9000
+    file_server
+}
+
+new.giftoy.ge {
+    root * /var/www_new/public
+    encode gzip
+    php_fastcgi giftoy-new-app:9000
+    file_server
+}

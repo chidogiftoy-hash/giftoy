@@ -1,0 +1,57 @@
+{
+	email {$ACME_EMAIL}
+}
+
+# www → ძირითადი დომენი (DNS-ში www ჩანაწერი თუ არ გაქვს, ეს ბლოკი უვნებელია)
+www.{$SITE_DOMAIN} {
+	redir https://{$SITE_DOMAIN}{uri} permanent
+}
+
+{$SITE_DOMAIN} {
+	root * {$APP_DIR}/public
+	encode zstd gzip
+
+	request_body {
+		max_size 100MB
+	}
+
+	header {
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "SAMEORIGIN"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Strict-Transport-Security "max-age=31536000"
+		# სატესტო საიტი — საძიებო სისტემებში არ გამოჩნდეს
+		X-Robots-Tag "noindex, nofollow"
+		-Server
+		-X-Powered-By
+	}
+
+	# დამალული ფაილები (.env, .git, .htaccess...) — 404. Let's Encrypt-ის .well-known დაშვებულია
+	@hidden {
+		path */.*
+		not path /.well-known/*
+	}
+	respond @hidden 404
+
+	# PHP ფაილები public/-ში index.php-ის გარდა არ სრულდება
+	@php_direct {
+		path *.php
+		not path /index.php
+	}
+	respond @php_direct 404
+
+	# სტატიკური ფაილების ქეში (Laravel-ის დინამიკურ CSS-ს — /cash-ui/embed/*.css — საკუთარი Cache-Control აქვს, არ გადაიწერება)
+	@static path *.css *.js *.mjs *.webp *.png *.jpg *.jpeg *.gif *.svg *.ico *.woff *.woff2 *.ttf *.otf *.mp4 *.webm
+	header @static ?Cache-Control "public, max-age=604800"
+
+	php_fastcgi app:9000 {
+		read_timeout 300s
+		write_timeout 300s
+	}
+	file_server
+
+	log {
+		output stdout
+		format console
+	}
+}

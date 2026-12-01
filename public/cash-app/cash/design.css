@@ -1,0 +1,953 @@
+/* Giftoy cash workspace: warm paper, charcoal and signature gold. */ :root {
+  --ink:#232724;
+  --muted:#687069;
+  --gold:#efb54d;
+  --line:#e6e8e1;
+  --paper:#f6f7f2
+}
+body {
+  background:var(--paper);
+  color:var(--ink);
+  font-family:Arial,sans-serif;
+  -webkit-font-smoothing:antialiased
+}
+header {
+  height:76px;
+  background:#202521;
+  padding:0 max(28px,calc((100vw - 1104px)/2));
+  border-bottom:3px solid #efb54d;
+  box-shadow:0 4px 18px #2534210a
+}
+header small {
+  font-weight:400;
+  font-size:11px;
+  letter-spacing:0;
+  color:#b9c0b9;
+  margin-left:24px
+}
+.employee {
+  gap:13px
+}
+.employee small {
+  color:#aeb8af;
+  font-size:10px
+}
+.online {
+  background:#c0dd9e;
+  box-shadow:0 0 0 4px #c0dd9e12
+}
+main {
+  max-width:1160px;
+  padding:34px 28px 24px
+}
+.heading {
+  margin-bottom:25px
+}
+.heading h1 {
+  font-size:34px;
+  font-weight:800;
+  letter-spacing:-1px;
+  margin-bottom:9px
+}
+.heading p {
+  font-size:12px;
+  color:#758070
+}
+.meta {
+  margin:0 3px 14px;
+  gap:16px
+}
+.meta .branch {
+  font-size:11px;
+  color:#596451
+}
+.meta>span {
+  font-size:10px;
+  color:#7d8675
+}
+.meta #status {
+  background:#e9eddf;
+  color:#62744b;
+  padding:7px 10px;
+  border-radius:20px;
+  font-size:10px
+}
+.card {
+  border:1px solid #e0e5da;
+  border-radius:18px;
+  box-shadow:0 6px 30px #2e432608
+}
+.content {
+  padding:27px 28px
+}
+.sectionhead h2 {
+  font-size:20px;
+  letter-spacing:-.5px;
+  margin-bottom:7px
+}
+.sectionhead p {
+  font-size:12px;
+  color:#778070
+}
+.shift-info {
+  background:#f6f8f2;
+  border:1px solid #e4e9dc;
+  padding:11px 14px;
+  margin:19px 0 12px;
+  border-radius:9px
+}
+.shift-info>span {
+  color:#6f7b63;
+  font-size:11px
+}
+.shift-info select {
+  border:1px solid #dfe5d5;
+  color:#43533b;
+  font-size:12px;
+  padding:9px 11px;
+  border-radius:7px
+}
+.helper {
+  color:#7c8577;
+  font-size:10px;
+  line-height:1.7;
+  margin-top:13px
+}
+.cash-section {
+  margin-top:22px
+}
+.grouptitle {
+  margin-bottom:10px
+}
+.grouptitle h3 {
+  font-size:11px;
+  color:#626d5b;
+  display:flex;
+  align-items:center;
+  gap:8px
+}
+.grouptitle h3:before {
+  content:'';
+  width:4px;
+  height:12px;
+  background:#d7b76f;
+  border-radius:4px
+}
+.cash-grid {
+  gap:11px;
+  grid-template-columns:repeat(3,minmax(0,1fr))
+}
+.cash-card {
+  min-height:94px;
+  border:1px solid #e5e9df;
+  background:#fafbf8;
+  border-radius:11px;
+  padding:13px;
+  gap:16px;
+  transition:background .15s,border-color .15s,box-shadow .15s
+}
+.cash-card:hover {
+  border-color:#cbd4bf
+}
+.cash-card.filled {
+  background:#fffaf0;
+  border-color:#e6c585
+}
+.cash-card:focus-within {
+  border-color:#dba644;
+  box-shadow:0 0 0 3px #edb95120
+}
+.currency-art {
+  width:120px
+}
+.currency-art img {
+  filter:drop-shadow(0 2px 2px #252f2420)
+}
+.tap-plus {
+  width:21px;
+  height:21px;
+  background:#f1bb59;
+  color:#63461d;
+  border:2px solid #fff;
+  font-size:14px;
+  right:-4px;
+  bottom:-5px
+}
+.cash-label {
+  font-size:11px;
+  color:#4b5843;
+  margin-bottom:7px
+}
+.countbox {
+  height:39px;
+  border-color:#dfe5d7;
+  border-radius:7px
+}
+.countbox input[type=number] {
+  font-size:19px;
+  min-height:37px;
+  color:#34422f
+}
+.minus {
+  width:32px;
+  height:37px;
+  background:#f0f3eb;
+  border-color:#e3e8dc;
+  color:#7a8770;
+  font-size:20px
+}
+.minus:hover {
+  background:#e6ecdF
+}
+.coins {
+  grid-template-columns:repeat(3,minmax(0,1fr))
+}
+.coins .cash-card {
+  min-height:75px;
+  padding:11px 16px;
+  gap:18px
+}
+.currency-art.coin {
+  width:42px;
+  margin:0 11px
+}
+.coins .countbox {
+  max-width:145px
+}
+.extras {
+  margin-top:24px;
+  padding-top:17px;
+  border-color:#e8ece1
+}
+.extras summary {
+  font-size:11px;
+  color:#68765e
+}
+.extras summary span {
+  font-size:10px;
+  color:#8c9583
+}
+.upload {
+  background:#f7f9f2;
+  border-color:#cfd8c4;
+  color:#637353;
+  padding:20px
+}
+.upload span {
+  color:#86966d
+}
+.extras textarea {
+  background:#fff;
+  border-color:#dae1d0;
+  font-size:12px
+}
+.actions {
+  padding:18px 28px;
+  background:#f7f9f3;
+  border-color:#e5eadd;
+  gap:16px
+}
+.actions small {
+  color:#78856b;
+  font-size:10px
+}
+.primary {
+  background:#f0b84e;
+  border:1px solid #e2aa3f;
+  border-radius:9px;
+  color:#3f3015;
+  min-height:48px!important;
+  font-size:12px!important;
+  box-shadow:0 3px 0 #c4943120;
+  padding:14px 23px!important;
+  transition:background .15s,transform .15s
+}
+.primary:hover {
+  background:#f6c668;
+  transform:translateY(-1px)
+}
+button:focus-visible,summary:focus-visible,select:focus-visible {
+  outline:3px solid #d4a242;
+  outline-offset:3px
+}
+.secondary {
+  border-color:#d7dfcc;
+  color:#55684a;
+  border-radius:8px
+}
+.steps {
+  background:#f7f9f3;
+  border-color:#e6ebde;
+  padding:0 28px
+}
+.step {
+  font-size:11px;
+  padding:17px 0
+}
+.step.active {
+  color:#94691e;
+  border-color:#dfae4a
+}
+.step i {
+  background:#e9eddf
+}
+.step.active i {
+  background:#f5e2b9
+}
+.deposit-box {
+  border:1px solid #e5cc91;
+  background:#fff9ec;
+  border-radius:12px;
+  padding:20px;
+  margin:20px 0
+}
+.deposit-title {
+  font-size:13px;
+  color:#6d5426
+}
+.deposit-fields label {
+  font-size:11px
+}
+.deposit-hint {
+  color:#8b7c5e;
+  font-size:10px
+}
+.suggestion-head strong {
+  font-size:29px;
+  color:#665028
+}
+.suggestion-notes>span {
+  border-radius:6px;
+  padding:8px 12px
+}
+.locked {
+  padding:44px 24px
+}
+.working-icon {
+  width:64px;
+  height:64px;
+  background:#edf4e5;
+  border:1px solid #dbe7cd;
+  color:#66844b;
+  font-size:28px
+}
+.locked h2 {
+  font-size:24px
+}
+.receipt-result {
+  border-radius:12px;
+  padding:18px
+}
+.demo-tools {
+  margin:20px 4px;
+  color:#8b9483
+}
+.demo-tools summary {
+  font-size:10px
+}
+.demo-tools p {
+  color:#8b9483
+}
+.work-meta {
+  flex-wrap:wrap
+}
+.ledger {
+  padding:18px 28px
+}
+@media(max-width:1000px) {
+  .currency-art {
+    width:100px
+  }
+  .cash-card {
+    gap:12px;
+    padding:11px
+  }
+  .coins .cash-card {
+    gap:12px
+  }
+  .currency-art.coin {
+    margin:0 7px
+  }
+}
+@media(max-width:800px) {
+  main {
+    padding:26px 20px
+  }
+  .cash-grid {
+    grid-template-columns:repeat(2,minmax(0,1fr))
+  }
+  .currency-art {
+    width:120px
+  }
+  .coins {
+    grid-template-columns:repeat(3,minmax(0,1fr))
+  }
+  .coins .cash-card {
+    gap:8px;
+    padding:10px
+  }
+  .currency-art.coin {
+    width:34px;
+    margin:0
+  }
+  .content {
+    padding:24px
+  }
+}
+@media(max-width:600px) {
+  header {
+    height:63px;
+    padding:0 18px
+  }
+  main {
+    padding:23px 12px
+  }
+  .heading {
+    margin-bottom:21px
+  }
+  .heading h1 {
+    font-size:29px
+  }
+  .heading p {
+    font-size:11px
+  }
+  .meta {
+    gap:8px;
+    margin-bottom:12px;
+    flex-wrap:wrap
+  }
+  .meta .branch {
+    font-size:10px
+  }
+  .meta>span {
+    font-size:9px
+  }
+  .meta #status {
+    font-size:9px;
+    padding:6px 8px
+  }
+  .card {
+    border-radius:13px
+  }
+  .content {
+    padding:21px 12px
+  }
+  .sectionhead h2 {
+    font-size:18px
+  }
+  .sectionhead p {
+    font-size:11px
+  }
+  .shift-info {
+    padding:10px;
+    margin-top:16px
+  }
+  .shift-info select {
+    font-size:11px;
+    max-width:190px;
+    padding:9px 5px
+  }
+  .helper {
+    font-size:9px
+  }
+  .cash-section {
+    margin-top:19px
+  }
+  .cash-grid {
+    gap:7px
+  }
+  .cash-card {
+    padding:10px 7px;
+    gap:9px;
+    min-height:84px
+  }
+  .currency-art {
+    width:65px
+  }
+  .cash-label {
+    font-size:10px
+  }
+  .countbox {
+    height:38px
+  }
+  .countbox input[type=number] {
+    font-size:18px;
+    min-height:36px
+  }
+  .minus {
+    width:26px;
+    height:36px
+  }
+  .tap-plus {
+    width:18px;
+    height:18px;
+    font-size:13px
+  }
+  .coins {
+    grid-template-columns:repeat(2,minmax(0,1fr))
+  }
+  .coins .cash-card {
+    min-height:73px;
+    padding:10px;
+    gap:13px
+  }
+  .currency-art.coin {
+    width:34px;
+    margin:0 5px
+  }
+  .coins .countbox {
+    padding:0
+  }
+  .coins .countbox input[type=number] {
+    font-size:18px
+  }
+  .extras summary {
+    font-size:11px
+  }
+  .extras summary span {
+    font-size:9px
+  }
+  .actions {
+    padding:14px 12px;
+    flex-wrap:wrap;
+    justify-content:center
+  }
+  .actions small {
+    max-width:none;
+    order:2;
+    font-size:9px
+  }
+  .actions .primary {
+    width:100%;
+    flex:auto;
+    font-size:11px!important;
+    min-height:48px;
+    padding:13px 8px!important
+  }
+  .steps {
+    padding:0 14px;
+    gap:18px
+  }
+  .step {
+    font-size:10px;
+    padding:14px 0
+  }
+  .deposit-box {
+    padding:13px
+  }
+  .deposit-title {
+    font-size:11px
+  }
+  .deposit-fields {
+    grid-template-columns:minmax(0,1fr) 103px
+  }
+  .deposit-fields label {
+    font-size:9px
+  }
+  .deposit-fields input[type=number],.deposit-fields select {
+    font-size:16px
+  }
+  .suggestion-head strong {
+    font-size:25px
+  }
+  .suggestion-head button {
+    font-size:10px;
+    max-width:145px
+  }
+  .locked {
+    padding:35px 16px
+  }
+  .locked h2 {
+    font-size:21px
+  }
+  .work-meta {
+    font-size:10px
+  }
+  .ledger {
+    padding:16px
+  }
+  .demo-tools {
+    margin:18px 2px
+  }
+}
+@media(prefers-reduced-motion:reduce) {
+  * {
+    scroll-behavior:auto!important;
+    transition:none!important
+  }
+}
+.auto-balances {
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:12px;
+  margin:18px 0;
+  padding-bottom:15px;
+  border-bottom:1px solid #ecdfc6
+}
+.auto-balances small {
+  display:block;
+  font-size:10px;
+  color:#887754;
+  line-height:1.6
+}
+.auto-balances strong {
+  display:block;
+  font-size:19px;
+  margin-top:6px;
+  color:#63522e
+}
+.auto-due {
+  display:block;
+  margin-top:6px;
+  padding:11px 12px;
+  border:1px solid #e5d4ae;
+  border-radius:7px;
+  background:#f5ecd7;
+  color:#5e481d;
+  font-size:20px;
+  font-weight:700;
+  min-height:44px
+}
+@media(max-width:600px) {
+  .auto-balances {
+    gap:10px
+  }
+  .auto-balances small {
+    font-size:9px
+  }
+  .auto-balances strong {
+    font-size:17px
+  }
+  .auto-due {
+    font-size:19px;
+    padding:10px 8px
+  }
+}
+.receipt-result.mismatch {
+  max-width:760px;
+  background:#fff7f6;
+  border-color:#e7a19b;
+  color:#b3342c
+}
+.review-explainer {
+  font-size:11px;
+  color:#a4544e;
+  margin-top:8px
+}
+.receipt-result.mismatch .receipt-metrics strong {
+  color:#a3322b
+}
+.review-state {
+  padding-top:16px;
+  font-size:11px
+}
+@media(max-width:600px) {
+  .receipt-result.mismatch {
+    padding:13px
+  }
+}
+/* Final handover result: discrepancies first, confirmed denominations below. */
+.receipt-result.mismatch {
+  margin-bottom:0
+}
+.review-state {
+  border-top:1px solid #efd3ce;
+  margin-top:15px
+}
+.locked>p:last-of-type {
+  margin-top:24px
+}
+.account-error {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  flex-wrap:wrap;
+  border:1px solid #e1d3ad;
+  background:#fff9ec;
+  padding:12px 14px;
+  border-radius:9px;
+  font-size:10px;
+  line-height:1.8;
+  color:#897044;
+  margin-bottom:20px
+}
+.registration {
+  padding:30px;
+  max-width:640px;
+  margin:auto
+}
+.registration h2 {
+  font-size:22px
+}
+.registration p {
+  line-height:1.9;
+  color:#6c7665;
+  font-size:13px
+}
+.registration form,.registration label,.operation-dialog label {
+  display:grid;
+  gap:9px;
+  margin:18px 0
+}
+.registration input,.registration select,.operation-dialog input,.operation-dialog select,.operation-dialog textarea {
+  width:100%;
+  padding:12px;
+  border:1px solid #dce1d4;
+  border-radius:7px;
+  font:inherit
+}
+.float-notice {
+  margin:24px;
+  padding:18px;
+  background:#f7f7ef;
+  border:1px solid #dfe4d5;
+  border-radius:8px;
+  font-size:13px
+}
+.float-notice p {
+  font-size:12px;
+  color:#77816a;
+  line-height:1.8
+}
+.operation-dialog {
+  padding:24px;
+  border:1px solid #dce1d4;
+  border-radius:12px;
+  width:min(520px,calc(100% - 24px));
+  max-height:90dvh
+}
+.operation-dialog::backdrop {
+  background:#1d281c88
+}
+.operation-dialog h2 {
+  font-size:20px
+}
+.operation-dialog textarea {
+  min-height:90px
+}
+.operation-dialog .muted {
+  font-size:12px;
+  color:#78816c;
+  line-height:1.8
+}
+@media(max-width:600px) {
+  .registration {
+    padding:20px
+  }
+  .registration input,.registration select,.operation-dialog input,.operation-dialog select,.operation-dialog textarea {
+    font-size:16px
+  }
+  .account-error {
+    flex-wrap:wrap
+  }
+  .float-notice {
+    margin:18px
+  }
+  .registration .primary {
+    min-height:46px
+  }
+}
+/* Withdrawal recommendation: prominent amounts and legible denomination cards. */ .deposit-box {
+  padding:20px;
+  border:1px solid #d7dfd4;
+  border-radius:18px;
+  background:#f7f9f4;
+  box-shadow:0 6px 20px #263c2c08;
+  overflow:hidden
+}
+.deposit-title {
+  font-size:16px;
+  color:#263b2e
+}
+.deposit-fields {
+  grid-template-columns:minmax(0,1fr) 130px;
+  gap:12px;
+  margin-top:16px
+}
+.deposit-fields label {
+  font-size:12px;
+  font-weight:600;
+  color:#475746;
+  line-height:1.6
+}
+.deposit-fields .auto-due {
+  background:#fff;
+  border-color:#d5ddcf;
+  color:#233b2c;
+  font-size:30px;
+  font-weight:800;
+  line-height:1.3;
+  padding:14px;
+  min-height:68px;
+  font-variant-numeric:tabular-nums;
+  overflow-wrap:anywhere
+}
+.deposit-box .deposit-hint {
+  color:#53614f;
+  font-size:12px;
+  line-height:1.8;
+  margin:12px 0 0
+}
+.deposit-box #recommendationResult {
+  margin-top:18px;
+  padding:22px;
+  border-radius:14px;
+  background:#213c2d;
+  color:#fff
+}
+.deposit-box .suggestion-head {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto;
+  gap:20px;
+  align-items:center;
+  border:0;
+  padding:0;
+  margin:0
+}
+.deposit-box .suggestion-head small {
+  font-size:14px;
+  font-weight:600;
+  color:#e0eadb;
+  line-height:1.7
+}
+.deposit-box .suggestion-head strong {
+  color:#ffda83;
+  font-size:46px;
+  font-weight:800;
+  line-height:1.2;
+  letter-spacing:-1px;
+  font-variant-numeric:tabular-nums;
+  margin-top:10px;
+  overflow-wrap:anywhere
+}
+.deposit-box .suggestion-head button {
+  background:#f4c460;
+  border:1px solid #ffdb87;
+  color:#26351f;
+  font-size:14px;
+  font-weight:700;
+  min-height:52px;
+  padding:14px 18px;
+  max-width:none;
+  border-radius:10px;
+  line-height:1.5
+}
+.deposit-box .suggestion-head button:hover {
+  background:#ffda83
+}
+.deposit-box .suggestion-head button:disabled {
+  background:#c6cfbf;
+  color:#354631;
+  opacity:1;
+  border-color:#c6cfbf
+}
+.deposit-box .suggestion-head button:focus-visible {
+  outline:3px solid white;
+  outline-offset:4px
+}
+.deposit-box .notes-label {
+  font-size:12px;
+  color:#e0eadb;
+  margin:22px 0 10px
+}
+.deposit-box .suggestion-notes {
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(150px,1fr));
+  gap:10px;
+  margin:0
+}
+.deposit-box .suggestion-notes>span {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  background:#fff;
+  border:1px solid #dfe8d8;
+  color:#243b2c;
+  border-radius:10px;
+  padding:14px;
+  font-size:19px;
+  font-weight:700;
+  line-height:1.4
+}
+.deposit-box .suggestion-notes b {
+  display:inline-flex;
+  align-items:baseline;
+  gap:4px;
+  white-space:nowrap;
+  padding:6px 9px;
+  background:#eaf0e3;
+  border-radius:7px;
+  font-size:22px
+}
+.deposit-box .suggestion-notes b small {
+  font-size:12px;
+  font-weight:600
+}
+.deposit-box .suggestion-notes .no-notes {
+  font-size:13px;
+  font-weight:400;
+  line-height:1.8
+}
+.deposit-box #recommendationResult .deposit-hint {
+  color:#d5e1cd;
+  font-size:12px;
+  margin-top:14px
+}
+@media(max-width:600px) {
+  .deposit-box {
+    padding:14px;
+    border-radius:15px
+  }
+  .deposit-title {
+    font-size:15px
+  }
+  .deposit-fields {
+    grid-template-columns:minmax(0,1fr) 104px;
+    gap:9px
+  }
+  .deposit-fields label {
+    font-size:11px
+  }
+  .deposit-fields .auto-due {
+    font-size:26px;
+    min-height:62px;
+    padding:12px 10px
+  }
+  .deposit-box #recommendationResult {
+    padding:18px 14px;
+    margin-top:16px;
+    border-radius:12px
+  }
+  .deposit-box .suggestion-head {
+    grid-template-columns:minmax(0,1fr);
+    gap:17px
+  }
+  .deposit-box .suggestion-head small {
+    font-size:13px
+  }
+  .deposit-box .suggestion-head strong {
+    font-size:42px
+  }
+  .deposit-box .suggestion-head button {
+    width:100%;
+    font-size:14px;
+    min-height:52px
+  }
+  .deposit-box .suggestion-notes {
+    grid-template-columns:repeat(auto-fit,minmax(126px,1fr));
+    gap:8px
+  }
+  .deposit-box .suggestion-notes>span {
+    padding:11px;
+    font-size:18px
+  }
+  .deposit-box .suggestion-notes b {
+    font-size:21px;
+    padding:5px 8px
+  }
+  .deposit-box .deposit-hint {
+    font-size:11px
+  }
+}

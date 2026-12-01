@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="ka"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+<meta name="referrer" content="same-origin"><title>შესვლა · CHIDO HR</title>
+<meta name="application-name" content="CHIDO HR">
+<meta property="og:title" content="CHIDO HR">
+<meta property="og:description" content="თანამშრომლის გრაფიკი, რეიტინგი და განცხადებები">
+<meta property="og:image" content="https://g-hr-service-chat-review.giftoy-com.chatgpt.site/app-icons/chido-hr-512.png">
+<meta property="og:image:alt" content="CHIDO">
+<meta name="theme-color" content="#f1faf6">
+<meta name="apple-mobile-web-app-title" content="CHIDO HR">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" sizes="180x180" href="/app-icons/chido-hr-180.png">
+<link rel="icon" type="image/png" href="/app-icons/chido-hr-192.png">
+<script defer src="/app-register.js"></script>
+<style>
+* { box-sizing:border-box }
+html { min-height:100%; background:#f6f3ef; -webkit-text-size-adjust:100% }
+body { margin:0; color:#302d40; background:linear-gradient(145deg,#fae8ed,#f4edf9 38%,#fcf6e9 68%,#e4f2ed); font:16px/1.45 system-ui,sans-serif }
+main { min-height:100vh; min-height:100dvh; display:grid; place-items:center; padding:max(24px,env(safe-area-inset-top)) 16px max(24px,env(safe-area-inset-bottom)) }
+section { width:min(100%,420px); background:white; border:1px solid #e6e0ea; border-radius:22px; padding:clamp(20px,5vw,32px); box-shadow:0 8px 38px #59476e12 }
+header { display:flex; align-items:center; gap:12px; margin-bottom:20px }
+header img { width:54px; height:54px; flex:none; border-radius:10px }
+.brand { color:#0a2e42; font-size:.9rem; font-weight:700 }
+h1 { font-size:1.6rem; line-height:1.2; margin:3px 0 0 }
+.field { display:block; margin:14px 0 5px; font-weight:600 }
+.format { font-size:.85rem; color:#656071; font-weight:400 }
+input,button { font:inherit; color:inherit }
+.control { width:100%; min-height:46px; font-size:max(16px,1rem); border:1px solid #bdb5c6; border-radius:12px; background:white; padding:9px 13px; scroll-margin:12px 0 90px }
+.password { position:relative }
+.password input { padding-right:52px }
+.eye { position:absolute; right:1px; top:0; display:grid; place-items:center; border:0; background:none; width:46px; height:100%; color:#665b80 }
+.remember { display:flex; align-items:center; gap:9px; min-height:42px; margin:4px 0 6px; font-size:.9rem }
+.remember input { width:19px; height:19px; margin:0; accent-color:#7362ae }
+button { cursor:pointer }
+.submit { width:100%; min-height:46px; border:0; border-radius:12px; background:#705eac; color:white; font-weight:650 }
+.submit:disabled { opacity:.65 }
+input:focus-visible,button:focus-visible,a:focus-visible { outline:3px solid #187c70; outline-offset:2px }
+#error { color:#973f42; margin:0 0 12px; font-size:.95rem }
+#error:empty { display:none }
+.install-link { display:grid; place-items:center; min-height:44px; margin-top:6px; color:#59458f; font-weight:600; text-align:center; text-underline-offset:3px }
+@media (max-width:620px),(max-height:600px) {
+  main { align-items:start; padding:max(10px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left)) }
+  section { border-radius:18px; padding:16px }
+  header { margin-bottom:12px }
+  header img { width:44px; height:44px }
+  .field { margin-top:10px }
+  html.login-editing main { padding-bottom:max(92px,calc(100svh - var(--login-visible-height,100svh) + 80px)) }
+}
+</style><script defer src="/simulation-session.js?v=97"></script><script defer src="/simulation-login.js?v=98"></script>
+</head><body><main><section>
+<header><img src="/app-icons/chido-hr-192.png" width="54" height="54" alt=""><div><span class="brand" lang="en">CHIDO HR</span><h1>შესვლა</h1></div></header>
+<form id="login" method="post" action="/api/simulation/login">
+<p id="error" role="alert"></p>
+<label class="field" for="number">მინიჭებული პირადი ნომერი</label>
+<input class="control" aria-describedby="error" name="number" id="number" type="text" inputmode="numeric" enterkeyhint="next" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" pattern="[0-9]{11}" maxlength="11" placeholder="11 ციფრი" title="შეიყვანე 11-ციფრიანი პირადი ნომერი" required>
+<label class="field" for="password">პაროლი <span class="format">· 4 ციფრი</span></label><div class="password">
+<input class="control" aria-describedby="error" name="password" id="password" type="password" inputmode="numeric" enterkeyhint="go" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" pattern="[0-9]{4}" maxlength="4" title="შეიყვანე 4-ციფრიანი პაროლი" required>
+<button class="eye" id="eye" aria-label="პაროლის ჩვენება" aria-pressed="false" type="button"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
+<label class="remember"><input id="remember" type="checkbox" name="remember" value="1">დამახსოვრება ამ მოწყობილობაზე</label>
+<button class="submit" id="submit" type="submit">შესვლა</button>
+</form><a href="/director/sign-in" class="install-link">დირექტორის SMS შესვლა</a><a href="/install" class="install-link">აპის დაყენება და გაზიარება</a></section></main></body></html>

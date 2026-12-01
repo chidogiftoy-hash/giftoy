@@ -1,0 +1,312 @@
+/* Additive CHIDO HR work chat. Original chat functions, statuses and source retained. */
+window.GWC={scopeCSS:function(css){return css.replace(/([^{}]+)\{/g,function(_,sels){return sels.split(',').map(function(sel){sel=sel.trim();return sel.indexOf(':root')===0?sel.replace(/(:root\[data-theme="dark"\])/, '$1 #ghr-new-chat'):'#ghr-new-chat '+sel;}).join(',')+'{';});}};
+(function(){
+var nativeView=chatView, nativeFresh=window.chatFreshList;
+var svg=function(p){return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+p+'</svg>';};
+var chatIcon=svg('<path d="M21 12a8 8 0 0 1-11.3 7.3L3 21l1.7-6.7A8 8 0 1 1 21 12z"/>');
+var searchIcon=svg('<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/>');
+  function uEsc(x){try{return esc(x);}catch(e){return String(x==null?'':x).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}}
+  function uWhen(a){try{return (typeof chatWhen==='function')?chatWhen(a):'';}catch(e){return '';}}
+  function uShort(t,n){try{return (typeof chatShort==='function')?chatShort(t,n):String(t||'').slice(0,n);}catch(e){return '';}}
+
+  var IC_CHAT='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.3 7.3L3 21l1.7-6.7A8 8 0 1 1 21 12z"/></svg>';
+  var IC_DOC='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M12 11v6M9 14h6"/></svg>';
+  var IC_MAIL='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>';
+  var IC_FILE='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M12 11v6M9 14h6"/></svg>';
+  var IC_SRCH='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>';
+
+  function uRow(it){
+    var iss=it.type==='issue';
+    var glyph=iss?((typeof window.issIcon==='function')?window.issIcon(it.tid):IC_DOC):IC_CHAT;
+    var icon='<span class="cu-ic '+(iss?'cu-iss':'cu-chat')+'">'+glyph+'</span>';
+    var badge=it.unread?('<span class="cu-badge">'+it.unread+'</span>'):'';
+    return '<button class="cu-row" onclick="'+it.click+'">'+icon
+      +'<span class="cu-bd"><b class="cu-nm">'+uEsc(it.name)+'</b><span class="cu-last">'+uEsc(uShort(it.last||'',64))+'</span></span>'
+      +'<span class="cu-rt"><span class="cu-tm">'+uWhen(it.at)+'</span>'+badge+'</span></button>';
+  }
+
+  function chatItems(objFilter,arch){
+    var q=(S._chQ||'').toLowerCase().trim();
+    return (col.chats||[]).filter(function(ch){return !!arch===(ch.status==='archived')}).map(function(ch){
+      var cvs=chatConvsOf(ch.id);
+      if(objFilter&&ch.byUnit!==objFilter&&!cvs.some(function(cv){return cv.unit===objFilter}))return null;
+      var nm=cvs.map(function(cv){return chatUnitName(cv.unit)}).join(', ')||chatUnitName(ch.byUnit)||'ჩატი';
+      var ms=chatMsgsOf(ch.id).slice().sort(function(a,b){return (a.at||'').localeCompare(b.at||'')});var last=ms[ms.length-1];
+      var text=last?(last.text||(last.pic?'📷 ფოტო':'')):ch.text||'';
+      if(q&&(nm+' '+chatUnitName(ch.byUnit)+' '+ch.text+' '+text).toLowerCase().indexOf(q)<0)return null;
+      var un=cvs.reduce(function(n,cv){return n+(chatConvUnread(cv)||0)},0);
+      return {name:nm,last:text,at:last?last.at:ch.at,type:'chat',unread:un,click:"chatOpen('"+ch.id+"')"};
+    }).filter(Boolean);
+  }
+
+  if(!document.getElementById('adm2-style')){
+    var st=document.createElement('style'); st.id='adm2-style';
+    st.textContent=
+      '.cu-off{display:inline-flex;align-items:center;gap:8px;margin:0 0 16px;padding:10px 16px;border:0;border-radius:14px;background:var(--surface2);color:var(--fg);font:inherit;font-weight:700;font-size:15px;cursor:pointer}'
+      +'.cu-off.on{background:var(--accent-soft);color:var(--accent)}'
+      +'.cu-off-ic{font-size:16px}'
+      +'.cu-srow{display:flex;gap:10px;align-items:stretch;margin-bottom:14px}'
+      +'.cu-srow .ci-srch{flex:1;margin:0}'
+      +'.cu-sel{flex:0 0 auto;position:relative;display:flex}'
+      +'.cu-sel select{appearance:none;-webkit-appearance:none;border:1.5px solid var(--line);background:var(--surface2);color:var(--fg);border-radius:16px;padding:0 34px 0 16px;font:inherit;font-weight:700;font-size:14px;cursor:pointer;max-width:150px}'
+      +'.cu-sel::after{content:"";position:absolute;right:14px;top:50%;width:8px;height:8px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:translateY(-70%) rotate(45deg);pointer-events:none}'
+      +'.cu-list{display:flex;flex-direction:column}'
+      +'.cu-row{display:flex;align-items:center;gap:14px;width:100%;text-align:left;border:0;background:none;border-top:1px solid var(--line);padding:16px 2px;cursor:pointer;font:inherit;color:var(--fg)}'
+      +'.cu-row:first-child{border-top:0}'
+      +'.cu-ic{flex:0 0 48px;width:48px;height:48px;border-radius:14px;display:grid;place-items:center}'
+      +'.cu-ic svg{width:24px;height:24px}'
+      +'.cu-chat{background:var(--accent-soft);color:var(--accent)}'
+      +'.cu-iss{background:#dff3ea;color:#0f9b6c}'
+      +'.cu-bd{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}'
+      +'.cu-nm{font-size:17px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
+      +'.cu-last{font-size:14px;color:var(--muted);line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}'
+      +'.cu-rt{flex:0 0 auto;display:flex;flex-direction:column;align-items:flex-end;gap:8px;align-self:flex-start;padding-top:2px}'
+      +'.cu-tm{font-size:13px;color:var(--muted);white-space:nowrap}'
+      +'.cu-badge{min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:var(--accent);color:var(--accent-fg);font-size:12px;font-weight:700;display:grid;place-items:center}'
+      +':root[data-theme="dark"] .cu-iss{background:#183626;color:#6fd39a}';
+    try{ st.textContent=GWC.scopeCSS(st.textContent);document.head.appendChild(st); }catch(e){}
+  }
+
+function listView(){
+ var admin=S.workspace==='admin',arch=S._chTab==='arch';
+ var body=nativeView.apply(this,arguments);
+ var doc=new DOMParser().parseFromString(body,'text/html');
+ var list=doc.querySelector(admin?'.ch-list':'.chl-list');
+ if(!list)return body;
+ var controls='';
+ /* Admin already has the object filter, cards, SOS and „დირექტორს“ — the employee quick row
+    (სასწრაფო/ოფიციალური/ახალი) and the „შიდა ჩატი/სხვა ობიექტები“ segment are redundant here and
+    the „შიდა ჩატი“ toggle pushed admin into the group/intra view, so they are not shown in admin. */
+ var top='';try{top=sosBanner();}catch(e){}
+ if(admin){try{top+=chatNewsTop();}catch(e){}}
+ var filter='';
+ if(admin&&chatCanCtrl()){var os=chatAllUnits();filter='<select aria-label="ჩატის ობიექტი" onchange="S._chObj=this.value;render()"><option value="">ყველა ობიექტი</option>'+os.map(function(u){return '<option value="'+esc(u.id)+'"'+(S._chObj===u.id?' selected':'')+'>'+esc(chatUnitName(u.id))+'</option>';}).join('')+'</select>';var its=chatItems(S._chObj||'',arch);if(S._chUnread&&!arch)its=its.filter(function(x){return x.unread});its.sort(function(a,b){return (b.at||'').localeCompare(a.at||'')});list={outerHTML:'<div class="cu-list">'+(its.map(uRow).join('')||'<div class="chl-empty">მიმოწერა არ არის</div>')+'</div>'};}
+ var title='<div class="ci-head"><div class="ci-ttl"><span class="ci-ic">'+chatIcon+'</span><h1>სამსახურებრივი ჩატი</h1></div><button class="ci-dir" onclick="go(\'dletter\')">დირექტორს</button></div>';
+ var search='<div class="ci-srch"><span class="ci-srch-ic">'+searchIcon+'</span><input placeholder="ძებნა სახელით, ტექსტით ან ნომრით" value="'+esc(S._chQ||'')+'" oninput="S._chQ=this.value;clearTimeout(S._chT);S._chT=setTimeout(render,250)"></div>';
+ var card='<div class="ci-cards"><button class="ci-card reg" onclick="GWC.issue(\'new=1\')"><span class="cc-ic">'+IC_FILE+'</span><span class="cc-dv"></span><span class="cc-tx">საკითხის რეგისტრაცია</span></button><button class="ci-card obj" onclick="chatNew()"><span class="cc-ic">'+chatIcon+'</span><span class="cc-dv"></span><span class="cc-tx">ობიექტს მიწერა</span></button></div>';
+ var tabs='<div class="ci-tabs"><button class="'+(!arch?'on':'')+'" onclick="S._chTab=\'all\';render()">'+'მიმდინარე'+'</button><button class="'+(arch?'on':'')+'" onclick="S._chTab=\'arch\';render()">დასრულებული</button></div>';
+ if(admin&&!arch)tabs+='<button class="ch-uf '+(S._chUnread?'on':'')+'" onclick="S._chUnread=!S._chUnread;render()">წაუკითხავი</button>';
+ var issues=GWC.issueRows(arch,S._chObj||'',S._chQ||'');
+ return top+'<div class="ci-pad">'+title+search+filter+card+controls+tabs+'</div>'+list.outerHTML+issues;
+}
+GWC.view=function(){
+ if(S._chNew)return GWC.form();
+ /* Admin has no internal group ("შიდა ჩატი") mode here; never leave admin stuck in the intra/group view. */
+ if(S.workspace==='admin'&&S._chIntra)S._chIntra=false;
+ if(S._chNew||(S._chId&&byId('chats',S._chId))||S._chIntra||S._chCtrl)return nativeView.apply(this,arguments);
+ return listView.apply(this,arguments);
+};
+
+if(!document.getElementById('iss-chat-style')){
+      var sEl=document.createElement('style'); sEl.id='iss-chat-style';
+      sEl.textContent=
+        '.ci-pad{padding:0 2px}'
+        +'.ci-head{display:flex;align-items:center;gap:12px;margin:8px 0 14px}'
+        +'.ci-ttl{display:flex;align-items:center;gap:11px;flex:1;min-width:0}'
+        +'.ci-ic{width:46px;height:46px;border-radius:14px;background:var(--accent,#6D4AE0);color:#fff;display:grid;place-items:center;flex:0 0 auto}.ci-ic svg{width:25px;height:25px}'
+        +'.ci-ttl h1{margin:0;font-size:22px;font-weight:900;letter-spacing:-.3px}'
+        +'.ci-dir{display:inline-flex;align-items:center;gap:8px;background:#fff;color:var(--accent,#6D4AE0);border:1.5px solid color-mix(in srgb,var(--accent,#6D4AE0) 35%,#fff);border-radius:13px;padding:10px 14px;font-weight:800;font-size:14px;cursor:pointer;flex:0 0 auto}.ci-dir-ic{display:grid;place-items:center}.ci-dir svg{width:18px;height:18px}'
+        +'.ci-srch{position:relative;margin:0 0 14px}.ci-srch-ic{position:absolute;left:15px;top:50%;transform:translateY(-50%);color:#9aa7bd}.ci-srch-ic svg{width:19px;height:19px;display:block}'
+        +'.ci-srch input{width:100%;border:1px solid var(--line,#e4eaf4);border-radius:15px;background:#fff;padding:14px 15px 14px 46px;font:inherit;font-size:15px;box-shadow:0 2px 10px rgba(20,40,80,.05)}'
+        +'.ci-srch input:focus{outline:0;border-color:var(--accent,#6D4AE0);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent,#6D4AE0) 18%,#fff)}'
+        +'.ci-cards{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:0 0 12px}'
+        +'.ci-card{display:flex;align-items:center;border:0;border-radius:18px;padding:14px 12px;cursor:pointer;text-align:left;min-height:80px;min-width:0}'
+        +'.ci-card .cc-ic{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;flex:0 0 auto}.ci-card .cc-ic svg{width:22px;height:22px}'
+        +'.ci-card .cc-dv{width:1px;align-self:stretch;margin:3px 10px;opacity:.45;flex:0 0 auto}'
+        +'.ci-card .cc-tx{font-weight:800;font-size:13.5px;line-height:1.2;min-width:0;word-break:keep-all;hyphens:none}'
+        +'.ci-card.reg{background:color-mix(in srgb,var(--accent,#6D4AE0) 11%,#fff)}.ci-card.reg .cc-ic{background:var(--accent,#6D4AE0);color:#fff}.ci-card.reg .cc-dv{background:var(--accent,#6D4AE0)}.ci-card.reg .cc-tx{color:var(--accent,#6D4AE0)}'
+        +'.ci-card.obj{background:#e8f7f1}.ci-card.obj .cc-ic{background:#0e9e86;color:#fff}.ci-card.obj .cc-dv{background:#0e9e86}.ci-card.obj .cc-tx{color:#0b7d6a}'
+        +'.ci-tabs{display:flex;gap:6px;background:#eef1f8;border-radius:14px;padding:5px;margin:2px 0 12px}'
+        +'.ci-tabs button{flex:1;border:0;background:none;border-radius:11px;padding:11px;font-weight:800;font-size:15px;color:#5a6782;cursor:pointer}'
+        +'.ci-tabs button.on{background:var(--accent,#6D4AE0);color:#fff;box-shadow:0 4px 12px color-mix(in srgb,var(--accent,#6D4AE0) 35%,transparent)}'
+        +'.chl-sec{font-size:12.5px;font-weight:800;color:#8a96ad;letter-spacing:.2px;margin:6px 4px 6px;text-transform:uppercase}'
+        +'.chl-iss .chl-pills{display:flex;flex-wrap:wrap;gap:5px;margin-top:5px}'
+        +'.chl-iss .iss-pill{display:inline-flex;align-items:center;border-radius:999px;padding:3px 9px;font-weight:800;font-size:11px}'
+        +'.chl-iss .iss-pill.up{background:#fde3e3;color:#d23b3b}'
+        +'.chl-iss.urgent .chl-ic{box-shadow:0 0 0 2px #fde3e3}';
+      sEl.textContent=GWC.scopeCSS(sEl.textContent);document.head.appendChild(sEl);
+    }
+
+})();
+(function(){
+  if(typeof chatNewForm!=='function') return;
+  var _nmOrig=chatNewForm;
+  var NM_SRCH='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>';
+  var NM_BACK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>';
+  var NM_SEND='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4z"/></svg>';
+  var NM_CLIP='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.4 11.1 12.3 20a5 5 0 0 1-7-7l8.5-8.5a3.3 3.3 0 0 1 4.7 4.7l-8.5 8.5a1.7 1.7 0 0 1-2.4-2.4l7.8-7.8"/></svg>';
+  var NM_CHK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5L20 7"/></svg>';
+
+  function esc2(x){try{return esc(x);}catch(e){return (''+x).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}}
+
+  GWC.form=function(){
+    try{
+      var d=S._chNew; if(!d) return '';
+      var myU=(typeof chatMyUnits==='function'?chatMyUnits():[]);
+      var fromId=d.from||myU[0]||'';
+      var fromCtrl;
+      if(myU.length>1){
+        fromCtrl='<select class="nm-fsel" onchange="S._chNew.from=this.value;render()">'+myU.map(function(u){return '<option value="'+u+'"'+(fromId===u?' selected':'')+'>'+esc2(chatUnitName(u))+'</option>';}).join('')+'</select>';
+      }else{
+        fromCtrl='<span class="nm-av">'+chatUnitLogo(fromId)+'</span><b class="nm-fname">'+esc2(chatUnitName(fromId))+'</b>';
+      }
+      var sender='<div class="nm-from"><span class="nm-from-l">გამგზავნი</span><span class="nm-vdiv"></span>'+fromCtrl+'</div>';
+
+      var chips=d.to.length?('<div class="nm-chips">'+d.to.map(function(u){return '<span class="nm-chip"><span class="nm-chk2">'+NM_CHK+'</span>'+esc2(chatUnitName(u))+'<button onclick="chatToggleTo(\''+u+'\')" aria-label="მოხსნა">✕</button></span>';}).join('')+'</div>'):'';
+
+      var q=(d.q||'').toLowerCase().trim();
+      var opts=chatAllUnits().filter(function(u){return u.id!==fromId;}).filter(function(u){return !q||chatUnitName(u.id).toLowerCase().indexOf(q)>=0;});
+      var list='<div class="nm-list">'+(opts.length?opts.map(function(u){var on=d.to.indexOf(u.id)>=0;return '<button class="nm-row'+(on?' on':'')+'" onclick="chatToggleTo(\''+u.id+'\')"><span class="nm-av">'+chatUnitLogo(u.id)+'</span><span class="nm-name">'+esc2(chatUnitName(u.id))+'</span><span class="nm-cb'+(on?' on':'')+'">'+(on?NM_CHK:'')+'</span></button>';}).join(''):'<div class="nm-empty">ობიექტი ვერ მოიძებნა</div>')+'</div>';
+
+      var search='<div class="nm-srch"><span class="nm-srch-ic">'+NM_SRCH+'</span><input placeholder="ობიექტის ძებნა..." value="'+esc2(d.q||'')+'" oninput="S._chNew.q=this.value;render()"></div>';
+      var recip='<div class="nm-sec"><div class="nm-sec-h"><h2>მიმღები ობიექტები</h2><span class="nm-cnt">არჩეულია '+d.to.length+'</span></div>'+chips+search+list+'</div>';
+
+      var msg='<div class="nm-sec"><h2 class="nm-lbl">წერილი</h2><textarea class="nm-ta" placeholder="დაწერე შეტყობინება…" oninput="S._chNew.text=this.value">'+esc2(d.text||'')+'</textarea></div>';
+
+      var photo='<div class="nm-sec"><h2 class="nm-lbl nm-ph-lbl"><span class="nm-clip">'+NM_CLIP+'</span> ფოტოს დამატება</h2>'+chatPicker()+'</div>';
+
+      var head='<div class="nm-head"><button class="nm-back" onclick="chatBack()">'+NM_BACK+'</button><h1>ახალი მიმოწერა</h1></div>';
+      var foot='<div class="nm-foot"><button class="nm-cancel" onclick="chatBack()">გაუქმება</button><button class="nm-send" onclick="chatConfirmSend()"><span class="nm-send-ic">'+NM_SEND+'</span> გაგზავნა</button></div>';
+
+      return '<div class="nm-wrap">'+head+sender+recip+msg+photo+foot+'</div>';
+    }catch(e){ try{return _nmOrig.apply(this,arguments);}catch(_e){return '';} }
+  };
+
+  if(!document.getElementById('nm-style')){
+    var st=document.createElement('style'); st.id='nm-style';
+    st.textContent=
+      '.nm-wrap{max-width:640px;margin:0 auto;padding:0 2px 96px}'
+      +'.nm-head{display:flex;align-items:center;gap:12px;margin:6px 0 18px}'
+      +'.nm-back{width:42px;height:42px;border-radius:12px;border:0;background:var(--surface2);color:var(--fg);cursor:pointer;display:grid;place-items:center}'
+      +'.nm-back svg{width:22px;height:22px}'
+      +'.nm-head h1{font-size:23px;font-weight:800}'
+      +'.nm-from{display:flex;align-items:center;gap:12px;background:var(--surface2);border-radius:16px;padding:12px 16px;margin-bottom:20px}'
+      +'.nm-from-l{font-weight:700;color:var(--muted)}'
+      +'.nm-vdiv{width:1px;height:24px;background:var(--line)}'
+      +'.nm-av{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;overflow:hidden;flex:0 0 42px;background:linear-gradient(135deg,#2ac3cf,#1a9fb3);color:#fff;font-weight:800;font-size:18px}'
+      +'.nm-av .ch-lg{width:100%;height:100%;object-fit:cover;border-radius:12px}'
+      +'.nm-av .ch-lgt{background:transparent!important;color:#fff;width:100%;height:100%;display:grid;place-items:center}'
+      +'.nm-fname{font-size:16px;font-weight:700}'
+      +'.nm-fsel{flex:1;min-height:44px;border-radius:12px}'
+      +'.nm-sec{margin-bottom:22px}'
+      +'.nm-sec-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}'
+      +'.nm-sec-h h2,.nm-lbl{font-size:19px;font-weight:800;margin:0}'
+      +'.nm-cnt{font-size:14px;font-weight:700;color:var(--muted)}'
+      +'.nm-chips{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:12px}'
+      +'.nm-chip{display:inline-flex;align-items:center;gap:8px;background:#dcf5ec;color:#0c8a66;border-radius:14px;padding:9px 14px;font-weight:700;font-size:15px}'
+      +'.nm-chk2{display:inline-flex;width:17px;height:17px;color:#12b886}'
+      +'.nm-chk2 svg{width:17px;height:17px}'
+      +'.nm-chip button{border:0;background:none;color:#0c8a66;font-size:16px;cursor:pointer;padding:0 0 0 2px;line-height:1}'
+      +'.nm-srch{display:flex;align-items:center;gap:10px;background:var(--surface);border:1.5px solid var(--line);border-radius:14px;padding:3px 14px;margin-bottom:12px}'
+      +'.nm-srch-ic{color:var(--muted);display:inline-flex;width:20px;height:20px;flex:0 0 20px}'
+      +'.nm-srch-ic svg{width:20px;height:20px}'
+      +'.nm-srch input{border:0;background:transparent;min-height:48px;font-size:16px;padding:0}'
+      +'.nm-srch input:focus{outline:0;border:0}'
+      +'.nm-list{background:var(--surface);border:1.5px solid var(--line);border-radius:16px;max-height:250px;overflow-y:auto;-webkit-overflow-scrolling:touch}'
+      +'.nm-row{display:flex;align-items:center;gap:14px;width:100%;border:0;background:none;border-top:1px solid var(--line);padding:14px 16px;cursor:pointer;font:inherit;color:var(--fg);text-align:left}'
+      +'.nm-row:first-child{border-top:0}'
+      +'.nm-row.on{background:var(--accent-soft)}'
+      +'.nm-name{flex:1;font-size:16px;font-weight:600;min-width:0}'
+      +'.nm-cb{width:26px;height:26px;border-radius:8px;border:2px solid var(--line);flex:0 0 26px;display:grid;place-items:center;color:#fff}'
+      +'.nm-cb svg{width:16px;height:16px}'
+      +'.nm-cb.on{background:#12b886;border-color:#12b886}'
+      +'.nm-lbl{display:block;margin-bottom:12px}'
+      +'.nm-ph-lbl{display:flex;align-items:center;gap:8px}'
+      +'.nm-clip{display:inline-flex;width:20px;height:20px;color:var(--muted)}'
+      +'.nm-clip svg{width:20px;height:20px}'
+      +'.nm-ta{width:100%;min-height:92px;border:1.5px solid var(--line);border-radius:16px;padding:14px;font-size:16px;background:var(--surface);resize:vertical}'
+      +'.nm-ta:focus{outline:0;border-color:#12b886}'
+      +'.nm-empty{padding:16px;color:var(--muted);text-align:center}'
+      +'.nm-foot{position:sticky;bottom:0;display:flex;gap:12px;padding:14px 0 10px;background:linear-gradient(to top,var(--bg) 72%,transparent)}'
+      +'.nm-cancel{flex:0 0 auto;min-width:130px;border:1.5px solid var(--line);background:var(--surface);border-radius:16px;padding:16px;font-size:16px;font-weight:700;cursor:pointer;color:var(--fg)}'
+      +'.nm-send{flex:1;border:0;border-radius:16px;padding:16px;font-size:17px;font-weight:800;color:#fff;cursor:pointer;background:linear-gradient(135deg,#21cf9a,#0f9b6c);display:flex;align-items:center;justify-content:center;gap:9px}'
+      +'.nm-send-ic{display:inline-flex;width:20px;height:20px}'
+      +'.nm-send-ic svg{width:20px;height:20px}';
+    try{st.textContent=GWC.scopeCSS(st.textContent);document.head.appendChild(st);}catch(e){}
+  }
+})();
+
+
+
+    
+(function(){
+  'use strict';
+  var closed=function(x){return ['done','closed','cancelled'].includes(x.status);};
+  var types={supply:'პროდუქციის მომარაგება',it:'პროგრამული / IT',finance:'ფინანსური საკითხი',repair:'სარემონტო სამუშაოები',swapitem:'ნივთის ამოცვლა',damaged:'დაზიანებული ნივთი',technical:'ტექნიკური პრობლემა',staff:'საწყობის საჭიროებები',complaint:'მომხმარებლის პრეტენზია',vacation:'შვებულება',late:'დაგვიანება / გაცდენა',shiftswap:'ცვლის გადაცვლა',idea:'იდეა',misc:'სხვადასხვა',dismissal:'გათავისუფლება',photos:'ფოტოები',other:'სხვა'};
+  window.__gwcContext=function(){return {employeeId:S.emp&&S.emp.id,simulateContacts:hrSimulatedWorkspace(),rawRole:chatAdminActor()?'admin':'employee',role:chatAdminActor()?'manager':'employee'};};
+  window.__gwcDirectory=function(){
+    var units=col.units.filter(function(u){return u.type!=='org';}).map(function(u){return {id:u.id,name:u.name||u.code||u.id};});
+    return {objects:units,branches:units,warehouses:col.units.filter(function(u){return /warehouse|საწყობი/.test(u.type||'');}).map(function(u){return {id:u.id,name:u.name};}),employees:col.employees.map(function(e){return {id:e.id,name:empName(e),phone:e.phone||'',objectId:e.unitId,branchId:e.unitId,status:e.status,role:(col.users.find(function(u){return u.employeeId===e.id;})||{}).role||'employee'};})};
+  };
+  GWC.issueRows=function(arch,obj,q){
+    var db;try{db=JSON.parse(window.__gwcIssueStore().read());}catch(e){return '<div class="alert warn">საკითხების წაკითხვა ვერ მოხერხდა; მონაცემები არ შეცვლილა.</div>';}
+    var me=S.emp||{},adm=chatAdminActor();q=q.toLowerCase().trim();
+    var rows=(db.issues||[]).filter(function(it){return (adm||it.objectId===me.unitId||(it.registrant||{}).id===me.id||(it.assignees||[]).some(function(a){return a.id===me.id;}))&&closed(it)===arch&&(!adm||!obj||it.objectId===obj)&&(!q||[it.number,it.objectName,it.description,(it.registrant||{}).name,types[it.typeId]].join(' ').toLowerCase().includes(q));}).sort(function(a,b){return (b.updatedAt||b.createdAt||'').localeCompare(a.updatedAt||a.createdAt||'');});
+    return rows.length?'<div class="cu-list">'+rows.map(function(it){return '<button class="cu-row" onclick="GWC.issue(\'issue='+encodeURIComponent(it.id)+'\')"><span class="cu-ic cu-iss">▤</span><span class="cu-bd"><b class="cu-nm">#'+esc(it.number)+' · '+esc(types[it.typeId]||'საკითხი')+'</b><span class="cu-last">'+esc(it.objectName||'')+' · '+esc(it.description||'')+'</span></span><span class="cu-rt"><span class="cu-tm">'+esc(chatWhen(it.updatedAt||it.createdAt||''))+'</span></span></button>';}).join('')+'</div>':'';
+  };
+  var issueVisit;
+  function dismissIssue(){
+    var frame=document.getElementById('ghr-workchat-issue-frame');
+    if(!frame)return;
+    frame.remove();
+    if(S.me&&S.view==='workchat')render();
+  }
+  GWC.closeIssue=function(){
+    if(issueVisit&&history.state?.hrIssue===issueVisit.key)history.back();
+    else dismissIssue();
+  };
+  window.addEventListener('popstate',function(event){
+    if(event.state?.hrIssue&&issueVisit?.key===event.state.hrIssue&&issueVisit.account===S.me?.id&&
+       issueVisit.employee===S.emp?.id&&S.view==='workchat')showIssue(issueVisit.route);
+    else dismissIssue();
+  });
+  GWC.issue=function(route){
+    if(!S.me||!S.emp||S.view!=='workchat')return;
+    var previous=issueVisit;
+    issueVisit={key:Date.now().toString(36)+Math.random().toString(36).slice(2),account:S.me.id,employee:S.emp.id,route:route||''};
+    try{
+      var state=Object.assign({},history.state,{hrIssue:issueVisit.key});
+      if(previous&&history.state?.hrIssue===previous.key)history.replaceState(state,'');
+      else history.pushState(state,'');
+    }catch{issueVisit=null;}
+    showIssue(route);
+  };
+  function showIssue(route){
+    var old=document.getElementById('ghr-workchat-issue-frame');if(old)old.remove();
+    var wrap=document.createElement('div');wrap.id='ghr-workchat-issue-frame';wrap.className='gm-embed';wrap.style='position:fixed;inset:0;z-index:1000;background:var(--bg);display:flex;flex-direction:column';
+    var back=document.createElement('button');back.textContent='← სამსახურებრივი ჩატი';back.className='btn';back.style='flex:0 0 auto;min-height:48px;text-align:left;border-radius:0';back.onclick=GWC.closeIssue;
+    var fr=document.createElement('iframe');fr.title='საკითხის რეგისტრაცია და მიმოწერა';fr.style='width:100%;flex:1;min-height:0;border:0';fr.setAttribute('allow',"camera 'none'; microphone 'none'; geolocation 'none'");fr.src='./workchat-issues.html?'+(route||'');wrap.append(back,fr);document.body.appendChild(wrap);
+  }
+  // Remove only the two highlighted shortcuts from this new-chat surface.
+  // Shared official/control functions and stored records remain available elsewhere.
+  GWC.cleanView=function(html){
+    var doc=new DOMParser().parseFromString(html,'text/html');
+    doc.querySelectorAll('.ch-qb.off, .ch-seg button[onclick*="S._chCtrl=true"]').forEach(function(button){button.remove();});
+    doc.querySelectorAll('.ch-quick').forEach(function(row){row.style.gridTemplateColumns='repeat('+row.children.length+', minmax(0, 1fr))';});
+    return doc.body.innerHTML;
+  };
+  var view=function(){if(!S.me||!S.emp)return '';return '<section id="ghr-new-chat">'+GWC.cleanView(GWC.view())+'</section>';};
+  EXTRA_VIEWS.workchat=view;V3MAP.workchat=view;V3TITLE.workchat='სამსახურებრივი ჩატი';PH.workchat=['chat','სამსახურებრივი ჩატი და საკითხები'];ICONS.workchat=ICONS.chat;if(typeof GICONS!=='undefined')GICONS.workchat=GICONS.chat;
+  var oldNav=V3NAV;V3NAV=function(){var rows=oldNav.apply(this,arguments).map(function(r){return r.slice();});if(!rows.some(function(r){return r[0]==='workchat';})){var at=rows.findIndex(function(r){return r[0]==='chat';});rows.splice(at<0?rows.length:at+1,0,['workchat','სამსახურებრივი ჩატი']);}return rows;};
+  // Preserve each chat route's independent view state; no chat records/statuses are transformed.
+  var saved={chat:{},workchat:{}},oldGo=go;
+  go=function(v,p){var from=S.view;if(v!==from&&(v==='chat'||v==='workchat'||from==='chat'||from==='workchat')){if(from==='chat'||from==='workchat'){var own={};Object.keys(S).filter(function(k){return k.indexOf('_ch')===0;}).forEach(function(k){own[k]=S[k];});saved[from]=own;}if(v==='chat'||v==='workchat'){Object.keys(S).filter(function(k){return k.indexOf('_ch')===0;}).forEach(function(k){delete S[k];});Object.assign(S,saved[v]);}}return oldGo(v,p);};
+  var mo=new MutationObserver(function(){var f=document.getElementById('ghr-workchat-issue-frame');if(f&&(!S.me||S.view!=='workchat'))f.remove();});mo.observe(document.getElementById('app'),{childList:true});
+})();
+
+/* Retire only the legacy chat entry. Shared conversation records and handlers
+   remain intact because the new work chat uses the same history and statuses. */
+(function(){
+  var previousNav=V3NAV;
+  V3NAV=function(){return previousNav.apply(this,arguments).filter(function(row){return row[0]!=='chat';});};
+  var previousGo=go;
+  go=function(view,param){return previousGo.call(this,view==='chat'?'workchat':view,param);};
+  // Notifications also assign S.view directly: normalize before rendering so
+  // their conversation selection survives and opens inside the new work chat.
+  var previousRender=render;
+  render=function(){if(S.view==='chat')S.view='workchat';return previousRender.apply(this,arguments);};
+  EXTRA_VIEWS.chat=EXTRA_VIEWS.workchat;
+  V3MAP.chat=V3MAP.workchat;
+  V3TITLE.chat=V3TITLE.workchat;
+  render();
+})();

@@ -1,0 +1,44 @@
+/* A visible mode label; original module design is otherwise retained. */ .cash-demo-banner {
+  position: relative;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 18px;
+  padding: 10px 22px;
+  background: #fff7d9;
+  border-bottom: 1px solid #eedb9b;
+  color: #665215;
+  font: 12px/1.6 Arial,sans-serif;
+}
+.cash-demo-banner strong {
+  color: #472143;
+}
+.cash-demo-banner span {
+  flex: 1 1 300px;
+}
+.cash-demo-banner a {
+  color: #6a247b;
+  font-weight: 600;
+  text-decoration: underline;
+}
+.cash-demo-banner select {
+  max-width: 100%;
+  padding: 7px;
+  border: 1px solid #d8c382;
+  border-radius: 7px;
+  background: #fffdf4;
+  color: #472143;
+}
+body:has(.cash-demo-banner) > .side {
+  top: 58px;
+}
+@media(max-width:800px) {
+  .cash-demo-banner {
+    padding: 9px 13px;
+    gap: 5px 12px;
+  }
+  body:has(.cash-demo-banner) > .side {
+    top:0;
+  }
+}

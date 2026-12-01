@@ -1,0 +1,2 @@
+@extends('career.partials.public-start')
+@section('career-body')<div class="gc-success"><div class="gc-success-icon">✓</div><span class="gc-eyebrow">APPLICATION RECEIVED</span><h1>განაცხადი წარმატებით გაიგზავნა!</h1><p>მადლობა Giftoy-ის მიმართ ინტერესისთვის. შენი მონაცემები მიღებულია და შერჩევის პროცესში განვიხილავთ.</p><a class="gc-button" href="{{ route('career.index') }}">ვაკანსიებზე დაბრუნება</a></div>@endsection

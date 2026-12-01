@@ -1,0 +1,526 @@
+/* Presentation adapter only. Cash handlers, counts, receipts and all DOM hooks remain original. */ :root {
+  --brand:var(--suite-purple,#7046b3);
+  --brand-deep:#50317e;
+  --ink:var(--suite-ink,#252333);
+  --muted:var(--suite-muted,#686779);
+  --line:var(--suite-border,#e5e5ed);
+  --paper:var(--suite-bg,#f6f7fb);
+  --bg:var(--suite-bg,#f6f7fb)
+}
+body {
+  background:var(--paper);
+  color:var(--ink);
+  font-family:GiftoyFira,Arial,sans-serif;
+  line-height:1.55
+}
+main {
+  min-width:0
+}
+.workspace,.layout,.card,.panel {
+  min-width:0
+}
+h1,h2,h3,.heading h1,.sectionhead h2 {
+  color:var(--ink)
+}
+h1,.heading h1 {
+  font-size:26px;
+  letter-spacing:-.5px;
+  line-height:1.45
+}
+.heading {
+  margin-bottom:20px;
+  gap:16px
+}
+.heading p,.sectionhead p,.helper {
+  color:var(--muted)
+}
+.card,.panel,.receipt-category,.practice-bar {
+  border-color:var(--line);
+  border-radius:14px;
+  box-shadow:0 2px 6px #20233304
+}
+.primary,button.primary,.actions .primary,.receipt-footer .primary {
+  background:var(--brand);
+  border-color:var(--brand);
+  color:#fff;
+  box-shadow:none;
+  border-radius:10px;
+  min-height:48px
+}
+.primary:hover:not(:disabled),button.primary:hover:not(:disabled) {
+  background:#5b3598
+}
+.secondary,.link,.receipt-back {
+  color:var(--brand);
+  background:#fff;
+  border-color:var(--line);
+  border-radius:10px;
+  min-height:44px
+}
+button.icon,#refresh {
+  width:48px;
+  min-width:48px;
+  height:48px;
+  border-radius:10px
+}
+input:not([type=checkbox]):not([type=radio]),select,textarea,.search,.picker-search {
+  border-color:var(--line);
+  border-radius:10px;
+  color:var(--ink)
+}
+input::placeholder,textarea::placeholder {
+  color:#777485
+}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible {
+  outline:3px solid #8d63cd;
+  outline-offset:3px
+}
+.side nav button.selected {
+  background:var(--brand);
+  color:#fff;
+  box-shadow:none
+}
+.side nav button {
+  border-radius:10px
+}
+.panel-head {
+  padding:18px 20px
+}
+.panel-body {
+  padding:20px
+}
+.empty {
+  padding:36px 20px;
+  color:var(--muted)
+}
+.date-range,.filterbar {
+  gap:10px
+}
+.date-range label,.filter-choice>span,.month-label {
+  color:var(--muted)
+}
+th {
+  color:#5c5a6c;
+  background:#f8f8fb
+}
+td small {
+  color:var(--muted)
+}
+.top,#connection {
+  color:var(--muted)
+}
+.cash-card {
+  border-color:var(--line);
+  border-radius:12px;
+  box-shadow:none
+}
+.cash-card.filled {
+  background:#f4effa;
+  border-color:#b99bdc
+}
+.cash-card:focus-within {
+  border-color:#8d63cd;
+  box-shadow:0 0 0 3px #7046b315
+}
+.countbox {
+  border-color:var(--line);
+  height:50px
+}
+.countbox input[type=number] {
+  border-radius:0;
+  color:var(--ink);
+  min-height:48px
+}
+.minus {
+  color:var(--brand);
+  background:#f2edf8;
+  border-color:var(--line);
+  min-width:40px;
+  min-height:48px
+}
+.tap-plus {
+  background:var(--brand);
+  color:white
+}
+.grouptitle h3:before {
+  background:var(--brand)
+}
+.deposit-box {
+  border-radius:14px
+}
+.shift-info,.meta #status {
+  background:#f1ecf8;
+  color:#56328d;
+  border-color:#ded2ee
+}
+.steps,.actions {
+  background:#fff
+}
+.step.active {
+  border-color:var(--brand)
+}
+.locked {
+  padding:30px 20px
+}
+.locked h2 {
+  font-size:24px
+}
+.working-icon {
+  margin-bottom:12px
+}
+.work-meta {
+  color:var(--muted)
+}
+.pending-shifts,.pending-shift {
+  border-radius:14px
+}
+.pending-shift {
+  background:#fff
+}
+.pending-shift-info>strong {
+  color:var(--ink)
+}
+.dialog,.modal-head {
+  border-color:var(--line)
+}
+dialog {
+  border-radius:16px
+}
+dialog::backdrop {
+  background:#171d2d88
+}
+#toast {
+  background:#252333;
+  color:#fff
+}
+/* Embedded pages use one global brand/navigation. Every local action and connection indicator remains. */ .suite-embedded body>header:not(.top) {
+  min-height:52px;
+  height:auto;
+  padding:8px 24px;
+  border-bottom:1px solid var(--line);
+  box-shadow:none
+}
+.suite-embedded body>header>.employee {
+  margin-left:auto
+}
+.suite-embedded body>main {
+  max-width:1280px;
+  padding:20px 24px;
+  margin:0 auto
+}
+.suite-embedded .heading h1 {
+  font-size:24px;
+  margin-bottom:4px
+}
+.suite-embedded .heading p {
+  font-size:13px
+}
+.suite-embedded .side {
+  position:relative;
+  inset:auto;
+  width:auto;
+  min-height:0;
+  padding:12px 24px;
+  display:flex;
+  flex-direction:row;
+  align-items:center;
+  gap:16px;
+  border-right:0;
+  border-bottom:1px solid var(--line);
+  box-shadow:none;
+  overflow:visible
+}
+.suite-embedded .side>.brand {
+  display:none
+}
+.suite-embedded .side #nav {
+  display:flex;
+  flex-wrap:wrap;
+  gap:6px;
+  flex:1
+}
+.suite-embedded .side #nav button {
+  flex-direction:row;
+  align-items:center;
+  width:auto;
+  min-height:48px;
+  padding:10px 14px;
+  margin:0;
+  white-space:normal;
+  font-size:13px
+}
+.suite-embedded .side .identity {
+  display:flex;
+  padding:0;
+  border:0;
+  gap:8px
+}
+.suite-embedded .side .identity small {
+  font-size:11px
+}
+.suite-embedded .workspace {
+  margin-left:0
+}
+.suite-embedded .workspace>.top {
+  height:auto;
+  min-height:50px;
+  padding:6px 24px;
+  background:#fff
+}
+.suite-embedded .workspace>main {
+  max-width:1480px;
+  padding:22px 24px;
+  margin:0 auto
+}
+.suite-embedded .workspace .heading {
+  margin-bottom:18px
+}
+/* Avoid a nested fixed navigation rail in legacy linked cash screens. */
+@media(max-width:760px) {
+  body {
+    font-size:14px
+  }
+  h1,.heading h1 {
+    font-size:23px
+  }
+  button:not(.currency-art):not(.tap-plus),a.primary,a.secondary,summary {
+    min-height:48px
+  }
+  input:not([type=checkbox]):not([type=radio]),select,textarea {
+    font-size:16px;
+    min-height:48px
+  }
+  .countbox input[type=number] {
+    font-size:18px
+  }
+  .countbox .minus {
+    min-width:44px;
+    min-height:48px
+  }
+  .heading {
+    align-items:flex-start
+  }
+  .heading p {
+    font-size:13px
+  }
+  .meta {
+    gap:8px;
+    flex-wrap:wrap
+  }
+  .meta .branch {
+    font-size:12px
+  }
+  .card,.panel {
+    border-radius:12px
+  }
+  .panel-head,.panel-body {
+    padding:16px
+  }
+  .date-range {
+    align-items:flex-end
+  }
+  .date-range label {
+    min-width:0
+  }
+  .date-range input {
+    width:100%;
+    min-width:0
+  }
+  .filterbar {
+    flex-wrap:wrap
+  }
+  .filterbar>* {
+    min-width:0
+  }
+  .filterbar select {
+    max-width:100%
+  }
+  .locked {
+    padding:24px 14px
+  }
+  .locked h2 {
+    font-size:22px
+  }
+  .work-meta {
+    flex-wrap:wrap;
+    font-size:12px;
+    gap:10px
+  }
+  .receipt-result,.deposit-hint,.stage-description {
+    font-size:12px
+  }
+  .deposit-fields label {
+    font-size:12px
+  }
+  .suite-embedded body>header:not(.top) {
+    padding:6px 16px
+  }
+  .suite-embedded body>main,.suite-embedded .workspace>main {
+    padding:16px 14px calc(24px + env(safe-area-inset-bottom))
+  }
+  .suite-embedded .side {
+    padding:8px 14px;
+    flex-wrap:wrap;
+    gap:8px
+  }
+  .suite-embedded .side #nav {
+    display:flex;
+    gap:6px;
+    width:100%
+  }
+  .suite-embedded .side #nav button {
+    flex:1;
+    justify-content:center;
+    font-size:12px;
+    padding:8px;
+    min-width:0
+  }
+  .suite-embedded .side .identity strong {
+    font-size:12px
+  }
+  .suite-embedded .side .identity>span {
+    width:30px;
+    height:30px
+  }
+  .suite-embedded .workspace>.top {
+    padding:4px 14px;
+    font-size:12px;
+    gap:8px
+  }
+  .suite-embedded .top>div {
+    gap:8px
+  }
+  dialog {
+    max-height:calc(100dvh - 24px)
+  }
+  .modal-head,#modalBody {
+    padding:16px
+  }
+}
+@media(prefers-reduced-motion:reduce) {
+  *,*::before,*::after {
+    scroll-behavior:auto!important;
+    transition:none!important
+  }
+}
+/* Selection is a full surface, not only an outline; semantic status labels remain. */ .stage-card.selected,.review-nav button.selected {
+  background:var(--brand);
+  color:#fff;
+  border-color:var(--brand);
+  outline-color:var(--brand);
+  box-shadow:none
+}
+.stage-card.selected small,.stage-card.selected>span:not(.stage-number) {
+  color:#fff
+}
+.currency-art {
+  min-height:48px
+}
+.currency-art.coin {
+  min-width:48px
+}
+.suite-embedded .side #nav {
+  margin-top:0
+}
+.suite-embedded .side #nav button span {
+  min-height:0
+}
+/* Keep the account switch accessible in the embedded employee page. */ .suite-embedded body>header:has(>.employee):not(:has([data-cash-logout])) {
+  display:none
+}
+
+/* The unified shell owns module navigation. Keep standalone links available,
+   and retain refresh/retry, financial actions and the demo reviewer selector. */
+.suite-embedded .cash-demo-banner > a {
+  display: none;
+}
+.suite-embedded .cash-demo-banner {
+  padding: 7px 20px;
+  font-size: 11px;
+}
+
+@media (max-width: 700px) {
+  .suite-embedded .side #nav {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .side #nav button span {
+    overflow-wrap: anywhere;
+  }
+}
+
+.cash-page-title {
+  margin: 0 0 1rem;
+  font-size: clamp(1.35rem, 3vw, 1.85rem);
+  line-height: 1.35;
+}
+.pending-shift-top, .pending-shift-info { flex-wrap: wrap; }
+.pending-shift-action { display: grid; gap: .8rem; }
+.pending-shift-action > [role="status"]:empty { display: none; }
+.pending-shift-action .deposit-note {
+  display: grid;
+  gap: .45rem;
+  padding: 0;
+  border: 0;
+  text-align: start;
+  justify-content: stretch;
+  cursor: text;
+  font-size: .95rem;
+}
+.pending-shift-action .deposit-note:focus-within { outline: none; }
+.deposit-note small { font-size: .85rem; color: #655f70; }
+.deposit-note textarea {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: .75rem;
+  font: inherit;
+  font-size: 1rem;
+  resize: vertical;
+}
+.deposit-note textarea:focus-visible { outline: 2px solid #6948ad; outline-offset: 2px; }
+
+.pending-shifts.has-pending, .pending-shifts.all-clear {
+  padding: 0;
+  overflow: hidden;
+}
+.pending-shifts.has-pending { border-color: #e1aaa6; }
+.pending-shifts.has-pending > summary {
+  display: flex;
+  align-items: center;
+  gap: .65rem;
+  padding: .85rem 1rem;
+  list-style: none;
+  cursor: pointer;
+  background: #fff2f0;
+  color: #922e27;
+}
+.pending-shifts > summary::-webkit-details-marker { display: none; }
+.pending-shifts > summary span { margin-inline-start: auto; font-weight: bold; }
+.pending-shifts > summary::after {
+  content: '';
+  width: .5rem;
+  height: .5rem;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+.pending-shifts[open] > summary::after { transform: rotate(225deg); }
+.pending-shifts > summary:focus-visible { outline-offset: -4px; }
+.pending-shifts .pending-shifts-list { padding: .8rem; }
+.pending-shifts.has-pending .pending-shift-status { background: #fff2f0; color: #922e27; }
+.pending-shifts.all-clear {
+  background: #eef7f0;
+  color: #295b38;
+  border-color: #c8dfcd;
+  padding: .85rem 1rem;
+}
+
+#actionSearch { width: 100%; min-width: 0; box-sizing: border-box; align-self: stretch; }
+
+@media (pointer: coarse) {
+  :where(body) input[inputmode],
+  :where(body) textarea { scroll-margin-block: 4rem; }
+  main input:is([inputmode], [type="text"], [type="number"]),
+  main textarea { font-size: max(16px, 1em); }
+}

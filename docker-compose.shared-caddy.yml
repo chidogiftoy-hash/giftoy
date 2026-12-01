@@ -1,0 +1,14 @@
+# ვარიანტი B: იმავე სერვერზე უკვე მუშაობს giftoy-caddy (80/443 დაკავებულია).
+# app უერთდება giftoy-caddy-ის ქსელს; საკუთარი caddy არ ეშვება.
+# .env: COMPOSE_FILE=docker-compose.yml:docker-compose.shared-caddy.yml
+#       COMPOSE_PROFILES=            (ცარიელი — caddy არა)
+#       PROXY_NETWORK=<giftoy-ის ქსელი, იხ. docker network ls>
+#       APP_DIR=/var/www_chido       (იგივე გზა giftoy-caddy-შიც უნდა იყოს მიმაგრებული)
+services:
+  app:
+    networks: [default, proxy]
+
+networks:
+  proxy:
+    external: true
+    name: ${PROXY_NETWORK:-giftoy_default}

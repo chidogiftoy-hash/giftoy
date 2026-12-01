@@ -1,0 +1,4 @@
+- Original HTML questionnaire: 40 originally authored, 31–40 removed by versioned cleanup => 30 active questions.
+- Preserved the existing JS rendering for short/full, answer options, notes, character and recommendation.
+- Added template selector and explicit no-overwrite restore control.
+- Syntax and ZIP integrity tested locally; Laravel production database integration not verified here.

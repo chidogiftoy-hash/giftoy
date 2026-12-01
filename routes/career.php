@@ -1,0 +1,35 @@
+<?php
+use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\Career\BladeCareerController as Career;
+use App\Http\Controllers\Career\OriginalExactCareerController as Original;
+Route::get('/career',[Original::class,'originalPublic'])->name('career.index');
+Route::get('/career/respond/{token}',[Original::class,'originalTokenPage'])->name('career.token');
+Route::post('/career/respond/{token}',[Original::class,'originalTokenReply'])->middleware('throttle:6,1')->name('career.token.reply');
+Route::get('/career/done',[Career::class,'done'])->name('career.done');
+Route::get('/career/vacancies/{id}',[Career::class,'detail'])->name('career.vacancy');
+Route::get('/career/vacancies/{id}/apply',[Career::class,'applicationForm'])->name('career.application.form');
+Route::post('/career/vacancies/{id}/apply',[Original::class,'originalApply'])->middleware('throttle:10,1')->name('career.apply');
+Route::middleware(['auth','is_admin'])->prefix('admin/career')->name('admin.career.')->group(function(){
+ Route::get('/',[Original::class,'originalAdmin'])->name('index');
+ Route::post('/sync-original',[Original::class,'originalSync'])->middleware('throttle:60,1')->name('original.sync');
+ Route::get('/health-original',[Original::class,'originalHealth'])->name('original.health');
+ Route::get('/vacancies',[Original::class,'originalAdmin'])->name('vacancies');
+ Route::get('/vacancies/create',[Career::class,'vacancyForm'])->name('vacancies.create');
+ Route::get('/vacancies/{id}',[Career::class,'vacancyShow'])->name('vacancies.show');
+ Route::post('/vacancies',[Career::class,'saveVacancy'])->name('vacancies.store');
+ Route::post('/vacancies/{id}/toggle',[Career::class,'toggleVacancy'])->name('vacancies.toggle');
+ Route::get('/vacancies/{id}/edit',[Career::class,'vacancyForm'])->name('vacancies.edit');
+ Route::post('/vacancies/{id}',[Career::class,'saveVacancy'])->name('vacancies.update');
+ Route::get('/templates',[Original::class,'originalAdmin'])->name('templates');
+ Route::get('/templates/create',[Career::class,'templateForm'])->name('templates.create');
+ Route::post('/templates',[Career::class,'saveTemplate'])->name('templates.store');
+ Route::get('/templates/{id}/edit',[Career::class,'templateForm'])->name('templates.edit');
+ Route::post('/templates/{id}',[Career::class,'saveTemplate'])->name('templates.update');
+ Route::get('/candidates',[Original::class,'originalAdmin'])->name('candidates');
+ Route::get('/candidates/{id}',[Career::class,'candidateDetail'])->name('candidate');
+ Route::post('/candidates/{id}',[Career::class,'updateCandidate'])->name('candidate.update');
+ Route::get('/candidates/{id}/cv',[Career::class,'cv'])->name('candidate.cv');
+ Route::get('/reserve',[Original::class,'originalAdmin'])->name('reserve');
+ Route::get('/logs',[Original::class,'originalAdmin'])->name('logs');
+ Route::get('/branches/check',[Career::class,'branchCheck'])->name('branches.check');
+});
