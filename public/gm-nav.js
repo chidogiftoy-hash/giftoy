@@ -17,9 +17,10 @@
 
   // HR-ის ხედზე გადასვლა: მენიუდან პირდაპირ, ადმინის გვერდიდან /hr-ის გავლით.
   function openView(v) {
-    if (framed) { try { P.go(v); closeDrawer(); return; } catch (e) {} }
+    var inHr = false;
+    try { inHr = framed && !P.__gmShell && P.eval('typeof S') === 'object'; } catch (e) {}
+    if (inHr) { try { P.go(v); closeDrawer(); return; } catch (e) {} }
     try { P.name = 'gmgo:' + v; } catch (e) {}
-    closeDrawer();
     P.location.href = '/hr';
   }
 
