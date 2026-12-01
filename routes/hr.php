@@ -10,4 +10,4 @@ Route::any('/hr/{path?}', [HrController::class, 'handle'])
     ->middleware('throttle:600,1')
     ->name('hr.entry');
 
-\Illuminate\Support\Facades\Route::get("/hr-menu", fn () => view("admin.hr-menu"))->middleware("auth")->name("hr.menu");
+\Illuminate\Support\Facades\Route::get("/hr-menu", fn () => view(request()->boolean("old") ? "admin.hr-menu" : "admin.nav-menu"))->middleware("auth")->name("hr.menu");

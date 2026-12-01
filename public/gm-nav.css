@@ -1,0 +1,17 @@
+/* ერთიანი გვერდითი მენიუ — admin/partials/nav.blade.php */
+html.gn-page,html.gn-page body{margin:0;background:#0b1a30;overflow-x:hidden;scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+html.gn-page ::-webkit-scrollbar{display:none}
+#gm-nav{display:flex;flex-direction:column;gap:2px;padding:8px 8px 20px;background:#0b1a30;font-family:"Noto Sans Georgian",system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-tap-highlight-color:transparent}
+#gm-nav .gn-t{padding:14px 12px 5px;color:#8fa3c4;font-size:12px;font-weight:700;letter-spacing:.02em}
+#gm-nav .gn-i{display:flex;align-items:center;gap:12px;min-height:42px;padding:8px 10px;border:0;border-radius:10px;background:none;color:#e8edf5;font:inherit;font-size:15px;font-weight:600;line-height:1.25;text-align:left;text-decoration:none;cursor:pointer;width:100%;box-sizing:border-box}
+#gm-nav .gn-i svg{flex:0 0 22px;width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#gm-nav .gn-l{flex:1 1 auto;min-width:0}
+#gm-nav .gn-i:active{background:rgba(255,255,255,.08)}
+@media(hover:hover){#gm-nav .gn-i:hover{background:rgba(255,255,255,.06)}}
+#gm-nav .gn-i.on{background:rgba(52,211,153,.15);color:#34d399}
+#gm-nav .gn-i[data-ext] .gn-l::after{content:" ↗";color:#8fa3c4;font-weight:400}
+#gm-nav .gn-p{display:none;flex:0 0 auto;width:30px;height:30px;margin:-4px -4px -4px 0;border:0;border-radius:8px;background:none;color:#6b7fa3;font-size:18px;line-height:1;cursor:pointer}
+#gm-nav.gn-pm .gn-p{display:block}
+#gm-nav .gn-p.on{color:#fbbf24}
+#gm-nav .gn-e{margin-top:10px;border-top:1px solid rgba(255,255,255,.1);border-radius:0 0 10px 10px;padding-top:12px;color:#9fb0cc;font-size:14px}
+#gm-nav.gn-pm .gn-e{color:#fbbf24}
