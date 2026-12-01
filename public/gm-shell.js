@@ -16,13 +16,21 @@
     if (st.css) {
       var s = document.createElement('style');
       s.id = 'gm-shell-css';
-      s.textContent = st.css + '\n#gm-bnav{display:none!important}';
+      s.textContent = st.css + '\n#gm-bnav{display:none!important}' +
+        'html.gm-shell body{background:var(--bg)!important}' +
+        'html.gm-shell #layout-wrapper,html.gm-shell .main-content,html.gm-shell .page-content,html.gm-shell .footer{background:transparent!important}';
       document.head.appendChild(s);
     }
   } catch (e) {}
   window.__gmShell = 1;
 
+  // ფონის ერთიანი ფერი: ეს ბლოკები თემის გადამღებავმა სკრიპტმა არ უნდა შეღებოს.
+  function flat() {
+    [].forEach.call(document.querySelectorAll('#layout-wrapper,.main-content,.page-content,.footer'), function (e) { e.setAttribute('data-gthb', '1'); });
+  }
+
   function bar() {
+    flat();
     if (!st.bar || document.querySelector('nav.bottombar')) return;
     var w = document.createElement('div');
     w.innerHTML = st.bar;
