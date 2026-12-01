@@ -66,19 +66,4 @@
       e.preventDefault(); P.location.href = a.href;
     }
   });
-
-  // HR-ში არჩეული ფერთა თემის გადაცემა ადმინის გვერდებისთვის (cookie ghr_tid).
-  if (framed) {
-    var setTheme = function (id) {
-      d.cookie = 'ghr_tid=' + encodeURIComponent(id || '') + ';path=/;max-age=31536000;SameSite=Lax';
-    };
-    try {
-      setTheme(P.curTheme());
-      if (!P.__gmw) {
-        var orig = P.applyTheme;
-        P.applyTheme = function (id) { try { setTheme(id); } catch (e) {} return orig.apply(this, arguments); };
-        P.__gmw = 1;
-      }
-    } catch (e) {}
-  }
 })();
