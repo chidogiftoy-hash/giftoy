@@ -72,3 +72,12 @@ function hook(){try{if(typeof setTheme!=="function"||typeof curTheme!=="function
 window.setTheme=function(id){var self=this;if(String(id||"")===String(curTheme()||""))return;var t=null;try{t=THEMES.find(function(x){return x.id===id})}catch(e){}
 ask(t&&t.name?t.name:"ინტერფეისი",function(){orig.call(self,id);setTimeout(function(){try{document.dispatchEvent(new Event("visibilitychange"))}catch(e){}},500)})};window.__gmtc=1;return true}catch(e){return false}}
 if(!hook()){var n=0,iv=setInterval(function(){if(hook()||++n>60)clearInterval(iv)},250)}})();
+;(function(){/* არჩეული ინტერფეისი ყოველთვის ერთი და იგივეა: გვერდის გახსნისას HR ჯერ „შესვლამდე“ შენახულ თემას
+   ადებდა და ანგარიშის თემას აღარ აბრუნებდა. აქ ანგარიშის თემა ჩატვირთვისთანავე ედება და მოწყობილობაზეც ინახება. */
+var F=null;function LS(){if(!F){F=document.createElement("iframe");F.style.display="none";F.setAttribute("aria-hidden","true");document.documentElement.appendChild(F)}return F.contentWindow.localStorage}
+var K="gm_theme_id",applied=null;
+function put(id){try{LS().setItem(K,id||"")}catch(e){}}
+function use(id){try{if(typeof applyTheme!=="function")return;if(applied===id)return;applyTheme(id||"");applied=id}catch(e){}}
+try{var early=LS().getItem(K);if(early!==null)use(early)}catch(e){}
+function sync(){try{if(typeof curTheme!=="function"||typeof S==="undefined"||!S.emp)return false;var id=curTheme()||"";use(id);put(id);return true}catch(e){return false}}
+var n=0,iv=setInterval(function(){if(sync()||++n>80){clearInterval(iv);setInterval(sync,3000)}},250)})();
