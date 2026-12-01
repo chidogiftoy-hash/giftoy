@@ -81,3 +81,14 @@ function use(id){try{if(typeof applyTheme!=="function")return;if(applied===id)re
 try{var early=LS().getItem(K);if(early!==null)use(early)}catch(e){}
 function sync(){try{if(typeof curTheme!=="function"||typeof S==="undefined"||!S.emp)return false;var id=curTheme()||"";use(id);put(id);return true}catch(e){return false}}
 var n=0,iv=setInterval(function(){if(sync()||++n>80){clearInterval(iv);setInterval(sync,3000)}},250)})();
+;(function(){/* ყველა ობიექტის შიდა ჯგუფი ჩანს ადმინისტრატორთან და მენეჯერთან: ობიექტის ამოსარჩევი შიდა ჯგუფის თავზე.
+   სხვა ობიექტის ჯგუფში მენეჯერი მხოლოდ კითხულობს (წერა — როგორც აქამდე: წევრებს და ადმინისტრატორს). */
+function priv(){try{var r=realRole();return !!r&&r!=="employee"&&!S.viewAs}catch(e){return false}}
+function units(){try{return col.units.filter(function(u){return u.type!=="org"})}catch(e){return[]}}
+function hook(){try{if(typeof chatIgUnit!=="function"||typeof chatIntraView!=="function"||typeof realRole!=="function")return false;if(window.__gmig)return true;
+var u0=window.chatIgUnit;window.chatIgUnit=function(){if(!priv())return u0.apply(this,arguments);var o=units(),own=S.emp&&S.emp.unitId;
+if(S._igUnit&&o.some(function(u){return u.id===S._igUnit}))return S._igUnit;if(own&&o.some(function(u){return u.id===own}))return own;return o.length?o[0].id:(own||"")};
+var v0=window.chatIntraView;window.chatIntraView=function(){var html=v0.apply(this,arguments);try{if(!priv()||String(html).indexOf("ig-pick")>-1)return html;var o=units();if(o.length<2)return html;var cur=chatIgUnit();
+var pick='<div class="ig-pick gm-igp"><label class="sw-l">ობიექტის შიდა ჯგუფი</label><select class="sv-in" onchange="S._igUnit=this.value;render()">'+o.map(function(u){return'<option value="'+esc(u.id)+'"'+(u.id===cur?" selected":"")+">"+esc(chatUnitName(u.id))+"</option>"}).join("")+"</select></div>";
+return pick+html}catch(e){return html}};window.__gmig=1;return true}catch(e){return false}}
+if(!hook()){var n=0,iv=setInterval(function(){if(hook()||++n>80)clearInterval(iv)},250)}})();

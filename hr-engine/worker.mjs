@@ -1583,7 +1583,7 @@ function simulationVisible(table,r,s,data){
       const article=data.news?.find(n=>n.id===(r.nid||r.newsId));
       return !!article&&about(subjectOf(r),'board')&&(article.by===emp.id||simulationNewsFor(article,emp,data));
     }
-    case 'igmsg':return branch(r.unit,'chat');
+    case 'igmsg':return s.manager||branch(r.unit,'chat');   // every branch's internal group is readable by managers (admins see all above)
     case 'chats':return branch(r.byUnit,'chat')||(data.chatconv||[]).some(c=>c.chatId===r.id&&branch(c.unit,'chat'));
     case 'chatconv':return branch(r.unit,'chat')||(data.chats||[]).some(c=>c.id===r.chatId&&branch(c.byUnit,'chat'));
     case 'chatmsg':return (data.chatconv||[]).some(c=>c.id===r.convId&&simulationVisible('chatconv',c,s,data));
