@@ -11,3 +11,20 @@ function hook(){try{if(typeof curTheme!=="function"||typeof applyTheme!=="functi
 if(!hook()){var n=0,iv=setInterval(function(){if(hook()||++n>40)clearInterval(iv)},250)}
 function again(){try{if(typeof curTheme==="function")put(curTheme())}catch(e){}}
 [1500,4000,9000].forEach(function(t){setTimeout(again,t)});addEventListener("pagehide",again);document.addEventListener("visibilitychange",again)})();
+;(function(){/* HR-ის მიმდინარე სახის შენახვა ადმინის გვერდებისთვის (იხ. gm-shell.js) */
+var F=null;function LS(){if(!F){F=document.createElement("iframe");F.style.display="none";F.setAttribute("aria-hidden","true");document.documentElement.appendChild(F)}return F.contentWindow.localStorage}
+var RX=/bottombar|\.ico\b|\.gi\b|\.gf\b|\.navtile|\.has3|\.burger-ico/;
+function snap(){try{var h=document.documentElement,bb=document.querySelector(".bottombar");if(!bb||typeof S==="undefined"||!S.emp||S.workspace==="admin")return;
+var attrs={},vars={},names={},css=[],i,a;
+for(i=0;i<h.attributes.length;i++){a=h.attributes[i];if(a.name.indexOf("data-")===0)attrs[a.name]=a.value}
+function walk(list,wrap){for(var j=0;j<list.length;j++){var r=list[j];if(r.style){for(var q=0;q<r.style.length;q++){var p=r.style[q];if(p.indexOf("--")===0)names[p]=1}}
+if(r.cssRules&&r.conditionText!==undefined){if(r.type===4)walk(r.cssRules,"@media "+r.conditionText+"{")}
+else if(r.selectorText&&RX.test(r.selectorText)){css.push(wrap?wrap+r.cssText+"}":r.cssText)}}}
+for(i=0;i<document.styleSheets.length;i++){try{walk(document.styleSheets[i].cssRules,"")}catch(e){}}
+for(i=0;i<h.style.length;i++){if(h.style[i].indexOf("--")===0)names[h.style[i]]=1}
+var cs=getComputedStyle(h);for(var n in names){var v=cs.getPropertyValue(n);if(v&&v.trim())vars[n]=v.trim()}
+var c=bb.cloneNode(true);[].forEach.call(c.querySelectorAll(".badge"),function(x){x.remove()});
+LS().setItem("gm_shell",JSON.stringify({v:1,t:Date.now(),attrs:attrs,vars:vars,css:css.join("\n"),bar:c.outerHTML}))}catch(e){}}
+[2000,5000,10000].forEach(function(t){setTimeout(snap,t)});addEventListener("pagehide",snap);
+document.addEventListener("visibilitychange",snap);
+document.addEventListener("click",function(e){if(e.target.closest&&e.target.closest(".th-card"))setTimeout(snap,400)},true)})();

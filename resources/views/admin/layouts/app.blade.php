@@ -21,6 +21,7 @@ user-scalable=no">
     <link href="{{ asset('admin/css/app.min.css') }}" id="app-style" rel="stylesheet" type="text/css"/>
     <script src="https://code.jquery.com/jquery-3.6.1.min.js"></script>
     @stack('css')
+<script src="/gm-shell.js?v={{ @filemtime(public_path('gm-shell.js')) ?: 1 }}"></script>
 </head>
 
 <body data-sidebar="dark" data-layout-mode="light">
