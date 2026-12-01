@@ -47,6 +47,7 @@
         location.href = '/hr';
       });
     });
+    n.setAttribute('data-gthb', '1');
     document.body.appendChild(n);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bar); else bar();
