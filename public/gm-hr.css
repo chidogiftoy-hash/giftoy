@@ -239,3 +239,25 @@ html:root body .eh-tile.gm-pin[data-st="green"] .eh-icon{background:#16a34a!impo
 .eh-tile.gm-pin[data-st="red"] .gm-pn{color:#b91c1c}
 .eh-tile.gm-pin[data-st="yellow"] .gm-pn{color:#8a6300}
 .eh-tile.gm-pin[data-st="green"] .gm-pn{color:#15803d}
+
+/* ===== მართვის მთავარი: გარეთ გამოტანილი ღილაკები — მოცულობითი ფილები სამ ფერში ===== */
+html:root body .main>.gm-mt{display:grid!important;grid-template-columns:repeat(auto-fill,minmax(220px,1fr))!important;gap:14px!important;margin:6px 0 18px!important;padding:0!important;max-width:none!important}
+html:root body .main>.gm-mt.gm-empty{display:none!important}
+html:root body .main>.gm-mt .eh-tile.gm-pin{position:relative;display:grid!important;grid-template-columns:44px minmax(0,1fr);grid-auto-rows:auto;column-gap:12px;align-items:center;align-content:center;justify-items:start;text-align:left!important;width:auto!important;min-height:66px;height:auto!important;padding:12px 14px!important;margin:0!important;border-radius:12px!important;border:2px solid #7f93b8!important;background:linear-gradient(180deg,#ffffff 0%,#e9eef8 100%)!important;box-shadow:0 4px 0 #6f84ab,0 8px 16px rgba(30,45,90,.14)!important;color:#14181f!important;font-size:15px!important;font-weight:800!important;line-height:1.25!important;cursor:pointer;transition:transform .08s,box-shadow .08s}
+html:root body .main>.gm-mt .eh-tile.gm-pin::before{content:"";position:absolute;top:-2px;left:50%;width:34px;height:4px;margin-left:-17px;border-radius:0 0 4px 4px;background:#1f2a44}
+html:root body .main>.gm-mt .eh-tile.gm-pin:hover{transform:translateY(-1px)}
+html:root body .main>.gm-mt .eh-tile.gm-pin:active{transform:translateY(3px);box-shadow:0 1px 0 #6f84ab,0 2px 6px rgba(30,45,90,.14)!important}
+html:root body .main>.gm-mt .eh-tile.gm-pin .eh-icon{grid-row:1 / span 2;width:44px!important;height:44px!important;min-width:0!important;border-radius:10px!important;margin:0!important;display:flex!important;align-items:center;justify-content:center;background:#5b7bc0!important;color:#fff!important;box-shadow:inset 0 -3px 0 rgba(0,0,0,.18)!important}
+html:root body .main>.gm-mt .eh-tile.gm-pin .eh-icon svg{width:24px!important;height:24px!important}
+html:root body .main>.gm-mt .eh-tile.gm-pin>span:not(.eh-icon){grid-column:2;padding-left:12px;border-left:1px solid rgba(20,24,31,.18);overflow-wrap:anywhere;max-width:none!important;white-space:normal!important}
+html:root body .main>.gm-mt .eh-tile.gm-pin .gm-pn{grid-column:2;padding-left:12px;margin-top:2px;font-size:12px;font-weight:700}
+/* წითელი — პრობლემაა */
+html:root body .main>.gm-mt .eh-tile.gm-pin[data-st="red"]{border-color:#dc2626!important;background:linear-gradient(180deg,#fff6f6 0%,#fbc4c4 100%)!important;box-shadow:0 4px 0 #b91c1c,0 8px 16px rgba(185,28,28,.2)!important}
+html:root body .main>.gm-mt .eh-tile.gm-pin[data-st="red"] .eh-icon{background:#e11d1d!important}
+/* ყვითელი — გვარდება */
+html:root body .main>.gm-mt .eh-tile.gm-pin[data-st="yellow"]{border-color:#e0a800!important;background:linear-gradient(180deg,#fffdf0 0%,#fde58a 100%)!important;box-shadow:0 4px 0 #b88700,0 8px 16px rgba(184,135,0,.2)!important}
+html:root body .main>.gm-mt .eh-tile.gm-pin[data-st="yellow"] .eh-icon{background:#e0a100!important}
+/* მწვანე — მოგვარებულია */
+html:root body .main>.gm-mt .eh-tile.gm-pin[data-st="green"]{border-color:#16a34a!important;background:linear-gradient(180deg,#f4fff7 0%,#b5f2c9 100%)!important;box-shadow:0 4px 0 #15803d,0 8px 16px rgba(21,128,61,.2)!important}
+html:root body .main>.gm-mt .eh-tile.gm-pin[data-st="green"] .eh-icon{background:#16a34a!important}
+@media(max-width:767px){html:root body .main>.gm-mt{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important}html:root body .main>.gm-mt .eh-tile.gm-pin{grid-template-columns:36px minmax(0,1fr);column-gap:8px;padding:10px!important;font-size:13px!important;min-height:60px}html:root body .main>.gm-mt .eh-tile.gm-pin .eh-icon{width:36px!important;height:36px!important}html:root body .main>.gm-mt .eh-tile.gm-pin>span:not(.eh-icon),html:root body .main>.gm-mt .eh-tile.gm-pin .gm-pn{padding-left:8px}}
