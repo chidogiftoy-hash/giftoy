@@ -687,3 +687,10 @@ html:root body .igf .igf-crow{gap:6px!important}
 html:root body .igf .ig-mem{display:none!important}
 html:root body:has(.igf) nav.bottombar{display:none!important}
 }
+@media(max-width:999px){
+html:root body .igf .igf-compose{position:static!important;bottom:auto!important;top:auto!important;margin:0!important;flex:0 0 auto}
+html:root body .igf>.ig-pick{display:flex!important;height:auto!important;max-height:none!important;overflow:visible!important;visibility:visible!important;margin:0!important;padding:6px 10px!important;border:0!important;border-bottom:1px solid #ececf1!important;background:#fff!important;flex:0 0 auto;order:0}
+html:root body .igf>.ig-pick label{display:none!important}
+html:root body .igf>.ig-pick select{flex:1 1 auto;width:100%;height:38px!important;border:1px solid #e3e5ea!important;border-radius:10px!important;background:#f7f8fa!important;font-size:15px!important;margin:0!important;padding:0 10px!important}
+html:root body .igf>.chx-head{order:-1}
+}
