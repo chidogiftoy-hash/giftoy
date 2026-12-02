@@ -22,7 +22,7 @@ Route::any('/hr/{path?}', [HrController::class, 'handle'])
         foreach ($pins as $p) {
             if (!is_array($p)) { continue; }
             $row = [];
-            foreach ($p as $k => $v) { if (is_string($k) && strlen($k) <= 12 && is_scalar($v)) { $row[$k] = mb_substr((string) $v, 0, 300); } }
+            foreach ($p as $k => $v) { if (is_string($k) && strlen($k) <= 12 && is_scalar($v)) { $row[$k] = mb_substr((string) $v, 0, 4000); } }
             $clean[] = $row;
         }
         @mkdir(dirname($file), 0775, true);
