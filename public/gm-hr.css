@@ -626,3 +626,34 @@ html:root body .gm-mss input{flex:1 1 auto;min-width:0;border:0!important;backgr
 .gm-msp{display:block;font-size:13.5px;color:#6b7280;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
 }
 @media(max-width:999px){html:root body .igf{border-radius:0!important;border-left:0!important;border-right:0!important;margin-left:-16px!important;margin-right:-16px!important}html:root body .igf .igf-main{max-width:82%}html:root body .igf .igf-thread{max-height:calc(100dvh - 300px)}}
+
+/* იგივე ბუშტები მართვის სივრცეშიც (სადაც .igf გარსი არ არის) */
+html:root body .igf-thread{flex:1 1 auto;min-height:46vh;max-height:calc(100dvh - 330px);overflow:auto;padding:16px!important;background:#fff!important;border:0!important;border-radius:0!important;display:flex;flex-direction:column;gap:4px}
+html:root body .ig-empty{margin:auto;text-align:center;color:#8a8f9c!important;font-size:14px!important}
+html:root body .igf-day{display:flex;justify-content:center;margin:10px 0 8px}
+html:root body .igf-day span{background:#f0f0f3!important;color:#5b6170!important;font-size:12.5px!important;font-weight:600;padding:5px 14px!important;border-radius:999px!important}
+html:root body .igf-row{display:flex!important;align-items:flex-end;gap:8px;margin:2px 0!important;max-width:100%}
+html:root body .igf-row.me{justify-content:flex-end}
+html:root body .igf-main{max-width:min(72%,560px);display:flex;flex-direction:column;align-items:flex-start}
+html:root body .igf-main.me{align-items:flex-end}
+html:root body .igf-nm{font-size:12px!important;color:#6b7280!important;margin:0 0 3px 6px!important;font-weight:600}
+html:root body .igf-nm.me{display:none!important}
+html:root body .igf-bub{background:#f0f0f3!important;color:#111!important;border:0!important;border-radius:20px!important;padding:10px 15px!important;font-size:15.5px!important;line-height:1.4;box-shadow:none!important;max-width:100%;overflow-wrap:anywhere}
+html:root body .igf-bub.me{background:#0b5cff!important;color:#fff!important}
+html:root body .igf-bub.pic{padding:0!important;background:transparent!important;overflow:hidden;border-radius:18px!important}
+html:root body .igf-pic{display:block;max-width:min(100%,360px);border-radius:18px!important}
+html:root body .igf-tx{color:inherit!important}
+html:root body .igf-tm{font-size:11.5px!important;color:#8a8f9c!important;margin:3px 6px 0!important;background:transparent!important}
+html:root body .igf-tm.in{display:block;margin:4px 0 0!important;opacity:.85}
+html:root body .igf-bub.me .igf-tm{color:rgba(255,255,255,.85)!important}
+html:root body .igf-ck{color:#0b5cff!important}
+html:root body .igf-bub.me .igf-ck{color:#fff!important}
+html:root body .igf-compose{background:#fff!important;border:0!important;border-top:1px solid #ececf1!important;border-radius:0!important;padding:10px 12px!important;margin:0!important;box-shadow:none!important}
+html:root body .igf-crow{display:flex!important;align-items:center;gap:10px}
+html:root body .igf-cam{flex:0 0 auto;width:42px!important;height:42px!important;min-width:0!important;padding:0!important;border:0!important;border-radius:50%!important;background:transparent!important;color:#111!important;display:flex!important;align-items:center;justify-content:center;cursor:pointer;box-shadow:none!important}
+html:root body .igf-cam:hover{background:#f1f1f4!important}
+html:root body .igf-cam span{display:none!important}
+html:root body .igf-cam svg{width:24px!important;height:24px!important}
+html:root body .igf-cin{flex:1 1 auto;min-width:0;min-height:44px!important;max-height:120px;border:0!important;border-radius:22px!important;background:#f0f0f3!important;padding:11px 16px!important;font-size:15.5px!important;color:#111!important;box-shadow:none!important;resize:none;outline:0!important}
+html:root body .igf-send{flex:0 0 auto;width:46px!important;height:46px!important;min-width:0!important;padding:0!important;border:0!important;border-radius:50%!important;background:#0b5cff!important;color:#fff!important;display:flex!important;align-items:center;justify-content:center;font-size:0!important;box-shadow:0 4px 12px rgba(11,92,255,.3)!important}
+html:root body .igf-send svg{width:21px!important;height:21px!important}
