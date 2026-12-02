@@ -1021,3 +1021,5 @@ html.gm-nobar body nav.bottombar{display:none!important}
 html.gm-nobar body{padding-bottom:0!important}
 html.gm-nobar body .main,html.gm-nobar body main{padding-bottom:12px!important}
 }
+html:root body .igf .igf-compose{position:static!important;bottom:auto!important;top:auto!important;flex:0 0 auto!important;z-index:auto}
+html:root body .igf .igf-thread{min-height:0!important}
