@@ -128,3 +128,21 @@ var a=m.querySelector(':scope>.employee-assets-entry');if(a){var b=a.nextElement
 var lo=m.querySelector(':scope>.profile-logout-wrap');if(lo){var row=document.createElement('div');row.className='gm-row';m.insertBefore(row,lo);var p=row.previousElementSibling;if(p&&p.tagName==='P'&&p.querySelector('a,button'))row.appendChild(p);var me=m.querySelector(':scope>.management-entry');if(me)row.appendChild(me);row.appendChild(lo)}
 }catch(e){}}setInterval(gmProf,700);try{new MutationObserver(gmProf).observe(document.body,{childList:true,subtree:true})}catch(e){}gmProf();
 })();
+
+;(function(){/* UX: განაცხადის ტიპების ხატულები — ერთიანი ხაზოვანი სტილი ფერადი სმაილების ნაცვლად */
+var M={"🌴":'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+"📋":'<rect x="6" y="4" width="12" height="17" rx="2"/><path d="M9 4h6v3H9zM9 12h6M9 16h4"/>',
+"🏛":'<path d="M3 10 12 4l9 6M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20h18"/>',
+"🔄":'<path d="M20 12a8 8 0 0 1-14 5.3M4 12a8 8 0 0 1 14-5.3"/><path d="M18 3v4h-4M6 21v-4h4"/>',
+"🩺":'<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8v8M8 12h8"/>',
+"⏱":'<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/>',
+"🔁":'<path d="M4 8h14l-3-3M20 16H6l3 3"/>',
+"♾":'<path d="M8 8a4 4 0 1 0 0 8c3 0 5-8 8-8a4 4 0 1 1 0 8c-3 0-5-8-8-8z"/>',
+"🚶":'<path d="M10 4h8v16h-8"/><path d="M14 12H4M7 9l-3 3 3 3"/>',
+"✈":'<path d="M3 13l18-8-6 16-3-7z"/><path d="M12 14l9-9"/>',
+"🚪":'<path d="M6 21V4h10v17M4 21h16M13 12h.5"/>',
+"⏰":'<circle cx="12" cy="13" r="7"/><path d="M12 10v3l2 2M5 4 3 6M19 4l2 2"/>',
+"🚫":'<circle cx="12" cy="12" r="9"/><path d="M6 6l12 12"/>',
+"👶":'<path d="M12 20s-7-4.4-7-9.5A4 4 0 0 1 12 8a4 4 0 0 1 7 2.500C19 15.600 12 20 12 20z"/>'};
+function fix(){try{var n=document.querySelectorAll('.lv-st-ic:not([data-gi])');for(var i=0;i<n.length;i++){var e=n[i];e.setAttribute('data-gi','1');var k=(e.textContent||'').replace(/️/g,'').trim();if(M[k])e.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">'+M[k]+'</svg>'}}catch(e){}}
+try{new MutationObserver(fix).observe(document.body,{childList:true,subtree:true})}catch(e){}fix()})();

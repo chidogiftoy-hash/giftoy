@@ -128,7 +128,7 @@ function psFresh(){
       }});
     body=conf.length?head+list:psEmpty('დადასტურებული თვე არ არის','ამ წელს ჯერ არცერთი თვე არ დაგიდასტურებია');
   }
-  return `<div class="ps-wrap"><div class="ps-title">ჩემი ხელფასი</div><div class="ps-tabs">${tb('toconfirm','clock','დასადასტურებელი')}${tb('current','cal','მიმდინარე')}${tb('done','check','დადასტურებული')}</div>${body}</div>`;
+  return `<div class="ps-wrap"><div class="page-head"><h1>ჩემი ხელფასი</h1></div><div class="ps-tabs">${tb('toconfirm','clock','დასადასტურებელი')}${tb('current','cal','მიმდინარე')}${tb('done','check','დადასტურებული')}</div>${body}</div>`;
 }
 window.psTab2=function(k){S._psTab2=k;S._psOpen='';render()};
 window.psOpen=function(m){S._psOpen=(S._psOpen===m)?'__none__':m;render()};
@@ -149,3 +149,5 @@ window.psDecline=function(m){S._psDtxt='';
 window.psDoDecline=async function(m){if(!(S._psDtxt||'').trim()){toast('მიუთითე მიზეზი');return}await PC.answer(m,'dispute',S._psDtxt.trim());S._psTab2='done';S._psOpen=m;render()};
 {const _p=EXTRA_VIEWS.payslip;EXTRA_VIEWS.payslip=function(){if(S.emp&&S.workspace!=='admin')return psFresh();return _p()}}
 })();
+
+try{PH.payslip=['payslip','ნამუშევარი დრო, დარიცხვა და დადასტურება']}catch(e){}

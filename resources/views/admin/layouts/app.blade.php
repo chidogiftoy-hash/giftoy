@@ -2,7 +2,7 @@
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
 <head>
     <meta charset="utf-8"/>
-    <title>@yield('title',config('app.name'))</title>
+    <title>@yield('title', config('hr.company', 'CHIDO'))</title>
     <meta name="viewport"
 content="width=device-width,
 initial-scale=1,
@@ -176,7 +176,7 @@ user-scalable=no">
                 <div class="row">
                     <div class="col-sm-6">
                         <script>document.write(new Date().getFullYear())</script>
-                        &copy; GIFTSTORE.
+                        &copy; {{ config('hr.company', 'CHIDO') }}.
                     </div>
                 </div>
             </div>

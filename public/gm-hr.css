@@ -81,3 +81,8 @@ html:root:root:root .bottombar{background:var(--bg,#fbf7f2)!important}
   .eh-greeting>.eh-clock{order:2;margin-left:auto;align-self:center}
   .eh-greeting>div:first-child>.pc-home{flex:0 0 100%;order:3}
 }
+
+/* UX: ტიპების ხაზოვანი ხატულები */
+.lv-st-ic[data-gi]{display:grid;place-items:center;width:38px;height:38px;border-radius:12px;background:color-mix(in srgb,var(--c,#6d4fd1) 14%,transparent);color:var(--c,#6d4fd1)}.lv-st-ic[data-gi] svg{width:22px;height:22px}
+/* UX: ხელფასის გვერდის სათაური სხვა გვერდების მსგავსია */
+.ps-wrap>.page-head{margin-bottom:10px}

@@ -51,7 +51,7 @@ PC.autoRun=async function(){if(S._pcAuto||!S.ready||!S.emp)return;S._pcAuto=true
 /* ask on login, after the usage rules are accepted */
 {const _r=render;render=function(){_r();if(!S.ready||!S.emp)return;if(!S._pcAutoDone){S._pcAutoDone=true;setTimeout(()=>{if(!globalThis.HROwner?.historicalDay(todayISO(),col.attendance))PC.autoRun()},800)}
   if(S.modal||S._pcAsked||isAdmin())return;if(!col.acks.some(a=>a.docId==='app_rules_'+RULES_VER&&a.employeeId===S.emp.id))return;
-  const m=PC.open().find(m=>PC.subject(S.emp,m)&&!PC.get(m,S.emp.id)&&todayISO()<=PC.deadline(m));if(!m)return;S._pcAsked=true;setTimeout(()=>!S.modal&&!PC.get(m,(S.emp||{}).id)&&PC.modal(m),500)}}
+  const m=PC.open().find(m=>PC.subject(S.emp,m)&&!PC.get(m,S.emp.id)&&todayISO()<=PC.deadline(m));if(!m)return;S._pcAsked=true;try{const ck='pcA_'+encodeURIComponent(S.emp.id+'_'+m)+'='+todayISO();if(document.cookie.indexOf(ck)>-1)return;document.cookie=ck+';path=/;max-age=93600;samesite=lax'}catch(e){}setTimeout(()=>!S.modal&&!PC.get(m,(S.emp||{}).id)&&PC.modal(m),500)}}
 /* employee: home reminder + payslip status */
 {const _h=homeView;homeView=function(){const h=_h();if(isAdmin())return h;const m=PC.open().find(m=>PC.subject(S.emp,m)&&!PC.get(m,S.emp.id)&&todayISO()<=PC.deadline(m));if(!m)return h;
   const card=`<div class="card pc-home" role="button" tabindex="0" onclick="PC.modal('${m}')"><div class="bd-hh"><b>🧾 დაადასტურე ${PC.label(m)}-ის ნამუშევარი დღეები და ხელფასი</b><span class="small muted">ვადა ${fmt(PC.deadline(m))} ›</span></div><p class="small muted" style="margin:4px 0 0">ვადის გასვლის შემდეგ ავტომატურად დადასტურდება და გასაჩივრება აღარ იქნება.</p></div>`;
