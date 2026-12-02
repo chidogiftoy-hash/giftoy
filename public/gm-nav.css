@@ -36,3 +36,10 @@ html.gn-page ::-webkit-scrollbar{display:none}
 #gm-nav.gn-pm .gn-e svg{color:#fbbf24}
 
 @media(max-width:300px){#gm-nav{padding:10px 8px 20px}#gm-nav .gn-i{gap:11px;font-size:15px;min-height:48px}#gm-nav .gn-i svg{flex-basis:38px;width:38px;height:38px;padding:8px}}
+
+/* მენიუს სქროლი: ერთი მკაფიო სქროლის არე (iframe-ში html/body-ის სქროლი ზოგ ტელეფონზე არ მუშაობს) */
+html.gn-page,html.gn-page body{height:100%;overflow:hidden!important}
+html.gn-page #gm-nav{box-sizing:border-box;height:100%;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:thin;scrollbar-color:#2a4270 transparent}
+html.gn-page #gm-nav>*{flex-shrink:0}
+html.gn-page #gm-nav::-webkit-scrollbar{display:block;width:6px}
+html.gn-page #gm-nav::-webkit-scrollbar-thumb{background:#2a4270;border-radius:3px}
