@@ -22,12 +22,14 @@
 #blogs tbody tr:hover td{background:#faf8fd}
 #blogs tbody tr.o-done td{background:#f1faef}
 #blogs tbody tr.o-done td:first-child{box-shadow:inset 3px 0 0 #3aa655}
-#blogs td:nth-child(1){white-space:nowrap!important;color:#8b86a0;font-size:13px;width:84px}
-#blogs td:nth-child(2){width:150px}
-#blogs td:nth-child(3){width:22%}
-#blogs td:nth-child(5){width:130px}
-#blogs td:nth-child(6){width:190px}
-#blogs td:nth-child(7){width:250px}
+#blogs td:nth-child(1){white-space:nowrap!important;color:#8b86a0;font-size:13px}
+#blogs th:nth-child(1),#blogs td:nth-child(1){width:70px!important}
+#blogs th:nth-child(2),#blogs td:nth-child(2){width:150px!important}
+#blogs th:nth-child(3),#blogs td:nth-child(3){width:15%!important}
+#blogs th:nth-child(4),#blogs td:nth-child(4){width:24%!important}
+#blogs th:nth-child(5),#blogs td:nth-child(5){width:120px!important}
+#blogs th:nth-child(6),#blogs td:nth-child(6){width:170px!important}
+#blogs th:nth-child(7),#blogs td:nth-child(7){width:auto!important;min-width:300px}
 #blogs .o-num{display:block;font-size:16px;font-weight:800;letter-spacing:.01em}
 #blogs .o-dt{display:block;color:#7a7386;font-size:13px;white-space:nowrap}
 #blogs .o-name{font-size:15px;font-weight:700}
@@ -56,7 +58,7 @@
 .dataTables_wrapper .dataTables_length,.dataTables_wrapper .dataTables_filter{margin-bottom:10px}
 .card-body>.row.mb-3{row-gap:12px}
 .card-body>.row.mb-3 strong{display:block;font-size:12.5px;color:#6f6880;margin-bottom:4px}
-@media(max-width:1200px){#blogs td:nth-child(3){width:auto}#blogs td:nth-child(7){width:200px}}
+
 </style>
 @endpush
 @section('content')
@@ -298,9 +300,10 @@
                     if (links.length) {
                         links.each(function () {
                             var t = this.getAttribute('title') || '';
+                            var short = {'ინვოისი საწყობისთვის':'ინვოისი (საწყობი)','დათვალიერება':'ნახვა','ახალი რედაქტირება':'ახალი რედ.','შეკვეთის აღება':'აღება','შეკვეთის გაწერა':'გაწერა','აღებული შეკვეთის გაუქმება':'აღების გაუქმება','შეკვეთის წაშლა':'წაშლა','საკურიერო სტიკერი':'სტიკერი','კოპირება - აღწერის გარეშე':'ასლი (აღწერის გარეშე)','კოპირება - აღწერით':'ასლი (აღწერით)'};
                             if (t && !this.querySelector('.o-bl')) {
                                 var sp = document.createElement('span');
-                                sp.className = 'o-bl'; sp.textContent = t;
+                                sp.className = 'o-bl'; sp.textContent = short[t] || t;
                                 this.appendChild(sp);
                                 this.setAttribute('aria-label', t);
                                 this.removeAttribute('data-bs-toggle');
