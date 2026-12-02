@@ -59,10 +59,12 @@ class AdminFunctionController extends Controller
         return view('admin.pages.functions.board', ['groups' => $groups, 'pinned' => array_values($pinned)]);
     }
 
-    /** მთავარ გვერდზე გარეთ გამოტანილი ღილაკების ფერები (მხოლოდ დირექტორს) */
+    /** მთავარ გვერდზე გარეთ გამოტანილი ღილაკების ფერები */
     public function status()
     {
-        abort_unless(GmFunctions::isDirector(auth()->user()), 403);
+        // ფერებს ხედავს დირექტორი, ადმინისტრატორი და მენეჯერი (hasRole('ადმინისტრატორი') სამივეს მოიცავს)
+        $user = auth()->user();
+        abort_unless($user && (GmFunctions::isDirector($user) || $user->hasRole('ადმინისტრატორი')), 403);
         $v = [];
         $h = [];
         foreach (GmFunctions::registry() as [$key, $group, $label, $icon, $kind, $target, $base]) {
