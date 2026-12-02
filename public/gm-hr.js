@@ -385,13 +385,13 @@ if(document.body)start();else document.addEventListener('DOMContentLoaded',start
 
 ;(function(){
 /* phone keyboard: keep the chat composer right above the keyboard, with no empty strip under it */
-var vv=window.visualViewport;if(!vv)return;var root=document.documentElement;
+var vv=window.visualViewport;if(!vv)return;var root=document.documentElement;var base=0,ua=navigator.userAgent||'',ios26=/iPhone|iPod/.test(ua)&&/Version\/(2[6-9]|[3-9]\d)[.\d]* /.test(ua)&&/Safari/.test(ua)&&!/CriOS|FxiOS|EdgiOS/.test(ua);
 function fix(){try{
   var on=window.innerWidth<1000&&root.classList.contains('gm-nobar');
-  var lh=Math.max(window.innerHeight||0,document.documentElement.clientHeight||0);var kb=on?Math.max(0,Math.round(lh-vv.height-vv.offsetTop)):0;var open=kb>80;if(!open)kb=0;
+  var lh=Math.max(window.innerHeight||0,document.documentElement.clientHeight||0);var raw=Math.max(0,Math.round(lh-vv.height-vv.offsetTop));var open=on&&raw>80;if(!open&&raw<80)base=raw;var corr=base>8?base:(ios26?50:0);var kb=open?Math.max(0,raw-corr):0;
   root.style.setProperty('--gm-kb',kb+'px');root.classList.toggle('gm-kbd',open);
   var g=document.querySelector('.igf');
-  if(g){if(open){g.style.setProperty('top',Math.round(vv.offsetTop)+'px','important');g.style.setProperty('height',Math.round(vv.height)+'px','important');g.style.setProperty('bottom','auto','important')}
+  if(g){if(open){g.style.setProperty('top',Math.round(vv.offsetTop)+'px','important');g.style.setProperty('height',Math.round(vv.height+corr)+'px','important');g.style.setProperty('bottom','auto','important')}
     else if(g.style.height){g.style.removeProperty('top');g.style.removeProperty('height');g.style.removeProperty('bottom')}
     if(open){var t=g.querySelector('.igf-thread');if(t&&!t.__gmk){t.__gmk=1;t.scrollTop=t.scrollHeight;setTimeout(function(){t.__gmk=0},600)}}}
 }catch(e){}}
