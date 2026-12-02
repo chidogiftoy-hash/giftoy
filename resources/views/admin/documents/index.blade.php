@@ -171,6 +171,14 @@ body.dmx-preview-lock { overflow: hidden; }
 .dmx-branch-progress.is-complete .dmx-progress-bar { background: linear-gradient(90deg, #40bb7b, #169b5b); }
 .dmx-progress-caption { color: #8191a4; font-size: 10px; line-height: 1.35; }
 
+/* ფილიალის საქაღალდე: არასრული დოკუმენტაცია წითელია, სრული მწვანე — რომ ერთი შეხედვით ჩანდეს, სად არის პრობლემა */
+.dmx-folder:has(.dmx-branch-progress.is-empty),.dmx-folder:has(.dmx-branch-progress.is-partial){border:2px solid #dc2626!important;background:linear-gradient(180deg,#fff7f7,#fde2e2)!important;box-shadow:0 3px 0 #b91c1c,0 6px 14px rgba(185,28,28,.14)!important}
+.dmx-folder:has(.dmx-branch-progress.is-empty) svg,.dmx-folder:has(.dmx-branch-progress.is-partial) svg{fill:#fca5a5!important;stroke:#dc2626!important}
+.dmx-folder:has(.dmx-branch-progress.is-empty) .dmx-progress-percent,.dmx-folder:has(.dmx-branch-progress.is-partial) .dmx-progress-percent,.dmx-folder:has(.dmx-branch-progress.is-empty) .dmx-progress-caption,.dmx-folder:has(.dmx-branch-progress.is-partial) .dmx-progress-caption{color:#b91c1c!important;font-weight:700}
+.dmx-folder:has(.dmx-branch-progress.is-partial) .dmx-progress-bar{background:linear-gradient(90deg,#f87171,#dc2626)!important}
+.dmx-folder:has(.dmx-branch-progress.is-partial) .dmx-progress-track,.dmx-folder:has(.dmx-branch-progress.is-empty) .dmx-progress-track{background:#fbd5d5!important}
+.dmx-folder:has(.dmx-branch-progress.is-complete){border:2px solid #16a34a!important;background:linear-gradient(180deg,#f6fff8,#dcf7e5)!important;box-shadow:0 3px 0 #15803d,0 6px 14px rgba(21,128,61,.12)!important}
+.dmx-folder:has(.dmx-branch-progress.is-complete) svg{fill:#86efac!important;stroke:#16a34a!important}
 </style>
 <style>
 .dmx-filter-toggle { display: inline-flex; align-items: center; gap: 10px; background: #eff5ff; color: #245ed6; border: 1px solid #cbdcfb; padding: 12px 16px; border-radius: 12px; font-weight: 800; cursor: pointer; }

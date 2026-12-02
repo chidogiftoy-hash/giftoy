@@ -161,6 +161,28 @@ class GmFunctions
                 }
                 return ['green', 'ღია საკითხი არ არის'];
             }
+            if ($key === 'documents') {
+                [$total, $branches, $done] = \Illuminate\Support\Facades\Cache::remember('gm.board.documents', 60, function () {
+                    $total = \App\Models\DocumentCategory::count();
+                    $branches = \App\Models\Stock::count();
+                    $done = $total ? \Illuminate\Support\Facades\DB::table('dms_category_completions')
+                        ->join('document_categories', 'document_categories.id', '=', 'dms_category_completions.category_id')
+                        ->join('stocks', 'stocks.id', '=', 'dms_category_completions.branch_id')
+                        ->where('dms_category_completions.is_complete', 1)
+                        ->groupBy('dms_category_completions.branch_id')
+                        ->havingRaw('COUNT(*) >= ?', [$total])
+                        ->select('dms_category_completions.branch_id')->get()->count() : 0;
+                    return [$total, $branches, $done];
+                });
+                if (!$total || !$branches) {
+                    return ['none', 'კატეგორიები ჯერ არ არის'];
+                }
+                $left = max(0, $branches - $done);
+                if ($left > 0) {
+                    return ['red', $left . ' ფილიალს დოკუმენტები აკლია (' . $branches . '-დან)'];
+                }
+                return ['green', 'ყველა ფილიალის დოკუმენტები სრულია'];
+            }
         } catch (\Throwable $e) {
             return ['none', 'მდგომარეობა ვერ წაიკითხა'];
         }
