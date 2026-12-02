@@ -42,10 +42,10 @@
 #blogs .o-trk{display:inline-block;margin-top:5px;color:#4b3fb0;font-weight:600;cursor:pointer}
 #blogs .o-none{color:#c3bed0}
 #blogs td:nth-child(5) span,#blogs td:nth-child(6)>span:first-child{display:inline-block;padding:4px 11px!important;border-radius:999px;font-size:12.5px!important;font-weight:700;line-height:1.3;white-space:nowrap}
-#blogs td .badge.bg-warning{background:#fff1d2!important;color:#8a5a00!important}
-#blogs td .badge.bg-info{background:#e1f0fb!important;color:#0b5a8a!important}
-#blogs td .badge.bg-success{background:#e3f5e7!important;color:#1f7a37!important}
-#blogs td .badge.bg-danger{background:#fde8e6!important;color:#b3261e!important}
+html body #blogs td span.badge.bg-warning{background:#fff1d2!important;color:#8a5a00!important}
+html body #blogs td span.badge.bg-info{background:#e1f0fb!important;color:#0b5a8a!important}
+html body #blogs td span.badge.bg-success{background:#e3f5e7!important;color:#1f7a37!important}
+html body #blogs td span.badge.bg-danger{background:#fde8e6!important;color:#b3261e!important}
 #blogs td .badge.bg-primary,#blogs td .badge.bg-secondary{background:#efeaf9!important;color:#4b3fb0!important}
 #blogs .o-acts{display:flex;flex-wrap:wrap;gap:6px}
 #blogs .o-acts>a.btn{display:inline-flex;align-items:center;gap:6px;width:auto!important;height:32px!important;min-width:0;padding:0 11px!important;margin:0!important;border-radius:8px!important;font-size:12.5px;font-weight:600;line-height:1;white-space:nowrap;box-shadow:none!important}
@@ -84,7 +84,7 @@
 #blogs.o-cards .o-addr{font-size:14px}
 #blogs.o-cards .o-pm{margin:0;display:inline}
 #blogs.o-cards .o-acts{gap:8px}
-#blogs.o-cards .o-acts>a.btn{flex:1 1 calc(50% - 8px);justify-content:center;height:42px!important;font-size:14px;border-radius:10px!important}
+#blogs.o-cards .o-acts>a.btn{flex:1 1 calc(50% - 8px);justify-content:center;height:42px!important;font-size:13px;gap:5px;padding:0 4px!important;border-radius:10px!important;overflow:hidden}
 .dataTables_wrapper .dataTables_length,.dataTables_wrapper .dataTables_filter{text-align:left!important}
 .dataTables_wrapper .dataTables_filter label{display:flex;align-items:center;gap:8px;width:100%}
 .dataTables_wrapper .dataTables_filter input{flex:1 1 auto;margin:0!important;min-height:40px}
