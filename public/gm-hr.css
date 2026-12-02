@@ -227,3 +227,6 @@ html:root body .dtop .tb-nav>.tb-nb .tb-sl{font-weight:700}
 html:root body .dtop .tb-nav>.tb-nb .tb-sh{display:inline;max-width:none!important;color:var(--muted,#8b86a0);font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;flex:1 1 auto;text-align:left}
 }
 @media(min-width:1000px) and (max-width:1180px){html:root body .dtop .tb-nav>.tb-nb .tb-sh{display:none}}
+
+/* ზედა ზოლში ძიების ხატულა და ინიციალები აღარ ჩანს (ტელეფონზე SOS-ს ფარავდა) */
+html:root body #gm-top#gm-top .tb-act,html:root body #gm-top#gm-top .tb-act>*,html:root body .main#main .topbar .tb-act,html:root body .topbar.topbar.topbar .tb-act,html:root body .topbar.topbar.topbar .tb-act>*{display:none!important}

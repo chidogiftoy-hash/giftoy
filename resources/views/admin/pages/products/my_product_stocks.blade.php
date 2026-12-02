@@ -15,263 +15,133 @@
 @endpush
 @section('content')
 <style>
-
-@media (max-width: 767px) {
-
-    /* =========================
-       MOBILE PRODUCT TABLE
-       ========================= */
-
-    #users {
-        border: 0 !important;
-        width: 100% !important;
-    }
-
-    /* Hide desktop headings */
-    #users thead {
-        display: none !important;
-    }
-
-    /* Convert table elements to blocks */
-    #users tbody,
-    #users tr,
-    #users td {
-        display: block !important;
-        width: 100% !important;
-    }
-
-    /* Each product becomes a card */
-    #users tbody tr {
-        background: #ffffff;
-        border: 1px solid #e9ecef !important;
-        border-radius: 14px;
-        margin-bottom: 16px;
-        padding: 12px;
-        box-shadow: 0 3px 12px rgba(0,0,0,0.06);
-    }
-
-    /* Each field */
-    #users tbody td {
-        border: 0 !important;
-        border-bottom: 1px solid #f0f0f0 !important;
-
-        padding: 12px 5px !important;
-
-        white-space: normal !important;
-        text-align: left !important;
-
-        overflow: visible !important;
-    }
-
-    #users tbody td:last-child {
-        border-bottom: 0 !important;
-    }
-
-
-    /* =========================
-       LABELS
-       ========================= */
-
-    #users tbody td::before {
-        display: block;
-
-        font-size: 11px;
-        font-weight: 700;
-
-        color: #8b95a5;
-
-        margin-bottom: 6px;
-
-        text-transform: uppercase;
-    }
-    #users tbody td:nth-child(4) {
-        white-space: normal !important;
-        overflow-wrap: anywhere !important;
-        word-break: break-all !important;
-        max-width: 100% !important;
-    }
-
-    /* ID */
-
-    #users tbody td:nth-child(1)::before {
-        content: "ID";
-    }
-
-
-    /* Image */
-
-    #users tbody td:nth-child(2)::before {
-        /* content: "სურათი"; */
-    }
-
-
-    /* Product */
-
-    #users tbody td:nth-child(3)::before {
-        content: "პროდუქცია";
-    }
-
-
-    /* Quantity */
-
-    #users tbody td:nth-child(4)::before {
-        content: "კოდი";
-
-    }
-
-
-    /* Barcode */
-
-    #users tbody td:nth-child(5)::before {
-        content: "რაოდენობა";
-    }
-
-
-    /* =========================
-       IMAGE
-       ========================= */
-
-    #users tbody td:nth-child(2) img {
-        max-width: 120px !important;
-        height: auto !important;
-        object-fit: contain;
-    }
-
-
-    /* =========================
-       INPUTS / BUTTONS
-       ========================= */
-
-    #users input,
-    #users select {
-        max-width: 100% !important;
-    }
-
-
-    /* =========================
-       DATATABLE WRAPPER
-       ========================= */
-
-    #users_wrapper {
-        width: 100% !important;
-    }
-
-}
-@media (max-width: 767px) {
-    #users tbody td:nth-child(2) img {
-        max-width: 100%!important;
-        height: 200px !important;
-        object-fit: contain;
-        width: 100% !important;
-    }
-}
-@media (max-width: 767px) {
-#users tbody td {
-        border: 0 !important;
-        border-bottom: 1px solid #f0f0f0 !important;
-        padding: 0px 0px !important;
-}
-}
-@media (max-width: 767px) {
-    #users tbody td::before {
-        margin-bottom: 0px!important;
-    }
-
-}
-@media (max-width: 767px) {
-    #users input, #users select {
-        max-width: 100% !important;
-        width: 100% !important;
-    }
-}
-@media (max-width: 767px) {
-    #users tbody td:nth-child(2) img {
-        max-width: 100% !important;
-        height: 200px !important;
-        object-fit: contain;
-        width: 100% !important;
-        margin-top: -10px;
-        margin-bottom: -10px;
-    }
+/* ===== ჩემი პროდუქციები: ახალი განლაგება (მაკეტის მიხედვით) ===== */
+.mp{--mp-line:#e3e6ea;--mp-fg:#14181f;--mp-mut:#6b7280;--mp-green:#176b2c;--mp-green-h:#125a24;color:var(--mp-fg)}
+.mp-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:4px 0 20px}
+.mp-head h1{font-size:28px;font-weight:800;margin:0;letter-spacing:-.01em}
+.mp-acts{display:flex;gap:12px}
+.mp-btn{display:inline-flex;align-items:center;gap:10px;height:48px;padding:0 20px;border:1px solid var(--mp-line);border-radius:10px;background:#fff;color:var(--mp-fg)!important;font-size:16px;font-weight:600;text-decoration:none!important;cursor:pointer;white-space:nowrap}
+.mp-btn:hover{border-color:#b9c0c8;background:#fafbfc}
+.mp-btn i{font-size:19px}
+.mp-find{display:flex;gap:14px;margin-bottom:22px}
+.mp-search{position:relative;flex:1 1 auto;min-width:0}
+.mp-search i{position:absolute;left:18px;top:50%;transform:translateY(-50%);font-size:20px;color:#4b5563;pointer-events:none}
+html:root body .mp-search input{width:100%;height:54px;padding:0 16px 0 52px!important;border:1px solid #cfd4da!important;border-radius:10px!important;background:#fff!important;font-size:17px;color:var(--mp-fg);outline:0;box-shadow:none!important}
+html:root body .mp-search input:focus{border-color:var(--mp-green)!important;box-shadow:0 0 0 3px rgba(23,107,44,.14)!important}
+html:root body .mp-scan{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;gap:12px;height:54px;min-width:280px;padding:0 26px;border:0!important;border-radius:10px!important;background:var(--mp-green)!important;color:#fff!important;font-size:19px;font-weight:700;cursor:pointer}
+html:root body .mp-scan:hover{background:var(--mp-green-h)!important}
+.mp-scan i{font-size:24px}
+.mp-box{border:1px solid var(--mp-line);border-radius:12px;background:#fff;overflow:hidden}
+.mp #users_filter{display:none!important}
+.mp #users_wrapper>.row:first-child{display:none}
+.mp #users_wrapper .row{margin:0}.mp #users_wrapper .row>[class*="col-"]{padding:0}
+html:root body .mp #users{border:0!important;margin:0!important;border-collapse:separate!important;border-spacing:0;width:100%!important}
+html:root body .mp #users thead th{background:#f4f6f8!important;border:0!important;border-bottom:1px solid var(--mp-line)!important;padding:18px 20px!important;font-size:15px;font-weight:800;color:var(--mp-fg);white-space:nowrap}
+html:root body .mp #users thead th::before,html:root body .mp #users thead th::after{opacity:.35}
+html:root body .mp #users tbody td{border:0!important;border-bottom:1px solid var(--mp-line)!important;padding:14px 20px!important;vertical-align:middle;background:#fff!important;font-size:17px}
+html:root body .mp #users tbody tr:hover td{background:#fafbfc!important}
+.mp #users th:nth-child(1),.mp #users td:nth-child(1){width:110px;padding-left:32px!important}
+.mp #users td:nth-child(1){font-weight:800;font-size:18px}
+.mp #users th:nth-child(3),.mp #users td:nth-child(3){width:200px}
+.mp #users th:nth-child(4),.mp #users td:nth-child(4){width:320px}
+.mp-prod{display:flex;align-items:center;gap:26px;min-width:0}
+.mp-img{flex:0 0 auto;width:120px;height:98px;display:flex;align-items:center;justify-content:center}
+.mp-img img{max-width:100%!important;max-height:100%!important;width:auto!important;height:auto!important;object-fit:contain}
+.mp-img:empty{background:#f4f6f8;border-radius:10px}
+.mp-t{font-size:18px;font-weight:800;line-height:1.3}
+.mp-s{font-size:15.5px;color:var(--mp-mut);margin-top:3px}
+.mp-code b{display:block;font-weight:500;font-size:18px}
+.mp-code span{display:block;margin-top:3px;font-size:12.5px;color:var(--mp-mut);word-break:break-all}
+.mp-lbl{display:none}
+.mp .qty-wrapper{gap:22px!important}
+html:root body .mp .qty-input{width:180px!important;height:50px;border:1px solid #cfd4da!important;border-radius:9px!important;background:#fff!important;font-size:18px;padding:0 16px!important;box-shadow:none!important}
+html:root body .mp .qty-input:focus{border-color:var(--mp-green)!important;box-shadow:0 0 0 3px rgba(23,107,44,.14)!important}
+html:root body .mp .btn-save-qty{flex:0 0 auto;width:56px;height:50px;padding:0!important;border:0!important;border-radius:9px!important;background:var(--mp-green)!important;color:#fff!important;display:inline-flex;align-items:center;justify-content:center}
+html:root body .mp .btn-save-qty:hover{background:var(--mp-green-h)!important}
+.mp .btn-save-qty i{font-size:26px;-webkit-text-stroke:.6px #fff}
+.mp-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px 26px;flex-wrap:wrap}
+.mp-foot .dataTables_length label{margin:0;font-size:0}
+html:root body .mp-foot .dataTables_length select{height:48px;min-width:104px;padding:0 34px 0 18px!important;border:1px solid #cfd4da!important;border-radius:9px!important;background-color:#fff!important;font-size:17px;font-weight:600;color:var(--mp-fg)}
+.mp-foot .dataTables_info{font-size:14px;color:var(--mp-mut);padding:0!important}
+.mp-foot .dataTables_paginate{margin:0!important}
+.mp-foot .pagination{margin:0!important;gap:8px;flex-wrap:wrap}
+html:root body .mp-foot .page-item .page-link{min-width:44px;height:44px;display:flex;align-items:center;justify-content:center;border:1px solid #cfd4da!important;border-radius:9px!important;background:#fff!important;color:var(--mp-fg)!important;font-size:16px;font-weight:600;padding:0 10px!important;box-shadow:none!important}
+html:root body .mp-foot .page-item.active .page-link{background:#d9f2df!important;border-color:#d9f2df!important;color:var(--mp-green)!important}
+html:root body .mp-foot .page-item.disabled .page-link{opacity:.45}
+.mp .dataTables_processing{border-radius:10px}
+.mp td.dataTables_empty{text-align:center;color:var(--mp-mut);padding:36px 12px!important}
+@media(max-width:1100px){.mp #users th:nth-child(4),.mp #users td:nth-child(4){width:250px}html:root body .mp .qty-input{width:120px!important}.mp .qty-wrapper{gap:12px!important}html:root body .mp-scan{min-width:200px}.mp-img{width:90px;height:80px}.mp-prod{gap:16px}}
+@media(max-width:767px){
+html:root body .page-content:has(.mp){padding-left:12px!important;padding-right:12px!important}
+html:root body .page-content>.container-fluid:has(.mp){padding-left:0!important;padding-right:0!important}
+.mp-head{margin:0 0 14px}
+.mp-head h1{font-size:22px}
+.mp-acts{gap:8px}
+.mp-btn{height:42px;padding:0 12px;font-size:14px;gap:6px}
+.mp-btn span{display:none}
+.mp-btn i{font-size:18px}
+.mp-find{flex-direction:column;gap:12px;margin-bottom:16px}
+html:root body .mp-search input{height:48px;font-size:16px;padding-left:46px!important}
+.mp-search i{left:16px;font-size:18px}
+html:root body .mp-scan{width:100%;min-width:0;height:50px;font-size:17px}
+.mp-box{border:0;background:transparent;border-radius:0;overflow:visible}
+html:root body .mp #users,html:root body .mp #users tbody{display:block;width:100%!important}
+html:root body .mp #users thead{display:none!important}
+html:root body .mp #users tbody tr{display:grid;grid-template-columns:1fr;gap:10px;background:#fff;border:1px solid var(--mp-line);border-radius:12px;padding:14px;margin:0 0 14px}
+html:root body .mp #users tbody td{display:block;width:auto!important;padding:0!important;border:0!important;background:transparent!important}
+html:root body .mp #users tbody td:nth-child(1){display:none}
+html:root body .mp #users tbody td:nth-child(2){order:1}
+html:root body .mp #users tbody td:nth-child(3){order:2;margin:-6px 0 0 106px}
+html:root body .mp #users tbody td:nth-child(4){order:3}
+.mp-prod{gap:16px;align-items:flex-start}
+.mp-img{width:90px;height:90px}
+.mp-t{font-size:16.5px}
+.mp-s{font-size:14px}
+.mp-code b{font-size:14.5px;font-weight:400;color:#374151}
+.mp-code b::before{content:"კოდი: "}
+.mp-lbl{display:block;flex:0 0 auto;font-size:15px;color:#374151}
+.mp .qty-wrapper{gap:12px!important}
+html:root body .mp .qty-input{flex:1 1 auto;width:auto!important;min-width:0;height:46px;font-size:17px}
+html:root body .mp .btn-save-qty{width:50px;height:46px}
+html:root body .mp #users td.dataTables_empty{display:block}
+.mp-foot{padding:4px 0 10px;justify-content:center}
 }
 </style>
     <div class="page-content">
-        <div class="container-fluid">
-
-            <!-- start page title -->
-            <div class="row">
-                <div class="col-12">
-                    <div class="page-title-box d-sm-flex align-items-center justify-content-between">
-                        <h4 class="mb-sm-0 font-size-18">ჩემი პროდუქციები</h4>
-
-
-                    </div>
+        <div class="container-fluid mp">
+            @if ($message = Session::get('success'))
+                <div class="alert alert-success alert-dismissible fade show" role="alert">
+                    <strong>{{ $message }}</strong>
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+            @endif
+            <div class="mp-head">
+                <h1>ჩემი პროდუქციები</h1>
+                <div class="mp-acts">
+                    <a class="mp-btn" href="#" onclick="exportExcel();return false" title="Excel-ში ჩამოტვირთვა" aria-label="Excel-ში ჩამოტვირთვა"><i class="bi bi-download"></i><span>Excel</span></a>
+                    <a class="mp-btn edit-order-detail" href="javascript:void(0)" title="პროდუქციის დამატება/შესწორება" aria-label="პროდუქციის მართვა"><i class="bi bi-pencil"></i><span>პროდუქციის მართვა</span></a>
                 </div>
             </div>
-            <!-- end page title -->
-            <div class="row">
-                <div class="col-12">
-                    <div class="card">
-                        <div class="card-body">
-                            @if ($message = Session::get('success'))
-                                <div class="alert alert-success alert-dismissible fade show" role="alert">
-                                    <strong>{{ $message }}</strong>
-                                    <button type="button" class="btn-close" data-bs-dismiss="alert"
-                                            aria-label="Close"></button>
-                                </div>
-                            @endif
-
-
-                            <a class="btn btn-primary" href="#" onclick="exportExcel()">Excel</a>
-                                <a class="btn  btn-primary shadow btn-xs sharp mr-1 edit-order-detail"
-                                   href="javascript:void(0)">
-                                    პროდუქციის დამატება/შესწორება
-                                </a>
-                                <br>
-                                <div class="form-group col-md-12">
-                                    <strong>კოდი:</strong>
-
-                                    <div class="input-group">
-{{--                                        <input--}}
-{{--                                                type="text"--}}
-{{--                                                class="form-control"--}}
-{{--                                                id="code"--}}
-{{--                                                placeholder="შტრიხკოდი"--}}
-{{--                                                autocomplete="off"--}}
-{{--                                        >--}}
-
-                                        <button
-                                                type="button"
-                                                class="btn btn-primary"
-                                                id="openBarcodeScanner"
-                                        >
-                                            <i class="bi bi-camera"></i>
-                                            სკანირება
-                                        </button>
-                                    </div>
-                                </div>
-                                <table id="users" class="table table-bordered w-100">
-                                                                    <thead>
-                                <tr>
-                                    <th scope="col">#</th>
-                                    <th scope="col">სურათი</th>
-                                    <th scope="col">პროდუქცია</th>
-                                    <th scope="col">კოდი</th>
-                                    <th scope="col">რ-ბა</th>
-                                    
-                                </tr>
-                                </thead>
-
-
-                                <tbody>
-
-                                </tbody>
-                            </table>
-
-                        </div>
-                    </div>
-                </div> <!-- end col -->
-            </div> <!-- end row -->
+            <div class="mp-find">
+                <label class="mp-search" aria-label="ძიება სახელით ან კოდით">
+                    <i class="bi bi-search"></i>
+                    <input type="search" id="mp-q" placeholder="სახელი ან კოდი" autocomplete="off" inputmode="search">
+                </label>
+                <button type="button" class="mp-scan" id="openBarcodeScanner"><i class="bi bi-upc-scan"></i>სკანირება</button>
+            </div>
+            <div class="mp-box">
+                <table id="users" class="table w-100">
+                    <thead>
+                    <tr>
+                        <th scope="col">ID</th>
+                        <th scope="col">პროდუქტი</th>
+                        <th scope="col">კოდი</th>
+                        <th scope="col">რაოდენობა</th>
+                    </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
         </div> <!-- container-fluid -->
     </div>
 
@@ -669,6 +539,8 @@ $(document.body).on('click', '.edit-order-detail', function () {
             table = $('#users').DataTable({
                 processing: true,
                 responsive: false,
+                autoWidth: false,
+                dom: "<'d-none'f>rt<'mp-foot'lip>",
                 order: [[0, 'desc']],
                 serverSide: true,
                 language: {
@@ -695,12 +567,23 @@ $(document.body).on('click', '.edit-order-detail', function () {
                 },
                 columns: [
                     {data: 'id', name: 'id'},
-                    {data: 'formatted_img', name: 'img'},
-                    {data: 'title', name: 'title'},
-                   
-
-                    {data: 'formatted_barcodes', name: 'barcode'},
-                    {data: 'min_qty_input', name: 'title'},
+                    {data: 'title', name: 'title', render: function (d, type, row) {
+                        if (type !== 'display') return d;
+                        var esc = function (v) { return $('<i>').text(v == null ? '' : v).html(); };
+                        var sub = row.model || row.code || row.article || '';
+                        return '<div class="mp-prod"><div class="mp-img">' + (row.formatted_img || '') + '</div><div><div class="mp-t">' + esc(d) + '</div>' + (sub ? '<div class="mp-s">' + esc(sub) + '</div>' : '') + '</div></div>';
+                    }},
+                    {data: 'formatted_barcodes', name: 'barcode', render: function (d, type, row) {
+                        if (type !== 'display') return d;
+                        var esc = function (v) { return $('<i>').text(v == null ? '' : v).html(); };
+                        var extra = String(row.barcodes || '').trim();
+                        return '<div class="mp-code"><b>' + esc(row.barcode) + '</b>' + (extra && extra !== String(row.barcode) ? '<span>' + esc(extra) + '</span>' : '') + '</div>';
+                    }},
+                    {data: 'min_qty_input', name: 'title', orderable: false, searchable: false, render: function (d, type) {
+                        if (type !== 'display') return '';
+                        return String(d).replace('qty-wrapper">', 'qty-wrapper"><span class="mp-lbl">რაოდენობა</span>').replace('value=""', 'value="" placeholder="–" inputmode="numeric" aria-label="რაოდენობა"').replace('style="width:100px;"', '');
+                    }},
+                    {data: 'formatted_img', visible: false, searchable: false, orderable: false, name: 'img'},
                     {data: 'barcodes',visible:false, name: 'barcodes'},
 
                 ],
@@ -735,6 +618,21 @@ $(document.body).on('click', '.edit-order-detail', function () {
                 },
             });
             $.fn.dataTable.ext.errMode = 'none';
+
+            // საკუთარი საძიებო ველი: წერისას ეძებს, სკანერის შედეგსაც აჩვენებს
+            var mpT;
+            $('#mp-q').on('input', function () {
+                var v = this.value;
+                clearTimeout(mpT);
+                mpT = setTimeout(function () {
+                    $('#users_filter input[type="search"]').val(v);
+                    table.search(v).draw();
+                }, 350);
+            });
+            table.on('search.dt', function () {
+                var q = document.getElementById('mp-q');
+                if (q && document.activeElement !== q) q.value = table.search();
+            });
 
             $('#status1').on('change', function () {
                 table.draw();
