@@ -297,3 +297,10 @@ function load(){if(off)return;if(Date.now()-last<60000){paint();return}last=Date
 function start(){try{new MutationObserver(function(){if(M)paint()}).observe(document.body,{childList:true,subtree:true})}catch(e){}setTimeout(load,1200);setInterval(load,60000);window.addEventListener('focus',function(){setTimeout(load,400)})}
 if(document.body)start();else document.addEventListener('DOMContentLoaded',start);
 })();
+
+;(function(){
+/* management home: pinned buttons are shown here too (same list as on the personal home) */
+function fix(){try{if(typeof S!=='object'||!S)return;var m=document.querySelector('.main');if(!m)return;var g=m.querySelector(':scope > .mgh'),n=m.querySelector(':scope > .gm-mt');var want=S.workspace==='admin'&&S.view==='home'&&!!g;if(want&&!n){n=document.createElement('div');n.className='eh-tiles gm-mt';m.insertBefore(n,g);if(window.gmPins)window.gmPins()}else if(!want&&n){n.remove()}}catch(e){}}
+function start(){try{new MutationObserver(fix).observe(document.body,{childList:true,subtree:true})}catch(e){}fix()}
+if(document.body)start();else document.addEventListener('DOMContentLoaded',start);
+})();
