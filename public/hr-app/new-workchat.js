@@ -358,7 +358,18 @@ if(!document.getElementById('iss-chat-style')){
     var old=document.getElementById('ghr-workchat-issue-frame');if(old)old.remove();
     var wrap=document.createElement('div');wrap.id='ghr-workchat-issue-frame';wrap.className='gm-embed';wrap.style='position:fixed;inset:0;z-index:1000;background:var(--bg);display:flex;flex-direction:column';
     var back=document.createElement('button');back.textContent='← სამსახურებრივი ჩატი';back.className='btn';back.style='flex:0 0 auto;min-height:48px;text-align:left;border-radius:0';back.onclick=GWC.closeIssue;
-    var fr=document.createElement('iframe');fr.title='საკითხის რეგისტრაცია და მიმოწერა';fr.style='width:100%;flex:1;min-height:0;border:0';fr.setAttribute('allow',"camera 'none'; microphone 'none'; geolocation 'none'");fr.src='./workchat-issues.html?'+(route||'');wrap.append(back,fr);document.body.appendChild(wrap);fr.addEventListener('load',function(){try{fr.contentDocument.addEventListener('click',function(e){var el=e.target&&e.target.closest&&e.target.closest('[data-open]');var m=el&&/^t(\d+)$/.exec(el.getAttribute('data-open')||'');if(m)svPost(m[1]+'/seen',{}).catch(function(){});},true);}catch(e){}});
+    var fr=document.createElement('iframe');fr.title='საკითხის რეგისტრაცია და მიმოწერა';fr.style='width:100%;flex:1;min-height:0;border:0';fr.setAttribute('allow',"camera 'none'; microphone 'none'; geolocation 'none'");fr.src='./workchat-issues.html?'+(route||'');wrap.append(back,fr);document.body.appendChild(wrap);fr.addEventListener('load',function(){try{(function(doc){
+      /* დეტალებში აქცენტი: რომელი ობიექტი და რომელი თანამშრომელი წერს; საკითხის სათაური — პატარად */
+      function fx(){try{var m=doc.querySelector('.d-head-main');if(!m||m.getAttribute('data-gm'))return;var h2=m.querySelector('h2'),sub=m.querySelector('.sub');if(!h2||!sub)return;m.setAttribute('data-gm','1');
+        var subject=h2.textContent.trim(),obj='';[].forEach.call(sub.childNodes,function(n){if(n.nodeType===3)obj+=n.textContent});obj=obj.replace(/[·\s]+/g,' ').trim();
+        var b=doc.querySelector('.contact .cn b'),ph=doc.querySelector('.contact .phone-txt');var name=b?b.textContent.trim():'',phone=ph?ph.textContent.trim():'';
+        h2.textContent=obj||subject;h2.style.fontSize='22px';h2.style.lineHeight='1.25';h2.style.fontWeight='800';
+        var who=doc.createElement('div');who.style.marginTop='6px';who.style.fontSize='17px';who.style.fontWeight='800';who.style.color='#1d4ed8';who.textContent=(name&&name!=='—'?name:'უცნობი თანამშრომელი')+(phone?' · '+phone:'');h2.parentNode.insertBefore(who,h2.nextSibling);
+        [].slice.call(sub.childNodes).forEach(function(n){if(n.nodeType===3||(n.nodeType===1&&n.tagName.toLowerCase()==='svg'))sub.removeChild(n)});
+        var t=doc.createElement('span');t.textContent=' · '+subject;var num=sub.querySelector('.card-num');if(num&&num.nextSibling)sub.insertBefore(t,num.nextSibling);else sub.appendChild(t);sub.style.marginTop='6px';sub.style.fontSize='13px';
+      }catch(e){}}
+      try{new MutationObserver(fx).observe(doc.documentElement,{childList:true,subtree:true})}catch(e){}fx();
+    })(fr.contentDocument);}catch(e){}try{fr.contentDocument.addEventListener('click',function(e){var el=e.target&&e.target.closest&&e.target.closest('[data-open]');var m=el&&/^t(\d+)$/.exec(el.getAttribute('data-open')||'');if(m)svPost(m[1]+'/seen',{}).catch(function(){});},true);}catch(e){}});
   }
   // Remove only the two highlighted shortcuts from this new-chat surface.
   // Shared official/control functions and stored records remain available elsewhere.
