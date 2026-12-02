@@ -38,6 +38,7 @@ class GmFunctions
             ['m_people', 'HR მართვა', 'თანამშრომლები', 'users', 'hr', 'm:people', 'full'],
             ['m_reports', 'HR მართვა', 'რეპორტები', 'doc', 'hr', 'm:reports', 'full'],
             ['m_ratings', 'HR მართვა', 'რეიტინგი', 'star', 'hr', 'm:staffRatings', 'full'],
+            ['m_payroll', 'HR მართვა', 'ხელფასები და დადასტურება', 'card', 'hr', 'm:payroll', 'full'],
             ['m_vacancies', 'HR მართვა', 'ვაკანსიები', 'case', 'hr', 'm:vacancies', 'full'],
             ['m_registrations', 'HR მართვა', 'რეგისტრაციები', 'req', 'hr', 'm:registrations', 'full'],
             ['m_admin', 'HR მართვა', 'ადმინის პანელი', 'gear', 'hr', 'm:admin', 'full'],
