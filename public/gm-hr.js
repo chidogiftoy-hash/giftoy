@@ -210,3 +210,57 @@ function build(){try{
 try{new MutationObserver(build).observe(document.body,{childList:true,subtree:true})}catch(x){}
 setInterval(function(){try{if(typeof S==='object'&&S.view!=='profile')window.__pfEdit=false}catch(x){}build()},800);build();
 })();
+
+;(function(){/* ძიება ეძებს ყველაფერს: HR-ის მონაცემებისა და ფუნქციების გარდა — საიტის ყველა გვერდს (მენიუდან) და საკითხებს */
+var MENU=null,loading=false,tkTimer=0,tkQ=null,tkRows=[],tkBusy=false;
+function esc(x){return String(x==null?'':x).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function lat(s){try{return typeof translit==='function'?translit(s):''}catch(e){return ''}}
+function loadMenu(){if(MENU||loading)return;loading=true;
+  fetch('/hr-menu',{credentials:'same-origin'}).then(function(r){return r.ok?r.text():''}).then(function(t){
+    var d=new DOMParser().parseFromString(t,'text/html'),out=[],grp='';
+    [].forEach.call(d.querySelectorAll('.gn-t,a.gn-i'),function(n){
+      if(n.classList.contains('gn-t')){grp=(n.textContent||'').trim();return}
+      if(n.getAttribute('data-v'))return;                       /* HR-ის ხედები უკვე „ფუნქციებშია“ */
+      var l=((n.querySelector('.gn-l')||n).textContent||'').replace(/[★☆]/g,'').replace(/\s+/g,' ').trim(),h=n.getAttribute('href')||'';
+      if(l&&h&&h!=='#')out.push({l:l,h:h,g:grp,b:n.target==='_blank'});
+    });
+    MENU=out;loading=false;fill();
+  }).catch(function(){loading=false;MENU=[]});
+}
+function words(q){return q.split(/\s+/).filter(Boolean)}
+function hit(hay,ws){hay=hay.toLowerCase();var l=lat(hay);return ws.every(function(w){return hay.indexOf(w)>-1||(/^[a-z0-9]+$/.test(w)&&l.indexOf(w)>-1)})}
+function loadTickets(q){
+  if(q.length<2){tkQ=q;tkRows=[];return}
+  if(tkQ===q||tkBusy)return;
+  clearTimeout(tkTimer);tkTimer=setTimeout(function(){tkBusy=true;var want=q;
+    Promise.all([0,1].map(function(a){return fetch('/gm-tickets?arch='+a+'&q='+encodeURIComponent(want),{credentials:'same-origin',cache:'no-store'}).then(function(r){return r.ok?r.json():{rows:[]}}).catch(function(){return {rows:[]}})})).then(function(res){
+      tkBusy=false;tkQ=want;tkRows=(res[0].rows||[]).concat(res[1].rows||[]).slice(0,25);fill();
+    });
+  },350);
+}
+function fill(){try{
+  if(typeof S!=='object'||!S.emp||S.view!=='search')return;
+  var m=document.querySelector('.main');if(!m)return;
+  var inp=document.getElementById('gq'),q=((inp&&inp.value)||S.q||'').trim().toLowerCase(),ws=words(q);
+  var host=document.getElementById('gm-sx');
+  if(!host){host=document.createElement('div');host.id='gm-sx';var first=m.querySelector(':scope>.card');if(first&&first.nextSibling)m.insertBefore(host,first.nextSibling);else m.appendChild(host)}
+  loadMenu();loadTickets(q);
+  var html='';
+  if(ws.length&&tkQ===q&&tkRows.length){
+    html+='<div class="card fn-box" style="margin-bottom:12px"><div class="row" style="gap:8px;align-items:baseline;margin-bottom:6px"><h2 style="margin:0">საკითხები</h2><span class="small muted">'+tkRows.length+' ნაპოვნია</span></div><div class="fn-g">'+tkRows.map(function(t){return '<button class="fn-i" data-tk="'+esc(t.id)+'"><span class="fn-ic">▤</span><span style="min-width:0"><span class="fn-t">#'+esc(t.id)+' · '+esc(t.title||'საკითხი')+' <small style="font-weight:600;color:var(--muted)">'+esc(t.statusLabel||'')+'</small></span><span class="fn-d">'+esc([t.sender,t.last].filter(Boolean).join(' · '))+'</span></span><span class="fn-go" aria-hidden="true">›</span></button>'}).join('')+'</div></div>';
+  }
+  var pages=(MENU||[]).filter(function(p){return !ws.length||hit(p.g+' '+p.l,ws)});
+  if(pages.length){
+    var by={},order=[];pages.forEach(function(p){if(!by[p.g]){by[p.g]=[];order.push(p.g)}by[p.g].push(p)});
+    html+='<div class="card fn-box" style="margin-bottom:12px"><div class="row" style="gap:8px;align-items:baseline;margin-bottom:6px"><h2 style="margin:0">საიტის გვერდები</h2><span class="small muted">'+(ws.length?pages.length+' ნაპოვნია':'მაღაზია, სალარო, მართვა, პარამეტრები')+'</span></div>'+order.map(function(g){return '<div class="fn-g"><div class="fn-gh">'+esc(g||'სხვა')+'</div>'+by[g].map(function(p){return '<button class="fn-i" data-href="'+esc(p.h)+'"'+(p.b?' data-blank="1"':'')+'><span class="fn-ic">↗</span><span style="min-width:0"><span class="fn-t">'+esc(p.l)+'</span><span class="fn-d">'+esc(g)+'</span></span><span class="fn-go" aria-hidden="true">›</span></button>'}).join('')+'</div>'}).join('')+'</div>';
+  }
+  if(host.__h!==html){host.__h=html;host.innerHTML=html}
+}catch(e){}}
+document.addEventListener('input',function(e){if(e.target&&e.target.id==='gq')setTimeout(fill,60)},true);
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('#gm-sx .fn-i');if(!b)return;
+  var h=b.getAttribute('data-href'),tk=b.getAttribute('data-tk');
+  if(h){if(b.getAttribute('data-blank'))window.open(h,'_blank');else location.href=h;return}
+  if(tk){try{go('workchat');setTimeout(function(){try{GWC.issue('issue=t'+tk)}catch(x){}},500)}catch(x){}}
+});
+try{new MutationObserver(function(){if(typeof S==='object'&&S.view==='search'&&!document.getElementById('gm-sx'))fill()}).observe(document.body,{childList:true,subtree:true})}catch(e){}
+})();
