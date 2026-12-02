@@ -116,7 +116,7 @@ setTimeout(sync,1500);setInterval(sync,30000);window.addEventListener('focus',fu
 
 ;(function(){
 /* "m:<view>" opens a management view from anywhere: enter the management space first, then go */
-var iv=setInterval(function(){try{if(typeof window.go!=='function'||window.go.__gm)return;var o=window.go;var w=function(v){if(typeof v==='string'&&v.indexOf('m:')===0){var x=v.slice(2);(async function(){try{if(S.workspace!=='admin'){await (typeof hrEnterManagement==='function'?hrEnterManagement():enterAdmin())}}catch(e){}try{o(x)}catch(e){}})();return}return o.apply(this,arguments)};w.__gm=1;window.go=w}catch(e){}},300);
+var iv=setInterval(function(){try{if(typeof window.go!=='function'||window.go.__gm)return;var o=window.go;var w=function(v,p1){if(typeof v==='string'&&v.indexOf('m:')===0){var x=v.slice(2);(async function(){try{if(S.workspace!=='admin'){await (typeof hrEnterManagement==='function'?hrEnterManagement():enterAdmin())}}catch(e){}try{o(x,p1)}catch(e){}})();return}return o.apply(this,arguments)};w.__gm=1;window.go=w}catch(e){}},300);
 /* home: a clear way into management for admins and managers */
 function gmMgmt(){try{var h=document.querySelector('.main .employee-home');if(!h||document.getElementById('gm-mgmt-btn'))return;if(typeof S!=='object'||!S.emp||S.view!=='home'||S.workspace==='admin')return;if(typeof canManage!=='function'||!canManage())return;var b=document.createElement('button');b.id='gm-mgmt-btn';b.type='button';b.innerHTML='<span style="flex:0 0 auto;width:38px;height:38px;border-radius:11px;display:grid;place-items:center;background:var(--accent-soft,#eeeafb);color:var(--accent,#6d4fd1)"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg></span><span style="flex:1 1 auto;text-align:left;max-width:none">HR მართვის სივრცე</span><span style="color:var(--muted,#8b86a0);font-size:20px;max-width:none">›</span>';b.style.cssText='order:0;grid-column:1/-1;display:flex;align-items:center;gap:14px;width:100%;margin:6px 0 12px;padding:12px 18px;border:1px solid var(--line,#e8e3ee);border-radius:18px;background:var(--surface,#fff);color:var(--fg,#1f1b2d);font:inherit;font-weight:700;font-size:16px;cursor:pointer;min-height:62px';b.onclick=function(){go('m:home')};var first=h.firstElementChild;if(first&&first.nextSibling)h.insertBefore(b,first.nextSibling);else h.appendChild(b)}catch(e){}}setInterval(gmMgmt,1200);try{new MutationObserver(gmMgmt).observe(document.body,{childList:true,subtree:true})}catch(e){}gmMgmt();
 })();
@@ -249,6 +249,13 @@ function fill(){try{
   if(ws.length&&tkQ===q&&tkRows.length){
     html+='<div class="card fn-box" style="margin-bottom:12px"><div class="row" style="gap:8px;align-items:baseline;margin-bottom:6px"><h2 style="margin:0">საკითხები</h2><span class="small muted">'+tkRows.length+' ნაპოვნია</span></div><div class="fn-g">'+tkRows.map(function(t){return '<button class="fn-i" data-tk="'+esc(t.id)+'"><span class="fn-ic">▤</span><span style="min-width:0"><span class="fn-t">#'+esc(t.id)+' · '+esc(t.title||'საკითხი')+' <small style="font-weight:600;color:var(--muted)">'+esc(t.statusLabel||'')+'</small></span><span class="fn-d">'+esc([t.sender,t.last].filter(Boolean).join(' · '))+'</span></span><span class="fn-go" aria-hidden="true">›</span></button>'}).join('')+'</div></div>';
   }
+  /* თანამშრომლები: ვისაც მართვის უფლება აქვს, პირად სივრცეშიც პოულობს (HR-ის საკუთარი ძიება იქ მხოლოდ პირად მონაცემებს ეძებს) */
+  var canM=false;try{canM=typeof canManage==='function'&&canManage()}catch(x){}
+  var alreadyHr=false;try{alreadyHr=typeof isMgr==='function'&&isMgr()}catch(x){}
+  if(ws.length&&canM&&!alreadyHr&&typeof col==='object'&&col.employees){
+    var es=col.employees.filter(function(e){var un='',po='';try{un=unitName(e.unitId)||''}catch(x){}try{po=posName(e.positionId)||''}catch(x){}return hit([e.firstName,e.lastName,un,po,String(e.phone||'').replace(/\D/g,'')].join(' '),ws)}).slice(0,20);
+    if(es.length)html+='<div class="card fn-box" style="margin-bottom:12px"><div class="row" style="gap:8px;align-items:baseline;margin-bottom:6px"><h2 style="margin:0">თანამშრომლები</h2><span class="small muted">'+es.length+(es.length===20?'+':'')+' ნაპოვნია</span></div><div class="fn-g">'+es.map(function(e){var un='',po='';try{un=unitName(e.unitId)||''}catch(x){}try{po=posName(e.positionId)||''}catch(x){}return '<button class="fn-i" data-emp="'+esc(e.id)+'"><span class="fn-ic">👤</span><span style="min-width:0"><span class="fn-t">'+esc((e.firstName||'')+' '+(e.lastName||''))+'</span><span class="fn-d">'+esc([po,un].filter(Boolean).join(' · '))+'</span></span><span class="fn-go" aria-hidden="true">›</span></button>'}).join('')+'</div></div>';
+  }
   var pages=(MENU||[]).filter(function(p){return !ws.length||hit(p.g+' '+p.l,ws)});
   if(pages.length){
     var by={},order=[];pages.forEach(function(p){if(!by[p.g]){by[p.g]=[];order.push(p.g)}by[p.g].push(p)});
@@ -259,6 +266,7 @@ function fill(){try{
 document.addEventListener('input',function(e){if(e.target&&e.target.id==='gq')setTimeout(fill,60)},true);
 document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('#gm-sx .fn-i');if(!b)return;
   var h=b.getAttribute('data-href'),tk=b.getAttribute('data-tk');
+  var em=b.getAttribute('data-emp');if(em){try{go('m:employee',em)}catch(x){}return}
   if(h){if(b.getAttribute('data-blank'))window.open(h,'_blank');else location.href=h;return}
   if(tk){try{go('workchat');setTimeout(function(){try{GWC.issue('issue=t'+tk)}catch(x){}},500)}catch(x){}}
 });
