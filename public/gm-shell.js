@@ -31,6 +31,8 @@
       '#gm-top .topbar,#gm-top .dtop{position:sticky!important;top:0!important;z-index:1040!important;margin-left:0!important;margin-right:0!important;background:var(--bg,#fbf7f2)}' +
       '#gm-top .topbar{display:flex!important;align-items:center;padding:8px 16px!important;border-bottom:1px solid var(--line,#eae2ec)}' +
       '#gm-top .dtop{padding:16px 24px!important}' +
+      '#gm-top .dtop{max-width:none!important;width:auto!important;display:flex!important;align-items:center;gap:16px}' +
+      '#gm-top .dtop>.tb-mid{flex:1 1 auto;justify-content:space-evenly!important}' +
       '#gm-top .tb-mid{display:flex!important;align-items:center;gap:8px}' +
       '#gm-top .tb-act{display:flex!important;align-items:center;gap:8px;margin-left:auto}' +
       '#gm-top .tb-q,#gm-top .tb-loc,#gm-top .tb-sec-ic{display:none!important}' +
