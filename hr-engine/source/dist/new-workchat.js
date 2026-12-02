@@ -83,7 +83,7 @@ function listView(){
  if(admin&&chatCanCtrl()){var os=chatAllUnits();filter='<select aria-label="ჩატის ობიექტი" onchange="S._chObj=this.value;render()"><option value="">ყველა ობიექტი</option>'+os.map(function(u){return '<option value="'+esc(u.id)+'"'+(S._chObj===u.id?' selected':'')+'>'+esc(chatUnitName(u.id))+'</option>';}).join('')+'</select>';var its=chatItems(S._chObj||'',arch);if(S._chUnread&&!arch)its=its.filter(function(x){return x.unread});its.sort(function(a,b){return (b.at||'').localeCompare(a.at||'')});list={outerHTML:'<div class="cu-list">'+(its.map(uRow).join('')||'<div class="chl-empty">მიმოწერა არ არის</div>')+'</div>'};}
  var title='<div class="ci-head"><div class="ci-ttl"><span class="ci-ic">'+chatIcon+'</span><h1>სამსახურებრივი ჩატი</h1></div><button class="ci-dir" onclick="go(\'dletter\')">დირექტორს</button></div>';
  var search='<div class="ci-srch"><span class="ci-srch-ic">'+searchIcon+'</span><input placeholder="ძებნა სახელით, ტექსტით ან ნომრით" value="'+esc(S._chQ||'')+'" oninput="S._chQ=this.value;clearTimeout(S._chT);S._chT=setTimeout(render,250)"></div>';
- var card='<div class="ci-cards"><button class="ci-card reg" onclick="GWC.issue(\'new=1\')"><span class="cc-ic">'+IC_FILE+'</span><span class="cc-dv"></span><span class="cc-tx">საკითხის რეგისტრაცია</span></button><button class="ci-card obj" onclick="chatNew()"><span class="cc-ic">'+chatIcon+'</span><span class="cc-dv"></span><span class="cc-tx">ობიექტს მიწერა</span></button></div>';
+ var card='<div class="ci-cards"><button class="ci-card reg" onclick="location.href=\'/admin/tickets\'"><span class="cc-ic">'+IC_FILE+'</span><span class="cc-dv"></span><span class="cc-tx">საკითხები</span></button><button class="ci-card obj" onclick="chatNew()"><span class="cc-ic">'+chatIcon+'</span><span class="cc-dv"></span><span class="cc-tx">ობიექტს მიწერა</span></button></div>';
  var tabs='<div class="ci-tabs"><button class="'+(!arch?'on':'')+'" onclick="S._chTab=\'all\';render()">'+'მიმდინარე'+'</button><button class="'+(arch?'on':'')+'" onclick="S._chTab=\'arch\';render()">დასრულებული</button></div>';
  if(admin&&!arch)tabs+='<button class="ch-uf '+(S._chUnread?'on':'')+'" onclick="S._chUnread=!S._chUnread;render()">წაუკითხავი</button>';
  var issues=GWC.issueRows(arch,S._chObj||'',S._chQ||'');
@@ -92,7 +92,7 @@ function listView(){
 GWC.view=function(){
  if(S._chNew)return GWC.form();
  /* Admin has no internal group ("შიდა ჩატი") mode here; never leave admin stuck in the intra/group view. */
- if(S.workspace==='admin'&&S._chIntra)S._chIntra=false;
+ /* internal groups are open to admins and managers here too (branch picker in gm-hr.js) */
  if(S._chNew||(S._chId&&byId('chats',S._chId))||S._chIntra||S._chCtrl)return nativeView.apply(this,arguments);
  return listView.apply(this,arguments);
 };
@@ -238,12 +238,28 @@ if(!document.getElementById('iss-chat-style')){
     var units=col.units.filter(function(u){return u.type!=='org';}).map(function(u){return {id:u.id,name:u.name||u.code||u.id};});
     return {objects:units,branches:units,warehouses:col.units.filter(function(u){return /warehouse|საწყობი/.test(u.type||'');}).map(function(u){return {id:u.id,name:u.name};}),employees:col.employees.map(function(e){return {id:e.id,name:empName(e),phone:e.phone||'',objectId:e.unitId,branchId:e.unitId,status:e.status,role:(col.users.find(function(u){return u.employeeId===e.id;})||{}).role||'employee'};})};
   };
+  /* საკითხები: საიტის ნამდვილი საკითხები (/gm-tickets), იმავე სიის სახით */
+  var TK={rows:{},at:{},busy:{}};
+  function tkLoad(k){
+    if(TK.busy[k]||(TK.rows[k]&&Date.now()-TK.at[k]<30000))return;
+    TK.busy[k]=1;
+    fetch('/gm-tickets?arch='+(k==='arch'?1:0),{credentials:'same-origin',cache:'no-store'}).then(function(r){return r.ok?r.json():Promise.reject(r.status);}).then(function(d){
+      TK.busy[k]=0;TK.err=0;TK.rows[k]=(d&&d.rows)||[];TK.at[k]=Date.now();
+      var ae=document.activeElement;if(S.me&&S.view==='workchat'&&!(ae&&/^(INPUT|TEXTAREA)$/.test(ae.tagName)))render();
+    }).catch(function(){TK.busy[k]=0;TK.err=1;TK.at[k]=Date.now();if(!TK.rows[k]){TK.rows[k]=[];if(S.me&&S.view==='workchat')render();}});
+  }
   GWC.issueRows=function(arch,obj,q){
-    var db;try{db=JSON.parse(window.__gwcIssueStore().read());}catch(e){return '<div class="alert warn">საკითხების წაკითხვა ვერ მოხერხდა; მონაცემები არ შეცვლილა.</div>';}
-    var me=S.emp||{},adm=chatAdminActor();q=q.toLowerCase().trim();
-    var rows=(db.issues||[]).filter(function(it){return (adm||it.objectId===me.unitId||(it.registrant||{}).id===me.id||(it.assignees||[]).some(function(a){return a.id===me.id;}))&&closed(it)===arch&&(!adm||!obj||it.objectId===obj)&&(!q||[it.number,it.objectName,it.description,(it.registrant||{}).name,types[it.typeId]].join(' ').toLowerCase().includes(q));}).sort(function(a,b){return (b.updatedAt||b.createdAt||'').localeCompare(a.updatedAt||a.createdAt||'');});
-    return rows.length?'<div class="cu-list">'+rows.map(function(it){return '<button class="cu-row" onclick="GWC.issue(\'issue='+encodeURIComponent(it.id)+'\')"><span class="cu-ic cu-iss">▤</span><span class="cu-bd"><b class="cu-nm">#'+esc(it.number)+' · '+esc(types[it.typeId]||'საკითხი')+'</b><span class="cu-last">'+esc(it.objectName||'')+' · '+esc(it.description||'')+'</span></span><span class="cu-rt"><span class="cu-tm">'+esc(chatWhen(it.updatedAt||it.createdAt||''))+'</span></span></button>';}).join('')+'</div>':'';
+    var k=arch?'arch':'cur';tkLoad(k);
+    var head='<div class="tk-h"><b>საკითხები</b><button class="tk-all" onclick="location.href=\'/admin/tickets\'">ყველა და ახალი ›</button></div>';
+    var all=TK.rows[k];
+    if(!all)return head+'<div class="tk-note">საკითხები იტვირთება…</div>';
+    if(TK.err&&!all.length)return head+'<div class="tk-note">საკითხების ჩატვირთვა ვერ მოხერხდა. სცადე გვერდის განახლება.</div>';
+    q=(q||'').toLowerCase().trim();
+    var rows=all.filter(function(it){return !q||[it.id,it.title,it.sender,it.place,it.last,it.statusLabel].join(' ').toLowerCase().includes(q);});
+    if(!rows.length)return head+'<div class="tk-note">'+(q?'ძებნით საკითხი ვერ მოიძებნა.':(arch?'დასრულებული საკითხი არ არის.':'მიმდინარე საკითხი არ არის.'))+'</div>';
+    return head+'<div class="cu-list">'+rows.map(function(it){return '<button class="cu-row'+(it.unread?' tk-un':'')+'" onclick="location.href=\'/admin/tickets/show/'+encodeURIComponent(it.id)+'\'"><span class="cu-ic cu-iss">▤</span><span class="cu-bd"><b class="cu-nm">#'+esc(it.id)+' · '+esc(it.title||'საკითხი')+'</b><span class="cu-last">'+esc([it.sender,it.place].filter(Boolean).join(' · '))+'</span><span class="cu-last">'+esc(it.last||'')+'</span></span><span class="cu-rt"><span class="cu-tm">'+esc(chatWhen(it.at||''))+'</span><span class="tk-st tk-'+esc(it.status)+'">'+esc(it.statusLabel)+'</span></span></button>';}).join('')+'</div>';
   };
+  try{var tks=document.createElement('style');tks.textContent='.tk-h{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 16px 6px}.tk-h b{font-size:16px}.tk-all{border:0;background:var(--accent-soft,#efeaf9);color:var(--accent,#6d4fd1);font:inherit;font-weight:700;font-size:13px;padding:8px 12px;border-radius:12px;cursor:pointer}.tk-note{padding:10px 16px 16px;color:var(--muted,#7a7386);font-size:14px}.tk-st{display:inline-block;margin-top:4px;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;background:#eef0f4;color:#4b5563;white-space:nowrap}.tk-pending{background:#fdf0d5;color:#9a6700}.tk-preparing{background:#dbeafe;color:#1d4ed8}.tk-show_user{background:#fee2e2;color:#b91c1c}.tk-done,.tk-completed{background:#dcfce7;color:#15803d}.tk-cancel{background:#f3f4f6;color:#6b7280}.cu-row.tk-un .cu-nm{font-weight:800}.cu-row.tk-un .cu-last:last-child{font-weight:700;color:var(--fg,#1f1b2d)}.cu-row .cu-rt{display:flex;flex-direction:column;align-items:flex-end}';document.head.appendChild(tks);}catch(e){}
   var issueVisit;
   function dismissIssue(){
     var frame=document.getElementById('ghr-workchat-issue-frame');
