@@ -891,3 +891,7 @@ html:root body .igf .igf-crow.gm-has .igf-send{background:#2563eb!important}
 html:root body .igf .igf-crow.gm-has .igf-send>svg{display:block!important;width:20px!important;height:20px!important;fill:#fff!important;stroke:#fff!important}
 html:root body .igf .igf-crow.gm-has .igf-send .gm-like{display:none}
 }
+@media(max-width:999px){
+html:root body .igf .igf-row:not(.me)>*:first-child:not(.igf-main){flex:0 0 28px!important;max-width:28px!important;max-height:28px!important;min-height:28px!important;padding:0!important;border-radius:50%!important;display:flex!important;align-items:center;justify-content:center;line-height:1!important;object-fit:cover}
+html:root body .igf .igf-cam{align-self:flex-end;display:flex!important;align-items:center!important;justify-content:center!important;padding:0!important;margin:0!important}
+}
