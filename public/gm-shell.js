@@ -145,8 +145,7 @@
       'html.gm-shell .page-content a:not(.btn):not(.page-link):not(.dropdown-item),html.gm-shell .text-primary{color:var(--accent)!important}' +
       'html.gm-shell .text-muted,html.gm-shell .dataTables_info,html.gm-shell .dataTables_length,html.gm-shell .dataTables_filter{color:var(--muted)!important}' +
       'html.gm-shell .page-content input[type=checkbox],html.gm-shell .page-content input[type=radio]{accent-color:var(--accent)}' +
-      'html.gm-shell .footer{color:var(--muted)!important;border-color:var(--line)!important}' +
-      '@media(min-width:1000px){html:root body .dtop .tb-mid>.tb-call.tb-call,html:root body .dtop .tb-mid>.tb-wa.tb-wa,html:root body .dtop .tb-mid>.tb-chat.tb-chat,html:root body .dtop .tb-mid>.tb-call[data-l][data-ux],html:root body .dtop .tb-mid>.tb-wa[data-l][data-ux],html:root body .dtop .tb-mid>.tb-chat[data-l][data-ux]{display:none!important}}';
+      'html.gm-shell .footer{color:var(--muted)!important;border-color:var(--line)!important}';
     d.head.appendChild(s);
   } catch (e) {}
   window.__gmShell = 1;
