@@ -41,7 +41,7 @@
   }
   function people(q, g) {
     try {
-      if (!inHr() || typeof canManage !== 'function' || !canManage() || !window.col || !col.employees) return [];
+      if (!inHr() || typeof canManage !== 'function' || !canManage() || typeof col === 'undefined' || !col || !col.employees) return [];
       return col.employees.filter(function (e) { return hit((typeof empName === 'function' ? empName(e) : '') + ' ' + (e.phone || '') + ' ' + (e.position || ''), q, g); }).slice(0, 6);
     } catch (e) { return []; }
   }
@@ -66,7 +66,7 @@
     list.innerHTML = ''; rows = []; sel = -1;
     if (pg.length) { head('გვერდები'); pg.forEach(function (m) { add('<i>→</i><span>' + esc(m.l) + '<small>' + esc(m.g || 'მენიუ') + '</small></span>', function () { openPage(m); }); }); }
     if (pp.length) { head('თანამშრომლები'); pp.forEach(function (e) { var n = typeof empName === 'function' ? empName(e) : ''; add('<i>' + esc(n.slice(0, 1)) + '</i><span>' + esc(n) + '<small>' + esc(e.position || '') + '</small></span>', function () { close(); try { window.go('m:employee', e.id); } catch (x) {} }); }); }
-    if (tk && tk.length) { head('საკითხები'); tk.forEach(function (t) { var id = t.id, ttl = t.title || t.subject || t.text || ('საკითხი #' + id); add('<i>#</i><span>' + esc(String(ttl).slice(0, 80)) + '<small>#' + esc(id) + (t.statusLabel ? ' · ' + esc(t.statusLabel) : '') + (t.sender ? ' · ' + esc(t.sender) : '') + '</small></span>', function () { close(); if (inHr() && window.GWC && GWC.issue) { try { window.go('workchat'); setTimeout(function () { try { GWC.issue('issue=t' + id); } catch (x) {} }, 400); return; } catch (x) {} } location.href = '/admin/tickets/' + id; }); }); }
+    if (tk && tk.length) { head('საკითხები'); tk.forEach(function (t) { var id = t.id, ttl = t.title || t.subject || t.text || ('საკითხი #' + id); add('<i>#</i><span>' + esc(String(ttl).slice(0, 80)) + '<small>#' + esc(id) + (t.statusLabel ? ' · ' + esc(t.statusLabel) : '') + (t.sender ? ' · ' + esc(t.sender) : '') + '</small></span>', function () { close(); if (inHr() && typeof GWC !== 'undefined' && GWC && GWC.issue) { try { window.go('workchat'); setTimeout(function () { try { GWC.issue('issue=t' + id); } catch (x) {} }, 400); return; } catch (x) {} } location.href = '/admin/tickets/' + id; }); }); }
     if (tk === null) { var w = d.createElement('div'); w.className = 'gs-e'; w.textContent = 'საკითხებში ვეძებ…'; list.appendChild(w); }
     else if (!rows.length) { list.innerHTML = '<div class="gs-e">ვერაფერი მოიძებნა. სცადე სხვა სიტყვა.</div>'; }
     if (rows.length) { sel = 0; rows[0].classList.add('on'); }

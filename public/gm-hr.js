@@ -309,4 +309,4 @@ function start(){try{new MutationObserver(fix).observe(document.body,{childList:
 if(document.body)start();else document.addEventListener('DOMContentLoaded',start);
 })();
 
-;(function(){try{if(!document.querySelector('script[data-gm-search]')){var s=document.createElement('script');s.src='/gm-search.js?v=3';s.async=true;s.setAttribute('data-gm-search','1');document.head.appendChild(s)}}catch(e){}})();
+;(function(){try{if(!document.querySelector('script[data-gm-search]')){var s=document.createElement('script');s.src='/gm-search.js?v=4';s.async=true;s.setAttribute('data-gm-search','1');document.head.appendChild(s)}}catch(e){}})();
