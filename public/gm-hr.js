@@ -382,3 +382,18 @@ function build(){try{
 function start(){try{new MutationObserver(build).observe(document.body,{childList:true,subtree:true})}catch(e){}window.addEventListener('resize',build);build()}
 if(document.body)start();else document.addEventListener('DOMContentLoaded',start);
 })();
+
+;(function(){
+/* phone keyboard: keep the chat composer right above the keyboard, with no empty strip under it */
+var vv=window.visualViewport;if(!vv)return;var root=document.documentElement;
+function fix(){try{
+  var on=window.innerWidth<1000&&root.classList.contains('gm-nobar');
+  var kb=on?Math.max(0,Math.round(window.innerHeight-vv.height-vv.offsetTop)):0;var open=kb>80;
+  root.style.setProperty('--gm-kb',kb+'px');root.classList.toggle('gm-kbd',open);
+  var g=document.querySelector('.igf');
+  if(g){if(open){g.style.setProperty('top',Math.round(vv.offsetTop)+'px','important');g.style.setProperty('height',Math.round(vv.height)+'px','important');g.style.setProperty('bottom','auto','important')}
+    else if(g.style.height){g.style.removeProperty('top');g.style.removeProperty('height');g.style.removeProperty('bottom')}
+    if(open){var t=g.querySelector('.igf-thread');if(t&&!t.__gmk){t.__gmk=1;t.scrollTop=t.scrollHeight;setTimeout(function(){t.__gmk=0},600)}}}
+}catch(e){}}
+vv.addEventListener('resize',fix);vv.addEventListener('scroll',fix);window.addEventListener('focusin',function(){setTimeout(fix,60);setTimeout(fix,350)});window.addEventListener('focusout',function(){setTimeout(fix,120)});
+})();

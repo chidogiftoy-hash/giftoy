@@ -1031,3 +1031,7 @@ html.gm-nobar body :not(.igf)>.igf-compose{position:sticky!important;bottom:0!im
 html.gm-nobar body,html.gm-nobar body .main,html.gm-nobar body main,html.gm-nobar body .content,html.gm-nobar body .app,html.gm-nobar body #app{padding-bottom:0!important;margin-bottom:0!important}
 html.gm-nobar body .main>*:last-child,html.gm-nobar body .main>section:last-of-type{margin-bottom:0!important;padding-bottom:0!important}
 }
+@media(max-width:999px){
+html.gm-kbd.gm-nobar body :not(.igf)>.igf-compose,html.gm-kbd.gm-nobar body .ch-reply.big{position:fixed!important;left:0!important;right:0!important;bottom:var(--gm-kb,0px)!important;margin:0!important;z-index:1500;padding-bottom:8px!important;box-shadow:0 -1px 0 rgba(0,0,0,.06)}
+html.gm-kbd body .igf .igf-compose{padding-bottom:6px!important}
+}
