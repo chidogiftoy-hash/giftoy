@@ -63,7 +63,9 @@
     var a = t.closest('a.gn-i');
     if (!a) return;
 
-    if (t.closest('.gn-p')) {            // ვარსკვლავი: მთავარ გვერდზე გამოტანა / მოხსნა
+    var pm = nav.classList.contains('gn-pm');
+    if (pm && !a.querySelector('.gn-p')) { e.preventDefault(); return; }   // მონიშვნის რეჟიმში გვერდი არ იხსნება
+    if (t.closest('.gn-p') || pm) {      // ვარსკვლავი (ან მონიშვნის რეჟიმში მთელი სტრიქონი): გამოტანა / მოხსნა
       e.preventDefault();
       var list = pins(), k = keyOf(a), i = -1;
       list.forEach(function (p, j) { if (p.k === k) i = j; });
