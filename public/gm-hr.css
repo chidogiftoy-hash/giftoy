@@ -230,3 +230,12 @@ html:root body .dtop .tb-nav>.tb-nb .tb-sh{display:inline;max-width:none!importa
 
 /* ზედა ზოლში ძიების ხატულა და ინიციალები აღარ ჩანს (ტელეფონზე SOS-ს ფარავდა) */
 html:root body #gm-top#gm-top .tb-act,html:root body #gm-top#gm-top .tb-act>*,html:root body .main#main .topbar .tb-act,html:root body .topbar.topbar.topbar .tb-act,html:root body .topbar.topbar.topbar .tb-act>*{display:none!important}
+
+/* დირექტორი: გარეთ გამოტანილი ღილაკის მდგომარეობის ფერი */
+html:root body .eh-tile.gm-pin[data-st="red"] .eh-icon{background:#dc2626!important;color:#fff!important;box-shadow:0 0 0 4px rgba(220,38,38,.18)}
+html:root body .eh-tile.gm-pin[data-st="yellow"] .eh-icon{background:#e0a800!important;color:#fff!important;box-shadow:0 0 0 4px rgba(224,168,0,.2)}
+html:root body .eh-tile.gm-pin[data-st="green"] .eh-icon{background:#16a34a!important;color:#fff!important;box-shadow:0 0 0 4px rgba(22,163,74,.18)}
+.eh-tile.gm-pin .gm-pn{display:block;margin-top:3px;font-size:11.5px;font-weight:700;line-height:1.25}
+.eh-tile.gm-pin[data-st="red"] .gm-pn{color:#b91c1c}
+.eh-tile.gm-pin[data-st="yellow"] .gm-pn{color:#8a6300}
+.eh-tile.gm-pin[data-st="green"] .gm-pn{color:#15803d}

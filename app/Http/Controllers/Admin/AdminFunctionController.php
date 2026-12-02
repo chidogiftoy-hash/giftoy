@@ -59,6 +59,26 @@ class AdminFunctionController extends Controller
         return view('admin.pages.functions.board', ['groups' => $groups, 'pinned' => array_values($pinned)]);
     }
 
+    /** მთავარ გვერდზე გარეთ გამოტანილი ღილაკების ფერები (მხოლოდ დირექტორს) */
+    public function status()
+    {
+        abort_unless(GmFunctions::isDirector(auth()->user()), 403);
+        $v = [];
+        $h = [];
+        foreach (GmFunctions::registry() as [$key, $group, $label, $icon, $kind, $target, $base]) {
+            $st = GmFunctions::status($key);
+            if ($kind === 'hr') {
+                $v[$target] = $st;
+            } else {
+                try {
+                    $h[rtrim((string) parse_url(route($target[0], $target[1]), PHP_URL_PATH), '/')] = $st;
+                } catch (\Throwable $e) {
+                }
+            }
+        }
+        return response()->json(['v' => $v, 'h' => $h]);
+    }
+
     public function pin(Request $request)
     {
         $user = auth()->user();
