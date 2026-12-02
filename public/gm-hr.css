@@ -131,3 +131,23 @@ html:root:root:root .bottombar{background:var(--bg,#fbf7f2)!important}
 #gm-pf2 .g-form .pf-rgt{border:0!important;box-shadow:none!important;padding:0!important;margin:8px 0 0!important;background:none!important;max-width:none!important}
 #gm-pf2 .g-form .pf-rgt>.pf-sh,#gm-pf2 .g-form .pf-rgt>.pf-sep,#gm-pf2 .g-form .pf-rgt>a.btn,#gm-pf2 .g-form .pf-rgt>.pf-hint,#gm-pf2 .g-form .cx-card{display:none!important}
 #gm-pf2 .g-row span,#gm-pf2 .g-kv span,#gm-pf2 .g-btn,#gm-pf2 .g-edit span{max-width:none!important}#gm-pf2 .g-row .g-rl{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* ===== ზედა ზოლი კომპიუტერზე მაკეტის მიხედვით: ნიშანი, მენიუ, 4 მთავარი პუნქტი, მარჯვნივ ზარი/ჩატი/SOS ===== */
+.topbar .tb-nav,.topbar .tb-sp{display:none!important}
+@media(max-width:999px){.tb-nav,.tb-sp{display:none!important}}
+@media(min-width:1000px){
+html:root body .dtop>.tb-mid{justify-content:flex-start!important;gap:10px!important;flex:1 1 auto}
+html:root body .dtop .dtop-r{display:none!important}
+.dtop .tb-mid>.tb-home{order:-1}.dtop .tb-mid>.tb-menu{order:0}
+.dtop .tb-nav{order:1;display:flex;align-items:center;gap:4px;margin-left:14px;padding-left:16px;border-left:1px solid var(--line,#e6e1ec);min-width:0}
+.dtop .tb-sp{order:2;flex:1 1 auto}
+.dtop .tb-mid>.tb-call,.dtop .tb-mid>.tb-wa{order:3}.dtop .tb-mid>.tb-chat{order:4}.dtop .tb-mid>.tb-sos{order:5}
+.tb-nb{position:relative;display:flex;align-items:center;gap:9px;border:0;background:none;font:inherit;font-size:15px;font-weight:600;color:var(--fg,#1f1b2d);padding:6px 12px 6px 6px;border-radius:13px;cursor:pointer;white-space:nowrap;min-height:44px}
+.tb-nb span{max-width:none!important}
+.tb-nb .tb-ni{width:36px;height:36px;border-radius:11px;display:grid;place-items:center;background:var(--accent-soft,#efeaf9);color:var(--accent,#6d4fd1);flex:0 0 auto}
+.tb-nb .tb-ni svg{width:20px;height:20px}
+.tb-nb:hover{background:var(--accent-soft,#efeaf9)}
+.tb-nb.on{color:var(--accent,#6d4fd1);font-weight:800}
+.tb-nb.on::after{content:"";position:absolute;left:8px;right:8px;bottom:-11px;height:3px;border-radius:3px;background:var(--accent,#6d4fd1)}
+}
+@media(min-width:1000px) and (max-width:1180px){.tb-nb .tb-ni{display:none}.tb-nb{padding:6px 10px}}
