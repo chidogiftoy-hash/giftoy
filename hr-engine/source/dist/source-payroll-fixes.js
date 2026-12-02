@@ -121,7 +121,7 @@ function psFresh(){
       }});
     body=conf.length?head+list:psEmpty('დადასტურებული თვე არ არის','ამ წელს ჯერ არცერთი თვე არ დაგიდასტურებია');
   }
-  return `<div class="ps-wrap"><div class="ps-title">ჩემი ხელფასი</div><div class="ps-tabs">${tb('toconfirm','clock','დასადასტურებელი')}${tb('current','cal','მიმდინარე')}${tb('done','check','წინა თვეები')}</div>${body}</div>`;
+  return `<div class="ps-wrap"><div class="page-head"><h1>ჩემი ხელფასი</h1></div><div class="ps-tabs">${tb('toconfirm','clock','დასადასტურებელი')}${tb('current','cal','მიმდინარე')}${tb('done','check','წინა თვეები')}</div>${body}</div>`;
 }
 window.psTab2=function(k){S._psTab2=k;S._psOpen='';render()};
 window.psOpen=function(m){S._psOpen=(S._psOpen===m)?'__none__':m;render()};
