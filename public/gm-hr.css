@@ -562,3 +562,67 @@ html:root body .employee-home .eh-tiles.gm-t4 .eh-tile.gm-pin:nth-of-type(8n+7):
 html:root body .employee-home .eh-tiles.gm-t4 .eh-tile.gm-pin:nth-of-type(8n+7):not([data-st="red"]):not([data-st="yellow"])>span:not(.eh-icon){border-left-color:#475569!important}
 html:root body .employee-home .eh-tiles.gm-t4 .eh-tile.gm-pin:nth-of-type(8n+8):not([data-st="red"]):not([data-st="yellow"]) .eh-icon,html:root body .employee-home .eh-tiles.gm-t4 .eh-tile.gm-pin:nth-of-type(8n+8):not([data-st="red"]):not([data-st="yellow"]):hover .eh-icon{background:#a21caf!important;color:#fff!important}
 html:root body .employee-home .eh-tiles.gm-t4 .eh-tile.gm-pin:nth-of-type(8n+8):not([data-st="red"]):not([data-st="yellow"])>span:not(.eh-icon){border-left-color:#a21caf!important}
+
+/* ===== შიდა ჯგუფის ჩატი — მესენჯერის სახე ===== */
+html:root body .igf{background:#fff!important;border:1px solid #e9e9ee!important;border-radius:16px!important;overflow:hidden;display:flex!important;flex-direction:column;box-shadow:none!important;padding:0!important}
+html:root body .igf .chx-head{display:flex!important;align-items:center;gap:12px;padding:12px 16px!important;background:#fff!important;border:0!important;border-bottom:1px solid #ececf1!important;border-radius:0!important;margin:0!important}
+html:root body .igf .chx-back{width:36px;height:36px;border:0!important;background:transparent!important;color:#111!important;border-radius:50%!important;display:flex;align-items:center;justify-content:center;box-shadow:none!important}
+html:root body .igf .chx-back:hover{background:#f1f1f4!important}
+html:root body .igf .chx-head .chl-ic{width:44px!important;height:44px!important;border-radius:50%!important;background:#e7efff!important;color:#0b5cff!important;display:flex;align-items:center;justify-content:center;flex:0 0 auto}
+html:root body .igf .chx-ht b{display:block;font-size:17px!important;font-weight:800!important;color:#111!important;line-height:1.2}
+html:root body .igf .chx-ht .igf-mem{font-size:13px!important;color:#6b7280!important;font-weight:500!important}
+html:root body .igf .ig-head{display:none!important}
+html:root body .igf .ig-mem{margin:0!important;padding:6px 16px!important;border:0!important;border-bottom:1px solid #f1f1f4!important;border-radius:0!important;background:#fafafb!important;font-size:13px}
+html:root body .igf .igf-thread{flex:1 1 auto;min-height:46vh;max-height:calc(100dvh - 330px);overflow:auto;padding:16px!important;background:#fff!important;border:0!important;border-radius:0!important;display:flex;flex-direction:column;gap:4px}
+html:root body .igf .ig-empty{margin:auto;text-align:center;color:#8a8f9c!important;font-size:14px!important}
+html:root body .igf .igf-day{display:flex;justify-content:center;margin:10px 0 8px}
+html:root body .igf .igf-day span{background:#f0f0f3!important;color:#5b6170!important;font-size:12.5px!important;font-weight:600;padding:5px 14px!important;border-radius:999px!important}
+html:root body .igf .igf-row{display:flex!important;align-items:flex-end;gap:8px;margin:2px 0!important;max-width:100%}
+html:root body .igf .igf-row.me{justify-content:flex-end}
+html:root body .igf .igf-main{max-width:min(72%,560px);display:flex;flex-direction:column;align-items:flex-start}
+html:root body .igf .igf-main.me{align-items:flex-end}
+html:root body .igf .igf-nm{font-size:12px!important;color:#6b7280!important;margin:0 0 3px 6px!important;font-weight:600}
+html:root body .igf .igf-nm.me{display:none!important}
+html:root body .igf .igf-bub{background:#f0f0f3!important;color:#111!important;border:0!important;border-radius:20px!important;padding:10px 15px!important;font-size:15.5px!important;line-height:1.4;box-shadow:none!important;max-width:100%;overflow-wrap:anywhere}
+html:root body .igf .igf-bub.me{background:#0b5cff!important;color:#fff!important}
+html:root body .igf .igf-bub.pic{padding:0!important;background:transparent!important;overflow:hidden;border-radius:18px!important}
+html:root body .igf .igf-pic{display:block;max-width:min(100%,360px);border-radius:18px!important}
+html:root body .igf .igf-tx{color:inherit!important}
+html:root body .igf .igf-tm{font-size:11.5px!important;color:#8a8f9c!important;margin:3px 6px 0!important;background:transparent!important}
+html:root body .igf .igf-tm.in{display:block;margin:4px 0 0!important;opacity:.85}
+html:root body .igf .igf-bub.me .igf-tm{color:rgba(255,255,255,.85)!important}
+html:root body .igf .igf-ck{color:#0b5cff!important}
+html:root body .igf .igf-bub.me .igf-ck{color:#fff!important}
+html:root body .igf .igf-compose{background:#fff!important;border:0!important;border-top:1px solid #ececf1!important;border-radius:0!important;padding:10px 12px!important;margin:0!important;box-shadow:none!important}
+html:root body .igf .igf-crow{display:flex!important;align-items:center;gap:10px}
+html:root body .igf .igf-cam{flex:0 0 auto;width:42px!important;height:42px!important;min-width:0!important;padding:0!important;border:0!important;border-radius:50%!important;background:transparent!important;color:#111!important;display:flex!important;align-items:center;justify-content:center;cursor:pointer;box-shadow:none!important}
+html:root body .igf .igf-cam:hover{background:#f1f1f4!important}
+html:root body .igf .igf-cam span{display:none!important}
+html:root body .igf .igf-cam svg{width:24px!important;height:24px!important}
+html:root body .igf .igf-cin{flex:1 1 auto;min-width:0;min-height:44px!important;max-height:120px;border:0!important;border-radius:22px!important;background:#f0f0f3!important;padding:11px 16px!important;font-size:15.5px!important;color:#111!important;box-shadow:none!important;resize:none;outline:0!important}
+html:root body .igf .igf-send{flex:0 0 auto;width:46px!important;height:46px!important;min-width:0!important;padding:0!important;border:0!important;border-radius:50%!important;background:#0b5cff!important;color:#fff!important;display:flex!important;align-items:center;justify-content:center;font-size:0!important;box-shadow:0 4px 12px rgba(11,92,255,.3)!important}
+html:root body .igf .igf-send svg{width:21px!important;height:21px!important}
+/* კომპიუტერი: მარცხნივ ჩატების სია, მარჯვნივ მიმოწერა */
+@media(min-width:1000px){
+html:root body .gm-ms{display:grid!important;grid-template-columns:330px minmax(0,1fr);gap:0;align-items:stretch;background:#fff;border:1px solid #e9e9ee;border-radius:16px;overflow:hidden;max-width:1280px!important;margin-left:auto!important;margin-right:auto!important}
+html:root body .gm-ms>.ig-pick{display:none!important}
+html:root body .gm-ms>.igf{grid-column:2;border:0!important;border-left:1px solid #ececf1!important;border-radius:0!important}
+html:root body .gm-ms>.igf .chx-back{display:none!important}
+html:root body .gm-ms>.igf .igf-thread{min-height:calc(100dvh - 300px);max-height:calc(100dvh - 300px)}
+html:root body .gm-ms>:not(.gm-msl):not(.igf):not(.ig-pick){grid-column:2}
+.gm-msl{grid-column:1;grid-row:1 / span 20;display:flex;flex-direction:column;min-height:0;background:#fff}
+.gm-msh{padding:18px 18px 10px;font-size:20px}.gm-msh b{font-weight:800;color:#111}
+.gm-mss{display:flex;align-items:center;gap:8px;margin:0 14px 10px;padding:0 12px;height:42px;border:1px solid #e3e5ea;border-radius:10px;background:#fff}
+.gm-mss svg{width:18px;height:18px;color:#6b7280;flex:0 0 auto}
+html:root body .gm-mss input{flex:1 1 auto;min-width:0;border:0!important;background:transparent!important;outline:0!important;font-size:14.5px;box-shadow:none!important;padding:0!important;height:38px}
+.gm-msi{flex:1 1 auto;overflow:auto;max-height:calc(100dvh - 250px);padding:0 6px 8px}
+.gm-msr{display:flex;align-items:center;gap:12px;width:100%;padding:10px 12px;border:0;border-radius:12px;background:transparent;text-align:left;cursor:pointer;min-height:64px}
+.gm-msr:hover{background:#f5f6f8}.gm-msr.on{background:#e7efff}
+.gm-msa{flex:0 0 auto;width:48px;height:48px;border-radius:50%;background:#eef0f4;color:#374151;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:17px}
+.gm-msr.on .gm-msa{background:#0b5cff;color:#fff}
+.gm-msb{flex:1 1 auto;min-width:0;display:block}
+.gm-mst{display:flex;align-items:baseline;gap:8px}.gm-mst b{flex:1 1 auto;min-width:0;font-size:15px;font-weight:700;color:#111;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gm-mst i{flex:0 0 auto;font-style:normal;font-size:12px;color:#6b7280}
+.gm-msp{display:block;font-size:13.5px;color:#6b7280;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+}
+@media(max-width:999px){html:root body .igf{border-radius:0!important;border-left:0!important;border-right:0!important;margin-left:-16px!important;margin-right:-16px!important}html:root body .igf .igf-main{max-width:82%}html:root body .igf .igf-thread{max-height:calc(100dvh - 300px)}}

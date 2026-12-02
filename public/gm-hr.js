@@ -310,3 +310,31 @@ if(document.body)start();else document.addEventListener('DOMContentLoaded',start
 })();
 
 ;(function(){try{if(!document.querySelector('script[data-gm-search]')){var s=document.createElement('script');s.src='/gm-search.js?v=5';s.async=true;s.setAttribute('data-gm-search','1');document.head.appendChild(s)}}catch(e){}})();
+
+;(function(){
+/* internal group chat as a messenger: on wide screens a chat list on the left, the conversation on the right */
+var Q='';
+function esc(t){var s=document.createElement('span');s.textContent=t==null?'':String(t);return s.innerHTML}
+function build(){try{
+  if(typeof S!=='object'||!S)return;var igf=document.querySelector('.igf');var old=document.querySelector('.gm-msl');
+  if(!igf||S.view!=='workchat'){if(old)old.remove();return}
+  var sec=igf.parentNode,sel=sec.querySelector('.ig-pick select');
+  if(!sel||window.innerWidth<1000){if(old)old.remove();sec.classList.remove('gm-ms');return}
+  var last={};try{col.igmsg.forEach(function(m){var p=last[m.unit];if(!p||String(m.at)>String(p.at))last[m.unit]=m})}catch(e){}
+  var sig=sel.value+'|'+sel.options.length+'|'+Object.keys(last).map(function(k){return k+last[k].at}).join(',')+'|'+Q;
+  if(old&&old.parentNode===sec&&old.getAttribute('data-sig')===sig)return;
+  if(old)old.remove();
+  var box=document.createElement('aside');box.className='gm-msl';box.setAttribute('data-sig',sig);
+  var items=[].map.call(sel.options,function(o){var m=last[o.value];return{id:o.value,name:o.textContent.trim(),at:m?String(m.at):'',text:m?(m.pic?'📷 ფოტო':String(m.text||'')):''}});
+  items.sort(function(a,b){return a.at===b.at?0:(a.at>b.at?-1:1)});
+  var q=Q.toLowerCase();
+  var html='<div class="gm-msh"><b>ჩატები</b></div><label class="gm-mss"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input type="search" placeholder="ჩატის ძიება" aria-label="ჩატის ძიება"></label><div class="gm-msi">';
+  items.forEach(function(it){if(q&&it.name.toLowerCase().indexOf(q)<0)return;var t=it.at?(it.at.slice(0,10)===new Date().toISOString().slice(0,10)?it.at.slice(11,16):it.at.slice(8,10)+'.'+it.at.slice(5,7)):'';html+='<button type="button" class="gm-msr'+(it.id===sel.value?' on':'')+'" data-id="'+esc(it.id)+'"><span class="gm-msa">'+esc(it.name.replace(/^N\d+\s*/,'').slice(0,1)||'•')+'</span><span class="gm-msb"><span class="gm-mst"><b>'+esc(it.name)+'</b><i>'+esc(t)+'</i></span><span class="gm-msp">'+esc(it.text||'ჯერ წერილი არ არის')+'</span></span></button>'});
+  html+='</div>';box.innerHTML=html;
+  sec.classList.add('gm-ms');sec.insertBefore(box,sec.firstChild);
+  var inp=box.querySelector('input');inp.value=Q;inp.addEventListener('input',function(){Q=inp.value;var pos=inp.selectionStart;build();var n=document.querySelector('.gm-msl input');if(n){n.focus();try{n.setSelectionRange(pos,pos)}catch(e){}}});
+  box.addEventListener('click',function(e){var r=e.target.closest('.gm-msr');if(!r)return;var s2=document.querySelector('.ig-pick select');if(!s2)return;s2.value=r.getAttribute('data-id');s2.dispatchEvent(new Event('change',{bubbles:true}))});
+}catch(e){}}
+function start(){try{new MutationObserver(build).observe(document.body,{childList:true,subtree:true})}catch(e){}window.addEventListener('resize',build);build()}
+if(document.body)start();else document.addEventListener('DOMContentLoaded',start);
+})();
