@@ -43,3 +43,8 @@ html.gn-page #gm-nav{box-sizing:border-box;height:100%;overflow-y:auto;overflow-
 html.gn-page #gm-nav>*{flex-shrink:0}
 html.gn-page #gm-nav::-webkit-scrollbar{display:block;width:6px}
 html.gn-page #gm-nav::-webkit-scrollbar-thumb{background:#2a4270;border-radius:3px}
+
+/* ჩამოსაშლელი ჯგუფი */
+#gm-nav .gn-t.gn-fold{cursor:pointer;color:#cfe0ff;padding:14px 10px;margin-top:6px;border-radius:12px;background:#12233f;font-size:14.5px}
+#gm-nav .gn-t.gn-fold::after{content:"▾";flex:0 0 auto;height:auto;background:none;margin-left:auto;transition:transform .15s}
+#gm-nav .gn-t.gn-fold.open::after{transform:rotate(180deg)}

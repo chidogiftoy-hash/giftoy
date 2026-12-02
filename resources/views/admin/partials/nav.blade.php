@@ -67,6 +67,26 @@
     }
     $groups[] = ['ჩემი სამუშაო', $mine];
 
+    // HR-ის მართვის სივრცის პუნქტები: მენიუდანვე იხსნება, ცალკე შესვლის გარეშე (ჩამოსაშლელი ჯგუფი).
+    if ($hrRole === 'admin' || $hrRole === 'manager') {
+        $mg = [
+            $hr('მართვის მთავარი', 'grid', 'm:home'),
+            $hr('დასამტკიცებელი', 'check', 'm:inbox'),
+            $hr('გრაფიკის მართვა', 'clock', 'm:work'),
+            $hr('კონტროლი', 'chart', 'm:board'),
+            $hr('თანამშრომლები', 'users', 'm:people'),
+            $hr('რეპორტები', 'doc', 'm:reports'),
+            $hr('რეიტინგი', 'star', 'm:staffRatings'),
+        ];
+        if ($hrRole === 'admin') {
+            $mg[] = $hr('ვაკანსიები', 'case', 'm:vacancies');
+            $mg[] = $hr('რეგისტრაციები', 'req', 'm:registrations');
+            $mg[] = $hr('როლები', 'gear', 'm:roles');
+            $mg[] = $hr('ადმინის პანელი', 'gear', 'm:admin');
+        }
+        $groups[] = ['HR მართვა', $mg];
+    }
+
     $shop = [$lnk('შეკვეთები', 'bag', route('admin.orders.index'))];
     if ($admin || $manager || $stock || $employee) {
         $shop[] = $lnk('შეკვეთის გაგზავნა', 'up', route('admin.orders.index', [3, 2]));

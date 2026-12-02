@@ -43,8 +43,22 @@
   }
   drawPins();
 
+  // ჩამოსაშლელი ჯგუფი „HR მართვა“: სათაურზე დაჭერით იხსნება/იკეცება.
+  var FOLD = 'gm_fold_hrm';
+  function foldItems(h) { var out = [], x = h.nextElementSibling; while (x && !x.classList.contains('gn-t') && x.id !== 'gn-edit') { if (x.classList.contains('gn-i')) out.push(x); x = x.nextElementSibling; } return out; }
+  function applyFold(h, open) { h.classList.toggle('open', open); foldItems(h).forEach(function (x) { x.style.display = open ? '' : 'none'; }); }
+  [].slice.call(nav.querySelectorAll('.gn-t')).forEach(function (h) {
+    if (h.textContent.trim() !== 'HR მართვა') return;
+    h.classList.add('gn-fold');
+    var open = false; try { open = localStorage.getItem(FOLD) === '1'; } catch (e) {}
+    if (foldItems(h).some(function (x) { return x.classList.contains('on'); })) open = true;
+    applyFold(h, open);
+  });
+
   nav.addEventListener('click', function (e) {
     var t = e.target;
+    var fh = t.closest('.gn-fold');
+    if (fh) { var o = !fh.classList.contains('open'); applyFold(fh, o); try { localStorage.setItem(FOLD, o ? '1' : '0'); } catch (z) {} return; }
     if (t.closest('#gn-edit')) { nav.classList.toggle('gn-pm'); return; }
     var a = t.closest('a.gn-i');
     if (!a) return;
