@@ -89,6 +89,16 @@ html:root body #blogs#blogs#blogs tbody td span.badge.bg-danger{background:#fde8
 .dataTables_wrapper .dataTables_filter label{display:flex;align-items:center;gap:8px;width:100%}
 .dataTables_wrapper .dataTables_filter input{flex:1 1 auto;margin:0!important;min-height:40px}
 .card-body>.row.mb-3>.form-group{width:100%}
+/* ცარიელი კიდეების შევსება: ბარათები თითქმის მთელ სიგანეზე */
+html:root body .page-content{padding-left:10px!important;padding-right:10px!important}
+html:root body .page-content>.container-fluid{padding-left:0!important;padding-right:0!important}
+html:root body .page-content>.container-fluid>.row{margin-left:0!important;margin-right:0!important}
+html:root body .page-content>.container-fluid>.row>[class*="col-"]{padding-left:0!important;padding-right:0!important}
+html:root body .page-content .card:has(#blogs){background:transparent!important;border:0!important;box-shadow:none!important}
+html:root body .page-content .card:has(#blogs)>.card-body{padding:0!important}
+#blogs_wrapper>.row{margin-left:0!important;margin-right:0!important}
+#blogs_wrapper>.row>[class*="col-"]{padding-left:0!important;padding-right:0!important}
+#blogs.o-cards tbody tr{padding:16px}
 }
 </style>
 @endpush
