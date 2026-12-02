@@ -71,6 +71,7 @@ class HrController extends Controller
             return $this->refuse(503, 'HR-ს ჯერ ადმინისტრატორი არ ჰყავს. მიანიჭეთ მომხმარებელს ადმინისტრატორის როლი.');
         }
 
+        $hrT1 = microtime(true);
         try {
             $result = $engine->handle([
                 'method' => $method,
@@ -97,6 +98,8 @@ class HrController extends Controller
         }
 
         $reply = ['Cache-Control' => 'private, no-store', 'X-Content-Type-Options' => 'nosniff'];
+        $hrT2 = microtime(true);
+        $reply['Server-Timing'] = sprintf('boot;dur=%d, engine;dur=%d', (int) (($hrT1 - (defined('LARAVEL_START') ? LARAVEL_START : $hrT1)) * 1000), (int) (($hrT2 - $hrT1) * 1000));
         foreach ($result['headers'] as $name => $value) {
             if (in_array(strtolower($name), self::RETURN, true)) {
                 $reply[$name] = $value;
