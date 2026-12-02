@@ -63,4 +63,4 @@ html:root:root:root .bottombar{background:var(--bg,#fbf7f2)!important}
 @media(min-width:1000px){html:root body .main>.dtop:not(.topbar):not(.employee-home){max-width:none!important;margin-left:0!important;margin-right:0!important}html:root body:has(#gm-drawer) .main>.dtop:not(.topbar):not(.employee-home),html:root body:has(#gm-drawer) #gm-top .dtop:not(.topbar):not(.employee-home){margin-left:-280px!important}}
 
 /* გადახვევის ზოლის ადგილი მუდმივია — გვერდის შეცვლისას ღილაკები არ ინაცვლებს */
-@media(min-width:1000px){html{scrollbar-gutter:stable}}
+@media(min-width:1000px){body{scrollbar-gutter:stable}}
