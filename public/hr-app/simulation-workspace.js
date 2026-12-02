@@ -5,6 +5,8 @@
   window.hrPrivateRestore=true;
   const base=practice?'/hr/api/director/practice':'/hr/api/simulation',endpoint=base+'/workspace';
   let raw=null,revision=null,uid=null,queue=Promise.resolve(),rows=Promise.resolve(),actor=null,refreshing=false;
+  const SIDE=new Set(['notifications','audit','sms']),late=[];let lateTimer=0;
+  addEventListener('pagehide',()=>{try{if(late.length)window.HRSimulation.flushLate(true)}catch{}});
   let identity=null;
   const sessionGone=()=>{if(ticket)HRTrialSession.clear(ticket.token);location.replace(practice?'/hr/director/demo':'/hr?signin=out')};
   function headers(extra={}){return {...(ticket?{Authorization:'Bearer '+ticket.token}:{}),...extra}}
@@ -105,10 +107,21 @@
     },
     runRow(action){const result=rows.then(action);rows=result.catch(()=>{});return result},
     sosReceipt(id){return this.lastSos?.id===id?this.lastSos.count:null;},
+    flushLate(keepalive){
+      const send=async()=>{
+        if(!late.length)return;
+        const edits=late.splice(0);
+        try{const r=await fetch(endpoint,{method:'PATCH',credentials:'same-origin',keepalive:!!keepalive,headers:headers({'Content-Type':'application/json',...(identity?{'X-HR-Simulation-Session':identity}:{})}),body:JSON.stringify(edits)});if(!r.ok&&r.status>=500)late.unshift(...edits);revision=null}catch{late.unshift(...edits);clearTimeout(lateTimer);lateTimer=setTimeout(()=>window.HRSimulation.flushLate(),3000)}
+      };
+      const result=queue.then(send);queue=result.catch(()=>{});return result;
+    },
     commit(expected,next){
       const write=async()=>{
         if(expected!==raw||ticket&&HRTrialSession.current()?.token!==ticket.token)throw Error('storage conflict');
-        const edits=diff(JSON.parse(expected),JSON.parse(next));
+        const own=diff(JSON.parse(expected),JSON.parse(next));
+        // side records (notices, journal, SMS log) wait a moment and travel together in one request
+        if(own.length&&own.every(([name,,before])=>SIDE.has(name)&&before==null)){late.push(...own);raw=next;clearTimeout(lateTimer);lateTimer=setTimeout(()=>window.HRSimulation.flushLate(),350);return}
+        const edits=late.splice(0).concat(own);clearTimeout(lateTimer);
         if(edits.length){
           const r=await fetch(endpoint,{method:'PATCH',credentials:'same-origin',headers:headers({'Content-Type':'application/json',...(identity?{'X-HR-Simulation-Session':identity}:{})}),body:JSON.stringify(edits)});
           check(r);revision=null;

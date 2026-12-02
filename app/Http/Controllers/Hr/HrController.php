@@ -66,7 +66,7 @@ class HrController extends Controller
             $request->session()->save();
         }
 
-        $directory = \Illuminate\Support\Facades\Cache::remember("hr.directory", 60, fn () => HrDirectory::build());
+        $directory = \Illuminate\Support\Facades\Cache::remember("hr.directory", 300, fn () => HrDirectory::build());
         if (!$directory['directorId']) {
             return $this->refuse(503, 'HR-ს ჯერ ადმინისტრატორი არ ჰყავს. მიანიჭეთ მომხმარებელს ადმინისტრატორის როლი.');
         }
