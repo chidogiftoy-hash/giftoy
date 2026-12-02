@@ -318,6 +318,7 @@ function esc(t){var s=document.createElement('span');s.textContent=t==null?'':St
 function build(){try{
   if(typeof S!=='object'||!S)return;var igf=document.querySelector('.igf');var old=document.querySelector('.gm-msl');
   if(!igf||S.view!=='workchat'){if(old)old.remove();return}
+  try{var hb=igf.querySelector('.chx-ht b'),ob=igf.querySelector('.ig-head .ig-h-t b');if(hb&&ob){var nm=ob.textContent.replace(/\s*—\s*შიდა ჯგუფი\s*$/,'').trim();if(nm&&hb.textContent!==nm)hb.textContent=nm}}catch(e){}
   var sec=igf.parentNode,sel=sec.querySelector('.ig-pick select');
   if(!sel||window.innerWidth<1000){if(old)old.remove();sec.classList.remove('gm-ms');return}
   var last={};try{col.igmsg.forEach(function(m){var p=last[m.unit];if(!p||String(m.at)>String(p.at))last[m.unit]=m})}catch(e){}
