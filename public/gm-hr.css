@@ -67,3 +67,17 @@ html:root:root:root .bottombar{background:var(--bg,#fbf7f2)!important}
 
 /* პროფილი ტელეფონზე: წარწერა ერთ ხაზზე რჩება, გრძელი მნიშვნელობა გადადის */
 @media(max-width:999px){.pf-r .pf-rl{flex:0 0 auto!important;white-space:nowrap!important;word-break:normal!important;overflow-wrap:normal!important;hyphens:none!important}.pf-r .pf-rv{flex:1 1 0!important;min-width:0!important;text-align:right;overflow-wrap:anywhere}}
+
+/* UX: ერთადერთი ჩანართი ზოლად არ ჩანს */
+.tabs.v3tabs:has(>:only-child){display:none!important}
+/* UX: მთავარზე შეტყობინების ვადა არ იშლება ასო-ასო; ვიწრო ეკრანზე სათაურის ქვეშ გადადის */
+.bd-hh>.small{white-space:nowrap;flex:0 0 auto}
+@media(max-width:480px){.bd-hh{flex-direction:column!important;align-items:flex-start!important;gap:4px!important}}
+/* UX: ტელეფონზე საათი ცალკე ხაზზე აღარ კიდია — თარიღის გასწვრივ დგას */
+@media(max-width:999px){
+  .eh-greeting>div:first-child{display:contents}
+  .eh-greeting>div:first-child>.hello{flex:0 0 100%;order:0}
+  .eh-greeting>div:first-child>.muted{flex:1 1 auto;order:1;min-width:0}
+  .eh-greeting>.eh-clock{order:2;margin-left:auto;align-self:center}
+  .eh-greeting>div:first-child>.pc-home{flex:0 0 100%;order:3}
+}
