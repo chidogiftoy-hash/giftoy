@@ -64,3 +64,6 @@ html:root:root:root .bottombar{background:var(--bg,#fbf7f2)!important}
 
 /* გადახვევის ზოლის ადგილი მუდმივია — გვერდის შეცვლისას ღილაკები არ ინაცვლებს */
 @media(min-width:1000px){body{scrollbar-gutter:stable}}
+
+/* პროფილი ტელეფონზე: წარწერა ერთ ხაზზე რჩება, გრძელი მნიშვნელობა გადადის */
+@media(max-width:999px){.pf-r .pf-rl{flex:0 0 auto!important;white-space:nowrap!important;word-break:normal!important;overflow-wrap:normal!important;hyphens:none!important}.pf-r .pf-rv{flex:1 1 0!important;min-width:0!important;text-align:right;overflow-wrap:anywhere}}

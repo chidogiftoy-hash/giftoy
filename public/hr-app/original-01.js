@@ -424,7 +424,7 @@ function appCheck(){
   if(T.hours){const h=+val('ah')||0;if(t==='overtime'){const rate=hourlyRate(e)*settings().overtimeRate;box.innerHTML=`<div class="alert info">ზეგანაკვეთური ${h} სთ. სავარაუდო ანაზღაურება: ${money(rate*h)} (ტარიფი ×${settings().overtimeRate}). კოდექსი: ზეგანაკვეთური გაზრდილი ტარიფით ან, შეთანხმებით, დამატებითი დასვენებით.</div>`}else box.innerHTML='';return}
   const d=appDays(t,val('af'),val('at2'));let html=`<div class="alert info">${T.cal?'კალენდარული':'სამუშაო'} დღეები: <strong>${d}</strong>`;
   if(T.limit){const k=t;html+=` · დარჩენილი ლიმიტი: <strong>${L[k].left}</strong>`;if(d>L[k].left)html=html.replace('alert info','alert bad')+` — ლიმიტს აჭარბებს, განაცხადი არ გაიგზავნება`}
-  if(t==='paid'&&d>0&&daysBetween(todayISO(),val('af'))<1)html+=' · წინასწარი რეგისტრაციის მინიმუმი 1 დღეა';
+  
   const _dup=appOverlap(e.id,t,val('af'),val('at2'),null);if(_dup)html+=` · <span style="color:var(--bad)">⚠ ამ პერიოდზე უკვე გაქვს განაცხადი (${fmt(_dup.from)}–${fmt(_dup.to)}) — ვერ გაიგზავნება</span>`;
   box.innerHTML=html+'</div>';
 }
@@ -432,7 +432,7 @@ async function submitApp(forEmp){
   const e=forEmp?empOf(forEmp):S.emp;const t=val('at'),T=APP_TYPES[t];const L=limits(e);
   const a={type:t,employeeId:e.id,from:val('af'),to:T.hours?val('af'):val('at2'),reason:val('ar'),status:'pending',createdAt:new Date().toISOString(),approverId:e.managerId||null,byId:S.emp.id,comments:[],history:[H('შეიქმნა')]};
   if(T.hours){a.hours=+val('ah')||0;a.days=0;if(t==='overtime')a.comp=val('ac');if(!(a.hours>0)){toast('მიუთითეთ ნულზე მეტი საათი');return}}
-  else{a.days=appDays(t,a.from,a.to);if(a.days<=0){toast('თარიღები არასწორია');return}if(T.limit&&a.days>L[t].left){toast('ლიმიტს აჭარბებს');return}if(t==='paid'&&daysBetween(todayISO(),a.from)<1&&!isMgr()){toast('ხელფასიანი შვებულება მინ. 1 დღით ადრე');return}}
+  else{a.days=appDays(t,a.from,a.to);if(a.days<=0){toast('თარიღები არასწორია');return}if(T.limit&&a.days>L[t].left){toast('ლიმიტს აჭარბებს');return}}
   if(!T.hours){const dup=appOverlap(e.id,t,a.from,a.to,null);if(dup){toast('ამ პერიოდზე უკვე გაქვს განაცხადი: '+fmt(dup.from)+'–'+fmt(dup.to)+' ('+(STATUS[dup.status]?STATUS[dup.status][0]:dup.status)+')');return}}
   if(!a.approverId&&!isAdmin()){const adm=col.users.find(u=>u.role==='admin');a.approverId=adm?adm.employeeId:null}
   const id=uid();await dbSet('applications',id,a);

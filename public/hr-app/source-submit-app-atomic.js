@@ -65,7 +65,7 @@ async function submitApp(forEmp){
   const e=forEmp?empOf(forEmp):S.emp;const t=val('at'),T=APP_TYPES[t];const L=limits(e);
   const a={type:t,employeeId:e.id,from:val('af'),to:T.hours?val('af'):val('at2'),reason:val('ar'),status:'pending',createdAt:new Date().toISOString(),approverId:e.managerId||null,byId:S.emp.id,comments:[],history:[H('შეიქმნა')]};
   if(T.hours){a.hours=+val('ah')||0;a.days=0;if(t==='overtime')a.comp=val('ac');if(!(a.hours>0)){toast('მიუთითეთ ნულზე მეტი საათი');return}}
-  else{a.days=appDays(t,a.from,a.to);if(a.days<=0){toast('თარიღები არასწორია');return}if(T.limit&&a.days>L[t].left){toast('ლიმიტს აჭარბებს');return}if(t==='paid'&&daysBetween(todayISO(),a.from)<1&&!isMgr()){toast('ხელფასიანი შვებულება მინ. 1 დღით ადრე');return}}
+  else{a.days=appDays(t,a.from,a.to);if(a.days<=0){toast('თარიღები არასწორია');return}if(T.limit&&a.days>L[t].left){toast('ლიმიტს აჭარბებს');return}}
   if(!T.hours){const dup=appOverlap(e.id,t,a.from,a.to,null);if(dup){toast('ამ პერიოდზე უკვე გაქვს განაცხადი: '+fmt(dup.from)+'–'+fmt(dup.to)+' ('+(STATUS[dup.status]?STATUS[dup.status][0]:dup.status)+')');return}}
   if(!a.approverId&&!isAdmin()){const adm=col.users.find(u=>u.role==='admin');a.approverId=adm?adm.employeeId:null}
   const id=uid();await dbSet('applications',id,a);
