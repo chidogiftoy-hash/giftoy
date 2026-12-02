@@ -63,7 +63,7 @@ function syncRoster(data, d, memo) {
     let changed = false;
     const set = (row, key, value) => { if (row[key] !== value) { row[key] = value; changed = true; } };
     const main = data.settings.find(r => r.id === 'main');
-    if (main && (!Array.isArray(main.holidays) || !main.holidays.length)) { main.holidays = GE_HOLIDAYS.slice(); changed = true; }
+    if (main && (!Array.isArray(main.holidays) || !main.holidays.length)) { main.holidays = GE_HOLIDAYS.slice(); changed = true; } if (main && d.company && main.company !== d.company) set(main, 'company', d.company);
     const units = new Map(data.units.map(u => [u.id, u]));
     d.branches.forEach((b, i) => { const u = units.get(b.id); if (u) set(u, 'name', b.name); else { data.units.push({ ...unitRow(b, i), geoMode: 'off' }); changed = true; } });
     const employees = new Map(data.employees.map(e => [e.id, e])), users = new Map(data.users.map(u => [u.employeeId, u])), live = new Set();
