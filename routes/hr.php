@@ -54,7 +54,7 @@ Route::any('/hr/{path?}', [HrController::class, 'handle'])
               ->orWhereHas('ticket_messages', fn ($m) => $m->where('message', 'like', '%' . $term . '%'));
         });
     }
-    $tickets = $q->limit($arch ? 60 : 150)->get();
+    $tickets = $q->limit($arch ? 400 : 300)->get();
     $ids = $tickets->pluck('id');
     $firstIds = \App\Models\TicketMessage::whereIn('ticket_id', $ids)->selectRaw('MIN(id) as id')->groupBy('ticket_id')->pluck('id');
     $lastIds = \App\Models\TicketMessage::whereIn('ticket_id', $ids)->selectRaw('MAX(id) as id')->groupBy('ticket_id')->pluck('id');
@@ -104,6 +104,8 @@ Route::any('/hr/{path?}', [HrController::class, 'handle'])
             return $q;
         };
         $tickets = $base()->whereIn('status', $open)->limit(150)->get()->concat($base()->whereNotIn('status', $open)->limit(60)->get());
+        $one = (int) $request->input('id');
+        if ($one && !$tickets->contains('id', $one)) { $tickets = $tickets->concat($base()->where('tickets.id', $one)->get()); }
         $unread = \Illuminate\Support\Facades\DB::table('ticket_users')->whereIn('ticket_id', $tickets->pluck('id'))->where('user_id', $me->id)->where('is_unread', 1)->pluck('ticket_id')->flip();
         $iso = fn ($d) => $d ? \Carbon\Carbon::parse($d)->toIso8601String() : null;
         $issues = $tickets->map(function ($t) use ($iso, $unread) {
