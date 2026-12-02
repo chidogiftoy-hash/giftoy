@@ -1,0 +1,174 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\User;
+
+/**
+ * ფუნქციების ჩართვა/გამორთვა როლების მიხედვით.
+ * ნაგულისხმევი: პირადი და მაღაზიის ფუნქციები (პროდუქციების ჩათვლით) — ყველას;
+ * დანარჩენი — ადმინისტრატორს და მენეჯერს. დირექტორს ყოველთვის ყველაფერი აქვს
+ * და მხოლოდ ის ცვლის ამ ცხრილს (შენახვა: storage/app/gm-functions.json).
+ */
+class GmFunctions
+{
+    public const DIRECTOR = 'დირექტორი';
+    public const ROLES = ['თანამშრომელი', 'საწყობის თანამშრომელი', 'SEO მენეჯერი', 'მენეჯერი', 'ადმინისტრატორი'];
+    private const FULL = ['მენეჯერი', 'ადმინისტრატორი'];
+    private const LEGACY = ['orders', 'discrepancies', 'requested'];
+
+    private static ?array $saved = null;
+
+    /** [key, ჯგუფი, სათაური, ხატულა, 'hr'|'lnk', HR ხედი ან [route, params], 'all'|'full'] */
+    public static function registry(): array
+    {
+        return [
+            ['requests', 'ჩემი სამუშაო', 'განაცხადები', 'req', 'hr', 'requests', 'all'],
+            ['work', 'ჩემი სამუშაო', 'გრაფიკი და დრო', 'clock', 'hr', 'work', 'all'],
+            ['workchat', 'ჩემი სამუშაო', 'ჩატი და საკითხები', 'chat', 'hr', 'workchat', 'all'],
+            ['surveys', 'ჩემი სამუშაო', 'გამოკითხვა', 'survey', 'hr', 'surveys', 'all'],
+            ['docs', 'ჩემი სამუშაო', 'დოკუმენტები', 'folder', 'hr', 'docs', 'all'],
+            ['payslip', 'ჩემი სამუშაო', 'ჩემი ხელფასი', 'card', 'hr', 'payslip', 'all'],
+            ['my_ratings', 'ჩემი სამუშაო', 'ჩემი შეფასებები', 'star', 'lnk', ['admin.my.ratings', []], 'all'],
+
+            ['m_home', 'HR მართვა', 'მართვის მთავარი', 'grid', 'hr', 'm:home', 'full'],
+            ['m_inbox', 'HR მართვა', 'დასამტკიცებელი', 'check', 'hr', 'm:inbox', 'full'],
+            ['m_work', 'HR მართვა', 'გრაფიკის მართვა', 'clock', 'hr', 'm:work', 'full'],
+            ['m_board', 'HR მართვა', 'კონტროლი', 'chart', 'hr', 'm:board', 'full'],
+            ['m_people', 'HR მართვა', 'თანამშრომლები', 'users', 'hr', 'm:people', 'full'],
+            ['m_reports', 'HR მართვა', 'რეპორტები', 'doc', 'hr', 'm:reports', 'full'],
+            ['m_ratings', 'HR მართვა', 'რეიტინგი', 'star', 'hr', 'm:staffRatings', 'full'],
+            ['m_vacancies', 'HR მართვა', 'ვაკანსიები', 'case', 'hr', 'm:vacancies', 'full'],
+            ['m_registrations', 'HR მართვა', 'რეგისტრაციები', 'req', 'hr', 'm:registrations', 'full'],
+            ['m_admin', 'HR მართვა', 'ადმინის პანელი', 'gear', 'hr', 'm:admin', 'full'],
+
+            ['orders', 'მაღაზია', 'შეკვეთები', 'bag', 'lnk', ['admin.orders.index', []], 'all'],
+            ['send', 'მაღაზია', 'შეკვეთის გაგზავნა', 'up', 'lnk', ['admin.orders.index', [3, 2]], 'all'],
+            ['receive', 'მაღაზია', 'შეკვეთის მიღება', 'down', 'lnk', ['admin.orders.index', [3, 1]], 'all'],
+            ['inventory', 'მაღაზია', 'პროდუქციის ინვენტარიზაცია', 'check', 'lnk', ['admin.products.my.product.stocks', []], 'all'],
+            ['discrepancies', 'მაღაზია', 'უზუსტობები', 'warn', 'lnk', ['admin.discrepancies.index', []], 'all'],
+            ['requested', 'მაღაზია', 'მოთხოვნადი პროდუქციები', 'box', 'lnk', ['admin.requested-products.index', []], 'all'],
+            ['products', 'მაღაზია', 'პროდუქციები', 'grid', 'lnk', ['admin.products.index', []], 'all'],
+            ['categories', 'მაღაზია', 'კატეგორიები', 'grid', 'lnk', ['admin.settings.categories.index', []], 'full'],
+
+            ['users', 'მართვა', 'მომხმარებლები', 'users', 'lnk', ['admin.users.index', []], 'full'],
+            ['ratings', 'მართვა', 'თანამშრომლის შეფასებები', 'star', 'lnk', ['admin.employee_ratings.index', []], 'full'],
+            ['ratings_low', 'მართვა', 'თანამშრომლის შეფასებები < 20', 'star', 'lnk', ['admin.employee_ratings.index', [2]], 'full'],
+            ['career', 'მართვა', 'კარიერა · ვაკანსიები', 'case', 'lnk', ['admin.career.index', []], 'full'],
+            ['blogs', 'მართვა', 'სიახლეები', 'doc', 'lnk', ['admin.blogs.index', []], 'full'],
+            ['bonus', 'მართვა', 'გამომუშავებული თანხა', 'card', 'lnk', ['admin.users.bonus.index', []], 'full'],
+            ['reports', 'მართვა', 'რეპორტები', 'chart', 'lnk', ['admin.reports.orders', []], 'full'],
+            ['transactions', 'მართვა', 'ტრანზაქციები', 'card', 'lnk', ['admin.transactions.index', []], 'full'],
+            ['documents', 'მართვა', 'დოკუმენტების მართვა', 'folder', 'lnk', ['admin.documents.index', []], 'full'],
+            ['inv_stats', 'მართვა', 'საწყობების აღწერის სტატისტიკა', 'chart', 'lnk', ['admin.products.product.stock.inventories', []], 'full'],
+            ['push', 'მართვა', 'PUSH შეტყობინებები', 'bell', 'lnk', ['admin.push_notifications.index', []], 'full'],
+            ['sms', 'მართვა', 'გაგზავნილი შეტყობინებები', 'chat', 'lnk', ['admin.sms_histories.index', []], 'full'],
+            ['sync', 'მართვა', 'სინქრონიზაცია', 'sync', 'lnk', ['admin.sync.index', []], 'full'],
+
+            ['pages', 'პარამეტრები', 'გვერდები', 'gear', 'lnk', ['admin.settings.pages.index', []], 'full'],
+            ['stocks', 'პარამეტრები', 'ფილიალები', 'gear', 'lnk', ['admin.settings.stocks.index', []], 'full'],
+            ['ticket_subjects', 'პარამეტრები', 'საკითხის სათაურები', 'gear', 'lnk', ['admin.settings.ticket_subjects.index', []], 'full'],
+        ];
+    }
+
+    private static function file(): string
+    {
+        return storage_path('app/gm-functions.json');
+    }
+
+    public static function saved(): array
+    {
+        if (self::$saved === null) {
+            $data = [];
+            try {
+                if (is_file(self::file())) {
+                    $data = json_decode((string) file_get_contents(self::file()), true) ?: [];
+                }
+            } catch (\Throwable $e) {
+                $data = [];
+            }
+            self::$saved = is_array($data) ? $data : [];
+        }
+        return self::$saved;
+    }
+
+    public static function roleNames(?User $user): array
+    {
+        if (!$user) {
+            return [];
+        }
+        return $user->roles->pluck('name')->all();
+    }
+
+    public static function isDirector(?User $user): bool
+    {
+        return in_array(self::DIRECTOR, self::roleNames($user), true);
+    }
+
+    /** ჩართულია თუ არა ფუნქცია კონკრეტული როლისთვის (ნაგულისხმევი + დირექტორის ცვლილება) */
+    public static function roleHas(string $role, string $key, string $base): bool
+    {
+        $saved = self::saved();
+        if (isset($saved[$key]) && array_key_exists($role, $saved[$key])) {
+            return (bool) $saved[$key][$role];
+        }
+        return $base === 'all' || in_array($role, self::FULL, true);
+    }
+
+    public static function allowed(?User $user, string $key): bool
+    {
+        $roles = self::roleNames($user);
+        if (!$roles) {
+            return false;
+        }
+        if (in_array(self::DIRECTOR, $roles, true)) {
+            return true;
+        }
+        $base = null;
+        foreach (self::registry() as $f) {
+            if ($f[0] === $key) {
+                $base = $f[6];
+                break;
+            }
+        }
+        if ($base === null) {
+            return true;
+        }
+        $known = array_values(array_intersect($roles, self::ROLES));
+        if (!$known) {
+            return in_array($key, self::LEGACY, true);
+        }
+        foreach ($known as $role) {
+            if (self::roleHas($role, $key, $base)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public static function set(string $key, string $role, bool $on): bool
+    {
+        if (!in_array($role, self::ROLES, true) || !in_array($key, array_column(self::registry(), 0), true)) {
+            return false;
+        }
+        $data = self::saved();
+        $data[$key][$role] = $on;
+        self::$saved = $data;
+        return file_put_contents(self::file(), json_encode($data, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT), LOCK_EX) !== false;
+    }
+
+    /** გვერდის პირდაპირ გახსნის შემოწმება (მენიუს ბმულის მისამართით): null = ამ მისამართს არ ვამოწმებთ */
+    public static function keyForRoute(?string $name, array $params): ?string
+    {
+        if (!$name) {
+            return null;
+        }
+        $params = array_values(array_map('strval', array_filter($params, fn ($v) => $v !== null && $v !== '')));
+        foreach (self::registry() as $f) {
+            if ($f[4] === 'lnk' && $f[5][0] === $name && array_map('strval', $f[5][1]) === $params) {
+                return $f[0];
+            }
+        }
+        return null;
+    }
+}

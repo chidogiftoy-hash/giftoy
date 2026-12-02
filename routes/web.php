@@ -249,6 +249,8 @@ Route::middleware(['auth'])->group(function () {
     Route::group(['prefix' => 'admin','as' => 'admin.','middleware' => 'is_admin'], function (){
         Route::get('/dashboard', [AdminDashboardController::class, 'index'])->name('dashboard');
         Route::get('/my_ratings', [AdminDashboardController::class, 'myRatings'])->name('my.ratings');
+        Route::get('/functions', [\App\Http\Controllers\Admin\AdminFunctionController::class, 'index'])->name('functions.index');
+        Route::post('/functions/toggle', [\App\Http\Controllers\Admin\AdminFunctionController::class, 'toggle'])->name('functions.toggle');
         Route::post('/users/{user}/deactivate', [
             AdminDashboardController::class,
             'deactivate'

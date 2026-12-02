@@ -12,6 +12,8 @@ use Spatie\Permission\Models\Role;
  */
 class HrDirectory
 {
+    public const EXTRA_EMPLOYEE_ROLES = ['საწყობის თანამშრომელი', 'SEO მენეჯერი'];
+
     public static function employeeId(User $user): string
     {
         return 'u' . $user->id;
@@ -28,6 +30,10 @@ class HrDirectory
                 return $role;
             }
         }
+        // საწყობის თანამშრომელს და SEO მენეჯერსაც აქვთ თანამშრომლის პირადი სივრცე
+        if ($user->hasAnyRole(self::EXTRA_EMPLOYEE_ROLES)) {
+            return 'employee';
+        }
         return null;
     }
 
@@ -40,7 +46,7 @@ class HrDirectory
         $live = array_column($branches, 'id');
 
         // ბაზაში არარსებული როლის სახელი (მაგ. .env-ში შეცდომით) მოთხოვნას არ უნდა ამტვრევდეს.
-        $names = array_merge(config('hr.admin_roles'), config('hr.manager_roles'), config('hr.employee_roles'));
+        $names = array_merge(config('hr.admin_roles'), config('hr.manager_roles'), config('hr.employee_roles'), self::EXTRA_EMPLOYEE_ROLES, ['მენეჯერი']);
         $roles = Role::query()->whereIn('name', $names)->pluck('name')->unique()->values()->all();
         $employees = [];
         $director = null;

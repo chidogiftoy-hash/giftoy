@@ -18,7 +18,21 @@ use Carbon\Carbon;
 
 class User extends Authenticatable
 {
-    use HasApiTokens, HasFactory, Notifiable,HasRoles,LogsActivity,AuthenticationLoggable;
+    use HasApiTokens, HasFactory, Notifiable,LogsActivity,AuthenticationLoggable;
+    use HasRoles { hasRole as protected spatieHasRole; }
+
+    /**
+     * მენეჯერს და დირექტორს ადმინისტრატორის ყველა ფუნქცია აქვს:
+     * სადაც კოდი ამოწმებს „ადმინისტრატორს", ეს სამივე როლი გადის.
+     * კონკრეტული ფუნქციების გამორთვა — App\Services\GmFunctions (მხოლოდ დირექტორი ცვლის).
+     */
+    public function hasRole($roles, ?string $guard = null): bool
+    {
+        if (is_string($roles) && $roles === 'ადმინისტრატორი') {
+            return $this->roles->contains(fn ($r) => in_array($r->name, ['ადმინისტრატორი', 'მენეჯერი', 'დირექტორი'], true));
+        }
+        return $this->spatieHasRole($roles, $guard);
+    }
 
     /**
      * The attributes that are mass assignable.

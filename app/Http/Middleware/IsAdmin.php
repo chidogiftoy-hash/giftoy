@@ -26,6 +26,21 @@ class IsAdmin
             return response(redirect()->to(route('user.dashboard')));
         }
         
+        // დირექტორის მიერ გამორთული ფუნქციის გვერდი პირდაპირი ბმულითაც არ იხსნება
+        try {
+            $route = $request->route();
+            if ($route && $request->isMethod('GET') && !$request->ajax()) {
+                $key = \App\Services\GmFunctions::keyForRoute($route->getName(), $route->parameters());
+                if ($key && !\App\Services\GmFunctions::allowed(currentUser(), $key)) {
+                    abort(403, 'ეს ფუნქცია თქვენი როლისთვის გამორთულია.');
+                }
+            }
+        } catch (\Symfony\Component\HttpKernel\Exception\HttpException $e) {
+            throw $e;
+        } catch (\Throwable $e) {
+            // შემოწმების შეცდომა გვერდს არ უნდა აჩერებდეს
+        }
+
         return $next($request);
     }
 }

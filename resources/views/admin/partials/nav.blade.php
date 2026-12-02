@@ -50,58 +50,37 @@
     $lnk = fn ($label, $icon, $url, $blank = false) => [$label, $icon, $url, null, $blank];
 
     $groups = [];
-
     $groups[] = [null, [$hr('მთავარი', 'home', 'home')]];
 
-    $mine = [];
-    if ($hrRole) {
-        $mine[] = $hr('განაცხადები', 'req', 'requests');
-        $mine[] = $hr('გრაფიკი და დრო', 'clock', 'work');
-        $mine[] = $hr('ჩატი და საკითხები', 'chat', 'workchat');
-        $mine[] = $hr('გამოკითხვა', 'survey', 'surveys');
-        $mine[] = $hr('დოკუმენტები', 'folder', 'docs');
-        $mine[] = $hr('ჩემი ხელფასი', 'card', 'payslip');
-    }
-    if ($employee) {
-        $mine[] = $lnk('ჩემი შეფასებები', 'star', route('admin.my.ratings'));
-    }
-    $groups[] = ['ჩემი სამუშაო', $mine];
-
-    // HR-ის მართვის სივრცის პუნქტები: მენიუდანვე იხსნება, ცალკე შესვლის გარეშე (ჩამოსაშლელი ჯგუფი).
-    if ($hrRole === 'admin' || $hrRole === 'manager') {
-        $mg = [
-            $hr('მართვის მთავარი', 'grid', 'm:home'),
-            $hr('დასამტკიცებელი', 'check', 'm:inbox'),
-            $hr('გრაფიკის მართვა', 'clock', 'm:work'),
-            $hr('კონტროლი', 'chart', 'm:board'),
-            $hr('თანამშრომლები', 'users', 'm:people'),
-            $hr('რეპორტები', 'doc', 'm:reports'),
-            $hr('რეიტინგი', 'star', 'm:staffRatings'),
-        ];
-        if ($hrRole === 'admin') {
-            $mg[] = $hr('ვაკანსიები', 'case', 'm:vacancies');
-            $mg[] = $hr('რეგისტრაციები', 'req', 'm:registrations');
-            $mg[] = $hr('როლები', 'gear', 'm:roles');
-            $mg[] = $hr('ადმინის პანელი', 'gear', 'm:admin');
+    // ფუნქციები როლების მიხედვით: ნაგულისხმევი + დირექტორის ჩართვა/გამორთვა (App\Services\GmFunctions)
+    $fn = \App\Services\GmFunctions::class;
+    $director = $fn::isDirector($u);
+    $hrManage = $hrRole === 'admin' || $hrRole === 'manager';
+    $by = [];
+    foreach ($fn::registry() as [$key, $group, $label, $icon, $kind, $target, $base]) {
+        if (!$fn::allowed($u, $key)) {
+            continue;
         }
-        $groups[] = ['HR მართვა', $mg];
+        if ($kind === 'hr') {
+            if (!$hrRole || (str_starts_with($target, 'm:') && !$hrManage)) {
+                continue;
+            }
+            $by[$group][] = $hr($label, $icon, $target);
+        } else {
+            try {
+                $by[$group][] = $lnk($label, $icon, route($target[0], $target[1]));
+            } catch (\Throwable $e) {
+                // არარსებული მისამართი მენიუს არ უნდა ამტვრევდეს
+            }
+        }
+    }
+    if ($director && $hrRole === 'admin') {
+        $by['HR მართვა'][] = $hr('როლები', 'gear', 'm:roles');
     }
 
-    $shop = [$lnk('შეკვეთები', 'bag', route('admin.orders.index'))];
-    if ($admin || $manager || $stock || $employee) {
-        $shop[] = $lnk('შეკვეთის გაგზავნა', 'up', route('admin.orders.index', [3, 2]));
-        $shop[] = $lnk('შეკვეთის მიღება', 'down', route('admin.orders.index', [3, 1]));
-        $shop[] = $lnk('პროდუქციის ინვენტარიზაცია', 'check', route('admin.products.my.product.stocks'));
-    }
-    $shop[] = $lnk('უზუსტობები', 'warn', route('admin.discrepancies.index'));
-    $shop[] = $lnk('მოთხოვნადი პროდუქციები', 'box', route('admin.requested-products.index'));
-    if ($admin || $stock || $seo || $manager) {
-        $shop[] = $lnk('პროდუქციები', 'grid', route('admin.products.index'));
-    }
-    if ($admin || $seo || $manager) {
-        $shop[] = $lnk('კატეგორიები', 'grid', route('admin.settings.categories.index'));
-    }
-    $groups[] = ['მაღაზია', $shop];
+    $groups[] = ['ჩემი სამუშაო', $by['ჩემი სამუშაო'] ?? []];
+    $groups[] = ['HR მართვა', $by['HR მართვა'] ?? []];
+    $groups[] = ['მაღაზია', $by['მაღაზია'] ?? []];
 
     $cash = [];
     if ($cashRole) {
@@ -112,25 +91,7 @@
     }
     $groups[] = ['სალარო', $cash];
 
-    $manage = [];
-    if ($admin || $manager) {
-        $manage[] = $lnk('მომხმარებლები', 'users', route('admin.users.index'));
-        $manage[] = $lnk('თანამშრომლის შეფასებები', 'star', route('admin.employee_ratings.index'));
-        $manage[] = $lnk('თანამშრომლის შეფასებები < 20', 'star', route('admin.employee_ratings.index', 2));
-        $manage[] = $lnk('კარიერა · ვაკანსიები', 'case', route('admin.career.index'));
-        $manage[] = $lnk('სიახლეები', 'doc', route('admin.blogs.index'));
-    }
-    if ($admin) {
-        $manage[] = $lnk('გამომუშავებული თანხა', 'card', route('admin.users.bonus.index'));
-        $manage[] = $lnk('რეპორტები', 'chart', route('admin.reports.orders'));
-        $manage[] = $lnk('ტრანზაქციები', 'card', route('admin.transactions.index'));
-        $manage[] = $lnk('დოკუმენტების მართვა', 'folder', route('admin.documents.index'));
-        $manage[] = $lnk('საწყობების აღწერის სტატისტიკა', 'chart', route('admin.products.product.stock.inventories'));
-        $manage[] = $lnk('PUSH შეტყობინებები', 'bell', route('admin.push_notifications.index'));
-        $manage[] = $lnk('გაგზავნილი შეტყობინებები', 'chat', route('admin.sms_histories.index'));
-        $manage[] = $lnk('სინქრონიზაცია', 'sync', route('admin.sync.index'));
-    }
-    $groups[] = ['მართვა', $manage];
+    $groups[] = ['მართვა', $by['მართვა'] ?? []];
 
     $inv = [];
     if ($admin && $invoices) {
@@ -141,13 +102,14 @@
     }
     $groups[] = ['ინვოისები', $inv];
 
-    $set = [];
-    if ($admin) {
-        $set[] = $lnk('გვერდები', 'gear', route('admin.settings.pages.index'));
-        $set[] = $lnk('ფილიალები', 'gear', route('admin.settings.stocks.index'));
-        $set[] = $lnk('საკითხის სათაურები', 'gear', route('admin.settings.ticket_subjects.index'));
+    $groups[] = ['პარამეტრები', $by['პარამეტრები'] ?? []];
+
+    if ($director) {
+        try {
+            $groups[] = ['დირექტორი', [$lnk('ფუნქციების ჩართვა / გამორთვა', 'gear', route('admin.functions.index'))]];
+        } catch (\Throwable $e) {
+        }
     }
-    $groups[] = ['პარამეტრები', $set];
 
     $groups[] = ['სხვა', [$lnk('საიტზე გადასვლა', 'globe', route('index'), true)]];
 @endphp

@@ -38,6 +38,7 @@ class AdminUserController extends Controller
             return redirect()->route('admin.users.verify');
         }
 
+        Role::firstOrCreate(['name' => 'დირექტორი', 'guard_name' => 'web']);
         $roles = Role::where('name','!=','System Administrator')->get();
         return view('admin.pages.users.index',compact('roles'));
     }
@@ -328,6 +329,7 @@ class AdminUserController extends Controller
      */
     public function create(): View
     {
+        Role::firstOrCreate(['name' => 'დირექტორი', 'guard_name' => 'web']);
         $roles = Role::where('name','!=','System Administrator')->pluck('name', 'name')->all();
 
         return view('admin.pages.users.create', compact('roles'));
@@ -389,6 +391,7 @@ class AdminUserController extends Controller
     public function edit($id)
     {
         $user = User::find($id);
+        Role::firstOrCreate(['name' => 'დირექტორი', 'guard_name' => 'web']);
         $roles = Role::where('name','!=','System Administrator')->pluck('name', 'name')->all();
         $userRole = $user->roles->pluck('name', 'name')->all();
         $stocks = Stock::all();
