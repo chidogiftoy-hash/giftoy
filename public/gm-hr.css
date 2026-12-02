@@ -22,7 +22,7 @@ html:root:root:root .bottombar{background:var(--bg,#fbf7f2)!important}
 
 /* audit fixes 2026-12-02 */
 .modal:has(.sw-x)>.modal-x{display:none!important}
-.modal-bg{bottom:0!important;padding-bottom:76px}
+.modal-bg::after{content:'';position:fixed;left:0;right:0;bottom:0;height:96px;background:rgba(0,0,0,.45);pointer-events:none;z-index:-1}
 @media(min-width:1000px){.main>*:not(.topbar):not(.employee-home){max-width:1120px!important;margin-left:auto!important;margin-right:auto!important}}
 @media(max-width:560px){.cal-cell .cal-lab{display:none}.cal-cell{min-height:0}}
 .sg{display:flex;flex-direction:column}.sg>.sg-wk{order:-3}.sg>.gm-nosched{order:-2}.sg>.sg-cov{order:-1}
