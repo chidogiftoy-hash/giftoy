@@ -130,3 +130,4 @@ html:root:root:root .bottombar{background:var(--bg,#fbf7f2)!important}
 #gm-pf2 .g-rate>.as-workspace{margin:0!important;max-width:none!important}
 #gm-pf2 .g-form .pf-rgt{border:0!important;box-shadow:none!important;padding:0!important;margin:8px 0 0!important;background:none!important;max-width:none!important}
 #gm-pf2 .g-form .pf-rgt>.pf-sh,#gm-pf2 .g-form .pf-rgt>.pf-sep,#gm-pf2 .g-form .pf-rgt>a.btn,#gm-pf2 .g-form .pf-rgt>.pf-hint,#gm-pf2 .g-form .cx-card{display:none!important}
+#gm-pf2 .g-row span,#gm-pf2 .g-kv span,#gm-pf2 .g-btn,#gm-pf2 .g-edit span{max-width:none!important}#gm-pf2 .g-row .g-rl{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
