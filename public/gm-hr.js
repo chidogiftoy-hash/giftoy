@@ -123,7 +123,7 @@ function gmMgmt(){try{var h=document.querySelector('.main .employee-home');if(!h
 
 ;(function(){
 /* desktop profile: pair the two history cards, and put app link / management / logout on one row */
-function gmProf(){try{if(typeof S!=='object'||S.view!=='profile'||window.innerWidth<1000)return;var m=document.querySelector('.main');if(!m)return;
+function gmProf(){return;try{if(typeof S!=='object'||S.view!=='profile'||window.innerWidth<1000)return;var m=document.querySelector('.main');if(!m)return;
 var a=m.querySelector(':scope>.employee-assets-entry');if(a){var b=a.nextElementSibling;if(b&&b.tagName==='SECTION'){var w=document.createElement('div');w.className='gm-two';m.insertBefore(w,a);w.appendChild(a);w.appendChild(b)}}
 var lo=m.querySelector(':scope>.profile-logout-wrap');if(lo){var row=document.createElement('div');row.className='gm-row';m.insertBefore(row,lo);var p=row.previousElementSibling;if(p&&p.tagName==='P'&&p.querySelector('a,button'))row.appendChild(p);var me=m.querySelector(':scope>.management-entry');if(me)row.appendChild(me);row.appendChild(lo)}
 }catch(e){}}setInterval(gmProf,700);try{new MutationObserver(gmProf).observe(document.body,{childList:true,subtree:true})}catch(e){}gmProf();
@@ -146,3 +146,67 @@ var M={"🌴":'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1
 "👶":'<path d="M12 20s-7-4.4-7-9.5A4 4 0 0 1 12 8a4 4 0 0 1 7 2.500C19 15.600 12 20 12 20z"/>'};
 function fix(){try{var n=document.querySelectorAll('.lv-st-ic:not([data-gi])');for(var i=0;i<n.length;i++){var e=n[i];e.setAttribute('data-gi','1');var k=(e.textContent||'').replace(/️/g,'').trim();if(M[k])e.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">'+M[k]+'</svg>'}}catch(e){}}
 try{new MutationObserver(fix).observe(document.body,{childList:true,subtree:true})}catch(e){}fix()})();
+
+;(function(){/* პროფილის გვერდი ახალი განლაგებით (დიზაინის მაკეტის მიხედვით): ბარათი + რეიტინგი, სამუშაო და საკონტაქტო ინფორმაცია, ცნობა, ისტორია, პარამეტრები.
+   არსებული ბლოკები და მოქმედებები იგივეა — მხოლოდ განლაგება და სახეა ახალი. */
+var SV=function(p){return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">'+p+'</svg>'};
+var IC={doc:SV('<path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4M10 12h5M10 16h5"/>'),box:SV('<path d="M12 3 4 7.5v9L12 21l8-4.500v-9z"/><path d="M4 7.5 12 12l8-4.500M12 12v9"/>'),hist:SV('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'),lock:SV('<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>'),pal:SV('<path d="M12 3a9 9 0 1 0 0 18c1.500 0 2-1 2-2s-.5-1.500.5-2.500S18 16 19.500 15A9 9 0 0 0 12 3z"/><circle cx="7.500" cy="11" r="1"/><circle cx="10.500" cy="7.500" r="1"/><circle cx="15" cy="8" r="1"/>'),dev:SV('<rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 18h2"/>'),out:SV('<path d="M10 4H6a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h4"/><path d="M14 8l4 4-4 4M18 12H9"/>'),grid:SV('<rect x="4" y="4" width="7" height="7" rx="1.500"/><rect x="13" y="4" width="7" height="7" rx="1.500"/><rect x="4" y="13" width="7" height="7" rx="1.500"/><rect x="13" y="13" width="7" height="7" rx="1.500"/>'),chev:SV('<path d="m9 6 6 6-6 6"/>'),pen:SV('<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.500 6.500 4 4"/>'),bld:SV('<path d="M5 21V5a1 1 0 0 1 1-1h8a1 1 0 0 1 1 1v16M15 10h3a1 1 0 0 1 1 1v10M3 21h18M8 8h1M11 8h1M8 12h1M11 12h1M8 16h1M11 16h1"/>'),ph:SV('<path d="M5 4h4l2 5-2.500 1.500a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/>'),mail:SV('<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>')};
+function esc(x){return String(x==null?'':x).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function maskPhone(p){var d=String(p||'').replace(/\D/g,'');if(d.length<5)return p?'•••':'—';return d.slice(0,3)+' •• •• '+d.slice(-2)}
+function maskMail(m){m=String(m||'');var i=m.indexOf('@');if(i<1)return m?'•••':'—';return m[0]+'•••'+m.slice(i)}
+function row(ic,cls,label,right,act){return '<button type="button" class="g-row" data-act="'+act+'"><span class="g-ic '+cls+'">'+ic+'</span><span class="g-rl">'+label+'</span>'+(right?'<span class="g-rr">'+right+'</span>':'')+'<span class="g-ch">'+IC.chev+'</span></button>'}
+function build(){try{
+  if(typeof S!=='object'||!S.emp||S.view!=='profile')return;
+  var m=document.querySelector('.main');if(!m||m.querySelector('#gm-pf2'))return;
+  var pf=m.querySelector(':scope>.pf');if(!pf)return;
+  var e=S.emp,edit=!!window.__pfEdit;
+  var work=pf.querySelector('.pf-work'),form=pf.querySelector('.pf-rgt'),cx=pf.querySelector('.cx-card'),rate=m.querySelector(':scope>.as-workspace');
+  var assetsBtn=m.querySelector('.employee-assets-entry button'),cnt='';if(assetsBtn){var mm=/(\d+)\s*ჩანა/.exec((assetsBtn.textContent||'').replace(/­/g,''));if(mm)cnt=mm[1]+' ჩანაწერი'}
+  var canM=false;try{canM=typeof canManage==='function'&&canManage()&&S.workspace!=='admin'}catch(x){}
+  var role='';try{role=posName(e.positionId)||''}catch(x){}
+  var co='';try{co=coName()}catch(x){}
+  var ini='';try{ini=pfInit(e)}catch(x){ini=(e.firstName||'').slice(0,1)+(e.lastName||'').slice(0,1)}
+  var cxList=cx&&cx.querySelector('.cx-list'),cxEmpty=!cxList||/ჯერ არ/.test(cxList.textContent||'');
+  var w=document.createElement('div');w.id='gm-pf2';
+  w.innerHTML=
+   '<div class="g-col g-l">'+
+     '<section class="g-hero"><span class="g-av">'+esc(ini)+'</span><div class="g-hi"><h2>'+esc(empName(e))+'</h2>'+(role?'<span class="g-role">'+esc(role)+'</span>':'')+'<div class="g-co">'+IC.bld+'<span>'+esc(co)+'</span></div></div></section>'+
+     '<section class="g-card g-work"></section>'+
+     '<section class="g-card g-contact"><div class="g-h"><h3>საკონტაქტო ინფორმაცია</h3>'+(edit?'':'<button type="button" class="g-edit" data-act="edit">'+IC.pen+'<span>რედაქტირება</span></button>')+'</div>'+
+        (edit?'<div class="g-form"></div>':'<div class="g-kv"><span class="g-ic c-green">'+IC.ph+'</span><span class="g-rl">ტელეფონი</span><b>'+esc(maskPhone(e.phone))+'</b></div><div class="g-kv"><span class="g-ic c-gray">'+IC.mail+'</span><span class="g-rl">ელფოსტა</span><b>'+esc(maskMail(e.email))+'</b></div>')+'</section>'+
+   '</div>'+
+   '<div class="g-col g-r">'+
+     '<div class="g-rate"></div>'+
+     '<section class="g-card g-cert"><h3>სამსახურებრივი ცნობა</h3><div class="g-certrow"><span class="g-ic c-violet">'+IC.doc+'</span><span class="g-rl">'+(cxEmpty?'ჯერ არ გაცემულა':'გაცემული ცნობები ქვემოთ')+'</span><button type="button" class="g-btn" data-act="cert">ცნობის მოთხოვნა</button></div><div class="g-certlist"></div></section>'+
+     '<section class="g-card"><h3>ჩემი ისტორია</h3>'+row(IC.box,'c-green','ნივთების გადაბარება',cnt,'assets')+row(IC.hist,'c-orange','სამსახურებრივი ისტორია','','career')+'</section>'+
+     '<section class="g-card" id="gm-pf-set"><h3>პარამეტრები</h3>'+row(IC.lock,'c-orange','პაროლის შეცვლა','','pass')+row(IC.pal,'c-violet','ინტერფეისის არჩევა','','theme')+row(IC.dev,'c-blue','აპის დაყენება და გაზიარება','','install')+(canM?row(IC.grid,'c-violet','მართვის სივრცე','','manage'):'')+row(IC.out,'c-gray','გასვლა','','logout')+'</section>'+
+   '</div>';
+  var ORDER=['ობიექტი','კვირის დატვირთვა','დანიშვნის თარიღი','ხელმძღვანელი','მომხმარებელი'];
+  if(work){var rows=[].slice.call(work.querySelectorAll('.pf-r'));ORDER.forEach(function(l){rows.forEach(function(r){var t=((r.querySelector('.pf-rl')||{}).textContent||'').replace(/­/g,'').trim();if(t===l)work.appendChild(r)})});w.querySelector('.g-work').appendChild(work)}
+  if(rate)w.querySelector('.g-rate').appendChild(rate);
+  if(cxList&&!cxEmpty)w.querySelector('.g-certlist').appendChild(cxList);
+  if(edit&&form){w.querySelector('.g-form').appendChild(form)}
+  var head=m.querySelector(':scope>.pf-head');
+  if(head&&head.nextSibling)m.insertBefore(w,head.nextSibling);else m.appendChild(w);
+  m.classList.add('gm-pf2-on');
+  w.addEventListener('click',function(ev){
+    var b=ev.target.closest&&ev.target.closest('.pf-btns button');if(b){window.__pfEdit=false;return}
+  },true);
+  w.addEventListener('click',function(ev){
+    var b=ev.target.closest&&ev.target.closest('[data-act]');if(!b)return;var a=b.getAttribute('data-act');
+    try{
+      if(a==='edit'){window.__pfEdit=true;render()}
+      else if(a==='cert'){S._cx=null;certModal()}
+      else if(a==='assets'){employeeAssetHistory()}
+      else if(a==='career'){employeeCareerHistory()}
+      else if(a==='pass'){location.href='/admin/change_password'}
+      else if(a==='theme'){themeModal()}
+      else if(a==='install'){location.href='/hr/install'}
+      else if(a==='manage'){hrEnterManagement()}
+      else if(a==='logout'){logout()}
+    }catch(x){}
+  });
+}catch(x){}}
+try{new MutationObserver(build).observe(document.body,{childList:true,subtree:true})}catch(x){}
+setInterval(function(){try{if(typeof S==='object'&&S.view!=='profile')window.__pfEdit=false}catch(x){}build()},800);build();
+})();

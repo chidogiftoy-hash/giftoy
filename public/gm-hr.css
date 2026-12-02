@@ -86,3 +86,47 @@ html:root:root:root .bottombar{background:var(--bg,#fbf7f2)!important}
 .lv-st-ic[data-gi]{display:grid;place-items:center;width:38px;height:38px;border-radius:12px;background:color-mix(in srgb,var(--c,#6d4fd1) 14%,transparent);color:var(--c,#6d4fd1)}.lv-st-ic[data-gi] svg{width:22px;height:22px}
 /* UX: ხელფასის გვერდის სათაური სხვა გვერდების მსგავსია */
 .ps-wrap>.page-head{margin-bottom:10px}
+
+/* ===== პროფილი: ახალი განლაგება (მაკეტის მიხედვით) ===== */
+.main.gm-pf2-on>.pf,.main.gm-pf2-on>p:has(a[href="/hr/install"]),.main.gm-pf2-on>.management-entry,.main.gm-pf2-on>.profile-logout-wrap,.main.gm-pf2-on>.employee-assets-entry,.main.gm-pf2-on>.employee-assets-entry+section,.main.gm-pf2-on>.gm-row,.main.gm-pf2-on>.gm-two,.main.gm-pf2-on>.pf-head .pf-th,.main.gm-pf2-on>.pf-head .ph-s{display:none!important}
+#gm-pf2{display:grid;gap:16px;margin-top:6px}
+#gm-pf2 .g-col{display:flex;flex-direction:column;gap:16px;min-width:0}
+@media(min-width:1000px){#gm-pf2{grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);align-items:start}}
+@media(max-width:999px){#gm-pf2 .g-col{display:contents}#gm-pf2 .g-hero{order:1}#gm-pf2 .g-rate{order:2}#gm-pf2 .g-work{order:3}#gm-pf2 .g-contact{order:4}#gm-pf2 .g-cert{order:5}#gm-pf2 .g-r>.g-card:nth-of-type(2){order:6}#gm-pf2 #gm-pf-set{order:7}}
+#gm-pf2 .g-card{background:var(--surface,#fff);border:1px solid var(--line,#e8e3ee);border-radius:18px;padding:18px 20px;min-width:0}
+#gm-pf2 h3{margin:0 0 6px;font-size:17px;font-weight:800;color:var(--fg,#1f1b2d)}
+#gm-pf2 .g-hero{display:flex;align-items:center;gap:20px;padding:22px 26px;border-radius:20px;border:1px solid color-mix(in srgb,var(--accent,#7c5cd6) 18%,transparent);background:linear-gradient(120deg,color-mix(in srgb,var(--accent,#7c5cd6) 16%,var(--surface,#fff)),color-mix(in srgb,var(--accent,#7c5cd6) 7%,var(--surface,#fff)));min-height:132px}
+#gm-pf2 .g-av{flex:0 0 auto;width:86px;height:86px;border-radius:50%;display:grid;place-items:center;background:#fdf8ea;color:var(--accent,#6d4fd1);font-size:30px;font-weight:800;box-shadow:0 6px 18px rgba(60,40,120,.12)}
+#gm-pf2 .g-hi{min-width:0;border-left:1px solid color-mix(in srgb,var(--accent,#7c5cd6) 22%,transparent);padding-left:20px}
+#gm-pf2 .g-hi h2{margin:0 0 8px;font-size:22px;font-weight:800;color:var(--fg,#1f1b2d);overflow-wrap:anywhere}
+#gm-pf2 .g-role{display:inline-block;padding:4px 12px;border-radius:999px;border:1px solid color-mix(in srgb,var(--accent,#7c5cd6) 30%,transparent);background:color-mix(in srgb,var(--surface,#fff) 70%,transparent);color:var(--accent,#6d4fd1);font-size:13px;font-weight:700}
+#gm-pf2 .g-co{display:flex;align-items:center;gap:8px;margin-top:10px;color:var(--fg,#1f1b2d);font-size:15px}
+#gm-pf2 .g-co svg{width:20px;height:20px;opacity:.7}
+#gm-pf2 .g-h{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#gm-pf2 .g-edit{display:inline-flex;align-items:center;gap:6px;border:0;background:none;color:var(--accent,#6d4fd1);font:inherit;font-weight:700;font-size:14px;cursor:pointer;padding:8px 4px;min-height:40px}
+#gm-pf2 .g-edit svg{width:18px;height:18px}
+#gm-pf2 .g-ic{flex:0 0 auto;width:38px;height:38px;border-radius:11px;display:grid;place-items:center}
+#gm-pf2 .g-ic svg{width:20px;height:20px}
+#gm-pf2 .c-green{background:#e3f6ee;color:#12986b}#gm-pf2 .c-orange{background:#fdeede;color:#e07a16}#gm-pf2 .c-violet{background:#eeeafb;color:#6d4fd1}#gm-pf2 .c-blue{background:#e4eefe;color:#2f6fe0}#gm-pf2 .c-gray{background:#f0eff4;color:#5b5870}
+#gm-pf2 .g-kv,#gm-pf2 .g-row{display:flex;align-items:center;gap:14px;width:100%;padding:11px 0;border:0;border-top:1px solid var(--line,#ece7f1);background:none;font:inherit;color:var(--fg,#1f1b2d);text-align:left;min-height:56px}
+#gm-pf2 .g-row{cursor:pointer}
+#gm-pf2 .g-row:hover .g-rl{color:var(--accent,#6d4fd1)}
+#gm-pf2 .g-rl{flex:1 1 auto;min-width:0;font-size:15px;color:var(--fg,#1f1b2d)}
+#gm-pf2 .g-kv .g-rl{color:var(--muted,#6f6a80)}
+#gm-pf2 .g-kv b{font-weight:700;font-size:15px;white-space:nowrap}
+#gm-pf2 .g-rr{color:var(--muted,#6f6a80);font-size:14px;white-space:nowrap}
+#gm-pf2 .g-ch{flex:0 0 auto;color:var(--muted,#8b86a0);display:grid}
+#gm-pf2 .g-ch svg{width:18px;height:18px}
+#gm-pf2 .g-certrow{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding-top:6px}
+#gm-pf2 .g-certrow .g-rl{color:var(--muted,#6f6a80)}
+#gm-pf2 .g-btn{flex:0 0 auto;border:0;border-radius:12px;background:var(--accent,#6d4fd1);color:#fff;font:inherit;font-weight:700;font-size:15px;padding:11px 18px;min-height:44px;cursor:pointer;box-shadow:0 6px 16px color-mix(in srgb,var(--accent,#6d4fd1) 28%,transparent)}
+#gm-pf2 .g-certlist:empty{display:none}#gm-pf2 .g-certlist{margin-top:10px}
+#gm-pf2 .g-work .pf-work{margin:0!important;padding:0!important;background:none!important;border:0!important;box-shadow:none!important;border-radius:0!important}
+#gm-pf2 .g-work .pf-work h3{margin:0 0 6px!important;font-size:17px!important}
+#gm-pf2 .g-work .pf-r{padding:11px 0!important;border-top:1px solid var(--line,#ece7f1)!important;border-bottom:0!important;min-height:56px;display:flex!important;align-items:center;gap:14px}
+#gm-pf2 .g-work .pf-rl{flex:1 1 0!important;color:var(--muted,#6f6a80)!important;white-space:nowrap}
+#gm-pf2 .g-work .pf-rv{flex:1.2 1 0!important;text-align:left!important;font-weight:700;min-width:0;overflow-wrap:anywhere}
+@media(max-width:999px){#gm-pf2 .g-work .pf-rl{flex:0 0 auto!important}#gm-pf2 .g-work .pf-rv{flex:1 1 0!important;text-align:right!important}#gm-pf2 .g-hero{padding:18px;gap:16px;min-height:0}#gm-pf2 .g-av{width:72px;height:72px;border-radius:20px;font-size:26px}#gm-pf2 .g-hi{padding-left:16px}#gm-pf2 .g-hi h2{font-size:20px}#gm-pf2 .g-certrow .g-btn{flex:1 1 100%}}
+#gm-pf2 .g-rate>.as-workspace{margin:0!important;max-width:none!important}
+#gm-pf2 .g-form .pf-rgt{border:0!important;box-shadow:none!important;padding:0!important;margin:8px 0 0!important;background:none!important;max-width:none!important}
+#gm-pf2 .g-form .pf-rgt>.pf-sh,#gm-pf2 .g-form .pf-rgt>.pf-sep,#gm-pf2 .g-form .pf-rgt>a.btn,#gm-pf2 .g-form .pf-rgt>.pf-hint,#gm-pf2 .g-form .cx-card{display:none!important}
