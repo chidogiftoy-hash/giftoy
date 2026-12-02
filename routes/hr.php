@@ -117,7 +117,7 @@ Route::any('/hr/{path?}', [HrController::class, 'handle'])
                 'users' => $t->users->map(fn ($u) => ['id' => $u->id, 'name' => $u->full_name])->values(),
                 'messages' => $t->ticket_messages->sortBy('id')->map(fn ($m) => [
                     'uid' => $m->user_id, 'name' => $m->user?->full_name ?? '—', 'tel' => $m->user?->tel ?? '',
-                    'place' => $m->user?->stock?->address ?? '', 'text' => (string) $m->message, 'image' => (bool) $m->image, 'at' => $iso($m->created_at),
+                    'place' => $m->user?->stock?->address ?? '', 'text' => (string) $m->message, 'image' => (bool) $m->image, 'img' => $m->image ? '/storage/' . ltrim($m->image, '/') : null, 'at' => $iso($m->created_at),
                 ])->values(),
                 'logs' => $t->ticket_status_logs->sortBy('id')->map(fn ($l) => ['status' => $l->status, 'uid' => $l->user_id, 'name' => $l->user?->full_name ?? '', 'at' => $iso($l->created_at)])->values(),
             ];

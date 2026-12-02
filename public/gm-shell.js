@@ -3,6 +3,78 @@
    ზედა ზოლს და ქვედა ზოლს (HTML + სტილი) — ბრაუზერის მეხსიერებაში, გასაღებით gm_shell.
    ეს ფაილი მას ადმინის გვერდზე იმავე სახით აღადგენს: იგივე თემა, იგივე ხატულები, იგივე ზოლები
    და იგივე გვერდითი მენიუ (/hr-menu). თუ ჩანაწერი არ არის, გვერდი ძველი სახით რჩება. */
+/* ---- მართვის გვერდების საერთო შესწორებები (მუშაობს HR-ის შენახული სახის გარეშეც) ---- */
+(function () {
+  'use strict';
+  if (window.top !== window) return;
+  var d = document, path = location.pathname;
+  // გვერდები, რომლებსაც საკუთარი სათაური არ აქვთ
+  var NAMES = { '/admin/requested-products': 'მოთხოვნადი პროდუქციები', '/admin/settings/ticket_subjects': 'საკითხის სათაურები', '/admin/users/verify': 'მომხმარებლები — დადასტურება' };
+  try {
+    var st = d.createElement('style');
+    st.textContent =
+      '@media(max-width:767px){' +
+      (/^\/admin\/(settings\/stocks|requested-products)\/?$/.test(path) ? '.page-content .card-body,.page-content .card{overflow-x:auto;-webkit-overflow-scrolling:touch}.page-content .d-flex>*{min-width:0}.page-content span,.page-content .fw-semibold{overflow-wrap:anywhere}' : '') +
+      '.page-content .btn,.page-content .form-control,.page-content .form-select,.page-content select.form-control{min-height:40px}' +
+      '.page-content .btn.btn-sm,.page-content .btn.btn-xs{min-height:38px;min-width:38px}' +
+      '}' +
+      '#gm-h{margin:0 0 14px;font-size:20px;font-weight:800}';
+    (d.head || d.documentElement).appendChild(st);
+  } catch (e) {}
+  var DT = [
+    [/^Showing (\d[\d,]*) to (\d[\d,]*) of (\d[\d,]*) entries$/, 'ნაჩვენებია $1–$2, სულ $3'],
+    [/^Showing 0 to 0 of 0 entries$/, 'ჩანაწერი არ არის'],
+    [/\(filtered from (\d[\d,]*) total entries\)/, '(გაფილტრულია $1-დან)'],
+    [/^No data available in table$/, 'ჩანაწერი არ არის'], [/^No matching records found$/, 'ვერაფერი მოიძებნა'],
+    [/^Previous$/, 'წინა'], [/^Next$/, 'შემდეგი'], [/^Search:$/, 'ძებნა:'], [/^Processing\.\.\.$/, 'მუშავდება…'], [/^Loading\.\.\.$/, 'იტვირთება…']
+  ];
+  function tr(root) {
+    try {
+      var w = d.createTreeWalker(root, NodeFilter.SHOW_TEXT, null), n, list = [];
+      while ((n = w.nextNode())) list.push(n);
+      list.forEach(function (n) {
+        var t = n.nodeValue, k = t.trim(); if (!k || k.length > 90) return;
+        var p = n.parentNode && n.parentNode.closest ? n.parentNode : null;
+        if (!p || !p.closest('.dataTables_wrapper,.dataTables_info,.dataTables_paginate,.dataTables_filter,.dataTables_length,.dataTables_empty,.page-content')) return;
+        if (k === 'Show' || k === 'entries') { if (p.closest('.dataTables_length')) n.nodeValue = t.replace(k, k === 'Show' ? 'აჩვენე' : 'ჩანაწერი'); return; }
+        if (k === 'Edit' && p.closest('a,button')) { n.nodeValue = t.replace('Edit', 'რედაქტირება'); return; }
+        for (var i = 0; i < DT.length; i++) if (DT[i][0].test(k)) { n.nodeValue = t.replace(k, k.replace(DT[i][0], DT[i][1])); return; }
+      });
+    } catch (e) {}
+  }
+  function fields() {
+    try {
+      [].forEach.call(d.querySelectorAll('.page-content input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=file]),.page-content select,.page-content textarea'), function (el) {
+        if (el.getAttribute('aria-label') || (el.id && d.querySelector('label[for="' + el.id + '"]')) || el.closest('label')) return;
+        var th = el.closest('th'), name = '';
+        if (th) name = (th.textContent || '').replace(/\s+/g, ' ').trim();
+        if (!name) { var g = el.closest('.form-group,.mb-3,.col,[class*=col-]'); var l = g && g.querySelector('label'); if (l) name = (l.textContent || '').replace(/\s+/g, ' ').trim(); }
+        if (!name) name = el.getAttribute('placeholder') || '';
+        if (!name && el.closest('.dataTables_filter')) name = 'ძებნა';
+        if (name) el.setAttribute('aria-label', name.slice(0, 60));
+        if (th && el.tagName === 'INPUT' && !el.getAttribute('placeholder')) el.setAttribute('placeholder', 'ძებნა…');
+      });
+    } catch (e) {}
+  }
+  function ready() {
+    try {
+      var h = d.querySelector('.page-title-box h4, .page-content h4, .page-content h1, .page-content h2');
+      var name = NAMES[path] || (h && (h.textContent || '').replace(/\s+/g, ' ').trim()) || '';
+      if (NAMES[path] && !d.querySelector('.page-title-box h4') && !d.getElementById('gm-h')) {
+        var host = d.querySelector('.page-content .container-fluid') || d.querySelector('.page-content');
+        if (host) { var x = d.createElement('h4'); x.id = 'gm-h'; x.textContent = NAMES[path]; host.insertBefore(x, host.firstChild); }
+      }
+      if (name && /^(CHIDO|GIFTSTORE)?$/.test((d.title || '').trim())) d.title = name.slice(0, 60) + ' · CHIDO';
+    } catch (e) {}
+    if (path === '/admin/documents') {
+      setTimeout(function () { try { [].forEach.call(d.querySelectorAll('.page-content *'), function (e) { if (e.children.length === 0 && e.offsetWidth && parseFloat(getComputedStyle(e).fontSize) < 12) e.style.fontSize = '12px'; }); } catch (e) {} }, 1200);
+    }
+    var pc = d.querySelector('.page-content') || d.body, t = 0;
+    tr(pc); fields();
+    try { new MutationObserver(function () { if (t) return; t = setTimeout(function () { t = 0; tr(pc); fields(); }, 150); }).observe(pc, { childList: true, subtree: true, characterData: true }); } catch (e) {}
+  }
+  if (d.readyState === 'loading') d.addEventListener('DOMContentLoaded', ready); else ready();
+})();
 (function () {
   'use strict';
   if (window.top !== window) return;

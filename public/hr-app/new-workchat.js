@@ -293,7 +293,7 @@ if(!document.getElementById('iss-chat-style')){
       var it={id:'t'+t.id,number:t.id,typeId:typeId,status:ST_IN[t.status]||'ongoing',urgent:t.priority==='critical'||t.priority==='hard',
         registrant:{id:'u'+first.uid,name:first.name||'—',phone:first.tel||t.phone||''},objectId:'place',objectName:first.place||'',warehouseId:'',description:desc,
         assignees:(t.users||[]).map(function(u){return {id:'u'+u.id,name:u.name};}),attachments:[],
-        messages:ms.map(function(m){return {authorId:'u'+m.uid,authorName:m.name,text:String(m.text||'').replace(/<[^>]*>/g,'')+(m.image?'\n📎 სურათი დართულია':''),at:m.at};}),
+        messages:ms.map(function(m){var o={authorId:'u'+m.uid,authorName:m.name,text:String(m.text||'').replace(/<[^>]*>/g,'')+(m.image&&!m.data?'\n📎 სურათი დართულია':''),at:m.at};if(m.data)o.attachment={name:'სურათი',type:(/^data:([^;]+)/.exec(m.data)||[])[1]||'image/jpeg',size:0,data:m.data};return o;}),
         history:hist.length?hist:[{to:'ongoing',by:'u'+first.uid,byName:first.name||'',at:t.createdAt}],createdAt:t.createdAt,updatedAt:last.at||t.createdAt};
       sent[it.id]={tid:t.id,msgs:it.messages.length,status:it.status,ass:it.assignees.map(function(a){return a.id;})};
       return it;
@@ -301,7 +301,13 @@ if(!document.getElementById('iss-chat-style')){
     SV.sent=sent;SV.data=d;
     SV.raw=JSON.stringify({seq:issues.reduce(function(m,x){return Math.max(m,x.number);},0),issues:issues});
   }
-  function svLoad(id){return fetch('/gm-tickets/full'+(id?'?id='+encodeURIComponent(id):''),{credentials:'same-origin',cache:'no-store'}).then(function(r){return r.ok?r.json():Promise.reject(r.status);}).then(function(d){svBuild(d);return d;});}
+  function svPics(d,id){
+    /* გახსნილი საკითხის სურათები data:-ად გარდაიქმნება, რადგან ფორმის ჩარჩო გარე მისამართიდან სურათს ვერ ტვირთავს */
+    var t=id&&(d.issues||[]).find(function(x){return String(x.id)===String(id);});
+    var ms=t?(t.messages||[]).filter(function(m){return m.img;}).slice(0,12):[];
+    return Promise.all(ms.map(function(m){return fetch(m.img,{credentials:'same-origin'}).then(function(r){return r.ok?r.blob():null;}).then(function(b){if(!b||b.size>5*1024*1024||!/^image\//.test(b.type))return;return new Promise(function(res){var fr=new FileReader();fr.onload=function(){m.data=fr.result;res();};fr.onerror=function(){res();};fr.readAsDataURL(b);});}).catch(function(){});})).then(function(){return d;});
+  }
+  function svLoad(id){return fetch('/gm-tickets/full'+(id?'?id='+encodeURIComponent(id):''),{credentials:'same-origin',cache:'no-store'}).then(function(r){return r.ok?r.json():Promise.reject(r.status);}).then(function(d){return svPics(d,id);}).then(function(d){svBuild(d);return d;});}
   function svPost(path,body){return fetch('/gm-tickets/'+path,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','Accept':'application/json','X-CSRF-TOKEN':(SV.data||{}).csrf||''},body:JSON.stringify(body)}).then(function(r){return r.ok?r.json():Promise.reject(r.status);});}
   function svFail(){try{toast('სერვერზე შენახვა ვერ მოხერხდა. გადაამოწმე ინტერნეტი და სცადე თავიდან.');}catch(e){}}
   function svQueue(fn){SV.chain=SV.chain.then(fn).catch(svFail);}
