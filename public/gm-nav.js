@@ -10,6 +10,7 @@
   function pins() { try { return JSON.parse(localStorage.getItem(KEY) || '[]') || []; } catch (e) { return []; } }
   function save(list) {
     try { localStorage.setItem(KEY, JSON.stringify(list)); } catch (e) {}
+    try { var t = Date.now(); localStorage.setItem(KEY + '_t', String(t)); fetch('/gm-pins', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pins: list, t: t }) }); } catch (e) {}
     try { if (P.gmPins) P.gmPins(); } catch (e) {}
   }
   function keyOf(a) { var v = a.getAttribute('data-v'); return v ? 'v:' + v : a.pathname; }

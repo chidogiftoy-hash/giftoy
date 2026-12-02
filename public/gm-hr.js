@@ -105,3 +105,11 @@ function wrapPick(){if(typeof window.naPick!=='function'||window.naPick.__gm)ret
 function wrapSubmit(){if(typeof window.submitApp!=='function'||window.submitApp.__gm)return;var o=window.submitApp;var w=function(){try{var t=val('at');if(t==='paid'||t==='unpaid'||t==='admin'){var f=val('af'),to=val('at2');if(f&&to&&to>=f){var nd=appDays(t,f,to),L=limits(S.emp)[t],pend=0;col.applications.forEach(function(a){if(a.employeeId===S.emp.id&&a.type===t&&a.status==='pending')pend+=(+a.days||0)});if(L&&pend>0&&nd>L.left-pend){toast('ბალანსი არ გყოფნის: თავისუფალია '+Math.max(0,L.left-pend)+' დღე ('+pend+' დღე მოლოდინშია)');return}}}}catch(e){}return o.apply(this,arguments)};w.__gm=1;window.submitApp=w}
 setInterval(function(){try{wrapPick();wrapSubmit()}catch(e){}},1500);
 })();
+
+;(function(){
+/* pins follow the account: pull from the server on load/focus, push local ones the first time */
+var K='gm_pins',F=null,busy=false;
+function LS(){if(!F){F=document.createElement('iframe');F.style.display='none';F.setAttribute('aria-hidden','true');document.documentElement.appendChild(F)}return F.contentWindow.localStorage}
+function sync(){if(busy)return;busy=true;fetch('/gm-pins',{credentials:'same-origin',cache:'no-store'}).then(function(r){return r.ok?r.json():null}).then(function(s){busy=false;if(!s)return;var ls=LS(),lt=+(ls.getItem(K+'_t')||0),lv=ls.getItem(K)||'[]';if(Array.isArray(s.pins)&&(+s.t||0)>lt){var sv=JSON.stringify(s.pins);if(sv!==lv){ls.setItem(K,sv);try{var n=document.querySelector('.eh-tiles');if(n)n.removeAttribute('data-sig');if(window.gmPins)window.gmPins()}catch(e){}}ls.setItem(K+'_t',String(+s.t||0))}else if((!Array.isArray(s.pins)||lt>(+s.t||0))&&lv!=='[]'){var t=lt||Date.now();ls.setItem(K+'_t',String(t));fetch('/gm-pins',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:lv?JSON.stringify({pins:JSON.parse(lv),t:t}):'{}'})}}).catch(function(){busy=false})}
+setTimeout(sync,1500);setInterval(sync,30000);window.addEventListener('focus',function(){setTimeout(sync,300)});
+})();
