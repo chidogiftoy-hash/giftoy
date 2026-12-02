@@ -1054,3 +1054,38 @@ html.gm-nobar body :not(.igf)>.igf-compose .igf-send{width:38px!important;height
 html.gm-nobar body :not(.igf)>.igf-compose .igf-send svg{width:20px!important;height:20px!important;fill:#fff!important;stroke:#fff!important}
 html.gm-nobar body *:has(>.igf-compose):not(.igf){padding-bottom:64px!important}
 }
+
+/* ===== ჩატი v9: წერის ზოლი მესენჯერის მიხედვით ყველა ჩატში (ტელეფონი): + კამერა ფოტო მიკროფონი | Aa 🙂 | 👍 ===== */
+.gm-mic,.gm-emo,.gm-emop{display:none}
+html:root body .igf-crow .gm-emo{display:flex;flex:0 0 auto;width:30px;height:30px;margin:0 6px 0 -40px;border:0!important;background:transparent!important;color:#2563eb!important;padding:0!important;align-items:center;justify-content:center;position:relative;z-index:2;box-shadow:none!important;border-radius:50%!important;align-self:center}
+html:root body .igf-crow .gm-emo svg{width:24px;height:24px}
+html:root body .igf-crow .igf-cin{padding-right:42px!important}
+html:root body .gm-emop{display:grid;grid-template-columns:repeat(10,1fr);gap:2px;padding:6px 8px;background:#fff;border-top:1px solid #eef0f3}
+html:root body .gm-emop button{border:0!important;background:transparent!important;font-size:22px;line-height:1;padding:6px 0!important;border-radius:8px!important;cursor:pointer;box-shadow:none!important;min-width:0}
+html:root body .gm-emop button:hover{background:#f0f2f5!important}
+@media(max-width:999px){
+html.gm-nobar body .igf-compose .igf-crow{display:flex!important;align-items:flex-end!important;gap:0!important}
+html.gm-nobar body .igf-compose .gm-plus,html.gm-nobar body .igf-compose .gm-gal,html.gm-nobar body .igf-compose .gm-mic,html.gm-nobar body .igf-compose .igf-cam{display:flex!important;flex:0 0 auto;width:38px!important;height:38px!important;border:0!important;background:transparent!important;color:#2563eb!important;align-items:center!important;justify-content:center!important;padding:0!important;margin:0!important;box-shadow:none!important;border-radius:50%!important}
+html.gm-nobar body .igf-compose .gm-chev{display:none;flex:0 0 auto;width:38px;height:38px;border:0!important;background:transparent!important;color:#2563eb!important;align-items:center;justify-content:center;padding:0!important;box-shadow:none!important}
+html.gm-nobar body .igf-compose .gm-chev svg{width:26px;height:26px}
+html.gm-nobar body .igf-compose .gm-plus svg{width:26px;height:26px}
+html.gm-nobar body .igf-compose .gm-plus .gm-pf{fill:currentColor}html.gm-nobar body .igf-compose .gm-plus .gm-pp{stroke:#fff;stroke-width:2.4}
+html.gm-nobar body .igf-compose .gm-gal svg,html.gm-nobar body .igf-compose .gm-mic svg{width:26px;height:26px}
+html.gm-nobar body .igf-compose .gm-mic.on{color:#e11d48!important}
+html.gm-nobar body .igf-compose .igf-cam span{display:none!important}
+html.gm-nobar body .igf-compose .igf-cam svg{width:27px!important;height:27px!important;stroke-width:2.2!important}
+html.gm-nobar body .igf-compose .igf-crow.gm-foc .gm-plus,html.gm-nobar body .igf-compose .igf-crow.gm-foc .gm-gal,html.gm-nobar body .igf-compose .igf-crow.gm-foc .gm-mic,html.gm-nobar body .igf-compose .igf-crow.gm-foc .igf-cam{display:none!important}
+html.gm-nobar body .igf-compose .igf-crow.gm-foc .gm-chev{display:flex}
+html.gm-nobar body .igf-compose .igf-cin{flex:1 1 auto!important;min-width:0!important;min-height:38px!important;height:38px;max-height:132px;padding:8px 42px 8px 14px!important;margin:0 4px!important;border-radius:19px!important;background:#f0f2f5!important;font-size:17px!important;line-height:22px!important;border:0!important;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif!important}
+html.gm-nobar body .igf-compose .gm-emo{align-self:flex-end;margin-bottom:4px}
+html.gm-nobar body .igf-compose .igf-send{flex:0 0 auto!important;width:38px!important;height:38px!important;min-width:38px!important;border-radius:50%!important;background:transparent!important;color:#2563eb!important;padding:0!important;font-size:0!important;box-shadow:none!important;display:flex!important;align-items:center!important;justify-content:center!important}
+html.gm-nobar body .igf-compose .igf-send>svg{display:none!important}
+html.gm-nobar body .igf-compose .igf-send .gm-like{display:flex;align-items:center;justify-content:center}
+html.gm-nobar body .igf-compose .igf-send .gm-like svg{width:28px!important;height:28px!important;fill:#2563eb!important;stroke:none!important}
+html.gm-nobar body .igf-compose .igf-crow.gm-has .igf-send,html.gm-nobar body .igf-compose .igf-crow.gm-nolike .igf-send{background:#2563eb!important}
+html.gm-nobar body .igf-compose .igf-crow.gm-has .igf-send>svg,html.gm-nobar body .igf-compose .igf-crow.gm-nolike .igf-send>svg{display:block!important;width:20px!important;height:20px!important;fill:#fff!important;stroke:#fff!important}
+html.gm-nobar body .igf-compose .igf-crow.gm-has .igf-send .gm-like,html.gm-nobar body .igf-compose .igf-crow.gm-nolike .igf-send .gm-like{display:none!important}
+}
+@media(min-width:1000px){
+html:root body .igf .igf-crow .gm-emo{margin-left:-44px;margin-right:10px}
+}
