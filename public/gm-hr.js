@@ -280,3 +280,18 @@ function fix(){try{
 try{new MutationObserver(fix).observe(document.body,{childList:true,subtree:true})}catch(e){}
 fix();
 })();
+
+;/* ზარი და WhatsApp ერთ ღილაკში: „დაკავშირება“ (კომპიუტერზე) */
+window.gmContact=function(btn){try{
+  var d=document,old=d.getElementById('gm-ct-pop');if(old){old.remove();return}
+  var bar=btn.closest('.tb-mid');if(!bar)return;var call=bar.querySelector('.tb-call'),wa=bar.querySelector('.tb-wa');
+  var off=function(e){return !e||/გამორთულია|მიუთითებელია/.test(e.getAttribute('aria-label')||'')};
+  var why=function(e){var a=(e&&e.getAttribute('aria-label'))||'';return /გამორთულია/.test(a)?'ამ სივრცეში გამორთულია':(/მიუთითებელია/.test(a)?'ნომერი მითითებული არ არის':'')};
+  var r=btn.getBoundingClientRect(),p=d.createElement('div');p.id='gm-ct-pop';
+  p.style.cssText='position:fixed;z-index:3000;top:'+Math.round(r.bottom+8)+'px;right:'+Math.max(8,Math.round(window.innerWidth-r.right))+'px;min-width:230px;background:var(--surface,#fff);color:var(--fg,#1f1b2d);border:1px solid var(--line,#e6e1ec);border-radius:16px;box-shadow:0 14px 40px rgba(30,20,60,.18);padding:6px;font-family:inherit';
+  var row=function(k,label,color,el){var o=off(el);return '<button type="button" data-k="'+k+'" style="display:flex;align-items:center;gap:12px;width:100%;border:0;background:none;font:inherit;font-size:15px;font-weight:600;color:inherit;text-align:left;padding:11px 12px;border-radius:11px;cursor:pointer;min-height:48px'+(o?';opacity:.5':'')+'"><span style="width:10px;height:10px;border-radius:50%;background:'+color+';flex:0 0 auto"></span><span style="flex:1 1 auto;max-width:none">'+label+(o&&why(el)?'<br><small style="font-weight:500;color:var(--muted,#7a7386)">'+why(el)+'</small>':'')+'</span></button>'};
+  p.innerHTML=row('call','ზარი','var(--accent,#6d4fd1)',call)+row('wa','WhatsApp','#1faa59',wa);
+  d.body.appendChild(p);
+  p.addEventListener('click',function(ev){var b=ev.target.closest('[data-k]');if(!b)return;var t=b.getAttribute('data-k')==='call'?call:wa;p.remove();if(t)t.click()});
+  setTimeout(function(){var h=function(ev){if(!p.contains(ev.target)&&ev.target!==btn&&!btn.contains(ev.target)){p.remove();d.removeEventListener('click',h,true)}};d.addEventListener('click',h,true)},0);
+}catch(e){}};

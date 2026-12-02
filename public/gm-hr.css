@@ -199,3 +199,14 @@ html:root body .tb-mid>button:active,html:root body .tb-mid>a:active,.tb-nb:acti
 html:root body .dtop .tb-mid>.tb-call[data-l],html:root body .dtop .tb-mid>.tb-wa[data-l],html:root body .dtop .tb-mid>.tb-chat[data-l]{width:auto!important;display:inline-flex!important;align-items:center;gap:8px;padding:0 14px 0 12px!important;text-decoration:none;font-weight:600;font-size:14px}
 html:root body .dtop .tb-mid>.tb-call[data-l]::after,html:root body .dtop .tb-mid>.tb-wa[data-l]::after,html:root body .dtop .tb-mid>.tb-chat[data-l]::after{content:attr(data-l);color:var(--fg,#1f1b2d)}
 }
+
+/* ===== კომპიუტერის ზედა ზოლი დუბლირების გარეშე: ჩატი პუნქტებშია, ზარი და WhatsApp ერთ ღილაკშია ===== */
+.tb-ct{display:none}
+@media(min-width:1000px){
+html:root body .dtop .tb-mid>.tb-call,html:root body .dtop .tb-mid>.tb-wa,html:root body .dtop .tb-mid>.tb-chat{display:none!important}
+html:root body .dtop .tb-mid>.tb-ct{order:3;display:inline-flex!important;align-items:center;gap:8px;height:44px;padding:0 16px 0 12px;border-radius:14px;border:1px solid var(--line,#e6e1ec);background:var(--surface,#fff);color:var(--fg,#1f1b2d);font:inherit;font-size:14px;font-weight:600;cursor:pointer;box-shadow:0 1px 2px rgba(30,20,60,.05);white-space:nowrap}
+html:root body .dtop .tb-mid>.tb-ct svg{width:20px;height:20px;color:var(--accent,#6d4fd1)}
+html:root body .dtop .tb-mid>.tb-ct span{max-width:none!important}
+html:root body .dtop .tb-mid>.tb-ct:hover{background:var(--accent-soft,#efeaf9)}
+.tb-nb .tb-nbb{position:static!important;margin-left:2px;min-width:20px;height:20px;border-radius:10px;display:inline-grid;place-items:center;background:#e5484d;color:#fff;font-size:11px;font-weight:800;padding:0 5px}
+}
