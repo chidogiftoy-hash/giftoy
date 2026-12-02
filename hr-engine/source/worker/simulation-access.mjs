@@ -60,8 +60,9 @@ function simulationVisible(table,r,s,data){
       return !!article&&about(subjectOf(r),'board')&&(article.by===emp.id||simulationNewsFor(article,emp,data));
     }
     case 'igmsg':return s.manager||branch(r.unit,'chat');   // every branch's internal group is readable by managers (admins see all above)
-    case 'chats':return branch(r.byUnit,'chat')||(data.chatconv||[]).some(c=>c.chatId===r.id&&branch(c.unit,'chat'));
-    case 'chatconv':return branch(r.unit,'chat')||(data.chats||[]).some(c=>c.id===r.chatId&&branch(c.byUnit,'chat'));
+    case 'sms':return s.manager;
+    case 'chats':return s.manager||branch(r.byUnit,'chat')||(data.chatconv||[]).some(c=>c.chatId===r.id&&branch(c.unit,'chat'));
+    case 'chatconv':return s.manager||branch(r.unit,'chat')||(data.chats||[]).some(c=>c.id===r.chatId&&branch(c.byUnit,'chat'));
     case 'chatmsg':return (data.chatconv||[]).some(c=>c.id===r.convId&&simulationVisible('chatconv',c,s,data));
     case 'chatread':return r.userId===user.id;
     case 'sos':return team.has(r.byEmp);
@@ -262,7 +263,7 @@ function simulationCanEdit(table,old,r,s,data,edits){
     case 'chktpl':case 'schedules':return s.can('work')&&(!row.unitId||s.branches.has(row.unitId));
     case 'documents':return s.can('docs')&&(!row.unitId||s.branches.has(row.unitId));
     case 'news':return s.can('board')&&row.by===emp;
-    case 'igmsg':return !old&&r?.byEmp===emp&&s.branch(r.unit,'chat');
+    case 'igmsg':return !old&&r?.byEmp===emp&&(s.manager||s.branch(r.unit,'chat'));
     case 'chats':return (!old?r:old).byEmp===emp;
     case 'chatconv':return data.chats?.some(c=>c.id===row.chatId&&c.byEmp===emp)||edits.some(([c,,,v])=>c==='chats'&&v?.id===row.chatId&&v.byEmp===emp);
     case 'chatmsg':return !old&&r.byEmp===emp&&simulationVisible(table,r,s,data);

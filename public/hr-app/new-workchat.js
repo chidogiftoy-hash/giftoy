@@ -92,7 +92,7 @@ function listView(){
 GWC.view=function(){
  if(S._chNew)return GWC.form();
  /* Admin has no internal group ("შიდა ჩატი") mode here; never leave admin stuck in the intra/group view. */
- if(S.workspace==='admin'&&S._chIntra)S._chIntra=false;
+ /* internal groups are open to admins and managers here too (branch picker in gm-hr.js) */
  if(S._chNew||(S._chId&&byId('chats',S._chId))||S._chIntra||S._chCtrl)return nativeView.apply(this,arguments);
  return listView.apply(this,arguments);
 };

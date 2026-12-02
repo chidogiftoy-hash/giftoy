@@ -7,7 +7,7 @@ const TAX={standard:'სტანდარტული (20%)',none:'გადა
 Object.assign(ICONS,{directory:I('<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/><path d="M19 3h2v4"/>'),calendar:ICONS.schedules,decret:I('<path d="M12 21s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.5-7 10-7 10z"/>'),trips:I('<path d="M3 11l19-9-9 19-2-8z"/>'),absence:I('<circle cx="12" cy="12" r="10"/><path d="M8 12h8"/>'),lateness:I('<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M9 2h6"/>'),orgtree:I('<rect x="9" y="2" width="6" height="5" rx="1"/><rect x="2" y="15" width="6" height="5" rx="1"/><rect x="16" y="15" width="6" height="5" rx="1"/><path d="M12 7v4M5 15v-4h14v4"/>'),sms:I('<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>'),import:I('<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/>')});
 EXTRA_NAV.people.push(['directory','ცნობარი'],['calendar','კალენდარი'],['orgtree','ორგანიზაციული ხე',0,isAdmin]);
 EXTRA_NAV.time.push(['decret','დეკრეტი',0,isMgr],['trips','მივლინება'],['absence','გაცდენა',0,isMgr],['lateness','დაგვიანებები']);
-EXTRA_NAV.admin.push(['sms','SMS მართვა',0,isAdmin],['import','მონაცემების იმპორტი',0,isAdmin]);
+EXTRA_NAV.admin.push(['sms','SMS მართვა',0,()=>canManage()],['import','მონაცემების იმპორტი',0,isAdmin]);
 
 /* --- extended employee card --- */
 const _empModal=empModal;

@@ -1213,7 +1213,7 @@ async function chatAddObjectDo(chatId,unit){
 /* ---- registration ---- */
 /* ===================== სასწრაფო კონტაქტი + ადმინის კონტროლი ===================== */
 if(!COLS.includes('sos'))COLS.push('sos');if(!col.sos)col.sos=[];
-const chatCanCtrl=()=>!S.viewAs&&realRole()==='admin'&&S.workspace==='admin';
+const chatCanCtrl=()=>!S.viewAs&&['admin','manager'].includes(realRole())&&S.workspace==='admin';
 const SOS_CATS=[['power','⚡ შუქი / ელ-ენერგია'],['injury','🚑 ვინმე დაშავდა'],['decision','⚖️ სასწრაფო გადაწყვეტილება'],['security','🔒 უსაფრთხოება / ქურდობა'],['guest','🧑‍💼 სტუმარი მყავს'],['other','❗ სხვა სასწრაფო']];
 const sosCatL=k=>(SOS_CATS.find(c=>c[0]===k)||['','სასწრაფო'])[1];
 function sosAdmins(source=col,employee=S.emp,director=dirId()){
