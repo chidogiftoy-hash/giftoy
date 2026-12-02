@@ -221,6 +221,7 @@
       t.className = 'shell ws-personal';
       t.innerHTML = '<main class="main">' + topHtml + '</main>';
       [].forEach.call(t.querySelectorAll('*'), function (e) { e.setAttribute('data-gthb', '1'); });
+      [].forEach.call(t.querySelectorAll('.tb-nb.on'), function (e) { e.classList.remove('on'); });   // მართვის გვერდზე HR-ის პუნქტი მონიშნული არ უნდა იყოს
       wire(t);
       d.body.insertBefore(t, d.body.firstChild);
     }
