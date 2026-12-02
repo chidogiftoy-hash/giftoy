@@ -213,3 +213,17 @@ html:root body .dtop .tb-mid>.tb-sos{margin-left:2px!important}
 @media(max-width:999px){html:root body .tb-mid>.tb-prof{display:none!important}}
 /* ტელეფონზეც იგივე რიგი: ჯერ CHIDO, მერე მენიუ */
 @media(max-width:999px){html:root body .topbar .tb-mid>.tb-home{order:0!important}html:root body .topbar .tb-mid>.tb-menu{order:1!important}}
+
+/* ===== კომპიუტერზე ძიება მთელ თავისუფალ სივრცეს იკავებს, როგორც საძიებო ველი ===== */
+.tb-sh{display:none}
+@media(min-width:1000px){
+html:root body .dtop .tb-nav{flex:1 1 auto!important;margin-right:10px;min-width:0}
+html:root body .dtop .tb-sp{display:none!important}
+html:root body .dtop .tb-nav>.tb-nb{flex:1 1 auto;justify-content:flex-start;min-width:0;border:1px solid var(--line,#e6e1ec)!important;background:var(--surface,#fff)!important;color:var(--fg,#1f1b2d)!important;cursor:text;box-shadow:0 1px 2px rgba(30,20,60,.05)}
+html:root body .dtop .tb-nav>.tb-nb:hover{border-color:var(--accent,#6d4fd1)!important}
+html:root body .dtop .tb-nav>.tb-nb.on{background:var(--surface,#fff)!important;border-color:var(--accent,#6d4fd1)!important;color:var(--fg,#1f1b2d)!important}
+html:root body .dtop .tb-nav>.tb-nb .tb-ni{color:var(--muted,#7a7386)!important}
+html:root body .dtop .tb-nav>.tb-nb .tb-sl{font-weight:700}
+html:root body .dtop .tb-nav>.tb-nb .tb-sh{display:inline;max-width:none!important;color:var(--muted,#8b86a0);font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;flex:1 1 auto;text-align:left}
+}
+@media(min-width:1000px) and (max-width:1180px){html:root body .dtop .tb-nav>.tb-nb .tb-sh{display:none}}
