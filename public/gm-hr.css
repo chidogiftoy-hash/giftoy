@@ -55,3 +55,6 @@ html:root:root:root .bottombar{background:var(--bg,#fbf7f2)!important}
 
 /* CHIDO-ს ნიშანი პირველია, მენიუ — მეორე */
 .dtop .tb-mid>.tb-home{order:-1}
+
+/* კომპიუტერზე მენიუ გვერდს არ ფარავს — შიგთავსი მარჯვნივ იწევს */
+@media(min-width:1000px){html:root body #gm-drawer{right:auto!important;width:280px!important}html:root body #gm-drawer .gm-scrim{display:none!important}html:root body #gm-drawer .gm-panel{width:100%!important;box-shadow:none!important}html:root body:has(#gm-drawer){padding-left:280px!important;box-sizing:border-box}}
