@@ -151,3 +151,19 @@ html:root body .dtop .dtop-r{display:none!important}
 .tb-nb.on::after{content:"";position:absolute;left:8px;right:8px;bottom:-11px;height:3px;border-radius:3px;background:var(--accent,#6d4fd1)}
 }
 @media(min-width:1000px) and (max-width:1180px){.tb-nb .tb-ni{display:none}.tb-nb{padding:6px 10px}}
+
+/* ===== ერთიანი ბარათები HR-ში: თეთრი ფონი, წვრილი ჩარჩო, ერთი მომრგვალება ===== */
+.main .card{border-radius:18px!important;background:var(--surface,#fff)!important;border:1px solid var(--line,#e8e3ee)!important;box-shadow:0 1px 2px rgba(30,20,60,.04)!important}
+/* ===== ზედა ზოლი ტელეფონზე მაკეტის მიხედვით: მენიუ, CHIDO, მარჯვნივ ზარი/WhatsApp/ჩატი/SOS ===== */
+@media(max-width:999px){
+html:root body .topbar>.tb-mid{flex:1 1 auto!important;justify-content:flex-start!important;margin:0!important;gap:8px!important;min-width:0}
+html:root body .topbar .tb-mid>.tb-menu{order:0}
+html:root body .topbar .tb-mid>.tb-home{display:grid!important;order:1}
+html:root body .topbar .tb-mid>.tb-sp{display:block!important;order:2;flex:1 1 auto}
+html:root body .topbar .tb-mid>.tb-call,html:root body .topbar .tb-mid>.tb-wa{order:3}
+html:root body .topbar .tb-mid>.tb-chat{order:4}
+html:root body .topbar .tb-mid>.tb-sos{order:5}
+html:root body .topbar .tb-act{display:none!important}
+html:root body .topbar:has(.tb-back) .tb-mid>.tb-home{display:none!important}
+}
+@media(max-width:380px){html:root body .topbar>.tb-mid{gap:6px!important}}
