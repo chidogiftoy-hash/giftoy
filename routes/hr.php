@@ -77,3 +77,114 @@ Route::any('/hr/{path?}', [HrController::class, 'handle'])
     })->values();
     return response()->json(['rows' => $rows])->header('Cache-Control', 'private, no-store');
 })->middleware('auth')->name('gm.tickets');
+
+// ===== საკითხები HR-ის ფორმისთვის (ძველი დიზაინი, ნამდვილი მონაცემები) =====
+// წაკითხვა და ჩაწერა იმავე წესებით და იმავე მოქმედებებით, რაც საკითხების გვერდზეა (AdminTicketController).
+\Illuminate\Support\Facades\Route::middleware('auth')->prefix('gm-tickets')->group(function () {
+    $isEmp = fn ($u) => $u->hasRole('თანამშრომელი') || $u->hasRole('საწყობის თანამშრომელი');
+    $guard = function ($ticket, $me) use ($isEmp) {
+        if ($isEmp($me) && !$ticket->users()->where('users.id', $me->id)->exists()) { abort(403); }
+    };
+    $upload = function (?string $dataUrl) {
+        if (!$dataUrl || !preg_match('#^data:(image/(png|jpeg|webp|gif));base64,([A-Za-z0-9+/=]+)$#', $dataUrl, $m)) { return null; }
+        $bin = base64_decode($m[3], true);
+        if ($bin === false || strlen($bin) > 10 * 1024 * 1024) { return null; }
+        $tmp = tempnam(sys_get_temp_dir(), 'gmt');
+        file_put_contents($tmp, $bin);
+        return new \Illuminate\Http\UploadedFile($tmp, 'upload.' . ($m[2] === 'jpeg' ? 'jpg' : $m[2]), $m[1], null, true);
+    };
+
+    \Illuminate\Support\Facades\Route::get('/full', function (\Illuminate\Http\Request $request) use ($isEmp) {
+        $me = $request->user();
+        $emp = $isEmp($me);
+        $open = ['pending', 'preparing', 'show_user'];
+        $base = function () use ($me, $emp) {
+            $q = \App\Models\Ticket::query()->with(['subject:id,title', 'users', 'ticket_messages.user.stock', 'ticket_status_logs.user'])->latest('id');
+            if ($emp) { $q->whereHas('users', fn ($u) => $u->where('users.id', $me->id)); }
+            return $q;
+        };
+        $tickets = $base()->whereIn('status', $open)->limit(150)->get()->concat($base()->whereNotIn('status', $open)->limit(60)->get());
+        $unread = \Illuminate\Support\Facades\DB::table('ticket_users')->whereIn('ticket_id', $tickets->pluck('id'))->where('user_id', $me->id)->where('is_unread', 1)->pluck('ticket_id')->flip();
+        $iso = fn ($d) => $d ? \Carbon\Carbon::parse($d)->toIso8601String() : null;
+        $issues = $tickets->map(function ($t) use ($iso, $unread) {
+            return [
+                'id' => $t->id,
+                'title' => $t->subject_id ? ($t->subject?->title ?? $t->title) : $t->title,
+                'status' => $t->status, 'priority' => $t->priority, 'communication' => $t->communication, 'phone' => $t->phone,
+                'createdAt' => $iso($t->created_at), 'unread' => isset($unread[$t->id]),
+                'users' => $t->users->map(fn ($u) => ['id' => $u->id, 'name' => $u->full_name])->values(),
+                'messages' => $t->ticket_messages->sortBy('id')->map(fn ($m) => [
+                    'uid' => $m->user_id, 'name' => $m->user?->full_name ?? '—', 'tel' => $m->user?->tel ?? '',
+                    'place' => $m->user?->stock?->address ?? '', 'text' => (string) $m->message, 'image' => (bool) $m->image, 'at' => $iso($m->created_at),
+                ])->values(),
+                'logs' => $t->ticket_status_logs->sortBy('id')->map(fn ($l) => ['status' => $l->status, 'uid' => $l->user_id, 'name' => $l->user?->full_name ?? '', 'at' => $iso($l->created_at)])->values(),
+            ];
+        })->values();
+        $users = $emp ? [] : \App\Models\User::role([2, 5, 7, 8, 9])->with('stock')->get()->map(fn ($u) => ['id' => $u->id, 'name' => $u->full_name, 'tel' => $u->tel ?? '', 'place' => $u->stock?->address ?? ''])->values();
+        return response()->json([
+            'csrf' => csrf_token(),
+            'me' => ['id' => $me->id, 'name' => $me->full_name, 'tel' => $me->tel ?? '', 'place' => $me->stock?->address ?? ''],
+            'seesAll' => !$emp,
+            'subjects' => \App\Models\TicketSubject::query()->get(['id', 'title']),
+            'users' => $users,
+            'issues' => $issues,
+        ])->header('Cache-Control', 'private, no-store');
+    });
+
+    \Illuminate\Support\Facades\Route::post('/create', function (\Illuminate\Http\Request $request) use ($upload) {
+        $request->validate(['message' => 'required|string|max:5000', 'type' => 'required|string|max:200', 'urgent' => 'nullable|boolean', 'image' => 'nullable|string']);
+        $me = $request->user();
+        $subject = \App\Models\TicketSubject::where('title', $request->input('type'))->first();
+        $before = \App\Models\Ticket::max('id');
+        $inner = \Illuminate\Http\Request::create('/admin/tickets/store', 'POST', [
+            'title' => $subject ? null : $request->input('type'),
+            'subject_id' => $subject?->id,
+            'message' => $request->input('message'),
+            'communication' => 'text',
+            'phone' => $me->tel ?? '',
+            'priority' => $request->boolean('urgent') ? 'critical' : 'medium',
+        ], [], array_filter(['image' => $upload($request->input('image'))]));
+        $inner->setUserResolver(fn () => $me);
+        app(\App\Http\Controllers\Admin\AdminTicketController::class)->store($inner, app(\App\Services\MessageService::class));
+        $ticket = \App\Models\Ticket::where('id', '>', (int) $before)->whereHas('ticket_messages', fn ($m) => $m->where('user_id', $me->id))->latest('id')->first();
+        return response()->json(['ok' => (bool) $ticket, 'id' => $ticket?->id]);
+    });
+
+    \Illuminate\Support\Facades\Route::post('/{ticket}/message', function (\Illuminate\Http\Request $request, \App\Models\Ticket $ticket) use ($guard, $upload) {
+        $request->validate(['message' => 'required|string|max:5000', 'image' => 'nullable|string']);
+        $guard($ticket, $request->user());
+        $inner = \Illuminate\Http\Request::create('/admin/tickets/message_store/' . $ticket->id, 'POST', ['message' => $request->input('message')], [], array_filter(['image' => $upload($request->input('image'))]));
+        $inner->setUserResolver(fn () => $request->user());
+        app(\App\Http\Controllers\Admin\AdminTicketController::class)->messageStore($inner, app(\App\Services\MessageService::class), $ticket->id);
+        return response()->json(['ok' => true]);
+    });
+
+    \Illuminate\Support\Facades\Route::post('/{ticket}/status', function (\Illuminate\Http\Request $request, \App\Models\Ticket $ticket) use ($guard) {
+        $request->validate(['status' => 'required|in:pending,completed,done,cancel']);
+        $guard($ticket, $request->user());
+        $inner = \Illuminate\Http\Request::create('/admin/tickets/update/' . $ticket->id, 'PUT', ['status' => $request->input('status')]);
+        $inner->setUserResolver(fn () => $request->user());
+        app(\App\Http\Controllers\Admin\AdminTicketController::class)->update($inner, $ticket);
+        return response()->json(['ok' => true]);
+    });
+
+    \Illuminate\Support\Facades\Route::post('/{ticket}/seen', function (\Illuminate\Http\Request $request, \App\Models\Ticket $ticket) use ($guard) {
+        $guard($ticket, $request->user());
+        $ticket->users()->updateExistingPivot($request->user()->id, ['is_unread' => 0]);
+        $ticket->ticket_view_logs()->create(['user_id' => $request->user()->id]);
+        return response()->json(['ok' => true]);
+    });
+
+    \Illuminate\Support\Facades\Route::post('/{ticket}/users', function (\Illuminate\Http\Request $request, \App\Models\Ticket $ticket) use ($isEmp) {
+        $request->validate(['user_id' => 'required|integer|exists:users,id', 'remove' => 'nullable|boolean']);
+        if ($isEmp($request->user())) { abort(403); }
+        $ctl = app(\App\Http\Controllers\Admin\AdminTicketController::class);
+        if ($request->boolean('remove')) { $ctl->userDestroy($ticket, \App\Models\User::findOrFail($request->input('user_id'))); }
+        else {
+            $inner = \Illuminate\Http\Request::create('/', 'POST', ['user_id' => $request->input('user_id')]);
+            $inner->setUserResolver(fn () => $request->user());
+            $ctl->userStore($inner, $ticket, app(\App\Services\MessageService::class));
+        }
+        return response()->json(['ok' => true]);
+    });
+});
