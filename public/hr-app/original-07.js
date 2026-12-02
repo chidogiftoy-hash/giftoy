@@ -1218,7 +1218,7 @@ const SOS_CATS=[['power','⚡ შუქი / ელ-ენერგია'],['in
 const sosCatL=k=>(SOS_CATS.find(c=>c[0]===k)||['','სასწრაფო'])[1];
 function sosAdmins(source=col,employee=S.emp,director=dirId()){
   const recipients=source.users.filter(user=>user.role==='admin').map(user=>user.employeeId);
-  return [...new Set([...recipients,director,employee?.managerId])].filter(id=>id&&id!==employee?.id&&
+  return [...new Set(recipients)].filter(id=>id&&id!==employee?.id&&
     source.employees.some(e=>e.id===id&&e.status!=='terminated'));
 }
 function sosButton(){return `<button class="ch-sos-btn" onclick="sosOpen()"><span class="ch-sos-ic">🆘</span><span><b>სასწრაფო — ადმინისტრაციასთან</b><small>შუქი, დაშავება, გადაუდებელი გადაწყვეტილება…</small></span></button>`}
@@ -1255,7 +1255,7 @@ async function sosSend(){
       const message='🆘 სასწრაფო — '+sosCatL(cat)+' · '+chatUnitName(unit)+' · '+empName(sender)+(text?': '+text.slice(0,90):'');
       for(const employeeId of targets){
         if(!db.notifications.some(n=>n.employeeId===employeeId&&n.sosId===id))
-          db.notifications.push({id:uid(),employeeId,text:message,type:'bad',at,read:false,sosId:id,space:'manage'});
+          db.notifications.push({id:uid(),employeeId,text:message,type:'bad',at,read:false,sosId:id});
       }
       return targets.length;
     },guard,[['employees',actor],['settings','main']]);

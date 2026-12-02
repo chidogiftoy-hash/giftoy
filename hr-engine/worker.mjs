@@ -1866,7 +1866,7 @@ function routeSimulationSos(data,scope,edits){
   const [,id]=requests[0],ticket=data.sos?.find(r=>r.id===id&&r.byEmp===scope.emp.id);
   if(!ticket)return null;
   const director=data.settings.find(r=>r.id==='main')?.directorId;
-  const targets=new Set([...data.users.filter(u=>u.role==='admin'&&u.active!==false).map(u=>u.employeeId),director,scope.emp.managerId]);
+  const targets=new Set(data.users.filter(u=>u.role==='admin'&&u.active!==false).map(u=>u.employeeId));
   const now=new Date().toISOString(), name=[scope.emp.firstName,scope.emp.lastName].filter(Boolean).join(' ');
   const text='🆘 სასწრაფო — '+name+(ticket.text?' · '+String(ticket.text).slice(0,90):'');
   const notices=data.notifications??=[];
@@ -1874,7 +1874,7 @@ function routeSimulationSos(data,scope,edits){
   for(const employeeId of targets){
     if(!employeeId||employeeId===scope.emp.id||recipients.has(employeeId)||
        !data.employees.some(e=>e.id===employeeId&&activeSimulationEmployee(e)))continue;
-    notices.push({id:crypto.randomUUID(),employeeId,text,type:'bad',at:now,read:false,sosId:id,space:'manage'});
+    notices.push({id:crypto.randomUUID(),employeeId,text,type:'bad',at:now,read:false,sosId:id});
     recipients.add(employeeId);
   }
   return recipients.size;
