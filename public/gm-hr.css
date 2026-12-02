@@ -1009,3 +1009,15 @@ html:root body .gm-ib button{border:0!important;background:transparent!important
 .gm-il{display:flex;flex-direction:column;gap:2px;padding:2px 4px 8px}
 html:root body .gm-il .ig-chip{display:flex!important;align-items:center;gap:10px;background:transparent!important;border:0!important;padding:6px 4px!important;font-size:15px!important;color:#050505!important;border-radius:8px!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 }
+
+/* ჩატი v8.1: მთელ სიგანეზე; ჩატის გვერდებზე ტელეფონში ქვედა ღილაკები არ ჩანს */
+@media(min-width:1000px){
+html:root body section.gm-ms.gm-ms,html:root body .gm-ms.gm-ms{max-width:none!important;width:auto!important;margin:0!important;left:0!important;right:0!important}
+html:root body .gm-ms .gm-msx{width:36px;height:36px;border:0!important;background:transparent!important;color:#050505!important;border-radius:50%!important;padding:0!important;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:none!important;margin-left:-8px}
+html:root body .gm-ms .gm-msx:hover{background:#f0f2f5!important}.gm-ms .gm-msx svg{width:22px;height:22px}
+}
+@media(max-width:999px){
+html.gm-nobar body nav.bottombar{display:none!important}
+html.gm-nobar body{padding-bottom:0!important}
+html.gm-nobar body .main,html.gm-nobar body main{padding-bottom:12px!important}
+}
