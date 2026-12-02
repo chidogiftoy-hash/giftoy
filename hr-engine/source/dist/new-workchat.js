@@ -268,8 +268,9 @@ if(!document.getElementById('iss-chat-style')){
     if(S.me&&S.view==='workchat')render();
   }
   GWC.closeIssue=function(){
-    if(issueVisit&&history.state?.hrIssue===issueVisit.key)history.back();
-    else dismissIssue();
+    /* ჯერ ფანჯარა იხურება, მერე სწორდება ისტორია — ტელეფონის ბრაუზერში მხოლოდ history.back() ხანდახან არაფერს ხურავდა */
+    var v=issueVisit;issueVisit=null;dismissIssue();
+    try{if(v&&history.state&&history.state.hrIssue===v.key)history.back();}catch(e){}
   };
   window.addEventListener('popstate',function(event){
     if(event.state?.hrIssue&&issueVisit?.key===event.state.hrIssue&&issueVisit.account===S.me?.id&&
