@@ -54,6 +54,8 @@
 
     // ფუნქციები როლების მიხედვით: ნაგულისხმევი + დირექტორის ჩართვა/გამორთვა (App\Services\GmFunctions)
     $fn = \App\Services\GmFunctions::class;
+    $fn::ensureDirectors();
+    if ($u) { $u->unsetRelation('roles'); }
     $director = $fn::isDirector($u);
     $hrManage = $hrRole === 'admin' || $hrRole === 'manager';
     $by = [];

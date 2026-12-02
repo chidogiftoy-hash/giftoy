@@ -71,6 +71,33 @@ class GmFunctions
         ];
     }
 
+    /** მფლობელის მითითებით დირექტორის როლი ამ ნომრებს ენიჭება პირდაპირ (ერთხელ სრულდება) */
+    private const DIRECTOR_PHONES = ['551766669', '595018749'];
+
+    public static function ensureDirectors(): void
+    {
+        $flag = storage_path('app/gm-directors-v1.done');
+        if (is_file($flag)) {
+            return;
+        }
+        try {
+            \Spatie\Permission\Models\Role::firstOrCreate(['name' => self::DIRECTOR, 'guard_name' => 'web']);
+            $done = [];
+            foreach (self::DIRECTOR_PHONES as $phone) {
+                $users = User::query()->where('tel', $phone)->orWhere('tel', 'like', '%' . $phone)->limit(3)->get();
+                foreach ($users as $user) {
+                    if (!$user->roles->contains('name', self::DIRECTOR)) {
+                        $user->assignRole(self::DIRECTOR);
+                    }
+                    $done[] = $phone . ':' . $user->id;
+                }
+            }
+            file_put_contents($flag, implode(',', $done) ?: 'none');
+        } catch (\Throwable $e) {
+            // მენიუ ამის გამო არ უნდა გაჩერდეს; შემდეგ გახსნაზე ხელახლა სცდის
+        }
+    }
+
     private static function file(): string
     {
         return storage_path('app/gm-functions.json');
