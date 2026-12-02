@@ -836,3 +836,58 @@ html:root body .igf .igf-cam svg{width:28px!important;height:28px!important}
 html:root body .igf .igf-cin{min-height:48px!important;height:48px;padding:12px 18px!important;border-radius:24px!important}
 html:root body .igf .igf-send{width:56px!important;height:48px!important;border-radius:15px!important}
 }
+
+/* ===== ჩატი v7: ტელეფონზე მიმოწერა მესენჯერის ზომებით (გადაღებული ეკრანის მიხედვით) ===== */
+.gm-gal,.gm-chev,.gm-like,.gm-cap{display:none}
+.gm-plus .gm-pf{fill:none}.gm-plus .gm-pp{stroke:currentColor;stroke-width:2}
+@media(max-width:999px){
+html:root body .igf .chx-head{padding:6px 8px!important;padding-top:max(6px,env(safe-area-inset-top))!important;gap:8px!important;border-bottom:0!important;box-shadow:none!important;min-height:52px}
+html:root body .igf .chx-back{color:#2563eb!important;width:30px!important;height:36px!important}
+html:root body .igf .chx-back svg{width:28px!important;height:28px!important;stroke-width:2.6}
+html:root body .igf .chx-head .chl-ic{width:36px!important;height:36px!important;flex:0 0 36px!important;background:#e7efff!important;color:#2563eb!important}
+html:root body .igf .chx-ht b{font-size:17px!important;font-weight:700!important;line-height:1.2!important;color:#050505!important}
+html:root body .igf .chx-ht .igf-mem{font-size:13px!important;color:#65676b!important}
+html:root body .igf .gm-hb{color:#2563eb!important;width:40px;height:40px}
+html:root body .igf .gm-hb svg{width:25px;height:25px}
+html:root body .igf .gm-hb[data-a=call] svg{fill:currentColor;stroke-width:1}
+html:root body .igf .igf-thread{padding:6px 8px 6px 12px!important;gap:0!important}
+html:root body .igf .igf-tm{display:none!important}
+html:root body .igf .igf-day{margin:18px 0 10px!important}
+html:root body .igf .igf-day span{background:transparent!important;padding:0!important;font-size:12px!important;font-weight:400!important;color:#65676b!important;text-transform:uppercase}
+html:root body .igf .igf-row{align-items:flex-end!important;gap:8px!important;margin:1px 0!important}
+html:root body .igf .igf-row.gm-f{margin-top:10px!important}
+html:root body .igf .igf-row:not(.me)>*:first-child:not(.igf-main){width:28px!important;height:28px!important;min-width:28px!important;font-size:12px!important;align-self:flex-end!important;margin:0!important;visibility:hidden}
+html:root body .igf .igf-row.gm-l:not(.me)>*:first-child:not(.igf-main){visibility:visible}
+html:root body .igf .igf-main{max-width:70%!important}
+html:root body .igf .igf-nm{display:none!important}
+html:root body .igf .igf-row.gm-f .igf-nm:not(.me){display:block!important;font-size:12px!important;font-weight:400!important;color:#65676b!important;margin:0 0 3px 12px!important}
+html:root body .igf .igf-bub{font-size:17px!important;line-height:22px!important;padding:7px 12px!important;border-radius:18px!important;background:#f0f2f5!important;color:#050505!important}
+html:root body .igf .igf-bub.me{background:#2563eb!important;color:#fff!important}
+html:root body .igf .igf-row:not(.me):not(.gm-f) .igf-bub{border-top-left-radius:4px!important}
+html:root body .igf .igf-row:not(.me):not(.gm-l) .igf-bub{border-bottom-left-radius:4px!important}
+html:root body .igf .igf-row.me:not(.gm-f) .igf-bub{border-top-right-radius:4px!important}
+html:root body .igf .igf-row.me:not(.gm-l) .igf-bub{border-bottom-right-radius:4px!important}
+html:root body .igf .igf-bub.pic{padding:0!important;background:transparent!important}
+html:root body .igf .igf-pic{max-width:62vw!important;max-height:60vh;border-radius:18px!important}
+html:root body .igf .igf-row.gm-stat .igf-tm{display:block!important;font-size:0!important;margin:2px 6px 0!important;text-align:right}
+html:root body .igf .igf-row.gm-stat .igf-tm::after{content:attr(data-s);font-size:12px;color:#65676b}
+html:root body .igf .igf-compose{padding:6px 6px max(6px,env(safe-area-inset-bottom))!important;border-top:0!important}
+html:root body .igf .igf-crow{gap:2px!important;align-items:flex-end!important}
+html:root body .igf .gm-plus,html:root body .igf .gm-gal,html:root body .igf .gm-chev{display:flex;flex:0 0 auto;width:38px;height:38px;border:0!important;background:transparent!important;color:#2563eb!important;align-items:center;justify-content:center;padding:0!important;box-shadow:none!important;border-radius:50%!important}
+html:root body .igf .gm-plus svg{width:26px;height:26px}.igf .gm-plus .gm-pf{fill:currentColor}.igf .gm-plus .gm-pp{stroke:#fff;stroke-width:2.4}
+html:root body .igf .gm-gal svg{width:26px;height:26px}
+html:root body .igf .gm-chev{display:none}html:root body .igf .gm-chev svg{width:26px;height:26px}
+html:root body .igf .igf-cam{width:38px!important;height:38px!important;color:#2563eb!important}
+html:root body .igf .igf-cam svg{width:27px!important;height:27px!important;stroke-width:2.2!important}
+html:root body .igf .igf-crow.gm-foc .gm-plus,html:root body .igf .igf-crow.gm-foc .gm-gal,html:root body .igf .igf-crow.gm-foc .igf-cam{display:none!important}
+html:root body .igf .igf-crow.gm-foc .gm-chev{display:flex}
+html:root body .igf .igf-cin{min-height:38px!important;height:38px;max-height:132px;padding:8px 14px!important;margin:0 4px!important;border-radius:19px!important;background:#f0f2f5!important;font-size:17px!important;line-height:22px!important}
+html:root body .igf .igf-cin::placeholder{color:#65676b;opacity:1}
+html:root body .igf .igf-send{width:38px!important;height:38px!important;border-radius:50%!important;background:transparent!important;color:#2563eb!important}
+html:root body .igf .igf-send>svg{display:none!important}
+html:root body .igf .igf-send .gm-like{display:flex;align-items:center;justify-content:center}
+html:root body .igf .igf-send .gm-like svg{width:28px!important;height:28px!important;fill:#2563eb!important;stroke:none!important}
+html:root body .igf .igf-crow.gm-has .igf-send{background:#2563eb!important}
+html:root body .igf .igf-crow.gm-has .igf-send>svg{display:block!important;width:20px!important;height:20px!important;fill:#fff!important;stroke:#fff!important}
+html:root body .igf .igf-crow.gm-has .igf-send .gm-like{display:none}
+}
