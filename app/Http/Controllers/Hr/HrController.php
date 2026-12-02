@@ -102,7 +102,7 @@ class HrController extends Controller
                 $reply[$name] = $value;
             }
         }
-if (is_string($result["body"])) { $result["body"] = preg_replace("#(?<=original-07.js[?]v=)[0-9a-f]+#", (string) filemtime(public_path("hr-app/original-07.js")), $result["body"]); }
+if (is_string($result["body"])) { $result["body"] = preg_replace_callback("#([A-Za-z0-9_.-]+[.](?:js|css))[?]v=[0-9a-f]+#", function ($m) { $p = public_path("hr-app/" . $m[1]); return is_file($p) ? $m[1] . "?v=" . filemtime($p) : $m[0]; }, $result["body"]); }
         return response($result['body'], $result['status'], $reply);
     }
 
