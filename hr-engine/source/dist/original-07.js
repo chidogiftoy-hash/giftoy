@@ -1405,7 +1405,7 @@ try{var st=document.createElement('style');st.id='gm-css';st.textContent='#gm-dr
 window.gmClose=function(){var d=document.getElementById('gm-drawer');if(d)d.remove()};
 window.gmToggle=function(){
  if(document.getElementById('gm-drawer')){window.gmClose();return}
- var tb=document.querySelector('.main .topbar');var top=tb?Math.round(tb.getBoundingClientRect().bottom):64;
+ var tb=document.querySelector('.main .topbar');var top=tb?Math.round(tb.getBoundingClientRect().bottom):64;try{var dt=document.querySelector('.main>.dtop');if(dt&&dt.offsetHeight)top=Math.round(Math.max(dt.getBoundingClientRect().bottom,0))+8}catch(e){}
  var w=document.createElement('div');w.id='gm-drawer';w.style.top=top+'px';
  w.innerHTML='<div class="gm-scrim"></div><div class="gm-panel"><iframe src="/hr-menu" title="მენიუ"></iframe></div>';
  document.body.appendChild(w);

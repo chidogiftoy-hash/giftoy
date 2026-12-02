@@ -31,6 +31,7 @@
       '#gm-top .topbar,#gm-top .dtop{position:sticky!important;top:0!important;z-index:1040!important;margin-left:0!important;margin-right:0!important;background:var(--bg,#fbf7f2)}' +
       '#gm-top .topbar{display:flex!important;align-items:center;padding:8px 16px!important;border-bottom:1px solid var(--line,#eae2ec)}' +
       '#gm-top .dtop{padding:16px 24px!important}' +
+      '@media(min-width:1000px){.main>.dtop{max-width:none!important;margin-left:0!important;margin-right:0!important}html:root body:has(#gm-drawer) .main>.dtop,html:root body:has(#gm-drawer) #gm-top .dtop{margin-left:-280px!important}}' +
       '@media(min-width:1000px){html:root body #gm-drawer{right:auto!important;width:280px!important}html:root body #gm-drawer .gm-scrim{display:none!important}html:root body #gm-drawer .gm-panel{width:100%!important;box-shadow:none!important}html:root body:has(#gm-drawer){padding-left:280px!important;box-sizing:border-box}}' +
       '.dtop .tb-mid>.tb-home{order:-1}' +
       '.tb-home{width:42px!important;height:42px!important;border:0!important;background:none!important;border-radius:11px!important;overflow:hidden;box-shadow:0 2px 8px rgba(17,24,39,.18)}.tb-home img{display:block;width:100%;height:100%;object-fit:cover}.dtop .dtop-co{display:none!important}.gm-dprof{width:auto!important;flex:0 0 auto!important;padding:0 14px!important;white-space:nowrap;max-width:260px;overflow:hidden;text-overflow:ellipsis;display:block!important;line-height:42px}' +
@@ -76,6 +77,7 @@
     if (d.getElementById('gm-drawer')) { window.gmClose(); return; }
     var tb = d.querySelector('#gm-top .topbar,#gm-top .dtop');
     var top = tb ? Math.round(tb.getBoundingClientRect().bottom) : 0;
+    [].forEach.call(d.querySelectorAll('#gm-top .topbar,#gm-top .dtop'), function (x) { if (x.offsetHeight) top = Math.round(Math.max(x.getBoundingClientRect().bottom, 0)); });
     var nav = d.querySelector('nav.bottombar'), bottom = 0;
     if (nav && getComputedStyle(nav).display !== 'none') bottom = nav.offsetHeight;
     var w = d.createElement('div');

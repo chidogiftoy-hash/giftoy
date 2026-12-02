@@ -58,3 +58,6 @@ html:root:root:root .bottombar{background:var(--bg,#fbf7f2)!important}
 
 /* კომპიუტერზე მენიუ გვერდს არ ფარავს — შიგთავსი მარჯვნივ იწევს */
 @media(min-width:1000px){html:root body #gm-drawer{right:auto!important;width:280px!important}html:root body #gm-drawer .gm-scrim{display:none!important}html:root body #gm-drawer .gm-panel{width:100%!important;box-shadow:none!important}html:root body:has(#gm-drawer){padding-left:280px!important;box-sizing:border-box}}
+
+/* ზედა ზოლი მენიუს გახსნისას ადგილზე რჩება — ღილაკები აღარ ხტება; მენიუ ზოლის ქვემოთ იშლება */
+@media(min-width:1000px){.main>.dtop{max-width:none!important;margin-left:0!important;margin-right:0!important}html:root body:has(#gm-drawer) .main>.dtop,html:root body:has(#gm-drawer) #gm-top .dtop{margin-left:-280px!important}}
