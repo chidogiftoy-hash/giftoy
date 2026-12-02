@@ -1179,7 +1179,7 @@ appCheck=function(){const t=val('at'),T=APP_TYPES[t];const box=document.getEleme
   const d=appDays(t,val('af'),val('at2'));let sub=`${T.cal?'კალენდარული':'სამუშაო'} დღეები`;let bad=d<=0;
   if(T.limit){sub+=` · დარჩენილი ლიმიტი: ${L[t].left}`;if(d>L[t].left){bad=true;sub+=' — ლიმიტს აჭარბებს'}}
   if(t==='paid'&&d>0&&daysBetween(todayISO(),val('af'))<1){}
-  box.innerHTML=calc(d<=0?'შეამოწმე თარიღები':'დღეების რაოდენობა',`${Math.max(d,0)} დღე`,sub,bad)};
+  box.innerHTML=calc(d<=0?'შეამოწმე თარიღები':'დღეების რაოდენობა',`${Math.max(d,0)} დღე`,sub,bad);if(t==='paid'&&d>0&&daysBetween(todayISO(),val('af'))<1)box.insertAdjacentHTML('beforeend','<div class="lv-rule bad">⚠ წესით ანაზღაურებადი შვებულება მინიმუმ 1 დღით ადრე უნდა მოგეთხოვა. განაცხადი გაიგზავნება, მაგრამ შეიძლება სწორედ ამის გამო არ დაგიდასტურონ.</div>')};
 /* restore dialog state after data refresh re-renders the modal */
 {const _r=render;render=function(){_r();if(S._na&&document.querySelector('.modal .na')&&!document.querySelector('.na-t.on'))naPick(S._na.t)}}
 {const _c=closeModal;closeModal=function(){S._na=null;_c()}}
