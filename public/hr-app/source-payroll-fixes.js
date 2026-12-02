@@ -40,7 +40,7 @@ function psSim(e,m){
   const hasStoredRow=Boolean(D.sheet?.rows?.[e.id]),legacy=hasStoredRow&&r.hourlyPayRate==null;
   const rate=legacy?null:Number(r.hourlyPayRate??(e.payType==='hourly'?e.hourlyRate||hourlyRate(e):hourlyRate(e)));
   const payType=legacy?null:(r.payType||e.payType||'fixed'),factor=legacy?null:Number(r.overtimeFactor??settings().overtimeRate??1.25);
-  const dates=new Set((col.attendance||[]).filter(a=>a.employeeId===e.id&&a.date?.slice(0,7)===m&&HRWorktime.isRecorded(a)).map(a=>a.date));
+  const dates=new Set((col.attendance||[]).filter(a=>a.employeeId===e.id&&a.date?.slice(0,7)===m&&HRWorktime.isRecorded(a)&&!(a.out&&a.in&&(new Date(a.out)-new Date(a.in))<300000)).map(a=>a.date));
   const advance=psAdv(e,m),net=R2(r.net);
   return {month:m,base,rate,payType,factor,wd,dayRate:base/wd,workedDays:dates.size,schedH:+ts.worked||0,workedH:r.workedHours??(+ts.worked||0),
     extraH:+r.addHours||0,extraPay:+r.addPay||0,otH:+r.otHours||0,otRestHours:+r.otRestHours||0,splitOvertime:r.otRestHours!=null,otPay:+r.otPay||0,swIn:+r.swIn||0,swOut:+r.swOut||0,
@@ -57,7 +57,7 @@ function psWork(d){const mix=[];if(d.extraH)mix.push('დამატები�
   return `<div class="ps-work" role="button" tabindex="0" aria-label="ნამუშევარი დღეების ნახვა" onclick="hrWorkedDays('${d.month}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();hrWorkedDays('${d.month}')}"><span class="ps-work-ic">${svg('clock','#4f46e5')}</span><div><div class="ps-work-l">ნამუშევარი:</div><div class="ps-work-v">${d.workedDays} დღე · ${d.workedH} სთ</div></div></div>${mix.length?`<div class="ps-mix">${svg('info','#4f46e5')}<span>მათ შორის: ${mix.join(' · ')}</span></div>`:''}`}
 function psWorkLite(d){return `<div class="ps-worklite" role="button" tabindex="0" aria-label="ნამუშევარი დღეების ნახვა" onclick="hrWorkedDays('${d.month}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();hrWorkedDays('${d.month}')}">${svg('clock','#4f46e5')} ნამუშევარი: <b>${d.workedDays} დღე · ${d.workedH} სთ</b></div>`}
 function psGrossLines(d){
-  let h=dr('brief','#2563eb','ძირითადი ანაზღაურება',d.payType==='hourly'&&R2(d.workedH*d.rate)===R2(d.base)?d.workedH+' სთ × '+psM2(d.rate):d.payType==='fixed'?'ფიქსირებული':'',psM2(d.base));
+  let h=dr('brief','#2563eb','ძირითადი ანაზღაურება',d.payType==='hourly'&&R2(d.workedH*d.rate)===R2(d.base)?d.workedH+' სთ × '+psM2(d.rate):d.payType==='fixed'?'ფიქსირებული':'',d.base?psM2(d.base):'მითითებული არ არის');
   if(d.extraPay)h+=dr('clock','#7c3aed','დამატებითი',d.extraH+' სთ','+'+psM2(d.extraPay));
   if(d.otPay)h+=dr('clock','#dc2626','ზეგანაკვეთური',d.otH+' სთ'+(d.factor!==null?' · კოეფიციენტი ×'+d.factor:'')+(d.otH?' · საათში '+psM2(R2(d.otPay/d.otH)):''),'+'+psM2(d.otPay));
   if(d.otRestHours)h+=dr('clock','#7c3aed','ზეგანაკვეთური დასვენებით','',d.otRestHours+' სთ');
