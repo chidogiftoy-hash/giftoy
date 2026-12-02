@@ -69,6 +69,8 @@ class AdminFunctionController extends Controller
         $h = [];
         foreach (GmFunctions::registry() as [$key, $group, $label, $icon, $kind, $target, $base]) {
             $st = GmFunctions::status($key);
+            $st[] = $group;
+            $st[] = $key;
             if ($kind === 'hr') {
                 $v[$target] = $st;
             } else {
