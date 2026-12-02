@@ -28,4 +28,42 @@ class AdminFunctionController extends Controller
         $ok = GmFunctions::set((string) $request->input('key'), (string) $request->input('role'), $request->boolean('on'));
         return response()->json(['status' => $ok ? 1 : 0], $ok ? 200 : 422);
     }
+
+    public function board()
+    {
+        $user = auth()->user();
+        abort_unless(GmFunctions::isDirector($user), 403, 'დაფა მხოლოდ დირექტორისთვისაა.');
+        $pins = GmFunctions::pins($user);
+        $groups = [];
+        $pinned = [];
+        foreach (GmFunctions::registry() as [$key, $group, $label, $icon, $kind, $target, $base]) {
+            $url = '/hr';
+            $view = null;
+            if ($kind === 'hr') {
+                $view = $target;
+            } else {
+                try {
+                    $url = route($target[0], $target[1]);
+                } catch (\Throwable $e) {
+                    continue;
+                }
+            }
+            $item = ['key' => $key, 'label' => $label, 'url' => $url, 'view' => $view, 'pinned' => in_array($key, $pins, true)];
+            if ($item['pinned']) {
+                [$item['color'], $item['note']] = GmFunctions::status($key);
+                $pinned[array_search($key, $pins, true)] = $item;
+            }
+            $groups[$group][] = $item;
+        }
+        ksort($pinned);
+        return view('admin.pages.functions.board', ['groups' => $groups, 'pinned' => array_values($pinned)]);
+    }
+
+    public function pin(Request $request)
+    {
+        $user = auth()->user();
+        abort_unless(GmFunctions::isDirector($user), 403);
+        $on = GmFunctions::togglePin($user, (string) $request->input('key'));
+        return response()->json(['status' => $on === null ? 0 : 1, 'on' => (bool) $on], $on === null ? 422 : 200);
+    }
 }

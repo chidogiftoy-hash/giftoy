@@ -98,6 +98,74 @@ class GmFunctions
         }
     }
 
+    /* ---------- დირექტორის დაფა: გარეთ გამოტანილი ღილაკები და მათი მდგომარეობა ---------- */
+
+    private static function pinFile(): string
+    {
+        return storage_path('app/gm-board-pins.json');
+    }
+
+    public static function pins(?User $user): array
+    {
+        if (!$user) {
+            return [];
+        }
+        try {
+            $all = is_file(self::pinFile()) ? (json_decode((string) file_get_contents(self::pinFile()), true) ?: []) : [];
+        } catch (\Throwable $e) {
+            $all = [];
+        }
+        $mine = $all[(string) $user->id] ?? [];
+        return is_array($mine) ? array_values($mine) : [];
+    }
+
+    public static function togglePin(User $user, string $key): ?bool
+    {
+        if (!in_array($key, array_column(self::registry(), 0), true)) {
+            return null;
+        }
+        try {
+            $all = is_file(self::pinFile()) ? (json_decode((string) file_get_contents(self::pinFile()), true) ?: []) : [];
+        } catch (\Throwable $e) {
+            $all = [];
+        }
+        $mine = array_values($all[(string) $user->id] ?? []);
+        $on = !in_array($key, $mine, true);
+        $mine = $on ? array_merge($mine, [$key]) : array_values(array_diff($mine, [$key]));
+        $all[(string) $user->id] = $mine;
+        file_put_contents(self::pinFile(), json_encode($all), LOCK_EX);
+        return $on;
+    }
+
+    /**
+     * ღილაკის მდგომარეობა: red = პრობლემაა და მოსაგვარებელია, yellow = გვარდება,
+     * green = მოგვარებულია, none = ამ ღილაკისთვის წესი ჯერ არ არის განსაზღვრული.
+     * წესები ემატება თანდათან; ახლა განსაზღვრულია მხოლოდ საკითხებისთვის.
+     */
+    public static function status(string $key): array
+    {
+        try {
+            if ($key === 'workchat') {
+                [$open, $work] = \Illuminate\Support\Facades\Cache::remember('gm.board.tickets', 60, function () {
+                    return [
+                        \App\Models\Ticket::query()->where('status', 'pending')->count(),
+                        \App\Models\Ticket::query()->whereIn('status', ['preparing', 'show_user'])->count(),
+                    ];
+                });
+                if ($open > 0) {
+                    return ['red', 'მოსაგვარებელია ' . $open . ' საკითხი' . ($work ? ' · მუშავდება ' . $work : '')];
+                }
+                if ($work > 0) {
+                    return ['yellow', 'გვარდება ' . $work . ' საკითხი'];
+                }
+                return ['green', 'ღია საკითხი არ არის'];
+            }
+        } catch (\Throwable $e) {
+            return ['none', 'მდგომარეობა ვერ წაიკითხა'];
+        }
+        return ['none', 'წესი ჯერ არ არის განსაზღვრული'];
+    }
+
     private static function file(): string
     {
         return storage_path('app/gm-functions.json');

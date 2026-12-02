@@ -108,7 +108,7 @@
 
     if ($director) {
         try {
-            $groups[] = ['დირექტორი', [$lnk('ფუნქციების ჩართვა / გამორთვა', 'gear', route('admin.functions.index'))]];
+            $groups[] = ['დირექტორი', [$lnk('დირექტორის დაფა', 'grid', route('admin.board.index')), $lnk('ფუნქციების ჩართვა / გამორთვა', 'gear', route('admin.functions.index'))]];
         } catch (\Throwable $e) {
         }
     }

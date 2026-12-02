@@ -251,6 +251,8 @@ Route::middleware(['auth'])->group(function () {
         Route::get('/my_ratings', [AdminDashboardController::class, 'myRatings'])->name('my.ratings');
         Route::get('/functions', [\App\Http\Controllers\Admin\AdminFunctionController::class, 'index'])->name('functions.index');
         Route::post('/functions/toggle', [\App\Http\Controllers\Admin\AdminFunctionController::class, 'toggle'])->name('functions.toggle');
+        Route::get('/board', [\App\Http\Controllers\Admin\AdminFunctionController::class, 'board'])->name('board.index');
+        Route::post('/board/pin', [\App\Http\Controllers\Admin\AdminFunctionController::class, 'pin'])->name('board.pin');
         Route::post('/users/{user}/deactivate', [
             AdminDashboardController::class,
             'deactivate'
