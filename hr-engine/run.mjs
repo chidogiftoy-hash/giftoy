@@ -57,10 +57,13 @@ function sourceWorkspace(d) {
 // Brings an existing HR workspace in step with Laravel. Returns true when something changed.
 // `memo` is the bridge's own note of what Laravel said last time (kept beside the workspace, never inside its rows):
 // a role chosen inside HR stays until the role changes in Laravel, and only people Laravel switched off are switched back on.
+// Georgian fixed public holidays (MM-DD); Easter days are computed on the client
+const GE_HOLIDAYS = ['01-01','01-02','01-07','01-19','03-03','03-08','04-09','05-09','05-12','05-17','05-26','08-28','10-14','11-23'];
 function syncRoster(data, d, memo) {
     let changed = false;
     const set = (row, key, value) => { if (row[key] !== value) { row[key] = value; changed = true; } };
     const main = data.settings.find(r => r.id === 'main');
+    if (main && (!Array.isArray(main.holidays) || !main.holidays.length)) { main.holidays = GE_HOLIDAYS.slice(); changed = true; }
     const units = new Map(data.units.map(u => [u.id, u]));
     d.branches.forEach((b, i) => { const u = units.get(b.id); if (u) set(u, 'name', b.name); else { data.units.push({ ...unitRow(b, i), geoMode: 'off' }); changed = true; } });
     const employees = new Map(data.employees.map(e => [e.id, e])), users = new Map(data.users.map(u => [u.employeeId, u])), live = new Set();

@@ -7,6 +7,7 @@ const pad=n=>String(n).padStart(2,'0');
 const iso=d=>{d=new Date(d);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
 const tbDateFormat=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Tbilisi',year:'numeric',month:'2-digit',day:'2-digit'});
 const tbTimeFormat=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Tbilisi',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+const tbDay=t=>{if(t==null||t==='')return '';const v=typeof t==='string'&&/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?$/.test(t)?t+'+04:00':t;const d=new Date(v);return Number.isFinite(+d)?tbDateFormat.format(d):String(t).slice(0,10)};
 const todayISO=()=>tbDateFormat.format(new Date());
 const fmt=d=>{if(!d)return'';const [y,m,dd]=d.split('-');return dd+'.'+m+'.'+y};
 const addDays=(d,n)=>{const x=new Date(d+'T00:00:00');x.setDate(x.getDate()+n);return iso(x)};
@@ -380,6 +381,7 @@ async function saveEditApp(id,appr){const original=byId('applications',id),a={..
   if(T.hours){nf=val('ef');nt=nf;nh=+val('eh')||0;if(!(nh>0)){toast('მიუთითეთ ნულზე მეტი საათი');return}}
   else{nf=val('ef');nt=val('et');nd=appDays(a.type,nf,nt);if(nd<=0){toast('დასრულების თარიღი დაწყების თარიღზე ადრე ვერ იქნება');return}
     if(T.limit&&a.status!=='approved'){const L=limits(e);if(nd>L[a.type].left){toast('ლიმიტს აჭარბებს: '+L[a.type].left);return}}
+    if(typeof leaveBlockErr==='function'){const le=leaveBlockErr(a.type,nf,nt);if(le){toast(le);return}}
     const dup=appOverlap(a.employeeId,a.type,nf,nt,a.id);if(dup){toast('ამ პერიოდზე უკვე არსებობს განაცხადი: '+fmt(dup.from)+'–'+fmt(dup.to)+' ('+(STATUS[dup.status]?STATUS[dup.status][0]:dup.status)+')');return}}
   // ყველა მნიშვნელობა ვალიდურია — ახლა შევინახოთ
   a.from=nf;a.to=nt;if(T.hours)a.hours=nh;else a.days=nd;

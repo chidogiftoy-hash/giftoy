@@ -14,7 +14,7 @@
   };
   const catOf=n=>{if(n.swapId)return 'swap';if(n.appId){const a=byId('applications',n.appId);if(a)return a.type==='swap'?'swap':'req';}return (typeof notifCat==='function'?notifCat(n):'sys');};
   const MON=['იან','თებ','მარ','აპრ','მაი','ივნ','ივლ','აგვ','სექ','ოქტ','ნოე','დეკ'];
-  const shortTime=at=>{if(!at)return '';const d=at.slice(0,10),hm=at.slice(11,16);if(d===todayISO())return hm;if(d===addDays(todayISO(),-1))return 'გუშინ';const y=+d.slice(0,4),mo=+d.slice(5,7),day=+d.slice(8,10);const cy=+todayISO().slice(0,4);return day+' '+(MON[mo-1]||'')+(y!==cy?' '+y:'');};
+  const shortTime=at=>{if(!at)return '';const d=tbDay(at),hm=hhmm(at);if(d===todayISO())return hm;if(d===addDays(todayISO(),-1))return 'გუშინ';const y=+d.slice(0,4),mo=+d.slice(5,7),day=+d.slice(8,10);const cy=+todayISO().slice(0,4);return day+' '+(MON[mo-1]||'')+(y!==cy?' '+y:'');};
   const CORDER=['req','swap','shift','attend','pay','terms','sys'];
   const smsCatOf=ev=>{const p=(ev||'').split('.')[0];return p==='app'?'req':p==='swap'?'swap':(p==='sched'||p==='shift')?'shift':p==='att'?'attend':p==='callin'?'shift':p==='pay'?'pay':(p==='emp'||p==='doc')?'terms':'sys';};
   const smsArrived=empId=>{const a={};(col.sms||[]).filter(s=>s.employeeId===empId&&s.status==='sent').forEach(s=>{const c=smsCatOf(s.ev);a[c]=(a[c]||0)+1;});return a;};

@@ -304,7 +304,7 @@
   }
   const assignedPractice=()=>Boolean(window.HROwner||col.settings?.find(r=>r.id==='main')?.demoWorkspace);
   function previewLabel(practice){
-    return S.me&&isAdmin()&&practice!==assignedPractice()?(practice?'გადახედვა · სასწავლო ჩანაწერები':'გადახედვა · სამუშაო ჩანაწერები'):'';
+    if(S.me&&isAdmin()&&practice!==assignedPractice())return practice?'გადახედვა · სასწავლო ჩანაწერები':'გადახედვა · სამუშაო ჩანაწერები';return practice?'სასწავლო მაგალითი — ნამდვილი შეფასება არ არის':'';
   }
   function preferredPractice(){
     const initial=assignedPractice();

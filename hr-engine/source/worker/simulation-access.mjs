@@ -282,6 +282,7 @@ function simulationCanEdit(table,old,r,s,data,edits){
     case 'hrmsgs':case 'callins':return member&&!own&&(s.can('inbox')||s.can(table==='hrmsgs'?'people':'work'))||own&&!!old&&!!r;
     case 'trainings':
       if(!old)return r?.byEmp===emp&&(r.status==='pending'||s.can('surveys')&&r.status==='approved'&&(!r.empId||s.team.has(r.empId)));
+      if(old.byEmp===emp&&old.status==='pending'&&r&&r.status==='cancelled'&&Object.keys({...old,...r}).every(k=>k==='status'||k==='resolvedBy'||k==='resolvedAt'||simSame(old[k],r[k])))return true;
       return s.can('surveys')&&s.team.has(old.byEmp)&&r?.byEmp===old.byEmp&&r.empId===old.empId;
     case 'certs':return s.can('people')&&member||own&&r&&(old||r.by===emp);
     default:return false;

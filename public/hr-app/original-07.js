@@ -229,7 +229,7 @@ function svQStats(s,q,i,st){const ans=st.resp.map(r=>r.answers&&r.answers[q.id])
 function svBarRow(l,c,p){return `<div class="sv-brow"><span class="sv-bl">${esc(l)}</span><div class="sv-bar"><span style="width:${p}%"></span></div><span class="sv-bv num">${c} · ${p}%</span></div>`}
 function svAnswerCard(s,r){const open=S._svOpen===(r.id||r.at);const key=r.id||r.at;const e=s.anon?null:empOf(r.employeeId);const who=s.anon?'ანონიმური პასუხი':esc(empName(e));const sub=s.anon?'':esc(unitName((e||{}).unitId||''));const ini=s.anon?'💬':(empName(e)||'?').trim().slice(0,2);
   const detail=s.questions.map((q,i)=>{const v=r.answers&&r.answers[q.id];let disp='—';if(q.type==='yesno')disp=v==='yes'?'კი':v==='no'?'არა':'—';else if(q.type==='choice')disp=(q.options||[])[+v]||'—';else disp=v||'—';return `<div class="sv-adet"><div class="small muted">${i+1}. ${esc(q.text)}</div><div class="sv-aval">${esc(disp)}</div></div>`}).join('');
-  return `<div class="sv-acard ${open?'open':''}"><button class="sv-ahd" onclick="S._svOpen=S._svOpen==='${key}'?null:'${key}';render()"><span class="sv-aic">${ini}</span><div style="flex:1;min-width:0;text-align:left"><b>${who}</b>${sub?`<div class="small muted">${sub}</div>`:''}<div class="small muted">${fmt(r.at.slice(0,10))} · ${r.at.slice(11,16)}</div></div><span class="sv-achv">${open?'▲':'▼'}</span></button>${open?`<div class="sv-abody">${detail}</div>`:''}</div>`;
+  return `<div class="sv-acard ${open?'open':''}"><button class="sv-ahd" onclick="S._svOpen=S._svOpen==='${key}'?null:'${key}';render()"><span class="sv-aic">${ini}</span><div style="flex:1;min-width:0;text-align:left"><b>${who}</b>${sub?`<div class="small muted">${sub}</div>`:''}<div class="small muted">${fmt(tbDay(r.at))} · ${hhmm(r.at)}</div></div><span class="sv-achv">${open?'▲':'▼'}</span></button>${open?`<div class="sv-abody">${detail}</div>`:''}</div>`;
 }
 function svAllText(sid,qid){const texts=col.survresp.filter(r=>r.surveyId===sid).map(r=>r.answers&&r.answers[qid]).filter(t=>t&&String(t).trim());openModal(`<h2>ტექსტური პასუხები (${texts.length})</h2><div class="sv-txts" style="max-height:60vh;overflow:auto">${texts.map(t=>`<div class="sv-quote">“${esc(t)}”</div>`).join('')}</div><button class="btn" style="margin-top:10px" onclick="closeModal()">დახურვა</button>`)}
 async function svRemind(id){const s=byId('surveys',id);if(!s)return;if(s.status!=='active'){toast('ჯერ გააგზავნე გამოკითხვა — მონახაზზე შეხსენება არ იგზავნება');return}const st=svStats(s);if(!st.pend.length){toast('უპასუხო მიმღები არ არის');return}S._noSms=true;try{for(const e of st.pend)await notify(e.id,`🔔 შეხსენება: გთხოვთ უპასუხოთ გამოკითხვას „${s.title}“`,'info',{surveyId:id})}finally{S._noSms=false}toast(`შეხსენება გაიგზავნა ${st.pend.length} თანამშრომელს`)}
@@ -328,7 +328,7 @@ function testsSection(){
 
 /* ---- small format helpers ---- */
 function tFmtDate(iso){if(!iso)return '—';const d=iso.slice(0,10);return (typeof fmt==='function'?fmt(d):d)}
-function tFmtDT(iso){if(!iso)return '—';return tFmtDate(iso)+' · '+iso.slice(11,16)}
+function tFmtDT(iso){if(!iso)return '—';return tFmtDate(iso)+' · '+hhmm(iso)}
 function tSecStr(sec){sec=Math.max(0,Math.round(sec));const m=Math.floor(sec/60),s=sec%60;return m+' წთ '+(s<10?'0':'')+s+' წმ'}
 
 /* ===================== EMPLOYEE ===================== */
@@ -640,6 +640,7 @@ function trScheduleForm(){const d=S._tr||{cat:'manager',date:todayISO(),time:'10
 async function trSave(){const d=S._tr;if(!d||S._trBusy)return;S._trBusy=true;
   try{const title=(val('tr-title')||'').trim()||trCatL(d.cat);const date=val('tr-date')||d.date;const time=val('tr-time')||d.time||'10:00';const note=(val('tr-note')||'').trim();const empId=val('tr-emp')||d.empId||'';
     if(!date){toast('აირჩიე თარიღი');return}
+    if(new Date(date+'T'+time+':00+04:00')<new Date()){toast('აირჩიე მომავალი თარიღი და დრო');return}
     const isAdm=trAdm();const status=isAdm?'approved':'pending';
     const id=uid();const rec={id,cat:d.cat,title,empId,date,time,note,byEmp:S.emp.id,byUnit:S.emp.unitId,status,at:new Date().toISOString()};
     await dbSet('trainings',id,rec);
@@ -651,6 +652,7 @@ async function trSave(){const d=S._tr;if(!d||S._trBusy)return;S._trBusy=true;
 async function trResolve(id,st,opts){const t=byId('trainings',id);if(!t)return;
   if((st==='approved'||st==='rejected')&&!trAdm())return;
   if((st==='done'||st==='cancelled')&&!(trAdm()||t.byEmp===(S.emp&&S.emp.id)))return;
+  if(st==='cancelled'&&!confirm('გავაუქმო შეხვედრა „'+t.title+'“?'))return;
   const upd={...t,status:st,resolvedBy:S.emp.id,resolvedAt:new Date().toISOString()};
   if(opts&&opts.date){upd.date=opts.date;upd.time=opts.time;upd.timeChanged=true}
   await dbSet('trainings',id,upd);
@@ -665,10 +667,10 @@ async function trApproveTimeDo(){const d=S._trT;if(!d)return;const date=val('trt
 function trScope(list){return trAdm()?list:list.filter(t=>t.byEmp===(S.emp&&S.emp.id)||t.empId===(S.emp&&S.emp.id)||t.byUnit===(S.emp&&S.emp.unitId))}
 function trCard(t){const adm=trAdm();const mine=t.byEmp===(S.emp&&S.emp.id);const st=TR_ST[t.status]||[t.status,'n'];const e=empOf(t.byEmp)||{};
   const pcls={pending:'warn',approved:'ok',planned:'ok',done:'done',rejected:'bad',cancelled:'mut'}[t.status]||'mut';
-  const kebab=(trApproved(t.status)&&(adm||mine))?`<button class="sx-kebab" onclick="trResolve('${t.id}','cancelled')" title="გაუქმება">⋮</button>`:'';
-  const ftAct=(trApproved(t.status)&&(adm||mine))?`<button class="sx-act" onclick="trResolve('${t.id}','done')">ჩატარდა ›</button>`:'';
+  const kebab=(trApproved(t.status)&&adm)?`<button class="sx-kebab" onclick="trResolve('${t.id}','cancelled')" title="გაუქმება">⋮</button>`:'';
+  const ftAct=(trApproved(t.status)&&adm)?`<button class="sx-act" onclick="trResolve('${t.id}','done')">ჩატარდა ›</button>`:'';
   const decide=(t.status==='pending'&&adm)?`<div class="tr-dec"><button class="btn tr-ok" onclick="trResolve('${t.id}','approved')">✓ დადასტურება</button><button class="btn tr-alt" onclick="trApproveTime('${t.id}')">🕐 დროის ცვლილებით</button><button class="btn tr-no" onclick="trResolve('${t.id}','rejected')">✕ უარი</button></div>`:'';
-  const waitMsg=(t.status==='pending'&&!adm)?`<div class="tr-wait">⏳ ელოდება ადმინის დადასტურებას</div>`:'';
+  const waitMsg=(t.status==='pending'&&!adm)?`<div class="tr-wait">⏳ ელოდება ადმინის დადასტურებას</div>${mine?`<div class="tr-dec"><button class="btn tr-no" onclick="trResolve('${t.id}','cancelled')">✕ გაუქმება</button></div>`:''}`:'';
   return `<div class="sx-c"><div class="sx-c-h"><span class="sx-c-ic" style="background:#EEF0FF;color:#4F46E5">${trCatIc(t.cat)}</span><div class="sx-c-b"><div class="sx-c-ttl">${esc(t.title)} <span class="sx-pill ${pcls}">${st[0]}</span></div><div class="sx-c-sub">${esc(trCatL(t.cat))} · ${esc(empName(e))}${t.note?' · '+esc(t.note):''}</div></div>${kebab}</div>
    <div class="sx-c-ft"><div class="sx-chips"><span class="sx-chip">📅 ${fmt(t.date)}${t.time?' · '+t.time:''}</span>${t.empId?`<span class="sx-chip">👤 ${esc(empName(empOf(t.empId)))}</span>`:e.unitId?`<span class="sx-chip">📍 ${esc(unitName(e.unitId))}</span>`:''}</div>${ftAct}</div>${decide}${waitMsg}</div>`}
 function trainingsSection(){
@@ -678,7 +680,7 @@ function trainingsSection(){
   const head=sxHero('📅','ტრენინგები და შეხვედრები','თანამშრომლების განვითარება და შეხვედრები')+`<button class="sx-new" onclick="trScheduleOpen()">+ <span>ჩანიშვნა</span></button>`;
   const list=act.length?`<div class="sx-list">${act.map(trCard).join('')}</div>`:`<div class="sx-empty">დაგეგმილი ჯერ არ არის — დააჭირე „+ ჩანიშვნა“</div>`;
   const archBlock=arch.length?`<div class="tr-arch"><button class="sos-arch-h" onclick="S._trArch=!S._trArch;render()">🗄 არქივი — ჩატარებული / გაუქმებული <b>${arch.length}</b><span class="sos-arch-ch">${S._trArch?'▲':'▼'}</span></button>${S._trArch?`<div class="sx-list" style="margin-top:10px">${arch.map(trCard).join('')}</div>`:''}</div>`:'';
-  return head+sxSec('მაგალითები')+list+archBlock;
+  return head+sxSec(trAdm()?'შეხვედრები':'ჩემი შეხვედრები')+list+archBlock;
 }
 {const _ts=tSecTabs;tSecTabs=function(active){return _ts(active).replace(/<\/div>\s*$/,`<button class="${active==='trainings'?'on':''}" onclick="tGoSec('trainings')">ტრენინგები</button></div>`)}}
 {const _w=surveysView;const w2=function(){if(S._svSection==='trainings'&&S._svMode!=='fill'){if(S._trMode==='new')return trScheduleForm();return tSecTabs('trainings')+trainingsSection();}return _w()};surveysView=w2;EXTRA_VIEWS.surveys=w2;if(typeof V3MAP!=='undefined')V3MAP.surveys=w2;}
@@ -843,7 +845,7 @@ function chatNewsTop(){if(!S._chNews)return '';const me=S.emp.id;const L=(typeof
   const can=(typeof canPost==='function'&&canPost());
   const post=can?`<button class="btn sm primary" onclick="event.stopPropagation();S._nw=null;nCompose()">📢 ახალი</button>`:'';
   const cards=L.length?L.map(n=>{const lv=NLV[n.level]||NLV.info;const r=nRead(n,me);const mine=nFor(n,me);
-    return `<article class="card nw-c ${r?'':'new'} ch-ann" style="--c:${lv[1]};--bg:${lv[2]}"><div class="nw-h"><span class="nw-lv">${lv[3]} ${lv[0]}</span>${n.pin?'<span class="nw-pin">📌</span>':''}${mine&&!r?'<span class="nw-new">ახალი</span>':''}<span class="nw-dt num">${fmt(n.at.slice(0,10))} ${n.at.slice(11,16)}</span></div><h2>${esc(n.title)}</h2><div class="nw-b">${esc(n.body).replace(/\n/g,'<br>')}</div>${n.link?`<a class="nw-l" href="${esc(n.link)}" target="_blank" rel="noopener">🔗 ბმული</a>`:''}<div class="nw-f"><span class="small muted">${esc(n.byName||'ადმინისტრაცია')}</span>${mine&&n.ack?((r||{}).ackAt?`<span class="nw-ok">✓ გაეცანი</span>`:`<button class="btn primary sm" onclick="nAck('${n.id}')">✓ გავეცანი</button>`):''}</div>${can?`<div class="nw-st"><button class="btn sm" onclick="nStats('${n.id}')">📊 ${nRecips(n).filter(x=>nRead(n,x.id)).length}/${nRecips(n).length}</button><button class="btn sm" onclick="nPin('${n.id}')">${n.pin?'მოხსნა':'📌'}</button><button class="btn sm" onclick="nDel('${n.id}')">წაშლა</button></div>`:''}</article>`}).join(''):`<div class="card empty" style="padding:14px;margin:0">ოფიციალური ინფორმაცია ჯერ არ არის</div>`;
+    return `<article class="card nw-c ${r?'':'new'} ch-ann" style="--c:${lv[1]};--bg:${lv[2]}"><div class="nw-h"><span class="nw-lv">${lv[3]} ${lv[0]}</span>${n.pin?'<span class="nw-pin">📌</span>':''}${mine&&!r?'<span class="nw-new">ახალი</span>':''}<span class="nw-dt num">${fmt(tbDay(n.at))} ${hhmm(n.at)}</span></div><h2>${esc(n.title)}</h2><div class="nw-b">${esc(n.body).replace(/\n/g,'<br>')}</div>${n.link?`<a class="nw-l" href="${esc(n.link)}" target="_blank" rel="noopener">🔗 ბმული</a>`:''}<div class="nw-f"><span class="small muted">${esc(n.byName||'ადმინისტრაცია')}</span>${mine&&n.ack?((r||{}).ackAt?`<span class="nw-ok">✓ გაეცანი</span>`:`<button class="btn primary sm" onclick="nAck('${n.id}')">✓ გავეცანი</button>`):''}</div>${can?`<div class="nw-st"><button class="btn sm" onclick="nStats('${n.id}')">📊 ${nRecips(n).filter(x=>nRead(n,x.id)).length}/${nRecips(n).length}</button><button class="btn sm" onclick="nPin('${n.id}')">${n.pin?'მოხსნა':'📌'}</button><button class="btn sm" onclick="nDel('${n.id}')">წაშლა</button></div>`:''}</article>`}).join(''):`<div class="card empty" style="padding:14px;margin:0">ოფიციალური ინფორმაცია ჯერ არ არის</div>`;
   return `<div class="ch-anns"><div class="ch-anns-hd"><span class="ch-anns-t">📣 ოფიციალური არხი</span>${post}<button class="btn sm ch-anns-x" onclick="S._chNews=false;render()">✕</button></div><div class="ch-anns-l">${cards}</div></div>`;
 }
 document.head.insertAdjacentHTML('beforeend',`<style>.ch-anns{margin:0 0 16px;border:0}.ch-anns>summary{display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:pointer;padding:4px 2px;list-style:none}.ch-anns>summary::-webkit-details-marker{display:none}.ch-anns-t{font-size:16px;font-weight:800;display:flex;align-items:center;gap:8px}.ch-anns-l{display:flex;flex-direction:column;gap:10px;margin-top:10px}.ch-ann{margin:0}</style>`);
@@ -867,13 +869,13 @@ function igNameColor(id,adm){if(adm)return '#B45309';let h=0;const s=String(id||
 function igFace(e,color,adm){if(adm)return `<span class="igf-av adm">👑</span>`;if(e&&e.photo&&/^data:/.test(e.photo))return `<img class="igf-av" src="${e.photo}" alt="">`;const nm=(empName(e)||'?').trim();return `<span class="igf-av" style="background:${color}22;color:${color}">${esc(nm[0]||'?')}</span>`}
 function igDayLabel(d){try{const t=todayISO();if(d===t)return 'დღეს';if(d===iso(new Date(Date.now()-864e5)))return 'გუშინ';return fmt(d)}catch(e){return fmt(d)}}
 function igZoom(mid){const m=byId('igmsg',mid);if(!m||!m.pic)return;openModal(`<div class="ch-zoom"><img src="${m.pic}" alt="ფოტო"><button class="btn" onclick="closeModal()">დახურვა</button></div>`)}
-function igBubble(m){const own=m.byEmp===S.emp.id&&!m.adm;const by=byId('employees',m.byEmp)||{};const nm=m.adm?'ადმინისტრატორი':(empName(by)||'—');const tm=(m.at||'').slice(11,16);
+function igBubble(m){const own=m.byEmp===S.emp.id&&!m.adm;const by=byId('employees',m.byEmp)||{};const nm=m.adm?'ადმინისტრატორი':(empName(by)||'—');const tm=hhmm(m.at);
   if(typeof S!=='undefined'&&S.workspace!=='admin'){
     const pic=m.pic?`<img class="igf-pic" src="${m.pic}" onclick="igZoom('${m.id||''}')" alt="ფოტო">`:'';
     if(own){
       const body=m.pic
-        ? `<div class="igf-bub me pic">${pic}</div><div class="igf-tm me">${tm} <span class="igf-ck">✓✓</span></div>`
-        : `<div class="igf-bub me"><div class="igf-tx">${esc(m.text||'')}</div><span class="igf-tm in me">${tm} <span class="igf-ck">✓✓</span></span></div>`;
+        ? `<div class="igf-bub me pic">${pic}</div><div class="igf-tm me">${tm} <span class="igf-ck">${igSeen(m)?'✓✓':'✓'}</span></div>`
+        : `<div class="igf-bub me"><div class="igf-tx">${esc(m.text||'')}</div><span class="igf-tm in me">${tm} <span class="igf-ck">${igSeen(m)?'✓✓':'✓'}</span></span></div>`;
       return `<div class="igf-row me"><div class="igf-main me"><div class="igf-nm me">თქვენ</div>${body}</div></div>`;
     }
     const col=igNameColor(m.byEmp,m.adm);const av=igFace(by,col,m.adm);
@@ -882,8 +884,8 @@ function igBubble(m){const own=m.byEmp===S.emp.id&&!m.adm;const by=byId('employe
       : `<div class="igf-line"><div class="igf-bub them"><div class="igf-tx">${esc(m.text||'')}</div></div><span class="igf-tm">${tm}</span></div>`;
     return `<div class="igf-row them">${av}<div class="igf-main"><div class="igf-nm" style="color:${col}">${m.adm?officialName(by):esc(nm)}</div>${inner}</div></div>`;
   }
-  return `<div class="ch-msg ${m.adm?'adm':(own?'me':'them')}">${m.pic?`<img class="ch-mpic" src="${m.pic}" alt="ფოტო">`:''}${m.text?`<div class="ch-mtx">${esc(m.text)}</div>`:''}<div class="ch-mmeta">${m.adm?officialName(by):esc(nm)} · ${m.at.slice(11,16)}</div></div>`;}
-function igThreadHtml(msgs){if(!msgs.length)return '<div class="small muted ig-empty">ჯერ წერილი არ არის — დაიწყე საუბარი 👋</div>';let out='';let day='';msgs.forEach(m=>{const d=(m.at||'').slice(0,10);if(d!==day){day=d;out+=`<div class="igf-day"><span>${igDayLabel(d)}</span></div>`}out+=igBubble(m)});return out}
+  return `<div class="ch-msg ${m.adm?'adm':(own?'me':'them')}">${m.pic?`<img class="ch-mpic" src="${m.pic}" alt="ფოტო">`:''}${m.text?`<div class="ch-mtx">${esc(m.text)}</div>`:''}<div class="ch-mmeta">${m.adm?officialName(by):esc(nm)} · ${hhmm(m.at)}</div></div>`;}
+function igThreadHtml(msgs){if(!msgs.length)return '<div class="small muted ig-empty">ჯერ წერილი არ არის — დაიწყე საუბარი 👋</div>';let out='';let day='';msgs.forEach(m=>{const d=tbDay(m.at);if(d!==day){day=d;out+=`<div class="igf-day"><span>${igDayLabel(d)}</span></div>`}out+=igBubble(m)});return out}
 function chatIntraView(){const unit=chatIgUnit();const adminU=igAdminActor();const ownOrg=!(S.emp&&S.emp.unitId&&(byId('units',S.emp.unitId)||{}).type!=='org');
   let picker='';
   if(adminU&&ownOrg){const opts=col.units.filter(u=>u.type!=='org');picker=`<div class="ig-pick"><label class="sw-l">აირჩიე ობიექტი</label><select class="sv-in" onchange="S._igUnit=this.value;render()">${opts.map(u=>`<option value="${u.id}" ${unit===u.id?'selected':''}>${esc(chatUnitName(u.id))}</option>`).join('')}</select></div>`;}
@@ -896,8 +898,8 @@ function chatIntraView(){const unit=chatIgUnit();const adminU=igAdminActor();con
   const _f=(typeof S!=='undefined'&&S.workspace!=='admin');
   const thread=`<div class="ig-thread${_f?' igf-thread':''}">${_f?igThreadHtml(msgs):(msgs.length?msgs.map(igBubble).join(''):'<div class="small muted ig-empty">ჯერ წერილი არ არის — დაიწყე საუბარი 👋</div>')}</div>`;
   const compose=canPost?(_f
-    ? `<div class="igf-compose">${chatPicker()}<div class="igf-crow"><label class="igf-cam"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg><span>ფოტო</span><input type="file" accept="image/*" multiple hidden onchange="chatAddPics(this)"></label><textarea id="igta" rows="1" class="igf-cin" placeholder="მიწერე ჯგუფს…" oninput="chGrow(this)" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();igSend('${unit}')}"></textarea><button class="igf-send" onclick="igSend('${unit}')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4z"/></svg> გაგზავნა</button></div></div>`
-    : `<div class="ch-reply big"><textarea id="igta" class="sv-ta" placeholder="მიწერე ჯგუფს…" onkeydown="if(event.key==='Enter'&&(event.ctrlKey||event.metaKey))igSend('${unit}')"></textarea>${chatPicker()}<button class="btn primary" onclick="igSend('${unit}')">✈ გაგზავნა</button></div>`
+    ? `<div class="igf-compose">${chatPicker()}<div class="igf-crow"><label class="igf-cam"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg><span>ფოტო</span><input type="file" accept="image/*" multiple hidden onchange="chatAddPics(this)"></label><textarea id="igta" rows="1" class="igf-cin" placeholder="მიწერე…" oninput="chGrow(this)" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();igSend('${unit}')}"></textarea><button class="igf-send" onclick="igSend('${unit}')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4z"/></svg> გაგზავნა</button></div></div>`
+    : `<div class="ch-reply big"><textarea id="igta" class="sv-ta" placeholder="მიწერე…" onkeydown="if(event.key==='Enter'&&(event.ctrlKey||event.metaKey))igSend('${unit}')"></textarea>${chatPicker()}<button class="btn primary" onclick="igSend('${unit}')">✈ გაგზავნა</button></div>`
   ):'<div class="ch-closed-note">ამ ჯგუფში წერა არ შეგიძლია</div>';
   return picker+head+chips+thread+compose;}
 async function igSend(unit){
@@ -956,7 +958,7 @@ function chatList(){
   }
   return `${chatQuickBar()}${sosBanner()}${chatNewsTop()}${seg}${tabs}${tools}<div class="ch-list">${items}</div>`;
 }
-function chatWhen(iso2){if(!iso2)return '';const d=iso2.slice(0,10),t=iso2.slice(11,16);return d===todayISO()?t:(d===addDays(todayISO(),-1)?'გუშინ':fmt(d))}
+function chatWhen(iso2){if(!iso2)return '';const d=tbDay(iso2),t=hhmm(iso2);return d===todayISO()?t:(d===addDays(todayISO(),-1)?'გუშინ':fmt(d))}
 function chatOpen(id){S._chId=id;S._chNew=false;S._chSel=null;S._chInt=false;render()}
 function chatNew(){S._chNew={from:(chatMyUnits()[0]||''),to:[],text:'',q:''};S._chPics=[];S._chId=null;render()}
 function chatBack(){S._chId=null;S._chNew=false;S._chSel=null;S._chPics=[];render()}
@@ -1040,11 +1042,11 @@ const OFF_BDG='<span class="off-bdg">ოფიციალური</span>';
 function officialName(by){const nm=empName(by);return (nm&&nm!=='—'?esc(nm):'ადმინისტრაცია')+OFF_BDG}
 function chatMsgBubble(m,senderUnit){const adm=m.side==='admin';const own=m.side==='sender';const who=own?senderUnit:m.unit;const by=(byId('employees',m.byEmp)||{});const nm=empName(by)||'';const _meta=adm?(officialName(by)):(esc(chatUnitName(who))+(nm?' · '+esc(nm):''));
   if(typeof S!=='undefined'&&S.workspace!=='admin'){const name=adm?officialName(by):(own?'თქვენ':esc(chatUnitName(who)));
-    return `<div class="ch-msg ${adm?'adm':(own?'me':'them')}"><div class="ch-mname">${name}</div>${m.pic?`<img class="ch-mpic" src="${m.pic}" onclick="chatZoom('${m.id}')" alt="ფოტო">`:''}${m.text?`<div class="ch-mtx">${esc(m.text)}</div>`:''}<div class="ch-mmeta">${m.at.slice(11,16)}${own?' <span class="ch-rr">✓✓</span>':''}</div></div>`}
-  return `<div class="ch-msg ${adm?'adm':(own?'me':'them')}">${m.pic?`<img class="ch-mpic" src="${m.pic}" onclick="chatZoom('${m.id}')" alt="ფოტო">`:''}${m.text?`<div class="ch-mtx">${esc(m.text)}</div>`:''}<div class="ch-mmeta">${_meta} · ${m.at.slice(11,16)}</div></div>`}
+    return `<div class="ch-msg ${adm?'adm':(own?'me':'them')}"><div class="ch-mname">${name}</div>${m.pic?`<img class="ch-mpic" src="${m.pic}" onclick="chatZoom('${m.id}')" alt="ფოტო">`:''}${m.text?`<div class="ch-mtx">${esc(m.text)}</div>`:''}<div class="ch-mmeta">${hhmm(m.at)}${own?' <span class="ch-rr">✓✓</span>':''}</div></div>`}
+  return `<div class="ch-msg ${adm?'adm':(own?'me':'them')}">${m.pic?`<img class="ch-mpic" src="${m.pic}" onclick="chatZoom('${m.id}')" alt="ფოტო">`:''}${m.text?`<div class="ch-mtx">${esc(m.text)}</div>`:''}<div class="ch-mmeta">${_meta} · ${hhmm(m.at)}</div></div>`}
 function chatZoom(mid){const m=byId('chatmsg',mid);if(!m||!m.pic)return;openModal(`<div class="ch-zoom"><img src="${m.pic}" alt="ფოტო"><button class="btn" onclick="closeModal()">დახურვა</button></div>`)}
 function scxUnitTile(unit){const col=(typeof igNameColor==='function'?igNameColor(unit,false):'#2563EB');const un=byId('units',unit)||{};if(un.logo&&/^data:/.test(un.logo))return `<img class="scx-utile" src="${un.logo}" alt="">`;const nm=(chatUnitName(unit)||'?').trim();return `<span class="scx-utile" style="background:${col};color:#fff">${esc(nm[0]||'?')}</span>`}
-function scxRecvBubble(m,chatId,canCont){const col=(typeof igNameColor==='function'?igNameColor(m.unit,false):'#2563EB');const nm=chatUnitName(m.unit);const tm=(m.at||'').slice(11,16);const pic=m.pic?`<img class="igf-pic" src="${m.pic}" onclick="chatZoom('${m.id||''}')" alt="ფოტო">`:'';const text=m.text?`<div class="igf-tx">${esc(m.text)}</div>`:'';const cont='';/* „მასთან გაგრძელება“ (სხვა ობიექტების დახურვა) მოხსნილია — მიმოწერა ყველა ობიექტთან რჩება */
+function scxRecvBubble(m,chatId,canCont){const col=(typeof igNameColor==='function'?igNameColor(m.unit,false):'#2563EB');const nm=chatUnitName(m.unit);const tm=hhmm(m.at);const pic=m.pic?`<img class="igf-pic" src="${m.pic}" onclick="chatZoom('${m.id||''}')" alt="ფოტო">`:'';const text=m.text?`<div class="igf-tx">${esc(m.text)}</div>`:'';const cont='';/* „მასთან გაგრძელება“ (სხვა ობიექტების დახურვა) მოხსნილია — მიმოწერა ყველა ობიექტთან რჩება */
   const ava=(typeof scxUnitTile==='function')?`<div class="scx-ravatar">${scxUnitTile(m.unit)}</div>`:'';
   return `<div class="scx-rmsg">${ava}<div class="scx-rcol"><div class="scx-rnm" style="color:${col}">${esc(nm)}</div><div class="scx-rbub">${pic}${text}<div class="scx-rfoot">${cont}<span class="scx-rtm">${tm}</span></div></div></div></div>`}
 
@@ -1058,7 +1060,7 @@ function chatConvScreen(chatId){const ch=byId('chats',chatId);if(!ch)return '<di
     : `<div class="page-head"><div><button class="btn sm" onclick="chatBack()">← ჩატები</button><h1>${esc(chatShort(ch.text,30))}</h1><p class="small muted">${ch.status==='archived'?'არქივი':'ღია'} · ${esc(chatSenderName(ch))}</p></div></div>`;
   const sender=chatIsSender(ch);
   const mine=new Set(chatMyUnits());
-  const opening=`<div class="ch-open"><div class="ch-op-h">${chatUnitLogo(ch.byUnit)}<div><b>${esc(chatSenderName(ch))}</b><div class="small muted">${fmt(ch.at.slice(0,10))} ${ch.at.slice(11,16)}${sender?' · შენი კითხვა':''}</div></div></div>${ch.text?`<div class="ch-op-tx">${esc(ch.text)}</div>`:''}${(ch.pics||[]).length?`<div class="ch-op-ph">${ch.pics.map((p,i)=>`<img src="${p}" onclick="chatZoomChat('${ch.id}',${i})" alt="ფოტო">`).join('')}</div>`:''}</div>`;
+  const opening=`<div class="ch-open"><div class="ch-op-h">${chatUnitLogo(ch.byUnit)}<div><b>${esc(chatSenderName(ch))}</b><div class="small muted">${fmt(tbDay(ch.at))} ${hhmm(ch.at)}${sender?' · შენი კითხვა':''}</div></div></div>${ch.text?`<div class="ch-op-tx">${esc(ch.text)}</div>`:''}${(ch.pics||[]).length?`<div class="ch-op-ph">${ch.pics.map((p,i)=>`<img src="${p}" onclick="chatZoomChat('${ch.id}',${i})" alt="ფოტო">`).join('')}</div>`:''}</div>`;
   if(sender){
     const convs=chatConvsOf(chatId);
     const _openC=convs.filter(cv=>cv.status!=='closed');
@@ -1420,3 +1422,5 @@ window.gmToggle=function(){
 ;(function(){try{var s=document.createElement("style");s.textContent="html body #gm-drawer{z-index:1050!important}html body #gm-drawer .gm-panel{width:min(270px,76vw)!important}";document.head.appendChild(s)}catch(e){}function p(){var w=document.getElementById("gm-drawer");if(!w)return;var n=document.querySelector(".bottombar"),h=0;if(n&&getComputedStyle(n).display!=="none")h=n.offsetHeight;w.style.setProperty("bottom",h+"px","important")}try{new MutationObserver(p).observe(document.body,{childList:true})}catch(e){}window.addEventListener("resize",p)})();
 ;(function(){try{var s=document.createElement("style");s.textContent="html.employee-persistent-nav .modal{max-height:calc(100vh - 40px - var(--employee-nav-height,76px))!important;max-height:calc(100dvh - 40px - var(--employee-nav-height,76px))!important}";document.head.appendChild(s)}catch(e){}})();
 ;(function(){try{var v=String(Math.floor(Date.now()/36e5)),cs=document.currentScript,m=cs&&cs.src&&cs.src.match(/[?&]v=([^&]+)/);if(m)v=m[1];var l=document.createElement("link");l.rel="stylesheet";l.href="/gm-hr.css?v="+v;document.head.appendChild(l);var s=document.createElement("script");s.src="/gm-hr.js?v="+v;document.head.appendChild(s)}catch(e){}})();
+
+function igSeen(m){try{const me=S.me&&S.me.id;return (col.chatread||[]).some(r=>r&&r.userId!==me&&String(r.id||'').indexOf('ig_'+m.unit+'_')===0&&r.at>=m.at)}catch(e){return false}}
