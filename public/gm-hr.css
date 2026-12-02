@@ -657,3 +657,33 @@ html:root body .igf-cam svg{width:24px!important;height:24px!important}
 html:root body .igf-cin{flex:1 1 auto;min-width:0;min-height:44px!important;max-height:120px;border:0!important;border-radius:22px!important;background:#f0f0f3!important;padding:11px 16px!important;font-size:15.5px!important;color:#111!important;box-shadow:none!important;resize:none;outline:0!important}
 html:root body .igf-send{flex:0 0 auto;width:46px!important;height:46px!important;min-width:0!important;padding:0!important;border:0!important;border-radius:50%!important;background:#0b5cff!important;color:#fff!important;display:flex!important;align-items:center;justify-content:center;font-size:0!important;box-shadow:0 4px 12px rgba(11,92,255,.3)!important}
 html:root body .igf-send svg{width:21px!important;height:21px!important}
+
+/* ===== ჩატი v2: მესენჯერის შრიფტი და ფერები; ტელეფონზე მთელ ეკრანზე, ქვედა ღილაკების გარეშე ===== */
+html:root body .igf,html:root body .igf *,html:root body .gm-msl,html:root body .gm-msl *{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,"Noto Sans Georgian","BPG Arial",sans-serif!important;letter-spacing:0!important}
+html:root body .igf .igf-bub,html:root body .igf-bub{background:#f0f2f5!important;color:#050505!important;font-size:16px!important;line-height:1.35!important;padding:9px 14px!important;border-radius:20px!important;width:fit-content;max-width:100%}
+html:root body .igf .igf-bub.me,html:root body .igf-bub.me{background:#0866ff!important;color:#fff!important}
+html:root body .igf .igf-bub.me .igf-tx,html:root body .igf-bub.me .igf-tx{display:inline!important}
+html:root body .igf .igf-bub .igf-tm.in,html:root body .igf-bub .igf-tm.in{display:inline-block!important;margin:0 0 0 8px!important;font-size:11px!important;vertical-align:baseline;white-space:nowrap}
+html:root body .igf .igf-main,html:root body .igf-main{max-width:min(78%,560px)!important}
+html:root body .igf .igf-day span{background:transparent!important;color:#65676b!important;font-size:12.5px!important;font-weight:600!important}
+html:root body .igf .igf-nm{color:#65676b!important;font-weight:500!important}
+html:root body .igf .igf-cam,html:root body .igf-cam{color:#0866ff!important}
+html:root body .igf .igf-cin,html:root body .igf-cin{background:#f0f2f5!important;font-size:16px!important;border-radius:22px!important}
+html:root body .igf .igf-send,html:root body .igf-send{background:transparent!important;color:#0866ff!important;box-shadow:none!important;width:42px!important;height:42px!important}
+html:root body .igf .igf-send svg,html:root body .igf-send svg{width:26px!important;height:26px!important}
+html:root body .igf .chx-back{color:#0866ff!important}
+html:root body .igf .chx-ht b{font-size:17px!important;font-weight:700!important;color:#050505!important}
+html:root body .gm-msr.on{background:#e7f0ff}html:root body .gm-msr.on .gm-msa{background:#0866ff}
+@media(max-width:999px){
+html:root body .igf{position:fixed!important;left:0!important;right:0!important;top:0!important;bottom:0!important;height:100dvh;width:auto!important;margin:0!important;z-index:1300!important;border:0!important;border-radius:0!important;max-width:none!important}
+html:root body *:has(>.ig-pick)>.igf{top:54px!important;height:calc(100dvh - 54px)}
+html:root body *:has(>.igf)>.ig-pick{position:fixed!important;left:0;right:0;top:0;height:54px;z-index:1301;margin:0!important;padding:7px 10px!important;background:#fff!important;border-bottom:1px solid #ececf1;display:flex!important;align-items:center;gap:8px}
+html:root body *:has(>.igf)>.ig-pick label{display:none!important}
+html:root body *:has(>.igf)>.ig-pick select{flex:1 1 auto;height:40px!important;border-radius:10px!important;font-size:15px!important;margin:0!important}
+html:root body .igf .chx-head{padding:8px 10px!important;padding-top:max(8px,env(safe-area-inset-top))!important}
+html:root body .igf .igf-thread{flex:1 1 auto!important;min-height:0!important;max-height:none!important;padding:12px 10px!important}
+html:root body .igf .igf-compose{padding:8px 8px max(8px,env(safe-area-inset-bottom))!important}
+html:root body .igf .igf-crow{gap:6px!important}
+html:root body .igf .ig-mem{display:none!important}
+html:root body:has(.igf) nav.bottombar{display:none!important}
+}
