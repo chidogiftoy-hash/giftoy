@@ -864,12 +864,13 @@ if(!col.igmsg)col.igmsg=[];
 const igAdminActor=()=>['admin','manager'].includes(realRole())&&!S.viewAs;
 function chatIgUnit(){const own=S.emp&&S.emp.unitId;const ownOk=own&&(byId('units',own)||{}).type!=='org';if(!igAdminActor())return ownOk?own:(own||'');const opts=col.units.filter(u=>u.type!=='org');if(S._igUnit&&opts.some(u=>u.id===S._igUnit))return S._igUnit;if(ownOk)return own;return opts.length?opts[0].id:''}
 function igMembers(unit){return activeEmps().filter(e=>e.unitId===unit)}
+function igMgmt(unit){try{const ids=new Set((col.users||[]).filter(u=>['admin','manager'].includes(u.role)&&u.active!==false).map(u=>u.employeeId));return activeEmps().filter(e=>ids.has(e.id)&&e.unitId!==unit)}catch(e){return []}}
 const IG_PAL=['#7C3AED','#2563EB','#DB2777','#059669','#D97706','#0891B2','#DC2626','#4F46E5','#9333EA','#0D9488','#C026D3','#EA580C'];
 function igNameColor(id,adm){if(adm)return '#B45309';let h=0;const s=String(id||'');for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))>>>0;return IG_PAL[h%IG_PAL.length]}
 function igFace(e,color,adm){if(adm)return `<span class="igf-av adm">👑</span>`;if(e&&e.photo&&/^data:/.test(e.photo))return `<img class="igf-av" src="${e.photo}" alt="">`;const nm=(empName(e)||'?').trim();return `<span class="igf-av" style="background:${color}22;color:${color}">${esc(nm[0]||'?')}</span>`}
 function igDayLabel(d){try{const t=todayISO();if(d===t)return 'დღეს';if(d===iso(new Date(Date.now()-864e5)))return 'გუშინ';return fmt(d)}catch(e){return fmt(d)}}
 function igZoom(mid){const m=byId('igmsg',mid);if(!m||!m.pic)return;openModal(`<div class="ch-zoom"><img src="${m.pic}" alt="ფოტო"><button class="btn" onclick="closeModal()">დახურვა</button></div>`)}
-function igBubble(m){const own=m.byEmp===S.emp.id&&!m.adm;const by=byId('employees',m.byEmp)||{};const nm=m.adm?'ადმინისტრატორი':(empName(by)||'—');const tm=hhmm(m.at);   if(true){
+function igBubble(m){const own=m.byEmp===S.emp.id;const by=byId('employees',m.byEmp)||{};const nm=m.adm?'ადმინისტრატორი':(empName(by)||'—');const tm=hhmm(m.at);   if(true){
     const pic=m.pic?`<img class="igf-pic" src="${m.pic}" onclick="igZoom('${m.id||''}')" alt="ფოტო">`:'';
     if(own){
       const body=m.pic
@@ -892,8 +893,8 @@ function chatIntraView(){const unit=chatIgUnit();const adminU=igAdminActor();con
   const members=igMembers(unit);const msgs=col.igmsg.filter(m=>m.unit===unit).sort((a,b)=>a.at.localeCompare(b.at));
   const isMember=members.some(e=>e.id===S.emp.id);const canPost=isMember||adminU;
   if(msgs.length){setTimeout(()=>{try{const k='ig_'+unit;const last=msgs[msgs.length-1].at;const r=byId('chatread','ig_'+unit+'_'+(S.me?S.me.id:''));if(!r||r.at<last)dbSet('chatread','ig_'+unit+'_'+(S.me?S.me.id:''),{userId:(S.me?S.me.id:''),at:last})}catch(e){}},700)}
-  const head=`<div class="ig-head">${chatUnitLogo(unit)}<div class="ig-h-t"><b>${esc(chatUnitName(unit))} — შიდა ჯგუფი</b><div class="small muted">${members.length} თანამშრომელი · 🛠 ადმინი</div></div></div>`;
-  const chips=`<details class="ig-mem"><summary>👥 ჯგუფის წევრები (${members.length+1})</summary><div class="ig-mem-l">${members.map(e=>`<span class="ig-chip">${empFace(e,24)}${esc(empName(e))}</span>`).join('')}<span class="ig-chip adm">🛠 ადმინი</span></div></details>`;
+  const head=`<div class="ig-head">${chatUnitLogo(unit)}<div class="ig-h-t"><b>${esc(chatUnitName(unit))} — შიდა ჯგუფი</b><div class="small muted">${members.length} თანამშრომელი · 👑 ხელმძღვანელობა</div></div></div>`;
+  const chips=`<details class="ig-mem"><summary>👥 ჯგუფის წევრები (${members.length+(igMgmt(unit).length||1)})</summary><div class="ig-mem-l">${members.map(e=>`<span class="ig-chip">${empFace(e,24)}${esc(empName(e))}</span>`).join('')}${igMgmt(unit).map(e=>`<span class="ig-chip adm">👑 ${esc(empName(e))}</span>`).join('')||'<span class="ig-chip adm">🛠 ხელმძღვანელობა</span>'}</div></details>`;
   const _f=true;
   const thread=`<div class="ig-thread${_f?' igf-thread':''}">${_f?igThreadHtml(msgs):(msgs.length?msgs.map(igBubble).join(''):'<div class="small muted ig-empty">ჯერ წერილი არ არის — დაიწყე საუბარი 👋</div>')}</div>`;
   const compose=canPost?(_f
@@ -912,8 +913,7 @@ async function igSend(unit){
   try{
     await commitHRWorkspace(['igmsg','notifications'],db=>{
       const employee=db.employees.find(e=>e.id===actor);
-      if(!employee||!db.units.some(u=>u.id===unit)||(employee.unitId!==unit&&
-        !(adm&&db.units.find(u=>u.id===employee.unitId)?.type==='org')))throw Error('group changed');
+      if(!employee||!db.units.some(u=>u.id===unit)||(employee.unitId!==unit&&!adm))throw Error('group changed');
       if(db.igmsg.some(m=>m.sendId===operation&&m.unit===unit&&m.byEmp===actor))return;
       chatAppendPieces(db.igmsg,{unit,byEmp:actor,adm,sendId:operation},text,pics,base);
       const notice='👥 '+chatUnitName(unit)+' — შიდა ჯგუფი: '+(adm?'🛠 ადმინი':empName(employee));
