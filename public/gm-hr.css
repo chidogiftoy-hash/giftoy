@@ -1035,3 +1035,10 @@ html.gm-nobar body .main>*:last-child,html.gm-nobar body .main>section:last-of-t
 html.gm-kbd.gm-nobar body :not(.igf)>.igf-compose,html.gm-kbd.gm-nobar body .ch-reply.big{position:fixed!important;left:0!important;right:0!important;bottom:var(--gm-kb,0px)!important;margin:0!important;z-index:1500;padding-bottom:8px!important;box-shadow:0 -1px 0 rgba(0,0,0,.06)}
 html.gm-kbd body .igf .igf-compose{padding-bottom:6px!important}
 }
+
+/* ჩატის გვერდები ტელეფონზე: წერის ველი ყოველთვის ეკრანის ბოლოშია (ან კლავიატურის თავზე) — ქვეშ ცარიელი ადგილი არ რჩება */
+@media(max-width:999px){
+html.gm-nobar body :not(.igf)>.igf-compose{position:fixed!important;left:0!important;right:0!important;top:auto!important;bottom:var(--gm-kb,0px)!important;margin:0!important;z-index:1500!important;border-radius:0!important;padding:8px 10px max(8px,env(safe-area-inset-bottom))!important;box-shadow:0 -1px 0 rgba(0,0,0,.07)!important;background:#fff!important;width:auto!important;max-width:none!important}
+html.gm-kbd.gm-nobar body :not(.igf)>.igf-compose{padding-bottom:8px!important}
+html.gm-nobar body *:has(>.igf-compose):not(.igf){padding-bottom:86px!important}
+}
