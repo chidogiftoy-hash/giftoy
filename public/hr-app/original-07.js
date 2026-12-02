@@ -875,7 +875,7 @@ function igBubble(m){const own=m.byEmp===S.emp.id;const by=byId('employees',m.by
     if(own){
       const body=m.pic
         ? `<div class="igf-bub me pic">${pic}</div><div class="igf-tm me">${tm} <span class="igf-ck">${igSeen(m)?'✓✓':'✓'}</span></div>`
-        : `<div class="igf-bub me"><div class="igf-tx">${esc(m.text||'')}</div><span class="igf-tm in me">${tm} <span class="igf-ck">${igSeen(m)?'✓✓':'✓'}</span></span></div>`;
+        : `<div class="igf-bub me"><div class="igf-tx">${esc(m.text||'')}</div></div><div class="igf-tm me">${tm} <span class="igf-ck">${igSeen(m)?'✓✓':'✓'}</span></div>`;
       return `<div class="igf-row me"><div class="igf-main me"><div class="igf-nm me">თქვენ</div>${body}</div></div>`;
     }
     const col=igNameColor(m.byEmp,m.adm);const av=igFace(by,col,m.adm);
