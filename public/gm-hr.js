@@ -319,7 +319,7 @@ function build2(){try{var g=document.querySelector('.igf');if(!g)return;g.classL
 var ICS='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l1.5-5h15L21 9"/><path d="M3 9a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0"/><path d="M5 12v8h14v-8"/><path d="M10 20v-5h4v5"/></svg>',ICW='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21V9l9-5 9 5v12"/><path d="M7 21v-8h10v8"/><path d="M7 17h10M12 13v8"/></svg>';
 function build(){try{
   if(typeof S!=='object'||!S)return;var igf=document.querySelector('.igf');var old=document.querySelector('.gm-msl');
-  if(!igf||S.view!=='workchat'){if(old)old.remove();return}
+  if(!igf||S.view!=='workchat'){if(old)old.remove();window.__gmList=true;document.documentElement.classList.remove('gm-mlist');return}
   try{var ta=igf.querySelector('#igta');if(ta&&ta.getAttribute('placeholder')!=='მიწერე…')ta.setAttribute('placeholder','მიწერე…')}catch(e){}
   try{var hd=igf.querySelector('.chx-head');if(hd&&!hd.querySelector('.gm-ha')){var ha=document.createElement('div');ha.className='gm-ha';ha.innerHTML='<button type="button" class="gm-hb" data-a="call" aria-label="ზარი"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.8 2z"/></svg></button><button type="button" class="gm-hb" data-a="mem" aria-label="ჯგუფის წევრები"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></button>';hd.appendChild(ha);
     ha.addEventListener('click',function(e){var bt=e.target.closest('.gm-hb');if(!bt)return;if(bt.getAttribute('data-a')==='mem'){window.__gmMem=!window.__gmMem;build2()}else{var c=[].filter.call(document.querySelectorAll('.topbar button,.topbar a'),function(x){return /ზარი/.test(x.textContent||'')||/ზარი/.test(x.getAttribute('aria-label')||'')})[0];if(c)c.click()}})}
@@ -327,22 +327,27 @@ function build(){try{
   try{var cr=igf.querySelector('.igf-crow');if(cr&&!cr.querySelector('.gm-plus')){var pl=document.createElement('button');pl.type='button';pl.className='gm-plus';pl.setAttribute('aria-label','ფაილის დამატება');pl.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>';cr.insertBefore(pl,cr.firstChild);pl.addEventListener('click',function(){var f=cr.querySelector('.igf-cam input[type=file]');if(f)f.click()})}}catch(e){}
   try{var hb=igf.querySelector('.chx-ht b'),ob=igf.querySelector('.ig-head .ig-h-t b');if(hb&&ob){var nm=ob.textContent.replace(/\s*—\s*შიდა ჯგუფი\s*$/,'').trim();if(nm&&hb.textContent!==nm)hb.textContent=nm}}catch(e){}
   var sec=igf.parentNode,sel=sec.querySelector('.ig-pick select');
-  if(!sel||window.innerWidth<1000){if(old)old.remove();sec.classList.remove('gm-ms');return}
+  var mob=window.innerWidth<1000;
+  if(!sel){if(old)old.remove();sec.classList.remove('gm-ms');document.documentElement.classList.remove('gm-mlist');return}
+  document.documentElement.classList.toggle('gm-mlist',mob);
+  if(mob){sec.classList.remove('gm-ms');if(window.__gmList===undefined)window.__gmList=true;
+    var bk=igf.querySelector('.chx-back');if(bk&&!bk.getAttribute('data-gm')){bk.setAttribute('data-gm','1');bk.addEventListener('click',function(e){if(window.innerWidth<1000){e.preventDefault();e.stopImmediatePropagation();window.__gmList=true;build()}},true)}
+    if(!window.__gmList){if(old)old.remove();return}}
   var last={};try{col.igmsg.forEach(function(m){var p=last[m.unit];if(!p||String(m.at)>String(p.at))last[m.unit]=m})}catch(e){}
-  var sig=sel.value+'|'+sel.options.length+'|'+Object.keys(last).map(function(k){return k+last[k].at}).join(',')+'|'+Q;
-  if(old&&old.parentNode===sec&&old.getAttribute('data-sig')===sig)return;
+  var sig=sel.value+'|'+sel.options.length+'|'+Object.keys(last).map(function(k){return k+last[k].at}).join(',')+'|'+Q+'|'+(mob?'m':'d');
+  if(old&&old.getAttribute('data-sig')===sig)return;
   if(old)old.remove();
-  var box=document.createElement('aside');box.className='gm-msl';box.setAttribute('data-sig',sig);
+  var box=document.createElement('aside');box.className='gm-msl'+(mob?' gm-mfull':'');box.setAttribute('data-sig',sig);
   var items=[].map.call(sel.options,function(o){var m=last[o.value];return{id:o.value,name:o.textContent.trim(),at:m?String(m.at):'',text:m?(m.pic?'📷 ფოტო':String(m.text||'')):''}});
   items.sort(function(a,b){return a.at===b.at?0:(a.at>b.at?-1:1)});
   var q=Q.toLowerCase();
-  var html='<div class="gm-msh"><b>ჩატები</b><button type="button" class="gm-msn" aria-label="ჩატის ძიება"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-6"/><path d="M18.4 2.6a2 2 0 0 1 2.9 2.9L12 15l-4 1 1-4z"/></svg></button></div><label class="gm-mss"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input type="search" placeholder="ჩატის ძიება" aria-label="ჩატის ძიება"></label><div class="gm-msi">';
+  var html='<div class="gm-msh">'+(mob?'<button type="button" class="gm-msx" aria-label="უკან"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></button>':'')+'<b>ჩატები</b><button type="button" class="gm-msn" aria-label="ჩატის ძიება"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-6"/><path d="M18.4 2.6a2 2 0 0 1 2.9 2.9L12 15l-4 1 1-4z"/></svg></button></div><label class="gm-mss"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input type="search" placeholder="ჩატის ძიება" aria-label="ჩატის ძიება"></label><div class="gm-msi">';
   items.forEach(function(it){if(q&&it.name.toLowerCase().indexOf(q)<0)return;var t=it.at?(it.at.slice(0,10)===new Date().toISOString().slice(0,10)?it.at.slice(11,16):it.at.slice(8,10)+'.'+it.at.slice(5,7)):'';html+='<button type="button" class="gm-msr'+(it.id===sel.value?' on':'')+'" data-id="'+esc(it.id)+'"><span class="gm-msa">'+(/საწყობ/.test(it.name)?ICW:ICS)+'</span><span class="gm-msb"><span class="gm-mst"><b>'+esc(it.name)+'</b><i>'+esc(t)+'</i></span><span class="gm-msp">'+esc(it.text||'ჯერ წერილი არ არის')+'</span></span></button>'});
   html+='</div>';box.innerHTML=html;
   try{var tb=document.querySelector('.topbar');sec.style.setProperty('--gm-top',(tb?Math.round(tb.getBoundingClientRect().bottom):64)+'px')}catch(e){}
-  sec.classList.add('gm-ms');sec.insertBefore(box,sec.firstChild);
+  if(mob){document.body.appendChild(box)}else{sec.classList.add('gm-ms');sec.insertBefore(box,sec.firstChild)}
   var inp=box.querySelector('input');inp.value=Q;inp.addEventListener('input',function(){Q=inp.value;var pos=inp.selectionStart;build();var n=document.querySelector('.gm-msl input');if(n){n.focus();try{n.setSelectionRange(pos,pos)}catch(e){}}});
-  box.addEventListener('click',function(e){if(e.target.closest('.gm-msn')){var si=box.querySelector('input');if(si)si.focus();return}var r=e.target.closest('.gm-msr');if(!r)return;var s2=document.querySelector('.ig-pick select');if(!s2)return;s2.value=r.getAttribute('data-id');s2.dispatchEvent(new Event('change',{bubbles:true}))});
+  box.addEventListener('click',function(e){if(e.target.closest('.gm-msx')){try{S._chIntra=false;render()}catch(x){}return}if(e.target.closest('.gm-msn')){var si=box.querySelector('input');if(si)si.focus();return}var r=e.target.closest('.gm-msr');if(!r)return;var s2=document.querySelector('.ig-pick select');if(!s2)return;window.__gmList=false;s2.value=r.getAttribute('data-id');s2.dispatchEvent(new Event('change',{bubbles:true}))});
 }catch(e){}}
 function start(){try{new MutationObserver(build).observe(document.body,{childList:true,subtree:true})}catch(e){}window.addEventListener('resize',build);build()}
 if(document.body)start();else document.addEventListener('DOMContentLoaded',start);
