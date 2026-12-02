@@ -211,3 +211,5 @@ html:root body .dtop .tb-mid>.tb-sos{margin-left:2px!important}
 }
 @media(min-width:1000px) and (max-width:1180px){html:root body .dtop .tb-mid>.tb-prof .tb-pn{display:none}html:root body .dtop .tb-mid>.tb-prof{padding:0!important;width:44px;justify-content:center}}
 @media(max-width:999px){html:root body .tb-mid>.tb-prof{display:none!important}}
+/* ტელეფონზეც იგივე რიგი: ჯერ CHIDO, მერე მენიუ */
+@media(max-width:999px){html:root body .topbar .tb-mid>.tb-home{order:0!important}html:root body .topbar .tb-mid>.tb-menu{order:1!important}}
