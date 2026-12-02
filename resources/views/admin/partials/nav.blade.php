@@ -65,6 +65,7 @@
     if ($employee) {
         $mine[] = $lnk('ჩემი შეფასებები', 'star', route('admin.my.ratings'));
     }
+    $mine[] = $lnk('საკითხები', 'doc', route('admin.tickets.index'));
     $groups[] = ['ჩემი სამუშაო', $mine];
 
     // HR-ის მართვის სივრცის პუნქტები: მენიუდანვე იხსნება, ცალკე შესვლის გარეშე (ჩამოსაშლელი ჯგუფი).

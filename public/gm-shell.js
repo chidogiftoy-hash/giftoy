@@ -97,11 +97,32 @@
     [/openFn\(/, function () { toHr('gmdo:fn'); }],
     [/tbTestNotice\(/, function () { toHr('gmdo:notice'); }]
   ];
+  // უკან: საკითხის გვერდიდან — საკითხების სიაში; სხვაგან — წინა გვერდზე (თუ არ არის — HR-ის მთავარზე)
+  var TK = /^\/admin\/tickets\/(show|create|create_admin)(\/|$)/;
+  function goBack() {
+    if (TK.test(location.pathname)) { location.href = '/admin/tickets'; return; }
+    if (location.pathname === '/admin/tickets') { try { window.name = 'gmgo:workchat'; } catch (e) {} location.href = '/hr'; return; }
+    if (history.length > 1 && d.referrer && d.referrer.indexOf(location.origin) === 0) history.back(); else location.href = '/hr';
+  }
+  function backLink() {
+    if (d.getElementById('gm-backlink')) return;
+    var onT = TK.test(location.pathname), onList = location.pathname === '/admin/tickets';
+    if (!onT && !onList) return;
+    var host = d.querySelector('.page-content .container-fluid') || d.querySelector('.page-content');
+    if (!host) return;
+    var b = d.createElement('button');
+    b.id = 'gm-backlink'; b.type = 'button';
+    b.textContent = onT ? '‹ საკითხების სია' : '‹ სამსახურებრივი ჩატი';
+    b.style.cssText = 'display:inline-flex;align-items:center;gap:6px;margin:0 0 12px;padding:9px 14px;border:0;border-radius:12px;background:var(--accent-soft,#efeaf9);color:var(--accent,#6d4fd1);font:inherit;font-weight:700;font-size:14px;cursor:pointer';
+    b.addEventListener('click', goBack);
+    host.insertBefore(b, host.firstChild);
+  }
   function wire(root) {
     [].forEach.call(root.querySelectorAll('[onclick],.gm-dprof'), function (b) {
       var code = b.getAttribute('onclick') || '', fn = null, m, i;
       b.removeAttribute('onclick');
       if (b.classList.contains('gm-dprof')) fn = function () { toHr('gmgo:profile'); };
+      if (b.classList.contains('tb-back')) fn = goBack;
       for (i = 0; !fn && i < ACT.length; i++) if (ACT[i][0].test(code)) fn = ACT[i][1];
       if (!fn && (m = /go\('([a-zA-Z]+)'\)/.exec(code))) fn = (function (v) { return function () { toHr('gmgo:' + v); }; })(m[1]);
       if (!fn) fn = function () { location.href = '/hr'; };
@@ -117,6 +138,7 @@
 
   function build() {
     flat();
+    backLink();
     if (topHtml && !d.getElementById('gm-top')) {
       var t = d.createElement('div');
       t.id = 'gm-top';
