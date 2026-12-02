@@ -14,6 +14,49 @@
     white-space: normal !important;
     word-break: break-word;
 }
+/* ===== შეკვეთების ცხრილი: სუფთა, ადვილად წასაკითხი განლაგება ===== */
+#blogs{border:0!important;border-collapse:separate!important;border-spacing:0;font-size:14px;color:#1f1b2d}
+#blogs thead th{border:0!important;border-bottom:1px solid #e6e1ec!important;background:#f7f5fa;color:#6f6880;font-size:12px;font-weight:700;letter-spacing:.02em;padding:11px 14px!important;white-space:nowrap}
+#blogs thead th:first-child{border-radius:10px 0 0 0}#blogs thead th:last-child{border-radius:0 10px 0 0}
+#blogs tbody td{border:0!important;border-bottom:1px solid #eeeaf2!important;padding:14px!important;vertical-align:top;line-height:1.45}
+#blogs tbody tr:hover td{background:#faf8fd}
+#blogs tbody tr.o-done td{background:#f1faef}
+#blogs tbody tr.o-done td:first-child{box-shadow:inset 3px 0 0 #3aa655}
+#blogs td:nth-child(1){white-space:nowrap!important;color:#8b86a0;font-size:13px;width:84px}
+#blogs td:nth-child(2){width:150px}
+#blogs td:nth-child(3){width:22%}
+#blogs td:nth-child(5){width:130px}
+#blogs td:nth-child(6){width:190px}
+#blogs td:nth-child(7){width:250px}
+#blogs .o-num{display:block;font-size:16px;font-weight:800;letter-spacing:.01em}
+#blogs .o-dt{display:block;color:#7a7386;font-size:13px;white-space:nowrap}
+#blogs .o-name{font-size:15px;font-weight:700}
+#blogs .o-tel{display:inline-block;color:#4b3fb0;font-weight:600;text-decoration:none;margin-top:1px}
+#blogs .o-addr{color:#5f5870;font-size:13px;margin-top:3px}
+#blogs .o-type{display:inline-block;margin-top:7px;padding:2px 10px;border-radius:999px;background:#efeaf9;color:#4b3fb0;font-size:12px;font-weight:700}
+#blogs .o-pm{display:block;color:#7a7386;font-size:13px;margin-top:5px}
+#blogs .o-prep{display:inline-block;padding:2px 10px;border-radius:999px;background:#e7f6ea;color:#1f7a37;font-size:12px;font-weight:700}
+#blogs .o-st{margin-top:5px}
+#blogs .o-trk{display:inline-block;margin-top:5px;color:#4b3fb0;font-weight:600;cursor:pointer}
+#blogs .o-none{color:#c3bed0}
+#blogs td:nth-child(5) span,#blogs td:nth-child(6)>span:first-child{display:inline-block;padding:4px 11px!important;border-radius:999px;font-size:12.5px!important;font-weight:700;line-height:1.3;white-space:nowrap}
+#blogs td .badge.bg-warning{background:#fff1d2!important;color:#8a5a00!important}
+#blogs td .badge.bg-info{background:#e1f0fb!important;color:#0b5a8a!important}
+#blogs td .badge.bg-success{background:#e3f5e7!important;color:#1f7a37!important}
+#blogs td .badge.bg-danger{background:#fde8e6!important;color:#b3261e!important}
+#blogs td .badge.bg-primary,#blogs td .badge.bg-secondary{background:#efeaf9!important;color:#4b3fb0!important}
+#blogs .o-acts{display:flex;flex-wrap:wrap;gap:6px}
+#blogs .o-acts>a.btn{display:inline-flex;align-items:center;gap:6px;width:auto!important;height:32px!important;min-width:0;padding:0 11px!important;margin:0!important;border-radius:8px!important;font-size:12.5px;font-weight:600;line-height:1;white-space:nowrap;box-shadow:none!important}
+#blogs .o-acts>a.btn i{font-size:14px}
+#blogs .o-acts>a.btn-primary{background:#fff!important;border:1px solid #d9d3e4!important;color:#2a2440!important}
+#blogs .o-acts>a.btn-primary:hover{border-color:#6d4fd1!important;color:#4b3fb0!important}
+#blogs .o-acts>a.btn-danger{background:#fff!important;border:1px solid #f0c9c9!important;color:#b3261e!important}
+#blogs .o-acts>a.btn-danger:hover{background:#fdf1f0!important}
+#blogs .o-acts>a.btn-success{background:#1f8a3d!important;border:1px solid #1f8a3d!important;color:#fff!important}
+.dataTables_wrapper .dataTables_length,.dataTables_wrapper .dataTables_filter{margin-bottom:10px}
+.card-body>.row.mb-3{row-gap:12px}
+.card-body>.row.mb-3 strong{display:block;font-size:12.5px;color:#6f6880;margin-bottom:4px}
+@media(max-width:1200px){#blogs td:nth-child(3){width:auto}#blogs td:nth-child(7){width:200px}}
 </style>
 @endpush
 @section('content')
@@ -250,16 +293,23 @@
                     { data: 'tracking_code', name: 'tracking_code', visible: false}
                 ],
                 createdRow: function (row, data, index) {
-                    $(row).find('[data-bs-toggle="tooltip"]').tooltip();
-
-                    if(data.is_completed == 1)
-                    {
-                        $(row).attr("style", "background: #9dff92;cursor: pointer!important;")
+                    var cell = $(row).children('td').last();
+                    var links = cell.children('a');
+                    if (links.length) {
+                        links.each(function () {
+                            var t = this.getAttribute('title') || '';
+                            if (t && !this.querySelector('.o-bl')) {
+                                var sp = document.createElement('span');
+                                sp.className = 'o-bl'; sp.textContent = t;
+                                this.appendChild(sp);
+                                this.setAttribute('aria-label', t);
+                                this.removeAttribute('data-bs-toggle');
+                            }
+                        });
+                        links.wrapAll('<div class="o-acts"></div>');
                     }
-                    else
-                    {
-                        $(row).attr("style", "cursor: pointer!important;")
-                    }
+                    $(row).css('cursor', 'pointer');
+                    if (data.is_completed == 1) { $(row).addClass('o-done'); }
                 }
             });
 

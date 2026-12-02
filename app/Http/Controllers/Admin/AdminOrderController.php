@@ -211,22 +211,29 @@ class AdminOrderController extends Controller
         return Datatables()->of($orders)
             ->addIndexColumn()
             ->addColumn('formatted_order_number', function ($data) {
-                return $data->order_number.'<br>'.$data->created_at->format('d.m.Y H:i');
+                return '<b class="o-num">'.e($data->order_number).'</b><span class="o-dt">'.$data->created_at->format('d.m.Y').' · '.$data->created_at->format('H:i').'</span>';
             })
             ->addColumn('formatted_user', function ($data) {
+                $user = $data->user;
+                $fullName = e(optional($user)->full_name);
+                $tel = e(optional($user)->tel);
+                $html = '<div class="o-name">'.$fullName.'</div>';
+                if ($tel !== '') {
+                    $html .= '<a class="o-tel" href="tel:'.$tel.'">'.$tel.'</a>';
+                }
                 if($data->order_type == 1){
                     $shipping_address = json_decode($data->shipping_address);
                     $city = '';
-                    if($shipping_address->city){
-                        $city = \App\Models\City::findOrFail($shipping_address->city)->city_ka;
+                    if($shipping_address && !empty($shipping_address->city)){
+                        $city = optional(\App\Models\City::find($shipping_address->city))->city_ka;
                     }
-                    $fullName = $data->user->full_name;
-                    $tel = $data->user->tel;
-                    $html = "$fullName <br> $city <br> $tel <br> $shipping_address->address <br> $data->formatted_order_type";
-
-                    return $html;
+                    $addr = trim(e($city).(($city && !empty($shipping_address->address)) ? ', ' : '').e($shipping_address->address ?? ''));
+                    if ($addr !== '') {
+                        $html .= '<div class="o-addr">'.$addr.'</div>';
+                    }
+                    $html .= '<span class="o-type">'.e($data->formatted_order_type).'</span>';
                 }
-                return $data->user->full_name.'<br>'.$data->user->tel;
+                return $html;
             })
             ->addColumn('formatted_pay_status', function ($data) {
                 $html = '<span class="'.$data->formatted_payment_status_color.'">'.$data->formatted_payment_status.'</span>';
@@ -237,7 +244,7 @@ class AdminOrderController extends Controller
                 }else{
                     $paymentMethod = 'კურიერთან გადახდა';
                 }
-                return $html.'<br>'.$paymentMethod;
+                return $html.'<span class="o-pm">'.$paymentMethod.'</span>';
             })
             ->addColumn('formatted_stock_title', function ($data) {
                 if($data->order_type == 2 || $data->order_type == 3 && $data->stock_id){
@@ -255,11 +262,11 @@ class AdminOrderController extends Controller
 
                     $deliveryBtn = '';
                     if($data->tracking_code){
-                        $deliveryBtn = '<br><br><a class="delivery_detail" style="cursor:pointer" data-id='.$data->tracking_code.'>'.$data->tracking_code.' </a>';
+                        $deliveryBtn = '<a class="delivery_detail o-trk" style="cursor:pointer" data-id='.$data->tracking_code.'>'.$data->tracking_code.' </a>';
                     }
-                    return "<span style='color:green'>ამზადებს საწყობი:</span> <br><br> $adminInfo $deliveryBtn";
+                    return "<span class='o-prep'>ამზადებს საწყობი</span><div class='o-st'>$adminInfo</div> $deliveryBtn";
                 }
-                return '';
+                return '<span class="o-none">—</span>';
             })
             ->addColumn('action', function ($data) use($type) {
 //                $html = '';
