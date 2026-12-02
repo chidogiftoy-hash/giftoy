@@ -59,6 +59,37 @@
 .card-body>.row.mb-3{row-gap:12px}
 .card-body>.row.mb-3 strong{display:block;font-size:12.5px;color:#6f6880;margin-bottom:4px}
 
+/* ===== ტელეფონი: თითო შეკვეთა ერთი ბარათია, ყველაფერი ერთბაშად ჩანს ===== */
+@media(max-width:767px){
+#blogs.o-cards,#blogs.o-cards tbody{display:block;width:100%!important}
+#blogs.o-cards thead{display:none}
+#blogs.o-cards tbody tr{display:grid;grid-template-columns:1fr auto;grid-template-areas:"num status" "user user" "stock stock" "pay id" "act act";gap:10px 12px;align-items:start;background:#fff;border:1px solid #e6e1ec;border-radius:14px;padding:14px;margin:0 0 12px;box-shadow:0 1px 2px rgba(30,20,60,.05)}
+#blogs.o-cards tbody tr.o-done{background:#f1faef;border-color:#bfe3c6}
+#blogs.o-cards tbody td{display:block;width:auto!important;min-width:0!important;padding:0!important;border:0!important;background:transparent!important;box-shadow:none!important}
+#blogs.o-cards td:nth-child(1){grid-area:id;align-self:center;text-align:right;font-size:12px}
+#blogs.o-cards td:nth-child(1)::before{content:"# "}
+#blogs.o-cards td:nth-child(2){grid-area:num}
+#blogs.o-cards td:nth-child(3){grid-area:stock;font-size:13.5px;color:#3d364f;background:#f7f5fa!important;border-radius:10px;padding:9px 11px!important}
+#blogs.o-cards td:nth-child(3):has(>.o-none){display:none}
+#blogs.o-cards td:nth-child(4){grid-area:user;padding-top:10px!important;border-top:1px solid #eeeaf2!important}
+#blogs.o-cards td:nth-child(5){grid-area:status;text-align:right}
+#blogs.o-cards td:nth-child(6){grid-area:pay;display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}
+#blogs.o-cards td:nth-child(7){grid-area:act;padding-top:12px!important;border-top:1px solid #eeeaf2!important}
+#blogs.o-cards td.dataTables_empty{grid-column:1/-1;text-align:center;color:#7a7386}
+#blogs.o-cards td.dataTables_empty::before{content:none}
+#blogs.o-cards .o-num{font-size:19px}
+#blogs.o-cards .o-dt{font-size:13px}
+#blogs.o-cards .o-name{font-size:16px}
+#blogs.o-cards .o-tel{font-size:15px;padding:3px 0}
+#blogs.o-cards .o-addr{font-size:14px}
+#blogs.o-cards .o-pm{margin:0;display:inline}
+#blogs.o-cards .o-acts{gap:8px}
+#blogs.o-cards .o-acts>a.btn{flex:1 1 calc(50% - 8px);justify-content:center;height:42px!important;font-size:14px;border-radius:10px!important}
+.dataTables_wrapper .dataTables_length,.dataTables_wrapper .dataTables_filter{text-align:left!important}
+.dataTables_wrapper .dataTables_filter label{display:flex;align-items:center;gap:8px;width:100%}
+.dataTables_wrapper .dataTables_filter input{flex:1 1 auto;margin:0!important;min-height:40px}
+.card-body>.row.mb-3>.form-group{width:100%}
+}
 </style>
 @endpush
 @section('content')
@@ -260,7 +291,11 @@
             var orderStatuses = [2,3];
             var paymentStatuses = [1,2,3];
 
+            var gmPhone = window.matchMedia('(max-width: 767px)').matches;
+            if (gmPhone) { $('#blogs').removeClass('dt-responsive nowrap').addClass('o-cards'); }
             table = $('#blogs').DataTable({
+                responsive: gmPhone ? false : true,
+                autoWidth: !gmPhone,
                 processing: true,
                 order: [[0, 'desc']],
                 serverSide: true,
