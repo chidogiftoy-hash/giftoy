@@ -64,11 +64,13 @@ class AdminFunctionController extends Controller
     {
         // ფერებს ხედავს დირექტორი, ადმინისტრატორი და მენეჯერი (hasRole('ადმინისტრატორი') სამივეს მოიცავს)
         $user = auth()->user();
-        abort_unless($user && (GmFunctions::isDirector($user) || $user->hasRole('ადმინისტრატორი')), 403);
+        abort_unless($user, 403);
+        // ჯგუფი და ხატულა ყველა როლს სჭირდება (ფილების ახალი სახე); პრობლემის ფერებს კი მხოლოდ მართვის როლები ხედავენ
+        $seesStatus = GmFunctions::isDirector($user) || $user->hasRole('ადმინისტრატორი');
         $v = [];
         $h = [];
         foreach (GmFunctions::registry() as [$key, $group, $label, $icon, $kind, $target, $base]) {
-            $st = GmFunctions::status($key);
+            $st = $seesStatus ? GmFunctions::status($key) : ['none', ''];
             $st[] = $group;
             $st[] = $key;
             if ($kind === 'hr') {
