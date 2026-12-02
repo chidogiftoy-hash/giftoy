@@ -42,10 +42,10 @@
 #blogs .o-trk{display:inline-block;margin-top:5px;color:#4b3fb0;font-weight:600;cursor:pointer}
 #blogs .o-none{color:#c3bed0}
 #blogs td:nth-child(5) span,#blogs td:nth-child(6)>span:first-child{display:inline-block;padding:4px 11px!important;border-radius:999px;font-size:12.5px!important;font-weight:700;line-height:1.3;white-space:nowrap}
-html body #blogs td span.badge.bg-warning{background:#fff1d2!important;color:#8a5a00!important}
-html body #blogs td span.badge.bg-info{background:#e1f0fb!important;color:#0b5a8a!important}
-html body #blogs td span.badge.bg-success{background:#e3f5e7!important;color:#1f7a37!important}
-html body #blogs td span.badge.bg-danger{background:#fde8e6!important;color:#b3261e!important}
+html:root body #blogs#blogs#blogs tbody td span.badge.bg-warning{background:#fff1d2!important;color:#8a5a00!important}
+html:root body #blogs#blogs#blogs tbody td span.badge.bg-info{background:#e1f0fb!important;color:#0b5a8a!important}
+html:root body #blogs#blogs#blogs tbody td span.badge.bg-success{background:#e3f5e7!important;color:#1f7a37!important}
+html:root body #blogs#blogs#blogs tbody td span.badge.bg-danger{background:#fde8e6!important;color:#b3261e!important}
 #blogs td .badge.bg-primary,#blogs td .badge.bg-secondary{background:#efeaf9!important;color:#4b3fb0!important}
 #blogs .o-acts{display:flex;flex-wrap:wrap;gap:6px}
 #blogs .o-acts>a.btn{display:inline-flex;align-items:center;gap:6px;width:auto!important;height:32px!important;min-width:0;padding:0 11px!important;margin:0!important;border-radius:8px!important;font-size:12.5px;font-weight:600;line-height:1;white-space:nowrap;box-shadow:none!important}
@@ -335,7 +335,7 @@ html body #blogs td span.badge.bg-danger{background:#fde8e6!important;color:#b32
                     if (links.length) {
                         links.each(function () {
                             var t = this.getAttribute('title') || '';
-                            var short = {'ინვოისი საწყობისთვის':'ინვოისი (საწყობი)','დათვალიერება':'ნახვა','ახალი რედაქტირება':'ახალი რედ.','შეკვეთის აღება':'აღება','შეკვეთის გაწერა':'გაწერა','აღებული შეკვეთის გაუქმება':'აღების გაუქმება','შეკვეთის წაშლა':'წაშლა','საკურიერო სტიკერი':'სტიკერი','კოპირება - აღწერის გარეშე':'ასლი (აღწერის გარეშე)','კოპირება - აღწერით':'ასლი (აღწერით)'};
+                            var short = {'ინვოისი საწყობისთვის':(window.innerWidth<768?'ინვ. საწყობი':'ინვოისი (საწყობი)'),'რედაქტირება':(window.innerWidth<768?'რედაქტ.':'რედაქტირება'),'დათვალიერება':'ნახვა','ახალი რედაქტირება':'ახალი რედ.','შეკვეთის აღება':'აღება','შეკვეთის გაწერა':'გაწერა','აღებული შეკვეთის გაუქმება':'აღების გაუქმება','შეკვეთის წაშლა':'წაშლა','საკურიერო სტიკერი':'სტიკერი','კოპირება - აღწერის გარეშე':'ასლი (აღწერის გარეშე)','კოპირება - აღწერით':'ასლი (აღწერით)'};
                             if (t && !this.querySelector('.o-bl')) {
                                 var sp = document.createElement('span');
                                 sp.className = 'o-bl'; sp.textContent = short[t] || t;
