@@ -52,21 +52,29 @@
       if (my !== seq) return;
       var pg = mn.filter(function (m) { return hit(m.l + ' ' + m.g, q, g); }).slice(0, 8), pp = people(q, g);
       draw(pg, pp, null);
+      var pr = null;
+      if (q.length >= 2) {
+        var tok = (d.cookie.match(/(?:^|; )XSRF-TOKEN=([^;]+)/) || [])[1];
+        fetch('/admin/orders/search_product', {method: 'POST', credentials: 'same-origin', headers: {'Content-Type': 'application/x-www-form-urlencoded', 'X-Requested-With': 'XMLHttpRequest', Accept: 'application/json', 'X-XSRF-TOKEN': tok ? decodeURIComponent(tok) : ''}, body: 'list=1&barcode=' + encodeURIComponent(q)})
+          .then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { if (my !== seq) return; pr = (j && j.items) || []; draw(pg, pp, lastTk, pr); }).catch(function () {});
+      }
+      var lastTk = null;
       fetch('/gm-tickets?q=' + encodeURIComponent(q), {credentials: 'same-origin', headers: {Accept: 'application/json'}}).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
         if (my !== seq) return;
         var tk = j && (j.tickets || j.rows || j.items || (Array.isArray(j) ? j : [])) || [];
-        draw(pg, pp, tk.slice(0, 6));
-      }).catch(function () { if (my === seq) draw(pg, pp, []); });
+        lastTk = tk.slice(0, 6); draw(pg, pp, lastTk, pr);
+      }).catch(function () { if (my === seq) { lastTk = []; draw(pg, pp, lastTk, pr); } });
     });
   }
   function add(html, fn) { var b = d.createElement('button'); b.type = 'button'; b.className = 'gs-r'; b.innerHTML = html; b.onclick = fn; list.appendChild(b); rows.push(b); }
   function esc(t) { var s = d.createElement('span'); s.textContent = t == null ? '' : String(t); return s.innerHTML; }
   function head(t) { var h = d.createElement('div'); h.className = 'gs-h'; h.textContent = t; list.appendChild(h); }
-  function draw(pg, pp, tk) {
+  function draw(pg, pp, tk, pr) {
     list.innerHTML = ''; rows = []; sel = -1;
     if (pg.length) { head('გვერდები'); pg.forEach(function (m) { add('<i>→</i><span>' + esc(m.l) + '<small>' + esc(m.g || 'მენიუ') + '</small></span>', function () { openPage(m); }); }); }
     if (pp.length) { head('თანამშრომლები'); pp.forEach(function (e) { var n = typeof empName === 'function' ? empName(e) : ''; add('<i>' + esc(n.slice(0, 1)) + '</i><span>' + esc(n) + '<small>' + esc(e.position || '') + '</small></span>', function () { close(); try { window.go('m:employee', e.id); } catch (x) {} }); }); }
     if (tk && tk.length) { head('საკითხები'); tk.forEach(function (t) { var id = t.id, ttl = t.title || t.subject || t.text || ('საკითხი #' + id); add('<i>#</i><span>' + esc(String(ttl).slice(0, 80)) + '<small>#' + esc(id) + (t.statusLabel ? ' · ' + esc(t.statusLabel) : '') + (t.sender ? ' · ' + esc(t.sender) : '') + '</small></span>', function () { close(); if (inHr() && typeof GWC !== 'undefined' && GWC && GWC.issue) { try { window.go('workchat'); setTimeout(function () { try { GWC.issue('issue=t' + id); } catch (x) {} }, 400); return; } catch (x) {} } location.href = '/admin/tickets/' + id; }); }); }
+    if (pr && pr.length) { head('პროდუქცია'); pr.slice(0, 6).forEach(function (p) { add('<i>▣</i><span>' + esc(p.title) + '<small>' + esc(p.barcode || '') + '</small></span>', function () { close(); location.href = '/admin/products/my_product_stocks#q=' + encodeURIComponent(p.barcode || p.title || ''); }); }); }
     if (tk === null) { var w = d.createElement('div'); w.className = 'gs-e'; w.textContent = 'საკითხებში ვეძებ…'; list.appendChild(w); }
     else if (!rows.length) { list.innerHTML = '<div class="gs-e">ვერაფერი მოიძებნა. სცადე სხვა სიტყვა.</div>'; }
     if (rows.length) { sel = 0; rows[0].classList.add('on'); }

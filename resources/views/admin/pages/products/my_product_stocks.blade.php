@@ -638,6 +638,11 @@ $(document.body).on('click', '.edit-order-detail', function () {
                     table.search(v).draw();
                 }, 350);
             });
+            // ზედა ძიებიდან მოსვლა: #q=... → ამ გვერდის ძიებაში ჩაისმება
+            try {
+                var hq = (location.hash.match(/^#q=(.+)$/) || [])[1];
+                if (hq) { hq = decodeURIComponent(hq); $('#mp-q').val(hq); $('#users_filter input[type="search"]').val(hq); table.search(hq).draw(); history.replaceState(null, '', location.pathname); }
+            } catch (e) {}
             table.on('search.dt', function () {
                 var q = document.getElementById('mp-q');
                 if (q && document.activeElement !== q) q.value = table.search();
