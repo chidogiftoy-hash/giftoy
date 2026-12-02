@@ -94,3 +94,14 @@ return pick+html}catch(e){return html}};window.__gmig=1;return true}catch(e){ret
 if(!hook()){var n=0,iv=setInterval(function(){if(hook()||++n>80)clearInterval(iv)},250)}})();
 
 ;(function(){var seen={};setInterval(function(){try{if(typeof col!=='object'||!col.sms||typeof toast!=='function')return;var now=Date.now();col.sms.forEach(function(r){if(!r||seen[r.id])return;var at=Date.parse(r.at||r.createdAt||'');if(r.status==='failed'&&at&&now-at<90000&&/app\.|swap|sos/.test(String(r.ev||''))){seen[r.id]=1;toast('მიმღებს SMS ვერ გაეგზავნა'+(r.err?' ('+r.err+')':'')+'. შეატყობინე პირადად.')}else if(at&&now-at>=90000)seen[r.id]=1})}catch(e){}},2500)})();
+
+;(function(){
+/* CHIDO-10: empty week = "schedule not made yet", not seven rest days */
+function nosched(){try{if(typeof S!=='object'||S.view!=='work')return;var sg=document.querySelector('.main .sg');if(!sg||sg.querySelector('.gm-nosched'))return;var t=(sg.innerText||'').replace(/­/g,'');var cov=sg.querySelector('.sg-cov');var body=cov?t.replace((cov.innerText||'').replace(/­/g,''),''):t;if(/\d{1,2}:\d{2}\s*[–-]\s*\d{1,2}:\d{2}/.test(body))return;if(!/დასვენება/.test(body))return;var d=document.createElement('div');d.className='gm-nosched';d.textContent='ამ კვირის გრაფიკი ჯერ არ არის შედგენილი. „დასვენება“ აქ ნიშნავს, რომ ცვლა ჯერ არ არის ჩაწერილი.';sg.insertBefore(d,sg.firstChild)}catch(e){}}
+setInterval(nosched,1200);
+/* CHIDO-30: after choosing a type, jump to the details */
+function wrapPick(){if(typeof window.naPick!=='function'||window.naPick.__gm)return;var o=window.naPick;var w=function(){var r=o.apply(this,arguments);setTimeout(function(){try{var m=document.querySelector('.modal');if(!m)return;var el=m.querySelector('#af,#ah,#ar');if(el){var lab=el.closest('label,div');(lab||el).scrollIntoView({block:'center',behavior:'smooth'})}}catch(e){}},260);return r};w.__gm=1;window.naPick=w}
+/* CHIDO-16: days already requested and waiting are not free */
+function wrapSubmit(){if(typeof window.submitApp!=='function'||window.submitApp.__gm)return;var o=window.submitApp;var w=function(){try{var t=val('at');if(t==='paid'||t==='unpaid'||t==='admin'){var f=val('af'),to=val('at2');if(f&&to&&to>=f){var nd=appDays(t,f,to),L=limits(S.emp)[t],pend=0;col.applications.forEach(function(a){if(a.employeeId===S.emp.id&&a.type===t&&a.status==='pending')pend+=(+a.days||0)});if(L&&pend>0&&nd>L.left-pend){toast('ბალანსი არ გყოფნის: თავისუფალია '+Math.max(0,L.left-pend)+' დღე ('+pend+' დღე მოლოდინშია)');return}}}}catch(e){}return o.apply(this,arguments)};w.__gm=1;window.submitApp=w}
+setInterval(function(){try{wrapPick();wrapSubmit()}catch(e){}},1500);
+})();

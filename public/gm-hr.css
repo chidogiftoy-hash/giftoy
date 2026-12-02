@@ -19,3 +19,11 @@ html:root:root:root .bottombar{background:var(--bg,#fbf7f2)!important}
 :root[data-theme=dark] .ps-tabs,:root[data-theme=dark] .wd-pill,:root[data-theme=dark] .ev-av,:root[data-theme=dark] .pf-av{background:var(--surface2)!important;color:var(--fg)!important}
 :root[data-theme=dark] .wd :not(button):not(button *):not(svg):not(svg *),:root[data-theme=dark] .as-team-card :not(svg):not(svg *),:root[data-theme=dark] .ps-mcard :not(button):not(button *):not(svg):not(svg *),:root[data-theme=dark] .ps-card :not(button):not(button *):not(svg):not(svg *),:root[data-theme=dark] .ps-work :not(button):not(button *):not(svg):not(svg *){color:var(--fg)!important}
 .gm-igp{margin:0 0 12px;display:grid;gap:6px}.gm-igp select{width:100%;min-height:46px}
+
+/* audit fixes 2026-12-02 */
+.modal:has(.sw-x)>.modal-x{display:none!important}
+.modal-bg{bottom:0!important;padding-bottom:76px}
+@media(min-width:1000px){.main>*:not(.topbar):not(.employee-home){max-width:1120px!important;margin-left:auto!important;margin-right:auto!important}}
+@media(max-width:560px){.cal-cell .cal-lab{display:none}.cal-cell{min-height:0}}
+.sg{display:flex;flex-direction:column}.sg>.sg-wk{order:-3}.sg>.gm-nosched{order:-2}.sg>.sg-cov{order:-1}
+.gm-nosched{margin:10px 0;padding:12px 14px;border-radius:14px;background:#fff7e6;border:1px solid #f0c36d;color:#7a4b00;font-weight:600}
