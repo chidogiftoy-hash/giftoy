@@ -22,7 +22,7 @@
   const S=j.state,col=j.before,values=j.values,val=id=>values[id];
   const byId=(c,id)=>{const arr=col[c]||[];for(let i=arr.length-1;i>=0;i--)if(arr[i].id===id)return arr[i];};
   const settings=()=>col.settings.find(s=>s.id==='main')||{paidDays:24,unpaidDays:15,adminDays:5,altDays:20,workWeek:40,overtimeRate:1.25,probationMonths:6,holidays:[],company:'CHIDO HR'};
-const coName=()=>'G';
+const coName=()=>'CHIDO';
 const empName=e=>e?e.firstName+' '+e.lastName:'—';
 const unitName=id=>{const u=byId('units',id);return u?(u.type==='org'?coName():u.name||'—'):'—'};
 const activeEmps=()=>col.employees.filter(e=>e.status==='active').sort((a,b)=>unitName(a.unitId).localeCompare(unitName(b.unitId),'ka')||(a.lastName||'').localeCompare(b.lastName||'','ka')||(a.firstName||'').localeCompare(b.firstName||'','ka'));

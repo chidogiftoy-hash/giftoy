@@ -37,7 +37,7 @@ const settings=()=>{
   }
   return saved;
 };
-const coName=()=>'G';
+const coName=()=>'CHIDO';
 let IDX_VER=0;const _idx={};
 const byId=(c,id)=>{const arr=col[c];if(!arr)return undefined;let x=_idx[c];if(!x||x.arr!==arr||x.v!==IDX_VER||x.n!==arr.length){const m=new Map();for(const o of arr)m.set(o.id,o);x=_idx[c]={arr,v:IDX_VER,n:arr.length,m}}return x.m.get(id)};
 const shiftAt=(e,d)=>{const arr=col.shifts;let x=_idx._sh;if(!x||x.arr!==arr||x.v!==IDX_VER||x.n!==arr.length){const m=new Map();for(const o of arr){const k=o.employeeId+'|'+o.date;if(!m.has(k))m.set(k,o)}x=_idx._sh={arr,v:IDX_VER,n:arr.length,m}}return x.m.get(e+'|'+d)};
