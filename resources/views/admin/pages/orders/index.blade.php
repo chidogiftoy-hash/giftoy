@@ -356,6 +356,10 @@ html:root body .page-content .card:has(#blogs)>.card-body{padding:0!important}
                         });
                         links.wrapAll('<div class="o-acts"></div>');
                     }
+                    var pc = {'bg-warning':['#fff1d2','#8a5a00'],'bg-info':['#e1f0fb','#0b5a8a'],'bg-success':['#e3f5e7','#1f7a37'],'bg-danger':['#fde8e6','#b3261e']};
+                    $(row).find('td span.badge').each(function () {
+                        for (var k in pc) { if (this.classList.contains(k)) { this.style.setProperty('background', pc[k][0], 'important'); this.style.setProperty('color', pc[k][1], 'important'); } }
+                    });
                     $(row).css('cursor', 'pointer');
                     if (data.is_completed == 1) { $(row).addClass('o-done'); }
                 }

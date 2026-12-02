@@ -127,7 +127,7 @@ html:root body .mp #users td.dataTables_empty{display:block}
             <div class="mp-find">
                 <label class="mp-search" aria-label="ძიება სახელით ან კოდით">
                     <i class="bi bi-search"></i>
-                    <input type="search" id="mp-q" placeholder="სახელი ან კოდი" autocomplete="off" inputmode="search">
+                    <input type="search" id="mp-q" style="background:#fff!important" placeholder="სახელი ან კოდი" autocomplete="off" inputmode="search">
                 </label>
                 <button type="button" class="mp-scan" id="openBarcodeScanner"><i class="bi bi-upc-scan"></i>სკანირება</button>
             </div>
@@ -583,7 +583,7 @@ $(document.body).on('click', '.edit-order-detail', function () {
                     }},
                     {data: 'min_qty_input', name: 'title', orderable: false, searchable: false, render: function (d, type) {
                         if (type !== 'display') return '';
-                        return String(d).replace('qty-wrapper">', 'qty-wrapper"><span class="mp-lbl">რაოდენობა</span>').replace('value=""', 'value="" placeholder="–" inputmode="numeric" aria-label="რაოდენობა"').replace('style="width:100px;"', '');
+                        return String(d).replace('qty-wrapper">', 'qty-wrapper"><span class="mp-lbl">რაოდენობა</span>').replace('value=""', 'value="" placeholder="–" inputmode="numeric" aria-label="რაოდენობა"').replace('style="width:100px;"', 'style="background:#fff!important"');
                     }},
                     {data: 'formatted_img', visible: false, searchable: false, orderable: false, name: 'img'},
                     {data: 'barcodes',visible:false, name: 'barcodes'},
