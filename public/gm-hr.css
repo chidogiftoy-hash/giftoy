@@ -1023,3 +1023,11 @@ html.gm-nobar body .main,html.gm-nobar body main{padding-bottom:12px!important}
 }
 html:root body .igf .igf-compose{position:static!important;bottom:auto!important;top:auto!important;flex:0 0 auto!important;z-index:auto}
 html:root body .igf .igf-thread{min-height:0!important}
+
+/* ჩატის გვერდებზე ტელეფონში: ქვედა ღილაკები აღარ არის, ამიტომ წერის ველი ბოლოშია — ცარიელი ადგილის გარეშე */
+@media(max-width:999px){
+html.gm-nobar body .igf-compose,html.gm-nobar body .ch-reply{bottom:0!important;margin-bottom:0!important}
+html.gm-nobar body :not(.igf)>.igf-compose{position:sticky!important;bottom:0!important;padding-bottom:max(8px,env(safe-area-inset-bottom))!important}
+html.gm-nobar body,html.gm-nobar body .main,html.gm-nobar body main,html.gm-nobar body .content,html.gm-nobar body .app,html.gm-nobar body #app{padding-bottom:0!important;margin-bottom:0!important}
+html.gm-nobar body .main>*:last-child,html.gm-nobar body .main>section:last-of-type{margin-bottom:0!important;padding-bottom:0!important}
+}
