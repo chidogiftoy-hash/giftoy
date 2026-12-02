@@ -7,6 +7,7 @@ const pad=n=>String(n).padStart(2,'0');
 const iso=d=>{d=new Date(d);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
 const tbDateFormat=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Tbilisi',year:'numeric',month:'2-digit',day:'2-digit'});
 const tbTimeFormat=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Tbilisi',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+const tbDay=t=>{if(t==null||t==='')return '';const v=typeof t==='string'&&/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?$/.test(t)?t+'+04:00':t;const d=new Date(v);return Number.isFinite(+d)?tbDateFormat.format(d):String(t).slice(0,10)};
 const todayISO=()=>tbDateFormat.format(new Date());
 const fmt=d=>{if(!d)return'';const [y,m,dd]=d.split('-');return dd+'.'+m+'.'+y};
 const addDays=(d,n)=>{const x=new Date(d+'T00:00:00');x.setDate(x.getDate()+n);return iso(x)};
@@ -239,7 +240,7 @@ function render(){
       <div class="rail-foot"><div class="who">${esc(empName(S.emp))}</div><div class="muted">${esc(posName(S.emp.positionId))} · ${{admin:'ადმინისტრატორი',manager:'ხელმძღვანელი',employee:'თანამშრომელი'}[role()]}</div><div class="small" style="margin-top:4px;display:flex;gap:6px;align-items:center"><span class="ico" style="width:14px;height:14px">${ICONS.structure}</span>${esc(unitName(S.emp.unitId))}</div><button class="btn sm" style="margin-top:8px" onclick="logout()">გასვლა</button></div>
     </aside>
     <main class="main" data-day="${todayISO()}">
-      <div class="topbar">${S.workspace==='admin'?`<button class="btn sm" onclick="S.railOpen=true;render()" aria-label="მენიუ">☰</button>`:''}<span class="tb-sec-ic">${ICONS[S.view==='employee'?'employees':S.view]||''}</span><span class="tb-loc"><b class="tb-loc-t">${(nav.find(n=>n[0]===(S.view==='employee'?'employees':S.view))||['',(typeof V3TITLE!=='undefined'&&V3TITLE[S.view])||'მთავარი'])[1]}</b><small class="tb-loc-s ${(S.workspace==='admin'&&canManage())?'is-mg':''}">${(S.workspace==='admin'&&canManage())?'🛠 მართვის სივრცე':'👤 პირადი სივრცე'}</small></span></div>
+      <div class="topbar">${S.workspace==='admin'?`<button class="btn sm" onclick="(window.gmToggle?gmToggle():(S.railOpen=true,render()))" aria-label="მენიუ">☰</button>`:''}<span class="tb-sec-ic">${ICONS[S.view==='employee'?'employees':S.view]||''}</span><span class="tb-loc"><b class="tb-loc-t">${(nav.find(n=>n[0]===(S.view==='employee'?'employees':S.view))||['',(typeof V3TITLE!=='undefined'&&V3TITLE[S.view])||'მთავარი'])[1]}</b><small class="tb-loc-s ${(S.workspace==='admin'&&canManage())?'is-mg':''}">${(S.workspace==='admin'&&canManage())?'🛠 მართვის სივრცე':'👤 პირადი სივრცე'}</small></span></div>
       ${S.readOnly&&!S.viewAs?'<div class="alert warn">ამ ანგარიშს მხოლოდ ნახვის უფლება აქვს: ცვლილებები არ შეინახება.</div>':''}
       
       ${content}
@@ -261,7 +262,7 @@ function bottomNav(){
     return `<button class="${active?'active':''}" aria-current="${active?'page':'false'}" data-nav-color="${color}" onclick="go('${route}')"><span class="ico">${ICONS[route]||''}</span>${label}</button>`;
   }).join('');
 }
-const brand=()=>`<div class="brand"><img class="brand-mark" src="/app-icons/chido-hr-192.png" width="36" height="36" alt=""><div class="brand-name">CHIDO HR</div></div>`;
+const brand=()=>`<div class="brand"><img class="brand-mark" src="/hr-app/app-icons/chido-hr-192.png" width="36" height="36" alt=""><div class="brand-name">CHIDO HR</div></div>`;
 const I=p=>`<svg viewBox="0 0 24 24" aria-hidden="true">${p}</svg>`;
 const ICONS={home:I('<path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>'),inbox:I('<path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.5 5h13l3.5 7v7a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1v-7z"/>'),apps:I('<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8"/>'),team:I('<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>'),employees:I('<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>'),structure:I('<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/>'),schedules:I('<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>'),timesheet:I('<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>'),documents:I('<path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>'),reports:I('<path d="M18 20V10M12 20V4M6 20v-6"/>'),notifications:I('<path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/>'),profile:I('<circle cx="12" cy="12" r="10"/><circle cx="12" cy="10" r="3"/><path d="M6.2 19a6 6 0 0 1 11.6 0"/>'),settings:I('<path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/>')};
 function loginView(){
@@ -350,11 +351,11 @@ function appModal(id){
   if(a.status==='approved'&&mine&&!a.changeRequested)acts.push(`<button class="btn" onclick="requestChange('${id}')">ცვლილების მოთხოვნა</button>`);
   if((a.status==='approved'||a.status==='rejected'||a.status==='cancelled')&&canApprove(a))acts.push(`<button class="btn" onclick="restoreApp('${id}')">აღდგენა (მოლოდინში)</button>`);
   openModal(`<div class="row spread"><h2>${t.l}</h2>${pill(a.status,a)}</div>
-  <dl class="kv" style="margin-top:10px"><dt>თანამშრომელი</dt><dd>${esc(empName(e))} · ${esc(unitName(e&&e.unitId))}</dd><dt>პერიოდი</dt><dd>${appWhen(a)}</dd><dt>მიზეზი</dt><dd>${esc(a.reason||'—')}</dd><dt>გაგზავნა</dt><dd class="num">${a.createdAt.slice(0,16).replace('T',' ')} · ${esc(empName(empOf(a.byId||a.employeeId)))}</dd>${a.decidedAt?`<dt>გადაწყვეტილება</dt><dd class="num">${a.decidedAt.slice(0,16).replace('T',' ')} · ${esc(empName(empOf(a.decidedBy)))}${a.comment?' · '+esc(a.comment):''}</dd>`:''}${a.type==='overtime'&&a.comp==='money'?`<dt>ანაზღაურება</dt><dd>${money(hourlyRate(e)*settings().overtimeRate*a.hours)}</dd>`:''}</dl>
+  <dl class="kv" style="margin-top:10px"><dt>თანამშრომელი</dt><dd>${esc(empName(e))} · ${esc(unitName(e&&e.unitId))}</dd><dt>პერიოდი</dt><dd>${appWhen(a)}</dd><dt>მიზეზი</dt><dd>${esc(a.reason||'—')}</dd><dt>გაგზავნა</dt><dd class="num">${(fmt(tbDay(a.createdAt))+' · '+hhmm(a.createdAt))} · ${esc(empName(empOf(a.byId||a.employeeId)))}</dd>${a.decidedAt?`<dt>გადაწყვეტილება</dt><dd class="num">${(fmt(tbDay(a.decidedAt))+' · '+hhmm(a.decidedAt))} · ${esc(empName(empOf(a.decidedBy)))}${a.comment?' · '+esc(a.comment):''}</dd>`:''}${a.type==='overtime'&&a.comp==='money'?`<dt>ანაზღაურება</dt><dd>${money(hourlyRate(e)*settings().overtimeRate*a.hours)}</dd>`:''}</dl>
   <div class="actions" style="margin-top:12px">${acts.join('')}</div>
-  <h3 style="margin-top:14px">კომენტარები</h3><div class="thread">${(a.comments||[]).map(c=>`<div class="msg"><div class="who">${esc(c.byName)} <span class="muted num" style="font-weight:400">${c.at.slice(0,16).replace('T',' ')}</span></div>${esc(c.text)}</div>`).join('')||'<div class="muted small">კომენტარი არ არის</div>'}</div>
+  <h3 style="margin-top:14px">კომენტარები</h3><div class="thread">${(a.comments||[]).map(c=>`<div class="msg"><div class="who">${esc(c.byName)} <span class="muted num" style="font-weight:400">${(fmt(tbDay(c.at))+' · '+hhmm(c.at))}</span></div>${esc(c.text)}</div>`).join('')||'<div class="muted small">კომენტარი არ არის</div>'}</div>
   <div class="row" style="margin-top:8px"><input id="cm" placeholder="კომენტარი…" onkeydown="if(event.key==='Enter')addComment('${id}')"><button class="btn sm" onclick="addComment('${id}')">დამატება</button></div>
-  <h3 style="margin-top:14px">ისტორია</h3><div class="hist">${(a.history||[{at:a.createdAt,byName:empName(empOf(a.byId||a.employeeId)),text:'შეიქმნა'}]).slice().reverse().map(h=>`<span class="num">${h.at.slice(0,16).replace('T',' ')}</span><span><strong>${esc(h.byName)}</strong> — ${esc(h.text)}</span>`).join('')}</div>
+  <h3 style="margin-top:14px">ისტორია</h3><div class="hist">${(a.history||[{at:a.createdAt,byName:empName(empOf(a.byId||a.employeeId)),text:'შეიქმნა'}]).slice().reverse().map(h=>`<span class="num">${(fmt(tbDay(h.at))+' · '+hhmm(h.at))}</span><span><strong>${esc(h.byName)}</strong> — ${esc(h.text)}</span>`).join('')}</div>
   <div class="row" style="margin-top:14px"><button class="btn" onclick="closeModal()">დახურვა</button></div>`);
 }
 const H=(text)=>({at:new Date().toISOString(),by:S.emp.id,byName:empName(S.emp),text});
@@ -380,6 +381,7 @@ async function saveEditApp(id,appr){const original=byId('applications',id),a={..
   if(T.hours){nf=val('ef');nt=nf;nh=+val('eh')||0;if(!(nh>0)){toast('მიუთითეთ ნულზე მეტი საათი');return}}
   else{nf=val('ef');nt=val('et');nd=appDays(a.type,nf,nt);if(nd<=0){toast('დასრულების თარიღი დაწყების თარიღზე ადრე ვერ იქნება');return}
     if(T.limit&&a.status!=='approved'){const L=limits(e);if(nd>L[a.type].left){toast('ლიმიტს აჭარბებს: '+L[a.type].left);return}}
+    if(typeof leaveBlockErr==='function'){const le=leaveBlockErr(a.type,nf,nt);if(le){toast(le);return}}
     const dup=appOverlap(a.employeeId,a.type,nf,nt,a.id);if(dup){toast('ამ პერიოდზე უკვე არსებობს განაცხადი: '+fmt(dup.from)+'–'+fmt(dup.to)+' ('+(STATUS[dup.status]?STATUS[dup.status][0]:dup.status)+')');return}}
   // ყველა მნიშვნელობა ვალიდურია — ახლა შევინახოთ
   a.from=nf;a.to=nt;if(T.hours)a.hours=nh;else a.days=nd;
@@ -422,7 +424,7 @@ function appCheck(){
   if(T.hours){const h=+val('ah')||0;if(t==='overtime'){const rate=hourlyRate(e)*settings().overtimeRate;box.innerHTML=`<div class="alert info">ზეგანაკვეთური ${h} სთ. სავარაუდო ანაზღაურება: ${money(rate*h)} (ტარიფი ×${settings().overtimeRate}). კოდექსი: ზეგანაკვეთური გაზრდილი ტარიფით ან, შეთანხმებით, დამატებითი დასვენებით.</div>`}else box.innerHTML='';return}
   const d=appDays(t,val('af'),val('at2'));let html=`<div class="alert info">${T.cal?'კალენდარული':'სამუშაო'} დღეები: <strong>${d}</strong>`;
   if(T.limit){const k=t;html+=` · დარჩენილი ლიმიტი: <strong>${L[k].left}</strong>`;if(d>L[k].left)html=html.replace('alert info','alert bad')+` — ლიმიტს აჭარბებს, განაცხადი არ გაიგზავნება`}
-  if(t==='paid'&&d>0&&daysBetween(todayISO(),val('af'))<1)html+=' · წინასწარი რეგისტრაციის მინიმუმი 1 დღეა';
+  
   const _dup=appOverlap(e.id,t,val('af'),val('at2'),null);if(_dup)html+=` · <span style="color:var(--bad)">⚠ ამ პერიოდზე უკვე გაქვს განაცხადი (${fmt(_dup.from)}–${fmt(_dup.to)}) — ვერ გაიგზავნება</span>`;
   box.innerHTML=html+'</div>';
 }
@@ -430,7 +432,8 @@ async function submitApp(forEmp){
   const e=forEmp?empOf(forEmp):S.emp;const t=val('at'),T=APP_TYPES[t];const L=limits(e);
   const a={type:t,employeeId:e.id,from:val('af'),to:T.hours?val('af'):val('at2'),reason:val('ar'),status:'pending',createdAt:new Date().toISOString(),approverId:e.managerId||null,byId:S.emp.id,comments:[],history:[H('შეიქმნა')]};
   if(T.hours){a.hours=+val('ah')||0;a.days=0;if(t==='overtime')a.comp=val('ac');if(!(a.hours>0)){toast('მიუთითეთ ნულზე მეტი საათი');return}}
-  else{a.days=appDays(t,a.from,a.to);if(a.days<=0){toast('თარიღები არასწორია');return}if(T.limit&&a.days>L[t].left){toast('ლიმიტს აჭარბებს');return}if(t==='paid'&&daysBetween(todayISO(),a.from)<1&&!isMgr()){toast('ხელფასიანი შვებულება მინ. 1 დღით ადრე');return}}
+  else{a.days=appDays(t,a.from,a.to);if(a.days<=0){toast('თარიღები არასწორია');return}if(T.limit&&a.days>L[t].left){toast('ლიმიტს აჭარბებს');return}}
+  if(t==='paid'&&!T.hours&&daysBetween(todayISO(),a.from)<1)a.history.push(H('⚠ მოთხოვნილია 1 დღეზე ნაკლებით ადრე (წესი: მინიმუმ 1 დღით ადრე)'));
   if(!T.hours){const dup=appOverlap(e.id,t,a.from,a.to,null);if(dup){toast('ამ პერიოდზე უკვე გაქვს განაცხადი: '+fmt(dup.from)+'–'+fmt(dup.to)+' ('+(STATUS[dup.status]?STATUS[dup.status][0]:dup.status)+')');return}}
   if(!a.approverId&&!isAdmin()){const adm=col.users.find(u=>u.role==='admin');a.approverId=adm?adm.employeeId:null}
   const id=uid();await dbSet('applications',id,a);
@@ -495,7 +498,7 @@ function employeeView(){
     <div class="help">ბიულეტენი წელს: ${L.sick.used} დღე${L.sick.used>40?' <span class="pill bad">40 დღეზე მეტი</span>':''}</div></div>
   </div>
   <div class="card" style="margin-top:14px"><h2>განაცხადები (${apps.length})</h2><div class="list" style="margin-top:10px">${apps.slice(0,10).map(appItem).join('')||'<div class="empty">არ არის</div>'}</div></div>
-  <div class="card" style="margin-top:14px"><h2>ისტორია</h2>${table(['როდის','ვინ','მოქმედება','დეტალი'],hist.map(h=>`<tr><td class="num small">${h.at.slice(0,16).replace('T',' ')}</td><td>${esc(h.byName)}</td><td>${esc(h.action)}</td><td>${esc(h.detail)}</td></tr>`))}</div>`;
+  <div class="card" style="margin-top:14px"><h2>ისტორია</h2>${table(['როდის','ვინ','მოქმედება','დეტალი'],hist.map(h=>`<tr><td class="num small">${(fmt(tbDay(h.at))+' · '+hhmm(h.at))}</td><td>${esc(h.byName)}</td><td>${esc(h.action)}</td><td>${esc(h.detail)}</td></tr>`))}</div>`;
 }
 const ATTRS={student:'სტუდენტი',pregnant:'ორსული',minor:'არასრულწლოვანი',intern:'სტაჟიორი',harmful:'მავნე პირობები (+10 დღე)',disability:'განსაკუთრებული საჭიროება'};
 function empModal(id){
@@ -728,7 +731,7 @@ async function ackDoc(docId, shownRevision) {
 
 /* ===================== NOTIFICATIONS / PROFILE ===================== */
 function notificationsView(){const all=col.notifications.filter(n=>n.employeeId===S.emp.id&&!n.dl&&(nSpaceOf(n)===((canManageSpace()&&S.workspace==='admin')?'manage':'personal'))).sort((a,b)=>b.at.localeCompare(a.at));const t=S.tab.notif||'unread';const list=all.filter(n=>t==='unread'?!n.read:n.read);const un=all.filter(n=>!n.read).length;
-  return `<div class="page-head"><h1>შეტყობინებები</h1>${un?'<button class="btn" onclick="readAll()">ყველას წაკითხულად მონიშვნა</button>':''}</div><div class="tabs">${[['unread','წაუკითხავი'+(un?' ('+un+')':'')],['read','წაკითხული']].map(x=>`<button class="${t===x[0]?'active':''}" onclick="S.tab.notif='${x[0]}';render()">${x[1]}</button>`).join('')}</div><div class="list">${list.map(n=>`<div class="item ${n.read?'':'unread'}" onclick="openNotif('${n.id}')" style="cursor:pointer"><span class="pill ${n.type}">${{ok:'✓',bad:'✕',warn:'!',info:'i'}[n.type]||'i'}</span><div style="flex:1">${esc(n.text)}<div class="small muted num">${n.at.slice(0,16).replace('T',' ')}</div>${n.swapId?swapInlineActions(n.swapId):''}</div></div>`).join('')||`<div class="card empty">${t==='unread'?'წაუკითხავი შეტყობინება არ არის':'წაკითხული შეტყობინება არ არის'}</div>`}</div>`}
+  return `<div class="page-head"><h1>შეტყობინებები</h1>${un?'<button class="btn" onclick="readAll()">ყველას წაკითხულად მონიშვნა</button>':''}</div><div class="tabs">${[['unread','წაუკითხავი'+(un?' ('+un+')':'')],['read','წაკითხული']].map(x=>`<button class="${t===x[0]?'active':''}" onclick="S.tab.notif='${x[0]}';render()">${x[1]}</button>`).join('')}</div><div class="list">${list.map(n=>`<div class="item ${n.read?'':'unread'}" onclick="openNotif('${n.id}')" style="cursor:pointer"><span class="pill ${n.type}">${{ok:'✓',bad:'✕',warn:'!',info:'i'}[n.type]||'i'}</span><div style="flex:1">${esc(n.text)}<div class="small muted num">${(fmt(tbDay(n.at))+' · '+hhmm(n.at))}</div>${n.swapId?swapInlineActions(n.swapId):''}</div></div>`).join('')||`<div class="card empty">${t==='unread'?'წაუკითხავი შეტყობინება არ არის':'წაკითხული შეტყობინება არ არის'}</div>`}</div>`}
 async function openNotif(id){const n=byId('notifications',id);if(!n)return;if(!n.read){await dbSet('notifications',id,{...n,read:true})}if(n.swapId&&!(event&&event.target&&event.target.closest('button')))viewSwap(n.swapId)}
 async function readAll(){for(const n of col.notifications.filter(n=>n.employeeId===S.emp.id&&!n.read&&(nSpaceOf(n)===((canManageSpace()&&S.workspace==='admin')?'manage':'personal'))))await dbSet('notifications',n.id,{...n,read:true});render()}
 function profileView(){const e=S.emp;return `<div class="page-head"><h1>პროფილი</h1></div><div class="grid c2"><div class="card"><h2>${esc(empName(e))}</h2><dl class="kv" style="margin-top:10px"><dt>თანამდებობა</dt><dd>${esc(posName(e.positionId))}</dd><dt>ერთეული</dt><dd>${esc(unitName(e.unitId))}</dd><dt>ხელმძღვანელი</dt><dd>${esc(empName(empOf(e.managerId)))}</dd><dt>დანიშვნა</dt><dd class="num">${fmt(e.hireDate)}</dd><dt>განაკვეთი</dt><dd>${e.workRate} სთ/კვ</dd><dt>ტელეფონი</dt><dd class="num">${esc(e.phone||'')}</dd></dl></div>
@@ -743,7 +746,7 @@ function reportsView(){
   if(t==='att'){const rows=activeEmps().map(e=>({e,r:tsRow(e,m)})).sort((a,b)=>b.r.late+b.r.missed-a.r.late-a.r.missed);body=`<div class="row" style="margin-bottom:10px"><input type="month" value="${m}" onchange="S.month=this.value;render()" style="width:auto"></div>`+table(['თანამშრომელი','ფილიალი','#გეგმა','#ფაქტი','#დაგვიანება','#გაცდენა'],rows.map(({e,r})=>`<tr><td>${esc(empName(e))}</td><td>${esc(unitName(e.unitId))}</td><td class="r num">${r.sched}</td><td class="r num">${r.worked}</td><td class="r num">${r.late}</td><td class="r num">${r.missed}</td></tr>`))}
   if(t==='limits')body=table(['თანამშრომელი','დანიშვნა','#ხელფ. სულ','#გამოყ.','#დარჩა','#უხელფ. დარჩა','#ბიულ.'],activeEmps().map(e=>{const L=limits(e);return `<tr><td>${esc(empName(e))}</td><td class="num">${fmt(e.hireDate)}</td><td class="r num">${L.paid.total}</td><td class="r num">${L.paid.used}</td><td class="r num"><strong>${L.paid.left}</strong></td><td class="r num">${L.unpaid.left}</td><td class="r num">${L.sick.used}</td></tr>`}));
   if(t==='head')body=table(['ფილიალი','#შტატი','#დანიშნული','#ვაკანსია','#ხელფასის ფონდი'],col.units.filter(u=>u.type!=='org').map(u=>{const ps=col.positions.filter(p=>p.unitId===u.id);const cnt=ps.reduce((n,p)=>n+p.count,0);const emps=activeEmps().filter(e=>e.unitId===u.id);return `<tr><td>${esc(u.name)}</td><td class="r num">${cnt}</td><td class="r num">${emps.length}</td><td class="r num">${cnt-emps.length>0?`<span class="pill warn">${cnt-emps.length}</span>`:cnt-emps.length}</td><td class="r num">${money(emps.reduce((n,e)=>n+empSalary(e),0))}</td></tr>`}));
-  if(t==='audit')body=table(['როდის','ვინ','მოქმედება','დეტალი'],col.audit.sort((a,b)=>b.at.localeCompare(a.at)).slice(0,100).map(h=>`<tr><td class="num small">${h.at.slice(0,16).replace('T',' ')}</td><td>${esc(h.byName)}</td><td>${esc(h.action)}</td><td>${esc(h.detail)}</td></tr>`));
+  if(t==='audit')body=table(['როდის','ვინ','მოქმედება','დეტალი'],col.audit.sort((a,b)=>b.at.localeCompare(a.at)).slice(0,100).map(h=>`<tr><td class="num small">${(fmt(tbDay(h.at))+' · '+hhmm(h.at))}</td><td>${esc(h.byName)}</td><td>${esc(h.action)}</td><td>${esc(h.detail)}</td></tr>`));
   return `<div class="page-head"><h1>რეპორტები</h1><button class="btn" onclick="exportCsv('report_${t}')">Excel ექსპორტი</button></div><div class="tabs">${tabs.map(x=>`<button class="${t===x[0]?'active':''}" onclick="S.tab.rep='${x[0]}';render()">${x[1]}</button>`).join('')}</div>${body}`;
 }
 async function exportCsv(what){

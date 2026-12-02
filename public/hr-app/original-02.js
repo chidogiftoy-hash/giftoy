@@ -960,7 +960,7 @@ function rqUpdate(){const res=document.getElementById('rq-res'),nav=document.que
 function rqInput(el){S.rq=el.value;rqUpdate()}
 function rqKey(ev,el){if(ev.key==='Escape'){el.value='';S.rq='';rqUpdate()}if(ev.key==='Enter'){const b=document.querySelector('#rq-res .rq-i');if(b)b.click()}}
 function rqClear(){S.rq='';const i=document.getElementById('rq');if(i){i.value='';i.focus()}rqUpdate()}
-openFn=function(){if(window.innerWidth<=860&&!S.railOpen){S.railOpen=true;render()}setTimeout(()=>{const i=document.getElementById('rq');if(i){i.focus();i.select()}},60)};
+openFn=function(){if(window.innerWidth<=860&&!S.railOpen){(window.gmToggle?gmToggle():(S.railOpen=true,render()))}setTimeout(()=>{const i=document.getElementById('rq');if(i){i.focus();i.select()}},60)};
 {const _r=render;render=function(){const ae=document.activeElement;const had=ae&&ae.id==='rq';const pos=had?ae.selectionStart:0;_r();if(!S.emp)return;const rail=document.querySelector('.rail');if(!rail)return;
   if(!rail.querySelector('.rq')){const d=document.createElement('div');d.className='rq';d.innerHTML=`<div class="rq-in"><span class="ico">${ICONS.search}</span><input id="rq" placeholder="ძიება…" autocomplete="off" aria-label="ძიება" oninput="rqInput(this)" onkeydown="rqKey(event,this)"><button id="rq-x" class="rq-x" onclick="rqClear()" aria-label="გასუფთავება">${I('<path d="M18 6L6 18M6 6l12 12"/>')}</button></div><div id="rq-res" class="rq-res"></div>`;const br=rail.querySelector('.brand');br?br.after(d):rail.prepend(d);d.querySelector('#rq').value=S.rq}
   rqUpdate();if(had){const i=document.getElementById('rq');if(i){i.focus();try{i.setSelectionRange(pos,pos)}catch(e){}}}}}
@@ -969,7 +969,7 @@ THEMES.splice(2,0,{id:'green',name:'G მწვანე · ზედა მე�
 {const _ap=applyTheme;applyTheme=function(id){_ap(id);const t=THEMES.find(x=>x.id===id);const r=document.documentElement;if(t&&t.layout==='top')r.setAttribute('data-layout','top');else r.removeAttribute('data-layout')}}
 applyTheme(curTheme());
 const isTop=()=>document.documentElement.getAttribute('data-layout')==='top';
-openFn=function(){if((window.innerWidth<=860||isTop())&&!S.railOpen){S.railOpen=true;render()}setTimeout(()=>{const i=document.getElementById('rq');if(i){i.focus();i.select()}},60)};
+openFn=function(){if((window.innerWidth<=860||isTop())&&!S.railOpen){(window.gmToggle?gmToggle():(S.railOpen=true,render()))}setTimeout(()=>{const i=document.getElementById('rq');if(i){i.focus();i.select()}},60)};
 Object.assign(ICONS,{palm:I('<path d="M12 22V11M12 11C10 7 6 6 3 7c3 0 6 1 9 4zM12 11c2-4 6-5 9-4-3 0-6 1-9 4zM12 11c-1-4-4-7-7-8 2 2 5 5 7 8zM12 11c1-4 4-7 7-8-2 2-5 5-7 8z"/><path d="M8 22h8"/>'),calx:I('<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M10 14l4 4M14 14l-4 4"/>'),wallet:I('<path d="M20 7H5a2 2 0 0 1 0-4h13v4"/><path d="M3 5v14a2 2 0 0 0 2 2h15V7"/><circle cx="16" cy="14" r="1.5"/>'),chev:I('<path d="M9 18l6-6-6-6"/>'),chevl:I('<path d="M15 18l-6-6 6-6"/>')});
 const MON3=['იან','თებ','მარ','აპრ','მაი','ივნ','ივლ','აგვ','სექ','ოქტ','ნოე','დეკ'];
 function homeGreen(){const e=S.emp;const td=todayISO();const L=limits(e);const ctx=workCtx(e);const sc=ctx.sc;
@@ -1009,7 +1009,7 @@ function homeGreen(){const e=S.emp;const td=todayISO();const L=limits(e);const c
   const unread=col.notifications.filter(n=>n.employeeId===S.emp.id&&!n.read&&(nSpaceOf(n)===((canManageSpace()&&S.workspace==='admin')?'manage':'personal'))).length;const act=V3ACTIVE();
   const tabs=[['home','მთავარი'],...(isMgr()?[['people','გუნდი']]:[]),['requests','განაცხადები'],['work','გრაფიკი'],...(isMgr()?[['inbox','დასადასტურებელი']]:[])];
   const t=document.createElement('div');t.className='tnav';t.innerHTML=`<div class="tn-brand"><img class="brand-mark" src="/hr-app/app-icons/chido-hr-192.png" width="36" height="36" alt=""><strong>CHIDO HR</strong><span class="muted">${esc(settings().company||'')}</span></div>
-  <nav class="tn-tabs">${tabs.map(([v,l])=>`<button class="${act===v?'on':''}" onclick="go('${v}')">${l}</button>`).join('')}<button onclick="S.railOpen=true;render()">მეტი</button></nav>
+  <nav class="tn-tabs">${tabs.map(([v,l])=>`<button class="${act===v?'on':''}" onclick="go('${v}')">${l}</button>`).join('')}<button onclick="(window.gmToggle?gmToggle():(S.railOpen=true,render()))">მეტი</button></nav>
   <div class="tn-r"><button class="tb-ic" onclick="openFn()" aria-label="ძიება">${ICONS.search}</button><button class="tb-ic" onclick="go('notifications')" aria-label="შეტყობინებები">${ICONS.notifications}${unread?`<span class="badge">${unread}</span>`:''}</button><button class="tn-av" onclick="go('profile')" aria-label="პროფილი"><span>${esc(initials(S.emp))}</span>${I('<path d="M6 9l6 6 6-6"/>')}</button></div>`;main.insertBefore(t,main.firstChild)}}
 /* ===================== V3.19: 3D icon set + bigger menu (hamburger) lines ===================== */
 const IC3={"home": "k:home", "people": "k:people", "apps": "k:apps", "inbox": "k:inbox", "schedules": "k:schedules", "timesheet": "k:timesheet", "swap": "k:swap", "palm": "k:palm", "trips": "k:trips", "lateness": "k:lateness", "documents": "k:documents", "payroll": "k:payroll", "reports": "k:reports", "notifications": "k:notifications", "profile": "k:profile", "settings": "k:settings"};
