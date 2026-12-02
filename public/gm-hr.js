@@ -301,6 +301,6 @@ if(document.body)start();else document.addEventListener('DOMContentLoaded',start
 ;(function(){
 /* management home: pinned buttons are shown here too (same list as on the personal home) */
 function fix(){try{if(typeof S!=='object'||!S)return;var m=document.querySelector('.main');if(!m)return;var g=m.querySelector(':scope > .mgh'),n=m.querySelector(':scope > .gm-mt');var want=S.workspace==='admin'&&S.view==='home'&&!!g;if(want&&!n){n=document.createElement('div');n.className='eh-tiles gm-mt';m.insertBefore(n,g);if(window.gmPins)window.gmPins()}else if(!want&&n){n.remove()}}catch(e){}}
-function start(){try{new MutationObserver(fix).observe(document.body,{childList:true,subtree:true})}catch(e){}fix()}
+function start(){try{new MutationObserver(fix).observe(document.body,{childList:true,subtree:true})}catch(e){}fix();setInterval(fix,700)}
 if(document.body)start();else document.addEventListener('DOMContentLoaded',start);
 })();
