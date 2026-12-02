@@ -264,3 +264,19 @@ document.addEventListener('click',function(e){var b=e.target.closest&&e.target.c
 });
 try{new MutationObserver(function(){if(typeof S==='object'&&S.view==='search'&&!document.getElementById('gm-sx'))fill()}).observe(document.body,{childList:true,subtree:true})}catch(e){}
 })();
+
+;(function(){/* ზედა ღილაკების UX: მინიშნება ყველა ღილაკზე, გამორთული ღილაკი გამორთულად ჩანს, ფართო ეკრანზე ხატულას წარწერაც ახლავს */
+var L={'tb-menu':'მენიუ','tb-call':'ზარი','tb-wa':'WhatsApp','tb-chat':'ჩატი','tb-home':'მთავარი'};
+function fix(){try{
+  var bs=document.querySelectorAll('.tb-mid>.tb-menu,.tb-mid>.tb-call,.tb-mid>.tb-wa,.tb-mid>.tb-chat,.tb-mid>.tb-home,.tb-mid>.tb-sos');
+  for(var i=0;i<bs.length;i++){var b=bs[i];if(b.getAttribute('data-ux'))continue;b.setAttribute('data-ux','1');
+    var al=b.getAttribute('aria-label')||'',k=(b.className.match(/tb-(menu|call|wa|chat|home)/)||[])[0];
+    if(k&&L[k])b.setAttribute('data-l',L[k]);
+    var off=/გამორთულია|მიუთითებელია/.test(al);
+    if(off)b.classList.add('tb-off');
+    if(!b.getAttribute('title'))b.setAttribute('title',off?(L[k]||'')+' — '+(/გამორთულია/.test(al)?'ამ სივრცეში გამორთულია':'ნომერი მითითებული არ არის'):(al||L[k]||''));
+  }
+}catch(e){}}
+try{new MutationObserver(fix).observe(document.body,{childList:true,subtree:true})}catch(e){}
+fix();
+})();

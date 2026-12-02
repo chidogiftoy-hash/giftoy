@@ -190,3 +190,12 @@ html:root body .dtop>.tb-mid{gap:8px!important}
 }
 @media(min-width:1000px) and (max-width:1180px){.tb-nb .tb-ni{display:grid!important}.tb-nb{padding:0 10px!important}}
 @media(max-width:380px){html:root body .tb-mid>.tb-menu,html:root body .tb-mid>.tb-call,html:root body .tb-mid>.tb-wa,html:root body .tb-mid>.tb-chat,html:root body .tb-mid>.tb-home{width:40px!important;height:40px!important;min-width:40px!important}html:root body .tb-mid>.tb-sos{height:40px!important;min-width:50px!important;padding:0 10px!important;margin-left:2px}}
+
+/* ===== ზედა ღილაკების UX ===== */
+html:root body .tb-mid>.tb-off{opacity:.45!important;box-shadow:none!important;border-style:dashed!important}
+html:root body .tb-mid>button:focus-visible,html:root body .tb-mid>a:focus-visible,.tb-nb:focus-visible{outline:3px solid color-mix(in srgb,var(--accent,#6d4fd1) 45%,transparent)!important;outline-offset:2px}
+html:root body .tb-mid>button:active,html:root body .tb-mid>a:active,.tb-nb:active{transform:scale(.96)}
+@media(min-width:1280px){
+html:root body .dtop .tb-mid>.tb-call[data-l],html:root body .dtop .tb-mid>.tb-wa[data-l],html:root body .dtop .tb-mid>.tb-chat[data-l]{width:auto!important;display:inline-flex!important;align-items:center;gap:8px;padding:0 14px 0 12px!important;text-decoration:none;font-weight:600;font-size:14px}
+html:root body .dtop .tb-mid>.tb-call[data-l]::after,html:root body .dtop .tb-mid>.tb-wa[data-l]::after,html:root body .dtop .tb-mid>.tb-chat[data-l]::after{content:attr(data-l);color:var(--fg,#1f1b2d)}
+}
