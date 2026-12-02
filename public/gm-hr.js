@@ -59,7 +59,7 @@ function add(){try{var r=document.querySelector(".dtop-r");if(!r||r.querySelecto
 var b=document.createElement("button");b.type="button";b.className="gm-dprof";b.setAttribute("aria-label","პროფილი");b.title="პროფილი";
 var t="";try{t=String(empName(S.emp)||"").trim();if(t==="—")t=""}catch(e){}if(!t)t=src?src.textContent.replace(/\s+/g,"").slice(0,3):"";if(t)b.textContent=t;else b.innerHTML='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="9" r="3.5"/><path d="M5 20a7 7 0 0 1 14 0"/></svg>';
 b.onclick=function(){try{go("profile")}catch(e){}};r.appendChild(b)}catch(e){}}
-var t=0;function start(){try{new MutationObserver(function(){if(t)return;t=setTimeout(function(){t=0;add()},120)}).observe(document.body,{childList:true,subtree:true})}catch(e){}add()}
+function start(){try{new MutationObserver(function(){add()}).observe(document.body,{childList:true,subtree:true})}catch(e){}add()}
 if(document.body)start();else document.addEventListener("DOMContentLoaded",start)})();
 ;(function(){/* ადმინის გვერდის ზედა ზოლიდან მოთხოვნილი მოქმედება (SOS, ჩატი, ძიება) — იხ. gm-shell.js */
 var M={sos:function(){sosOpen()},chat:function(){tbChatGo()},fn:function(){openFn()},notice:function(){tbTestNotice()}};
