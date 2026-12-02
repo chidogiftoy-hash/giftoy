@@ -120,3 +120,11 @@ var iv=setInterval(function(){try{if(typeof window.go!=='function'||window.go.__
 /* home: a clear way into management for admins and managers */
 setInterval(function(){try{if(typeof S!=='object'||!S.emp||S.view!=='home'||S.workspace==='admin')return;if(typeof canManage!=='function'||!canManage())return;var h=document.querySelector('.main .employee-home');if(!h||document.getElementById('gm-mgmt-btn'))return;var b=document.createElement('button');b.id='gm-mgmt-btn';b.type='button';b.textContent='HR მართვის სივრცე ›';b.style.cssText='order:0;grid-column:1/-1;display:block;width:100%;margin:6px 0 12px;padding:14px 18px;border:0;border-radius:16px;background:linear-gradient(135deg,#4f46e5,#7c3aed);color:#fff;font:inherit;font-weight:700;font-size:16px;text-align:left;cursor:pointer;box-shadow:0 8px 20px rgba(79,70,229,.25)';b.onclick=function(){go('m:home')};var first=h.firstElementChild;if(first&&first.nextSibling)h.insertBefore(b,first.nextSibling);else h.appendChild(b)}catch(e){}},1200);
 })();
+
+;(function(){
+/* desktop profile: pair the two history cards, and put app link / management / logout on one row */
+setInterval(function(){try{if(typeof S!=='object'||S.view!=='profile'||window.innerWidth<1000)return;var m=document.querySelector('.main');if(!m)return;
+var a=m.querySelector(':scope>.employee-assets-entry');if(a){var b=a.nextElementSibling;if(b&&b.tagName==='SECTION'){var w=document.createElement('div');w.className='gm-two';m.insertBefore(w,a);w.appendChild(a);w.appendChild(b)}}
+var lo=m.querySelector(':scope>.profile-logout-wrap');if(lo){var row=document.createElement('div');row.className='gm-row';m.insertBefore(row,lo);var p=row.previousElementSibling;if(p&&p.tagName==='P'&&p.querySelector('a,button'))row.appendChild(p);var me=m.querySelector(':scope>.management-entry');if(me)row.appendChild(me);row.appendChild(lo)}
+}catch(e){}},700);
+})();

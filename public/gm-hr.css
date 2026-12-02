@@ -27,3 +27,16 @@ html:root:root:root .bottombar{background:var(--bg,#fbf7f2)!important}
 @media(max-width:560px){.cal-cell .cal-lab{display:none}.cal-cell{min-height:0}}
 .sg{display:flex;flex-direction:column}.sg>.sg-wk{order:-3}.sg>.gm-nosched{order:-2}.sg>.sg-cov{order:-1}
 .gm-nosched{margin:10px 0;padding:12px 14px;border-radius:14px;background:#fff7e6;border:1px solid #f0c36d;color:#7a4b00;font-weight:600}
+
+/* კომპიუტერი: პროფილის განლაგება */
+@media(min-width:1000px){
+  .pf>.pf-l{grid-row:1/span 2}
+  .pf>.cx-card{grid-column:2;align-self:start}
+  .gm-two{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:stretch;margin-top:16px}
+  .gm-two>*{margin:0!important;max-width:none!important;height:100%}
+  .gm-row{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:16px}
+  .gm-row>*{margin:0!important}
+  .gm-row>.profile-logout-wrap{flex:0 0 240px;margin-left:auto!important}
+  .gm-row>.profile-logout-wrap>*{width:100%}
+  .gm-row>.management-entry{flex:0 0 auto}
+}
