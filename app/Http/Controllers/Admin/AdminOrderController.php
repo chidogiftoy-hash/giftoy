@@ -455,8 +455,29 @@ class AdminOrderController extends Controller
     }
 
     public function searchProduct(Request $request){
-        $barcode = $request->barcode;
-        $product = Product::where('barcode',$barcode)->orWhere('barcodes','LIKE','%'.$barcode.'%')->first();
+        $barcode = trim((string) $request->barcode);
+        // მინიშნებების სია აკრეფისას: სახელი, კოდი, მოდელი — ნებისმიერი ფორმით
+        if ($request->boolean('list')) {
+            if (mb_strlen($barcode) < 2) {
+                return jsonResponse(['status' => 1, 'items' => []]);
+            }
+            $items = Product::query()->where('is_hidden', 0)->gmSearch($barcode)
+                ->orderByRaw('CASE WHEN barcode = ? THEN 0 WHEN title LIKE ? THEN 1 ELSE 2 END', [$barcode, addcslashes($barcode, '%_\\').'%'])
+                ->limit(8)->get()
+                ->map(fn ($p) => ['id' => $p->id, 'title' => $p->title, 'barcode' => $p->barcode, 'thumb' => $p->img ? $p->get_thumb_image : null]);
+            return jsonResponse(['status' => 1, 'items' => $items]);
+        }
+        $product = null;
+        if ($request->filled('id')) {
+            $product = Product::find((int) $request->id);
+        }
+        if (!$product && $barcode !== '') {
+            $product = Product::where('barcode',$barcode)->orWhere('barcodes','LIKE','%'.$barcode.'%')->first();
+        }
+        if (!$product && $barcode !== '') {
+            $product = Product::query()->where('is_hidden', 0)->gmSearch($barcode)
+                ->orderByRaw('CASE WHEN title LIKE ? THEN 0 ELSE 1 END', [addcslashes($barcode, '%_\\').'%'])->first();
+        }
         if($product){
             $inventory = ProductStocksInventory::where('product_id', $product->product_id)->where('stock_id', currentUser()->stock->infinati_stock_id)
                 ->orderByDesc('id')

@@ -5,9 +5,22 @@
     <input type="hidden" name="product_id" id="product_id" value="{{ $order->product->id ?? '' }}">
     <div class="row g-3">
         <div class="col-md-12">
-            <label for="prod_barcode">პროდუქციის ბარკოდი</label>
-            <div class="input-group flex-wrap">
-                <input type="text" id="prod_barcode" value="{{ $order->product->barcode ?? '' }}" class="form-control" autocomplete="off" style="min-width:120px;">
+            <label for="prod_barcode">პროდუქცია — სახელი ან კოდი</label>
+            <style>
+                .gm-ps{position:relative}
+                .gm-ps-list{position:absolute;left:0;right:0;top:100%;z-index:30;margin-top:6px;background:#fff;border:1px solid #dfe3e8;border-radius:12px;box-shadow:0 10px 28px rgba(20,24,31,.16);max-height:330px;overflow:auto;display:none}
+                .gm-ps-list.on{display:block}
+                .gm-ps-it{display:flex;align-items:center;gap:12px;width:100%;padding:10px 12px;border:0;border-bottom:1px solid #eef0f3;background:#fff;text-align:left;cursor:pointer;min-height:56px}
+                .gm-ps-it:last-child{border-bottom:0}
+                .gm-ps-it:hover,.gm-ps-it:focus{background:#f3f8f4;outline:0}
+                .gm-ps-it img,.gm-ps-it i{flex:0 0 auto;width:44px;height:44px;object-fit:contain;border-radius:8px;background:#f4f6f8}
+                .gm-ps-it b{display:block;font-size:15px;font-weight:700;color:#14181f;line-height:1.3;overflow-wrap:anywhere}
+                .gm-ps-it span{display:block;font-size:13px;color:#6b7280}
+                .gm-ps-none{padding:14px;color:#6b7280;font-size:14px}
+            </style>
+            <div class="input-group flex-wrap gm-ps">
+                <input type="text" id="prod_barcode" value="{{ $order->product->barcode ?? '' }}" class="form-control" autocomplete="off" placeholder="მაგ: ხმალი, NJ777, 30266537" style="min-width:120px;">
+                <div class="gm-ps-list" id="gm-ps-list" role="listbox" aria-label="ნაპოვნი პროდუქცია"></div>
                 <button type="button" class="btn btn-dark" data-open-product-scanner>📷 სკანირება</button>
                 <button type="button" class="btn btn-success search-product">ძიება</button>
             </div>
@@ -273,14 +286,62 @@
             });
 
         });
+    // აკრეფისას მინიშნებები: სახელით, კოდით ან მოდელით
+    let suggestTimer = null, suggestReq = null, pickedId = null;
+    const $list = $form.find('#gm-ps-list');
+    function hideSuggest() { $list.removeClass('on').empty(); }
+    function suggest() {
+        const q = String($form.find('#prod_barcode').val() || '').trim();
+        if (suggestReq) suggestReq.abort();
+        if (q.length < 2) { hideSuggest(); return; }
+        suggestReq = $.ajax({
+            url: "{{ route('admin.orders.search.product') }}",
+            method: 'POST',
+            data: {_token: '{{ csrf_token() }}', barcode: q, list: 1},
+            success: function (response) {
+                if (disposed) return;
+                if (String($form.find('#prod_barcode').val() || '').trim() !== q) return;
+                const items = (response && response.items) || [];
+                $list.empty();
+                if (!items.length) {
+                    $list.append($('<div class="gm-ps-none">').text('ვერაფერი მოიძებნა — სცადეთ სხვა სიტყვა ან კოდი'));
+                } else {
+                    items.forEach(function (it) {
+                        const $b = $('<button type="button" class="gm-ps-it" role="option">').attr('data-id', it.id).attr('data-code', it.barcode || '');
+                        if (it.thumb) $b.append($('<img alt="">').attr('src', it.thumb)); else $b.append('<i></i>');
+                        $b.append($('<div>').append($('<b>').text(it.title || '')).append($('<span>').text(it.barcode || '')));
+                        $list.append($b);
+                    });
+                }
+                $list.addClass('on');
+            }
+        });
+    }
+    $form.on('input.productLookup', '#prod_barcode', function () {
+        pickedId = null;
+        clearTimeout(suggestTimer);
+        suggestTimer = setTimeout(suggest, 300);
+    });
+    $form.on('click.productLookup', '.gm-ps-it', function (event) {
+        event.preventDefault(); event.stopPropagation();
+        pickedId = $(this).data('id');
+        const code = String($(this).data('code') || '');
+        if (code) $form.find('#prod_barcode').val(code);
+        hideSuggest();
+        searchProduct();
+    });
     function searchProduct() {
         const barcode = String($form.find('#prod_barcode').val() || '').trim();
-        if (!barcode) return;
+        if (!barcode && !pickedId) return;
+        clearTimeout(suggestTimer);
+        if (suggestReq) suggestReq.abort();
+        hideSuggest();
         if (lookup) lookup.abort();
+        const sendId = pickedId; pickedId = null;
         lookup = $.ajax({
             url: "{{ route('admin.orders.search.product') }}",
             method: 'POST',
-            data: {_token: '{{ csrf_token() }}', barcode: barcode},
+            data: {_token: '{{ csrf_token() }}', barcode: barcode, id: sendId || ''},
             success: function (response) {
                 if (disposed) return;
                 if (response.status == 1 && response.product) {

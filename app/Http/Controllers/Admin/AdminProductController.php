@@ -904,6 +904,13 @@ class AdminProductController extends Controller
 
         return Datatables()->of($products)
             ->addIndexColumn()
+            // საკუთარი ძიება: სახელის ნაწილი, კოდი, რამდენიმე სიტყვა, ლათინურით აკრეფილი ქართული
+            ->filter(function ($query) use ($request) {
+                $term = trim((string) $request->input('search.value'));
+                if ($term !== '') {
+                    $query->gmSearch($term);
+                }
+            }, false)
 
             ->addColumn('product_counts', function ($product) use ($stock) {
                 return $product->product_stocks()

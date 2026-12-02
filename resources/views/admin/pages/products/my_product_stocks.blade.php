@@ -610,6 +610,13 @@ $(document.body).on('click', '.edit-order-detail', function () {
 
                     lastNoResultSearch = searchValue;
 
+                    // სახელით ძიებისას ფანჯარა თავისით აღარ იხსნება (აკრეფას აწყვეტინებდა) —
+                    // ჩნდება ღილაკი; შტრიხკოდზე (მხოლოდ ციფრები) ძველებურად იხსნება.
+                    if (!/^\d{6,}$/.test(searchValue)) {
+                        $('#users tbody td.dataTables_empty').html('<div style="margin-bottom:12px">თქვენს სიაში ვერ მოიძებნა</div><a class="mp-btn edit-order-detail" href="javascript:void(0)" style="display:inline-flex"><i class="bi bi-search"></i><span style="display:inline">მოძებნე ყველა პროდუქტში</span></a>');
+                        return;
+                    }
+
                     // თუ მოდალი უკვე გახსნილია, მეორედ არ გავხსნათ
                     if ($('#modal_form_detail').hasClass('show')) {
                         return;

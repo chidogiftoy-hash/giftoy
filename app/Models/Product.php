@@ -42,6 +42,47 @@ class Product extends Model
         // Chain fluent methods for configuration options
     }
 
+    /**
+     * მოქნილი ძიება: სახელის ნაწილი, კოდი, მოდელი, რამდენიმე სიტყვა ნებისმიერი თანმიმდევრობით,
+     * ასევე ლათინური ასოებით აკრეფილი ქართული ("xmali" -> "ხმალი").
+     */
+    public function scopeGmSearch($query, $term)
+    {
+        $term = trim((string) $term);
+        if ($term === '') {
+            return $query;
+        }
+        $variants = [$term];
+        if (preg_match('/[a-z]/i', $term) && !preg_match('/[ა-ჰ]/u', $term)) {
+            $map = ['sh' => 'შ', 'ch' => 'ჩ', 'zh' => 'ჟ', 'dz' => 'ძ', 'ts' => 'ც', 'kh' => 'ხ', 'gh' => 'ღ',
+                'a' => 'ა', 'b' => 'ბ', 'g' => 'გ', 'd' => 'დ', 'e' => 'ე', 'v' => 'ვ', 'z' => 'ზ', 't' => 'თ', 'i' => 'ი',
+                'k' => 'კ', 'l' => 'ლ', 'm' => 'მ', 'n' => 'ნ', 'o' => 'ო', 'p' => 'პ', 'r' => 'რ', 's' => 'ს', 'u' => 'უ',
+                'f' => 'ფ', 'q' => 'ქ', 'y' => 'ყ', 'c' => 'ც', 'x' => 'ხ', 'j' => 'ჯ', 'h' => 'ჰ', 'w' => 'წ'];
+            $geo = strtr(mb_strtolower($term), $map);
+            if ($geo !== mb_strtolower($term)) {
+                $variants[] = $geo;
+            }
+        }
+        $table = $this->getTable();
+        return $query->where(function ($w) use ($variants, $table) {
+            foreach ($variants as $variant) {
+                $w->orWhere(function ($all) use ($variant, $table) {
+                    foreach (preg_split('/\s+/u', $variant, -1, PREG_SPLIT_NO_EMPTY) as $word) {
+                        $like = '%' . addcslashes($word, '%_\\') . '%';
+                        $all->where(function ($any) use ($like, $word, $table) {
+                            $any->where($table . '.title', 'LIKE', $like)
+                                ->orWhere($table . '.barcode', 'LIKE', $like)
+                                ->orWhere($table . '.barcodes', 'LIKE', $like);
+                            if (ctype_digit($word) && strlen($word) < 10) {
+                                $any->orWhere($table . '.id', (int) $word);
+                            }
+                        });
+                    }
+                });
+            }
+        });
+    }
+
     public function category()
     {
         return $this->belongsTo(Category::class,'category_id','infinati_category_id');
