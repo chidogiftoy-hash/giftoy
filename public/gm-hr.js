@@ -62,7 +62,7 @@ b.onclick=function(){try{go("profile")}catch(e){}};r.appendChild(b)}catch(e){}}
 function start(){try{new MutationObserver(function(){add()}).observe(document.body,{childList:true,subtree:true})}catch(e){}add()}
 if(document.body)start();else document.addEventListener("DOMContentLoaded",start)})();
 ;(function(){/* ადმინის გვერდის ზედა ზოლიდან მოთხოვნილი მოქმედება (SOS, ჩატი, ძიება) — იხ. gm-shell.js */
-var M={sos:function(){sosOpen()},chat:function(){tbChatGo()},fn:function(){openFn()},notice:function(){tbTestNotice()}};
+var M={sos:function(){sosOpen()},chat:function(){tbChatGo()},fn:function(){openFn()},notice:function(){tbTestNotice()},"issue-new":function(){go("workchat");setTimeout(function(){try{GWC.issue("new=1")}catch(e){}},400)}};
 var n=0,iv=setInterval(function(){try{if(typeof go==="function"&&typeof S!=="undefined"&&S.emp){clearInterval(iv);var w=window.name||"";if(w.indexOf("gmdo:")===0){window.name="";var f=M[w.slice(5)];if(f)setTimeout(function(){try{f()}catch(e){}},300)}}}catch(e){}if(++n>80)clearInterval(iv)},250)})();
 ;(function(){/* ინტერფეისის (თემის) შეცვლა მხოლოდ დადასტურების შემდეგ; შეცვლისთანავე ახალი სახე ინახება ყველა გვერდისთვის */
 function ask(name,yes){var o=document.createElement("div");o.id="gm-thc";o.style.cssText="position:fixed;left:0;top:0;right:0;bottom:0;z-index:4000;background:rgba(15,23,42,.5);display:grid;place-items:center;padding:16px";

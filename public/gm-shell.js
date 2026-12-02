@@ -6,6 +6,8 @@
 (function () {
   'use strict';
   if (window.top !== window) return;
+  // საკითხის რეგისტრაცია ყველგან ერთი ფორმით ხდება — HR-ის ფორმით (სამსახურებრივი ჩატი → საკითხის რეგისტრაცია)
+  if (/^\/admin\/tickets\/create(_admin)?\/?$/.test(location.pathname)) { try { window.name = 'gmdo:issue-new'; } catch (e) {} location.replace('/hr'); return; }
   var st;
   try { st = JSON.parse(localStorage.getItem('gm_shell') || 'null'); } catch (e) { st = null; }
   if (!st || !st.v) return;

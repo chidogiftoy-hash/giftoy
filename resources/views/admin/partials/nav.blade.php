@@ -57,7 +57,7 @@
     if ($hrRole) {
         $mine[] = $hr('განაცხადები', 'req', 'requests');
         $mine[] = $hr('გრაფიკი და დრო', 'clock', 'work');
-        $mine[] = $hr('სამსახურებრივი ჩატი', 'chat', 'workchat');
+        $mine[] = $hr('ჩატი და საკითხები', 'chat', 'workchat');
         $mine[] = $hr('გამოკითხვა', 'survey', 'surveys');
         $mine[] = $hr('დოკუმენტები', 'folder', 'docs');
         $mine[] = $hr('ჩემი ხელფასი', 'card', 'payslip');
@@ -65,7 +65,6 @@
     if ($employee) {
         $mine[] = $lnk('ჩემი შეფასებები', 'star', route('admin.my.ratings'));
     }
-    $mine[] = $lnk('საკითხები', 'doc', route('admin.tickets.index'));
     $groups[] = ['ჩემი სამუშაო', $mine];
 
     // HR-ის მართვის სივრცის პუნქტები: მენიუდანვე იხსნება, ცალკე შესვლის გარეშე (ჩამოსაშლელი ჯგუფი).
