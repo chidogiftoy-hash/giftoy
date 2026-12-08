@@ -350,35 +350,87 @@ class CoreController extends Controller
         }
     }
 
+    /**
+     * ტელეფონით შესვლა (გასწორდა 2026-12-08):
+     *  - ნომერი მთლიანად უნდა ემთხვეოდეს (ადრე ნომრის ნაწილიც საკმარისი იყო და სხვისი ანგარიში იხსნებოდა);
+     *  - კოდი მიბმულია იმ მომხმარებელზე და ნომერზე, რომელზეც გაიგზავნა; ცარიელი კოდი აღარ გადის;
+     *  - კოდს 5 წუთი ვადა აქვს, ერთ კოდზე 5 ცდაა, გამოყენების შემდეგ უქმდება;
+     *  - ერთ ნომერზე 10 წუთში მაქსიმუმ 5 SMS, საათში მაქსიმუმ 10 არასწორი ცდა.
+     */
+    private function gmPhoneLoginUser($tel): ?User
+    {
+        $digits = preg_replace('/\D+/', '', (string) $tel) ?? '';
+        if (strlen($digits) === 12 && str_starts_with($digits, '995')) {
+            $digits = substr($digits, 3);
+        }
+        if (strlen($digits) !== 9) {
+            return null;
+        }
+        $user = User::where('tel', $digits)->where('is_active', 1)->first();
+        if (!$user) {
+            // ბაზაში ზოგი ნომერი 995-ით ან სხვა თავსართით წერია: ბოლო 9 ციფრი უნდა ემთხვეოდეს და ასეთი ერთადერთი იყოს
+            $found = User::where('tel', 'like', '%' . $digits)->where('is_active', 1)->limit(2)->get();
+            $user = $found->count() === 1 ? $found->first() : null;
+        }
+        return $user;
+    }
+
+    private function gmPhoneLoginForget(): void
+    {
+        session()->forget(['verification_code', 'verification_tel', 'verification_user_id', 'verification_expires', 'verification_attempts']);
+    }
+
     public function loginPhoneNumber(Request $request,MessageService $messageService)
     {
-        $user = User::where('tel','like', '%' . $request->tel . '%')->where('is_active',1)->first();
         info($request->tel.' - '.$request->ip());
         if($request->stage == 'send_otp'){
+            $user = $this->gmPhoneLoginUser($request->tel);
             if($user){
+                $sendKey = 'gm-otp-send:' . $user->id;
+                if (\Illuminate\Support\Facades\RateLimiter::tooManyAttempts($sendKey, 5)) {
+                    return jsonResponse(['status' => 0, 'message' => 'ძალიან ბევრი მოთხოვნა. სცადეთ 10 წუთში.']);
+                }
+                \Illuminate\Support\Facades\RateLimiter::hit($sendKey, 600);
                 $result = $messageService->verificationSms($user->tel);
+                session()->put('verification_user_id', $user->id);
+                session()->put('verification_expires', time() + 300);
+                session()->put('verification_attempts', 0);
                 return jsonResponse(['status' => 1]);
             }
             return jsonResponse(['status' => 0]);
         }
-
+        return jsonResponse(['status' => 0]);
     }
 
     public function loginPhoneNumberAuth(Request $request,MessageService $messageService)
     {
-        $user = User::where('tel','like', '%' . $request->tel . '%')->where('is_active',1)->first();
         info($request->tel.' - '.$request->ip());
-        if(session()->get('verification_code') == $request->verification_code){
-            $credentials = request()->only($user->email, $user->password);
-            if (Auth::loginUsingId($user->id)) {
-                return redirect('/hr');
-            } else {
-                return redirect()->back()->withErrors([
-                    'email' => 'Invalid credentials',
-                ]);
-            }
+        $fail = function (string $message) {
+            return redirect()->back()->with('error', $message);
+        };
+        $code = trim((string) $request->verification_code);
+        $sent = (string) session()->get('verification_code', '');
+        $userId = (int) session()->get('verification_user_id', 0);
+        if ($code === '' || $sent === '' || $userId < 1 || time() > (int) session()->get('verification_expires', 0)) {
+            return $fail('ვერიფიკაციის კოდი არასწორია ან ვადა გაუვიდა. მოითხოვეთ ახალი კოდი.');
         }
-        return redirect()->back()->with('error','ვერიფიკაციის კოდი არასწორია!');
+        $failKey = 'gm-otp-fail:' . $userId;
+        $attempts = (int) session()->get('verification_attempts', 0) + 1;
+        session()->put('verification_attempts', $attempts);
+        $user = User::where('id', $userId)->where('is_active', 1)->first();
+        if ($attempts > 5 || !$user || (string) session()->get('verification_tel', '') !== (string) $user->tel
+            || \Illuminate\Support\Facades\RateLimiter::tooManyAttempts($failKey, 10)) {
+            $this->gmPhoneLoginForget();
+            return $fail('ძალიან ბევრი არასწორი ცდა ან კოდი აღარ მოქმედებს. მოითხოვეთ ახალი კოდი.');
+        }
+        if (!hash_equals($sent, $code)) {
+            \Illuminate\Support\Facades\RateLimiter::hit($failKey, 3600);
+            return $fail('ვერიფიკაციის კოდი არასწორია!');
+        }
+        $this->gmPhoneLoginForget();
+        Auth::loginUsingId($user->id);
+        $request->session()->regenerate();
+        return redirect('/hr');
     }
 
     public function products(Request $request)
