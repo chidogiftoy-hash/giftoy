@@ -203,13 +203,10 @@ T+'td:nth-child(7)>.o-acts{display:none!important}'+
 '#gm-sheet .sh-i.grn{color:#2e7d32}#gm-sheet .sh-i.grn svg{color:#2e7d32}'+
 '#gm-sheet .sh-i small{display:block;margin-top:2px;font-size:13px;font-weight:500;color:#5a5470}'+
 '#gm-sheet .sh-e{padding:10px 2px 16px;font-size:15px;color:#5a5470}'+
-'#gm-pop{position:fixed;inset:0;z-index:99996;display:flex;align-items:center;justify-content:center;background:rgba(20,16,40,.5)}'+
-'#gm-pop .gp-b{display:flex;flex-direction:column;width:min(1180px,96vw);height:92vh;border-radius:18px;overflow:hidden;background:#fff;box-shadow:0 20px 60px rgba(20,16,40,.35)}'+
-'#gm-pop .gp-h{display:flex;align-items:center;justify-content:space-between;gap:12px;flex:none;padding:8px 10px 8px 18px;border-bottom:1px solid #e6e0f7;font-size:16px;font-weight:700;color:#14121f}'+
-'#gm-pop .gp-x{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:6px 16px;border:1.5px solid #d9d0f5;border-radius:10px;background:#fff;color:#14121f;font:inherit;font-size:15px;font-weight:700;cursor:pointer}'+
-'#gm-pop .gp-x:hover{background:#f3effd}'+
-'#gm-pop iframe{flex:1;width:100%;min-height:0;border:0;background:#fff}'+
-'@media (max-width:767px){#gm-pop .gp-b{width:100vw;height:100vh;height:100dvh;border-radius:0}}';
+'#gm-sheet .sh-i>span{flex:1;min-width:0;text-align:left}#gm-sheet .sh-i .sh-eye{flex:none;display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:10px;background:#f3effd;color:#4b34c9}#gm-sheet .sh-i .sh-eye svg{color:#4b34c9}'+
+'#gm-sheet .sh-m{margin:0 0 9px;padding:10px 14px;border-radius:12px;background:#f6f3fd;font-size:15px;line-height:1.45;color:#14121f;white-space:pre-wrap;word-break:break-word}'+
+'#gm-sheet .sh-m b{display:block;margin-bottom:3px;font-size:13px;font-weight:600;color:#5a5470;white-space:normal}#gm-sheet .sh-m.me{background:#eaf6ec}'+
+'#gm-sheet .sh-m img{display:block;max-width:100%;max-height:320px;margin-top:8px;border-radius:10px}';
 if(!PH){var D='html.gm-snd-d ',B=D+'#blogs ',L='1px solid #eeeaf4';css+=
 D+'#blogs{display:block!important;width:100%!important;border:0!important;margin:0!important;white-space:normal!important}'+
 B+'thead{display:none!important}'+
@@ -283,7 +280,7 @@ function icon(t,a){var h=a.innerHTML||'';if(/დათვალ/.test(t)||/fa-ey
 function sheet(title,sub,items,empty){var old=document.getElementById('gm-sheet');if(old)old.remove();
 var o=document.createElement('div');o.id='gm-sheet';o.setAttribute('role','dialog');o.setAttribute('aria-modal','true');
 var p=document.createElement('div');p.className='sh-p';p.innerHTML='<div class="sh-h"></div><div class="sh-t">'+esc(title)+'</div>'+(sub?'<div class="sh-s">'+esc(sub)+'</div>':'')+(items.length?'':'<div class="sh-e">'+esc(empty||'')+'</div>');
-items.forEach(function(it){var b=document.createElement('button');b.type='button';b.className='sh-i'+(it.cls?' '+it.cls:'');b.innerHTML=it.icon+'<span>'+esc(it.label)+(it.note?'<small>'+esc(it.note)+'</small>':'')+'</span>';
+items.forEach(function(it){var b=document.createElement('button');b.type='button';b.className='sh-i'+(it.cls?' '+it.cls:'');b.innerHTML=it.icon+'<span>'+esc(it.label)+(it.note?'<small>'+esc(it.note)+'</small>':'')+'</span>'+(it.tail?'<i class="sh-eye" aria-hidden="true">'+it.tail+'</i>':'');
 b.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();close();setTimeout(it.run,0)});p.appendChild(b)});
 o.appendChild(p);
 function close(){o.remove();document.removeEventListener('keydown',key,true)}
@@ -304,17 +301,21 @@ fetch('/gm-tickets',{credentials:'same-origin',cache:'no-store',headers:{Accept:
 function nk(x){return String(x==null?'':x).toLowerCase().replace(/[^0-9a-z\u10d0-\u10ff]+/g,'')}
 function same(p,w){p=nk(p);w=nk(w);return !!p&&!!w&&(p===w||(Math.min(p.length,w.length)>=8&&(p.indexOf(w)>=0||w.indexOf(p)>=0)))}
 function hr(name){try{window.name=name}catch(e){}location.href='/hr'}
-/* საკითხი იმავე გვერდზე იხსნება ფანჯარაში და იქვე იხურება (2026-12-08): /hr ჩარჩოში, ჩარჩოს სახელი = იგივე ნიშანი, რასაც gm-hr.js კითხულობს */
-function pop(name,title){var old=document.getElementById('gm-pop');if(old)old.remove();
-var o=document.createElement('div');o.id='gm-pop';o.setAttribute('role','dialog');o.setAttribute('aria-modal','true');
-var b=document.createElement('div');b.className='gp-b';var h=document.createElement('div');h.className='gp-h';h.innerHTML='<span>'+esc(title||'საკითხი')+'</span>';
-var x=document.createElement('button');x.type='button';x.className='gp-x';x.textContent='✕ დახურვა';h.appendChild(x);
-var f=document.createElement('iframe');f.setAttribute('name',name);f.title=title||'საკითხი';f.src='/hr';
-b.appendChild(h);b.appendChild(f);o.appendChild(b);
-function close(){o.remove();document.removeEventListener('keydown',key,true);try{ISS={};ALLat=0}catch(e){}}
-function key(e){if(e.key==='Escape')close()}
-x.addEventListener('click',function(e){e.preventDefault();close()});o.addEventListener('click',function(e){if(e.target===o)close()});document.addEventListener('keydown',key,true);
-(document.body||document.documentElement).appendChild(o);try{x.focus()}catch(e){}}
+/* საკითხის ნახვა იმავე ფანჯარაში (2026-12-08): იგივე სია-ფანჯარა, შიგნით მიმოწერა; ცარიელ ადგილზე დაჭერით იხურება */
+var STL={cancel:'გაუქმებული',pending:'მიმდინარე',preparing:'მუშავდება',done:'შესრულებული',completed:'დასრულებული',show_user:'შენიშვნა'};
+function when(x){try{var d=new Date(x);if(isNaN(d))return '';var z=function(n){return (n<10?'0':'')+n};return z(d.getDate())+'.'+z(d.getMonth()+1)+' '+z(d.getHours())+':'+z(d.getMinutes())}catch(e){return ''}}
+function view(t){var ttl='#'+t.id+' · '+(t.title||'საკითხი');
+sheet(ttl,[t.statusLabel,t.place].filter(Boolean).join(' · ')||'',[{icon:I.sms,label:'პასუხის დაწერა',note:'გაიხსნება საკითხების გვერდი',run:function(){hr('gmdo:issue:'+t.id)}}],'');
+var p=document.querySelector('#gm-sheet .sh-p');if(!p)return;var first=p.querySelector('.sh-i');
+var ld=document.createElement('div');ld.className='sh-e';ld.textContent='იტვირთება…';p.insertBefore(ld,first);
+fetch('/gm-tickets/full?id='+encodeURIComponent(t.id),{credentials:'same-origin',cache:'no-store',headers:{Accept:'application/json'}}).then(function(r){return r.ok?r.json():null}).catch(function(){return null}).then(function(j){
+if(!ld.parentNode)return;var it=null;((j&&j.issues)||[]).forEach(function(x){if(String(x.id)===String(t.id))it=x});
+if(!it){ld.textContent='საკითხი ვერ ჩაიტვირთა — სცადეთ ხელახლა.';return}
+var me=j.me&&j.me.id,sb=p.querySelector('.sh-s');if(sb){sb.textContent=[STL[it.status]||it.status,(it.users||[]).map(function(u){return u.name}).filter(Boolean).slice(0,4).join(', ')].filter(Boolean).join(' · ')}
+var ms=it.messages||[];if(!ms.length){ld.textContent='შეტყობინება არ არის.';return}
+ms.forEach(function(m){var d=document.createElement('div');d.className='sh-m'+(m.uid===me?' me':'');
+d.innerHTML='<b>'+esc([m.name,m.place,when(m.at)].filter(Boolean).join(' · '))+'</b>'+esc(String(m.text||'').replace(/<[^>]*>/g,' ').replace(/&nbsp;/g,' ').trim())+(m.img?'<img alt="" loading="lazy" src="'+esc(m.img)+'">':'');p.insertBefore(d,first)});
+ld.remove()})}
 function row(tr){try{
 if(tr.getAttribute('data-sn')||tr.children.length<7)return;tr.setAttribute('data-sn','1');
 var td=tr.children,nb=td[1].querySelector('.o-num'),num=nb?(nb.textContent||'').trim():'';
@@ -334,8 +335,8 @@ ch.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();h
 if(num){var is=document.createElement('button');is.type='button';is.className='sn-b sn-iss';is.innerHTML='<span class="sn-n z">0</span><span>მიმდინარე საკითხები</span>';line.appendChild(is);
 var got=null,gA=null,gB=null;function mix(){var m={},l=[];(gB||[]).concat(gA||[]).forEach(function(t){if(t&&!m[t.id]){m[t.id]=1;l.push(t)}});got=(gA||gB)?l:null;var n=l.length,c=is.querySelector('.sn-n');c.textContent=n>99?'99+':String(n);c.classList.toggle('z',!n)}
 issues(num,function(rows){gA=rows;mix()});if(b)allOpen(function(rows){gB=rows?rows.filter(function(t){return same(t.place,b)}):null;mix()});
-is.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();var list=(got||[]).map(function(t){return {icon:I.iss,label:'#'+t.id+' · '+(t.title||'საკითხი'),note:[t.statusLabel,t.last].filter(Boolean).join(' · '),run:function(){pop('gmdo:issue:'+t.id,'#'+t.id+' · '+(t.title||'საკითხი'))}}});
-list.push({icon:I.plus,label:'ახალი საკითხი',cls:'grn',run:function(){pop('gmdo:issue-new','ახალი საკითხი')}});
+is.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();var list=(got||[]).map(function(t){return {icon:I.iss,label:'#'+t.id+' · '+(t.title||'საკითხი'),note:[t.statusLabel,t.last].filter(Boolean).join(' · '),tail:I.eye,run:function(){view(t)}}});
+list.push({icon:I.plus,label:'ახალი საკითხი',cls:'grn',run:function(){hr('gmdo:issue-new')}});
 sheet('#'+num+' · საკითხები',got==null?'იტვირთება ან ვერ ჩაიტვირთა — სცადეთ ხელახლა.':(got.length?(b?'მიმღები საწყობის ღია საკითხები და ისინი, სადაც ეს შეკვეთაა ნახსენები':'ღია საკითხები, სადაც ეს შეკვეთაა ნახსენები'):''),list,'')})}
 /* მოქმედებები */
 var acts=td[6].querySelector('.o-acts'),links=acts?[].slice.call(acts.querySelectorAll('a,button')):[];
