@@ -24,12 +24,13 @@ user-scalable=no">
 <script src="/gm-shell.js?v={{ @filemtime(public_path('gm-shell.js')) ?: 1 }}"></script>
 <link rel="stylesheet" href="/gm-fix.css?v={{ @filemtime(public_path('gm-fix.css')) ?: 1 }}">
 <script src="/gm-fix.js?v={{ @filemtime(public_path('gm-fix.js')) ?: 1 }}"></script>
-<!-- gm-wait: შეკვეთის აგროვება (3/2) — ძველი სათაური/ცხრილი არ გამოჩნდეს, სანამ ახალი ბარათები არ აეწყობა -->
-<style id="gm-wait-css">html.gm-wait .page-title-box h4,html.gm-wait #blogs,html.gm-wait #blogs_wrapper{visibility:hidden!important}</style>
-<script>(function(){try{if(!/^\/admin\/orders\/3\/2\/?$/.test(location.pathname))return;var d=document.documentElement,t0=Date.now();d.classList.add('gm-wait');
-function ok(){var h=document.querySelector('.page-title-box h4');if(h&&(h.textContent||'').indexOf('შეკვეთის აგროვება')<0)return false;var r=document.querySelectorAll('#blogs tbody tr');if(!r.length)return document.readyState==='complete';
-for(var i=0;i<r.length;i++){if(r[i].children.length>=7&&!r[i].getAttribute('data-sn'))return false}return true}
-(function tick(){if(Date.now()-t0>3000||ok()){d.classList.remove('gm-wait');return}setTimeout(tick,25)})()}catch(e){document.documentElement.classList.remove('gm-wait')}})()</script>
+<!-- gm-wait v2: შეკვეთის აგროვება (3/2) და შეკვეთის გვერდი (ტელეფონი) — ძველი დიზაინი არ გამოჩნდეს, სანამ ახალი არ აეწყობა -->
+<style id="gm-wait-css">html.gm-wait .page-content{visibility:hidden!important}</style>
+<script>(function(){try{var p=location.pathname,d=document.documentElement,t0=Date.now(),ok=null;
+if(/^\/admin\/orders\/3\/2\/?$/.test(p)){ok=function(){var h=document.querySelector('.page-title-box h4');if(h&&(h.textContent||'').indexOf('შეკვეთის აგროვება')<0)return false;var r=document.querySelectorAll('#blogs tbody tr');if(!r.length)return document.readyState==='complete';for(var i=0;i<r.length;i++){if(r[i].children.length>=7&&!r[i].getAttribute('data-sn'))return false}return true}}
+else if(/^\/admin\/orders\/edit\/\d+\/\d+\/?$/.test(p)&&window.matchMedia&&window.matchMedia('(max-width: 767px)').matches){ok=function(){return !!document.querySelector('.oe-top')}}
+if(!ok)return;d.classList.add('gm-wait');
+(function tick(){var t=Date.now()-t0>3000;try{t=t||ok()}catch(e){t=true}if(t){d.classList.remove('gm-wait');return}setTimeout(tick,25)})()}catch(e){document.documentElement.classList.remove('gm-wait')}})()</script>
 </head>
 
 <body data-sidebar="dark" data-layout-mode="light">
