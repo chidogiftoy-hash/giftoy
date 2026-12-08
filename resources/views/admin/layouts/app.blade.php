@@ -24,6 +24,12 @@ user-scalable=no">
 <script src="/gm-shell.js?v={{ @filemtime(public_path('gm-shell.js')) ?: 1 }}"></script>
 <link rel="stylesheet" href="/gm-fix.css?v={{ @filemtime(public_path('gm-fix.css')) ?: 1 }}">
 <script src="/gm-fix.js?v={{ @filemtime(public_path('gm-fix.js')) ?: 1 }}"></script>
+<!-- gm-wait: შეკვეთის აგროვება (3/2) — ძველი სათაური/ცხრილი არ გამოჩნდეს, სანამ ახალი ბარათები არ აეწყობა -->
+<style id="gm-wait-css">html.gm-wait .page-title-box h4,html.gm-wait #blogs,html.gm-wait #blogs_wrapper{visibility:hidden!important}</style>
+<script>(function(){try{if(!/^\/admin\/orders\/3\/2\/?$/.test(location.pathname))return;var d=document.documentElement,t0=Date.now();d.classList.add('gm-wait');
+function ok(){var h=document.querySelector('.page-title-box h4');if(h&&(h.textContent||'').indexOf('შეკვეთის აგროვება')<0)return false;var r=document.querySelectorAll('#blogs tbody tr');if(!r.length)return document.readyState==='complete';
+for(var i=0;i<r.length;i++){if(r[i].children.length>=7&&!r[i].getAttribute('data-sn'))return false}return true}
+(function tick(){if(Date.now()-t0>3000||ok()){d.classList.remove('gm-wait');return}setTimeout(tick,25)})()}catch(e){document.documentElement.classList.remove('gm-wait')}})()</script>
 </head>
 
 <body data-sidebar="dark" data-layout-mode="light">
