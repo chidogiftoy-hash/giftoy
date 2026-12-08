@@ -575,24 +575,6 @@
 })();
 </script>
 @endif
-@if(request()->type == 2)
-<script>
-/* 2026-12-08: მხოლოდ ამ გვერდზე (შეკვეთის გაგზავნა/აგროვება): „შეცვლის“ ფანჯარაში „დაამატეთ რაოდენობა“ დამალულია,
-   „რაოდენობა“ კი ფანჯრის გახსნისთანავე მონიშნულია. საერთო ფანჯარა (ინვენტარიზაცია და სხვა) არ შეცვლილა. */
-(function(){
-    var seen=null;
-    function fix(){
-        var a=document.getElementById('additional_quantity');
-        if(!a||a===seen)return;seen=a;
-        var g=a.closest('.form-group');(g||a).style.setProperty('display','none','important');
-        var q=document.getElementById('quantity');if(!q)return;
-        var f=function(){try{q.focus();q.select()}catch(e){}};setTimeout(f,60);setTimeout(f,450);
-    }
-    try{new MutationObserver(fix).observe(document.body,{childList:true,subtree:true})}catch(e){}
-    try{window.jQuery&&jQuery(document).on('shown.bs.modal',function(){seen=null;fix()})}catch(e){}
-})();
-</script>
-@endif
                                     <div id="mobileFilter" class="d-flex align-items-center">
 
 <a class="btn btn-sm btn-primary shadow btn-xs sharp mr-1 edit-order-detail"
@@ -2207,6 +2189,72 @@ C33.095,23.681,33.095,24.315,32.704,24.706z"/>
         cursor:pointer;
     ">✕</button>
 </div>
+
+@if(request()->type == 2)
+@php
+    // 2026-12-08: „შეცვლის“ ფანჯრის ახალი სახე მხოლოდ ამ გვერდზე — პროდუქტის მონაცემები ფანჯრისთვის (შეკვეთის სტრიქონის id-ით).
+    $gmItems = [];
+    foreach (($orderProducts ?? []) as $gmD) {
+        $gmP = $gmD->product; if (!$gmP) { continue; }
+        $gmRaw = $gmP->barcodes ?? null; $gmList = [];
+        if (!blank($gmRaw)) {
+            if (is_string($gmRaw)) { $gmDec = json_decode($gmRaw, true); $gmRaw = is_array($gmDec) ? $gmDec : preg_split('/[\s,;|]+/', $gmRaw); }
+            $gmList = collect((array) $gmRaw)->flatten()->map(fn ($x) => trim((string) $x))->filter()->reject(fn ($x) => $x === (string) $gmP->barcode)->unique()->values()->all();
+        }
+        $gmItems[$gmD->id] = ['img' => $gmP->get_image ?: '', 'title' => (string) $gmP->title, 'barcode' => (string) $gmP->barcode, 'extra' => $gmList];
+    }
+@endphp
+<style>
+    form.gm-pe .row>*:not(.gm-pe-box){display:none!important}
+    form.gm-pe .gm-pe-box{display:block;width:100%;padding:0 12px}
+    .modal:has(form.gm-pe) .modal-footer{display:none!important}
+    .gm-pe-card{display:flex;align-items:center;gap:16px;padding:14px;border-radius:18px;background:#efedf9;margin:0 0 14px}
+    .gm-pe-card img{flex:none;width:92px;height:92px;object-fit:contain;border-radius:10px;background:#fff}
+    .gm-pe-card b{display:block;font-size:18px;font-weight:800;color:#14121f;line-height:1.3}
+    .gm-pe-card span{display:block;margin-top:6px;font-size:16px;color:#5a5470;letter-spacing:.02em}
+    .gm-pe-x{margin:0 0 16px;border:1.5px solid #d9d0f5;border-radius:16px;background:#fff}
+    .gm-pe-x summary,.gm-pe-x .gm-pe-xh{display:flex;align-items:center;justify-content:space-between;min-height:54px;padding:0 18px;font-size:16px;font-weight:700;color:#14121f;list-style:none;cursor:pointer}
+    .gm-pe-x summary::-webkit-details-marker{display:none}
+    .gm-pe-x summary::after{content:"";width:10px;height:10px;border-right:2px solid #5a5470;border-bottom:2px solid #5a5470;transform:rotate(45deg);margin-top:-4px;transition:transform .15s}
+    .gm-pe-x[open] summary::after{transform:rotate(-135deg);margin-top:4px}
+    .gm-pe-x ul{margin:0;padding:0 18px 12px;list-style:none}.gm-pe-x li{padding:6px 0;font-size:16px;color:#14121f;border-top:1px solid #efedf9}
+    .gm-pe-x.off{background:#ecebf1;border-color:#dcdae4}.gm-pe-x.off .gm-pe-xh{color:#9a97a8;cursor:default}
+    .gm-pe-l{margin:0 2px 8px;font-size:16px;font-weight:700;color:#14121f}
+    .gm-pe-row{display:flex;gap:12px;align-items:stretch}
+    .gm-pe-row #quantity{flex:1 1 50%;min-width:0;height:58px;border:1.5px solid #d9d0f5!important;border-radius:16px!important;font-size:22px!important;padding:0 16px!important;background:#fff!important}
+    .gm-pe-save{flex:1 1 50%;display:inline-flex;align-items:center;justify-content:center;gap:10px;height:58px;border:0;border-radius:16px;background:#4535b5;color:#fff;font-size:18px;font-weight:800;cursor:pointer}
+    .gm-pe-save svg{width:24px;height:24px}
+</style>
+<script>
+(function(){
+    var D=@json($gmItems, JSON_UNESCAPED_UNICODE),seen=null;
+    function esc(x){return String(x==null?'':x).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+    function build(){
+        var q=document.getElementById('quantity');if(!q||q===seen)return;
+        var form=q.closest('form');if(!form||!form.querySelector('.save-order-product'))return;seen=q;
+        var save=form.querySelector('.save-order-product'),id=save.getAttribute('data-id'),it=D[id]||{};
+        var im=form.querySelector('#product_image');
+        var title=it.title||((form.querySelector('#product_title')||{}).textContent||'').replace(/\s+-\s+\S*$/,'').trim();
+        var img=it.img||(im&&im.getAttribute('src'))||'',code=it.barcode||'',extra=it.extra||[];
+        var row=form.querySelector('.row')||form;
+        var box=document.createElement('div');box.className='gm-pe-box';
+        box.innerHTML='<div class="gm-pe-card">'+(img?'<img alt="" src="'+esc(img)+'">':'')+'<div><b>'+esc(title)+'</b>'+(code?'<span>'+esc(code)+'</span>':'')+'</div></div>'+
+            (extra.length?'<details class="gm-pe-x"><summary>დამატებითი შტრიხკოდი</summary><ul>'+extra.map(function(x){return '<li>'+esc(x)+'</li>'}).join('')+'</ul></details>'
+                         :'<div class="gm-pe-x off" aria-disabled="true"><div class="gm-pe-xh">დამატებითი შტრიხკოდი</div></div>')+
+            '<div class="gm-pe-l">რაოდენობა</div><div class="gm-pe-row"></div>';
+        var r=box.querySelector('.gm-pe-row');r.appendChild(q);
+        var b=document.createElement('button');b.type='button';b.className='gm-pe-save';
+        b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>შენახვა</span>';
+        b.addEventListener('click',function(e){e.preventDefault();save.click()});r.appendChild(b);
+        q.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();save.click()}});
+        row.insertBefore(box,row.firstChild);form.classList.add('gm-pe');
+        var f=function(){try{q.focus();q.select()}catch(e){}};setTimeout(f,60);setTimeout(f,450);
+    }
+    try{new MutationObserver(build).observe(document.body,{childList:true,subtree:true})}catch(e){}
+    try{window.jQuery&&jQuery(document).on('shown.bs.modal',function(){build()})}catch(e){}
+})();
+</script>
+@endif
 
 @endsection
 
