@@ -109,6 +109,12 @@ Route::any('/hr/{path?}', [HrController::class, 'handle'])
         $q->whereHas('users', fn ($u) => $u->where('users.id', $me->id));
     }
     $arch ? $q->whereNotIn('status', $open) : $q->whereIn('status', $open);
+    // 2026-12-09: ?unread=1 — მხოლოდ წაუკითხავების რაოდენობა (ზედა ღილაკისთვის), სიის ჩამოტვირთვის გარეშე
+    if ($request->boolean('unread')) {
+        $n = \Illuminate\Support\Facades\DB::table('ticket_users')->where('user_id', $me->id)->where('is_unread', 1)
+            ->whereIn('ticket_id', (clone $q)->reorder()->select('tickets.id'))->count();
+        return response()->json(['unread' => $n, 'rows' => []])->header('Cache-Control', 'private, no-store');
+    }
     $term = trim((string) $request->input('q', ''));
     if ($term !== '') {
         $q->where(function ($w) use ($term) {
@@ -118,7 +124,18 @@ Route::any('/hr/{path?}', [HrController::class, 'handle'])
               ->orWhereHas('ticket_messages', fn ($m) => $m->where('message', 'like', '%' . $term . '%'));
         });
     }
-    $tickets = $q->limit($arch ? 400 : 300)->get();
+    // 2026-12-09: ?per=10&page=N — გვერდებად (ძველი საკითხები მხოლოდ მაშინ იტვირთება, როცა იმ გვერდზე გადახვალ)
+    $per = (int) $request->input('per', 0);
+    $page = max(1, (int) $request->input('page', 1));
+    $more = false;
+    if ($per > 0) {
+        $per = min($per, 50);
+        $tickets = $q->offset(($page - 1) * $per)->limit($per + 1)->get();
+        $more = $tickets->count() > $per;
+        $tickets = $tickets->take($per)->values();
+    } else {
+        $tickets = $q->limit($arch ? 400 : 300)->get();
+    }
     $ids = $tickets->pluck('id');
     $firstIds = \App\Models\TicketMessage::whereIn('ticket_id', $ids)->selectRaw('MIN(id) as id')->groupBy('ticket_id')->pluck('id');
     $lastIds = \App\Models\TicketMessage::whereIn('ticket_id', $ids)->selectRaw('MAX(id) as id')->groupBy('ticket_id')->pluck('id');
@@ -140,7 +157,7 @@ Route::any('/hr/{path?}', [HrController::class, 'handle'])
             'unread' => isset($unread[$t->id]),
         ];
     })->values();
-    return response()->json(['rows' => $rows])->header('Cache-Control', 'private, no-store');
+    return response()->json(['rows' => $rows, 'page' => $page, 'more' => $more])->header('Cache-Control', 'private, no-store');
 })->middleware('auth')->name('gm.tickets');
 
 // ===== საკითხები HR-ის ფორმისთვის (ძველი დიზაინი, ნამდვილი მონაცემები) =====
