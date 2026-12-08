@@ -306,7 +306,9 @@ var ALL=null,ALLat=0,ALLq=[],ALLb=0;
 function allOpen(cb){if(ALL&&Date.now()-ALLat<120000){cb(ALL);return}ALLq.push(cb);if(ALLb)return;ALLb=1;
 fetch('/gm-tickets',{credentials:'same-origin',cache:'no-store',headers:{Accept:'application/json'}}).then(function(r){return r.ok?r.json():null}).catch(function(){return null}).then(function(j){ALLb=0;var rows=j&&j.rows?j.rows:null;if(rows){ALL=rows;ALLat=Date.now()}var l=ALLq;ALLq=[];l.forEach(function(f){try{f(rows)}catch(e){}})})}
 function nk(x){return String(x==null?'':x).toLowerCase().replace(/[^0-9a-z\u10d0-\u10ff]+/g,'')}
-function same(p,w){p=nk(p);w=nk(w);return !!p&&!!w&&(p===w||(Math.min(p.length,w.length)>=8&&(p.indexOf(w)>=0||w.indexOf(p)>=0)))}
+/* 2026-12-08: „N4“ აღარ ემთხვევა „N40“-ს — ნაწილობრივი დამთხვევა მხოლოდ მაშინ, როცა მის შემდეგ ციფრი არ მოდის */
+function inn(a,b){var i=a.indexOf(b);while(i>=0){var nx=a.charAt(i+b.length);if(!/[0-9]/.test(nx)&&!(i>0&&/[0-9]/.test(a.charAt(i-1))&&/^[0-9]/.test(b)))return true;i=a.indexOf(b,i+1)}return false}
+function same(p,w){p=nk(p);w=nk(w);return !!p&&!!w&&(p===w||(Math.min(p.length,w.length)>=8&&(inn(p,w)||inn(w,p))))}
 function hr(name){try{window.name=name}catch(e){}location.href='/hr'}
 /* საკითხის ნახვა იმავე ფანჯარაში (2026-12-08): იგივე სია-ფანჯარა, შიგნით მიმოწერა; ცარიელ ადგილზე დაჭერით იხურება */
 var STL={cancel:'გაუქმებული',pending:'მიმდინარე',preparing:'მუშავდება',done:'შესრულებული',completed:'დასრულებული',show_user:'შენიშვნა'};
