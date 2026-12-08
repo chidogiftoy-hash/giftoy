@@ -15,6 +15,23 @@ Route::any('/hr/{path?}', [HrController::class, 'handle'])
 // გარეთ გამოტანილი ღილაკები (პინები) ანგარიშზე ინახება, რომ ყველა მოწყობილობაზე ერთნაირად ჩანდეს.
 \Illuminate\Support\Facades\Route::match(['get', 'post'], '/gm-pins', function (\Illuminate\Http\Request $request) {
     $file = storage_path('app/gm-pins/' . (int) $request->user()->id . '.json');
+    // 2026-12-08: პინის ბმული სრულ მისამართად ინახება. დომენის შეცვლის შემდეგ (giftoy.chido.ge → giftoy.ge) ძველი
+    // დომენის ბმულები თანამშრომლებს ძველ სერვერზე აგზავნიდა — ჩვენი ძველი დომენის ბმულს მიმდინარე დომენზე ვაბრუნებთ.
+    $rehost = function (array $pins, &$changed) use ($request) {
+        $here = strtolower($request->getHttpHost());
+        $base = rtrim(url('/'), '/');
+        foreach ($pins as $i => $p) {
+            if (!is_array($p) || !isset($p['h']) || !is_string($p['h'])) { continue; }
+            if (!preg_match('~^https?://([^/?#]+)(.*)$~i', $p['h'], $m)) { continue; }
+            $host = strtolower($m[1]);
+            if ($host === $here) { continue; }
+            if (preg_match('~(^|\.)chido\.ge$~', $host) || in_array($host, ['giftoy.ge', 'www.giftoy.ge'], true)) {
+                $pins[$i]['h'] = $base . ($m[2] === '' ? '/' : $m[2]);
+                $changed = true;
+            }
+        }
+        return $pins;
+    };
     if ($request->isMethod('post')) {
         $pins = $request->input('pins');
         if (!is_array($pins) || count($pins) > 60) { return response()->json(['ok' => false], 422); }
@@ -25,11 +42,23 @@ Route::any('/hr/{path?}', [HrController::class, 'handle'])
             foreach ($p as $k => $v) { if (is_string($k) && strlen($k) <= 12 && is_scalar($v)) { $row[$k] = mb_substr((string) $v, 0, 4000); } }
             $clean[] = $row;
         }
+        // შესწორებული სია ერთი ნიშნულით ახალი ინახება, რომ ბრაუზერმა ის სერვერიდან წამოიღოს და ძველი ბმულები ჩაანაცვლოს.
+        $changed = false;
+        $clean = $rehost($clean, $changed);
+        $t = (int) $request->input('t', 0) + ($changed ? 1 : 0);
         @mkdir(dirname($file), 0775, true);
-        file_put_contents($file, json_encode(['pins' => $clean, 't' => (int) $request->input('t', 0)], JSON_UNESCAPED_UNICODE), LOCK_EX);
+        file_put_contents($file, json_encode(['pins' => $clean, 't' => $t], JSON_UNESCAPED_UNICODE), LOCK_EX);
         return response()->json(['ok' => true]);
     }
     $saved = is_file($file) ? json_decode((string) file_get_contents($file), true) : null;
+    if (is_array($saved) && is_array($saved['pins'] ?? null)) {
+        $changed = false;
+        $saved['pins'] = $rehost($saved['pins'], $changed);
+        if ($changed) {
+            $saved['t'] = max((int) ($saved['t'] ?? 0) + 1, (int) round(microtime(true) * 1000));
+            file_put_contents($file, json_encode(['pins' => $saved['pins'], 't' => $saved['t']], JSON_UNESCAPED_UNICODE), LOCK_EX);
+        }
+    }
     return response()->json(is_array($saved) ? $saved : ['pins' => null, 't' => 0])->header('Cache-Control', 'no-store');
 })->middleware('auth')->withoutMiddleware([\App\Http\Middleware\VerifyCsrfToken::class])->name('gm.pins');
 
