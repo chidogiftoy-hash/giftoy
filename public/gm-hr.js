@@ -1,4 +1,4 @@
-window.__gmHr=47;/* ვერსიის ნიშანი: მენიუ (gm-nav.js) ამით ცნობს, რომ ბრაუზერში ძველი ასლია და ერთხელ განაახლებს */
+window.__gmHr=48;/* ვერსიის ნიშანი: მენიუ (gm-nav.js) ამით ცნობს, რომ ბრაუზერში ძველი ასლია და ერთხელ განაახლებს */
 ;(function(){/* V42 (Claude, 2026-12-08): სისწრაფე.
    1) სამუშაო სივრცის ჩამოტვირთვა იწყება gm-hr.js-ის ჩატვირთვისთანავე (DOMContentLoaded-ის ლოდინის გარეშე) — ~0.2 წმ.
    2) სერვერზე ზედმეტი შემოწმებები აღარ მიდის: დამალულ ჩანართში და როცა /hr-pulse.txt არ შეცვლილა (ბოლო რეალური
@@ -1151,7 +1151,7 @@ if(!install()){var n=0,iv=setInterval(function(){if(install()||++n>120)clearInte
      MutationObserver-ის პასუხი ეკრანზე გამოტანამდე სრულდება, ამიტომ შუალედური სახე აღარ ჩანს. gt-admin.js მზა ღილაკს ხედავს და მეორეს აღარ ამატებს;
    - პირველად გახსნისას (ჯერ არაფერი შენახული) ფილები უხილავია, სანამ სერვერიდან პინები და უფლება მოვა (მაქს. 1.5 წმ) — ადგილი იმავე დროს არ ხტება. */
 var F=null;function LS(){if(!F){F=document.createElement('iframe');F.style.display='none';F.setAttribute('aria-hidden','true');document.documentElement.appendChild(F)}return F.contentWindow.localStorage}
-var CK='gm_promo_c',U1='/admin/promotions',U2='/admin/promotions?as=reviewer';
+var CK='gm_promo_c',UID=function(){try{return (typeof S==='object'&&S&&S.me&&S.me.id)?String(S.me.id):''}catch(e){return ''}},U1='/admin/promotions',U2='/admin/promotions?as=reviewer';
 var I1='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h8l10 10-7 7L3 10z"></path><circle cx="7.2" cy="7.5" r="1.1"></circle></svg>';
 var I2='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 2 8 3v6.3c0 4.5-4.6 8-8 9.8-3.7-1.8-8-5.3-8-9.8V5z"></path><path d="m8 11 2.8 2.8 5.6-5.8"></path></svg>';
 var P=null;try{var c=JSON.parse(LS().getItem(CK)||'null');if(c&&c.t&&Date.now()-c.t<14*864e5)P=c}catch(e){}
@@ -1160,19 +1160,19 @@ function label2(){return 'აქციების დადასტურე�
 function mk(k){var b=document.createElement('button');b.type='button';b.className='eh-tile gm-pin';b.setAttribute('data-gt-promo',k);b.setAttribute('data-gi','5');b.setAttribute('data-gm-ph','1');b.style.order='-1';
  var i=document.createElement('span');i.className='eh-icon';i.innerHTML=k==='1'?I1:I2;b.appendChild(i);var s=document.createElement('span');s.textContent=k==='1'?'აქციების დამგეგმავი':label2();b.appendChild(s);
  b.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();location.href=k==='1'?U1:U2},true);return b}
-function ensure(){try{if(!P)return;var t=document.querySelector('.eh-tiles');if(!t)return;
- [['1',!!P.p],['2',!!P.c]].forEach(function(x){var b=t.querySelector(':scope>button[data-gt-promo="'+x[0]+'"]');
+function ensure(){try{var t=document.querySelector('.eh-tiles');if(!t)return;var u=UID(),mine=!!(P&&P.u&&u&&P.u===u&&P.ok);
+ [['1',mine&&!!P.p],['2',mine&&!!P.c]].forEach(function(x){var b=t.querySelector(':scope>button[data-gt-promo="'+x[0]+'"]');
   if(x[1]&&!b)t.appendChild(mk(x[0]));else if(!x[1]&&b&&b.hasAttribute('data-gm-ph'))b.remove()});
 }catch(e){}}
 /* პირველი გახსნა: სანამ საჭირო ცნობა არ მოვა, ფილები უხილავია (ადგილი რჩება) */
-var need={};if(gt&&!P)need.promo=1;try{if(!LS().getItem('gm_pins_t'))need.pins=1}catch(e){}
+var need={};if(!P)need.promo=1;try{if(!LS().getItem('gm_pins_t'))need.pins=1}catch(e){}
 function open(){try{document.documentElement.removeAttribute('data-gm-wait')}catch(e){}}
 function done(k){if(!need[k])return;delete need[k];if(!Object.keys(need).length)open()}
 try{var st=document.createElement('style');st.id='gm-stable';st.textContent='html[data-gm-wait] #app .eh-tiles{visibility:hidden!important}';document.head.appendChild(st)}catch(e){}
 if(Object.keys(need).length){try{document.documentElement.setAttribute('data-gm-wait','1')}catch(e){}setTimeout(open,1500);window.addEventListener('gm-pins-sync',function(){done('pins')})}
-function ping(){if(!gt){done('promo');return}
+function ping(){
  fetch('/gt/staff/ping',{credentials:'same-origin',cache:'no-store',headers:{'Accept':'application/json','X-Requested-With':'XMLHttpRequest'}}).then(function(r){return r.ok?r.json():null}).then(function(j){
-  if(j){P={p:!!(j.promo&&(j.promo_plan===undefined?true:!!j.promo_plan)),c:!!(j.promo&&j.promo_confirm),w:j.promo_waiting|0,t:Date.now()};try{LS().setItem(CK,JSON.stringify(P))}catch(e){}ensure()}
+  if(j){var u=UID();P={p:!!(j.promo&&(j.promo_plan===undefined?true:!!j.promo_plan)),c:!!(j.promo&&j.promo_confirm),w:j.promo_waiting|0,t:Date.now(),u:u,ok:!!u};if(!u){var k=0,iv=setInterval(function(){var v=UID();if(v||++k>40){clearInterval(iv);if(v){P.u=v;P.ok=true;try{LS().setItem(CK,JSON.stringify(P))}catch(e){}ensure()}}},250)}else{try{LS().setItem(CK,JSON.stringify(P))}catch(e){}}ensure()}else{P=null;try{LS().removeItem(CK)}catch(e){}ensure()}
   done('promo')}).catch(function(){done('promo')})}
 function start(){try{new MutationObserver(ensure).observe(document.body,{childList:true,subtree:true})}catch(e){}try{(window.__gmFns||[]).push(ensure)}catch(e){}ensure();ping()}
 if(document.body)start();else document.addEventListener('DOMContentLoaded',start);
