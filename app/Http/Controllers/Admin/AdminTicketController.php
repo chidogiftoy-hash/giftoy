@@ -17,6 +17,7 @@ class AdminTicketController extends Controller
     public function getProductsForAjax(Request $request)
     {
         $tickets = Ticket::query()->with('users','subject','ticket_messages.user.stock')->latest();
+        Ticket::gmNotBug($tickets); // „პრობლემის დაფიქსირება“ — მხოლოდ HR-ის „პრობლემებში“
         if(currentUser()->hasRole('თანამშრომელი')  || currentUser()->hasRole('საწყობის თანამშრომელი')){
             $tickets->whereHas('users', function ($q) {
                 $q->where('users.id', currentUser()->id);

@@ -1,4 +1,4 @@
-window.__gmHr=46;/* ვერსიის ნიშანი: მენიუ (gm-nav.js) ამით ცნობს, რომ ბრაუზერში ძველი ასლია და ერთხელ განაახლებს */
+window.__gmHr=47;/* ვერსიის ნიშანი: მენიუ (gm-nav.js) ამით ცნობს, რომ ბრაუზერში ძველი ასლია და ერთხელ განაახლებს */
 ;(function(){/* V42 (Claude, 2026-12-08): სისწრაფე.
    1) სამუშაო სივრცის ჩამოტვირთვა იწყება gm-hr.js-ის ჩატვირთვისთანავე (DOMContentLoaded-ის ლოდინის გარეშე) — ~0.2 წმ.
    2) სერვერზე ზედმეტი შემოწმებები აღარ მიდის: დამალულ ჩანართში და როცა /hr-pulse.txt არ შეცვლილა (ბოლო რეალური
@@ -1657,7 +1657,7 @@ var ST_NAME={o:'ღია',d:'გამოსწორებული',c:'გა
 function stPill(s){var k=stKey(s);return '<span class="gm-bs '+k+'">'+(k==='d'?'✓ ':'')+ST_NAME[k]+'</span>'}
 function isAdm(){try{return typeof role==='function'&&role()==='admin'}catch(e){return false}}
 function load(force){if(BUGS.loading||(!force&&BUGS.list&&Date.now()-BUGS.at<30000))return;BUGS.loading=true;
- getCsrf().then(function(d){BUGS.list=(d.issues||[]).filter(function(x){return x.title===TYPE}).sort(function(a,b){return String(b.createdAt).localeCompare(String(a.createdAt))});BUGS.err=''})
+ fetch('/gm-tickets/full?bugs=1&id=0',{credentials:'same-origin',cache:'no-store'}).then(function(r){return r.ok?r.json():Promise.reject(r.status)}).then(function(d){CSRF=d.csrf||CSRF;BUGS.list=(d.issues||[]).filter(function(x){return x.title===TYPE}).sort(function(a,b){return String(b.createdAt).localeCompare(String(a.createdAt))});BUGS.err=''})
  .catch(function(e){BUGS.err='ვერ ჩაიტვირთა ('+(e&&e.message||e)+')'}).then(function(){BUGS.at=Date.now();BUGS.loading=false;
   try{window.__gmBugOpen=(BUGS.list||[]).filter(function(x){return OPEN[x.status]}).length}catch(e){}badge();paint()})}
 function first(x){return (x.messages||[])[0]||{}}

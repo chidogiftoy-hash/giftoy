@@ -103,6 +103,8 @@ Route::any('/hr/{path?}', [HrController::class, 'handle'])
     $open = ['pending', 'preparing', 'show_user'];
     $labels = ['cancel' => 'გაუქმებული', 'pending' => 'მიმდინარე', 'preparing' => 'მუშავდება', 'done' => 'შესრულებული', 'completed' => 'დასრულებული', 'show_user' => 'შენიშვნა'];
     $q = \App\Models\Ticket::query()->with(['subject:id,title'])->latest('id');
+    // 2026-12-08: „პრობლემის დაფიქსირების“ შეტყობინებები საკითხებში აღარ ჩანს — მხოლოდ „პრობლემებში“.
+    \App\Models\Ticket::gmNotBug($q);
     if ($me->hasRole('თანამშრომელი') || $me->hasRole('საწყობის თანამშრომელი')) {
         $q->whereHas('users', fn ($u) => $u->where('users.id', $me->id));
     }
@@ -161,8 +163,10 @@ Route::any('/hr/{path?}', [HrController::class, 'handle'])
         $me = $request->user();
         $emp = $isEmp($me);
         $open = ['pending', 'preparing', 'show_user'];
-        $base = function () use ($me, $emp) {
+        $base = function () use ($me, $emp, $request) {
             $q = \App\Models\Ticket::query()->with(['subject:id,title', 'users', 'ticket_messages.user.stock', 'ticket_status_logs.user'])->latest('id');
+            // ?bugs=1 — მხოლოდ „პრობლემები“ (HR-ის „პრობლემების“ გვერდი); სხვაგან ისინი არ ჩანს.
+            $request->boolean('bugs') ? \App\Models\Ticket::gmOnlyBug($q) : \App\Models\Ticket::gmNotBug($q);
             if ($emp) { $q->whereHas('users', fn ($u) => $u->where('users.id', $me->id)); }
             return $q;
         };
@@ -210,7 +214,8 @@ Route::any('/hr/{path?}', [HrController::class, 'handle'])
             'priority' => $request->boolean('urgent') ? 'critical' : 'medium',
         ], [], array_filter(['image' => $upload($request->input('image'))]));
         $inner->setUserResolver(fn () => $me);
-        app(\App\Http\Controllers\Admin\AdminTicketController::class)->store($inner, app(\App\Services\MessageService::class));
+        $bug = $request->input('type') === \App\Models\Ticket::GM_BUG;
+        app(\App\Http\Controllers\Admin\AdminTicketController::class)->store($inner, $bug ? \App\Models\Ticket::gmSilentSms() : app(\App\Services\MessageService::class));
         $ticket = \App\Models\Ticket::where('id', '>', (int) $before)->whereHas('ticket_messages', fn ($m) => $m->where('user_id', $me->id))->latest('id')->first();
         return response()->json(['ok' => (bool) $ticket, 'id' => $ticket?->id]);
     });
@@ -220,7 +225,7 @@ Route::any('/hr/{path?}', [HrController::class, 'handle'])
         $guard($ticket, $request->user());
         $inner = \Illuminate\Http\Request::create('/admin/tickets/message_store/' . $ticket->id, 'POST', ['message' => $request->input('message')], [], array_filter(['image' => $upload($request->input('image'))]));
         $inner->setUserResolver(fn () => $request->user());
-        app(\App\Http\Controllers\Admin\AdminTicketController::class)->messageStore($inner, app(\App\Services\MessageService::class), $ticket->id);
+        app(\App\Http\Controllers\Admin\AdminTicketController::class)->messageStore($inner, $ticket->gmIsBug() ? \App\Models\Ticket::gmSilentSms() : app(\App\Services\MessageService::class), $ticket->id);
         return response()->json(['ok' => true]);
     });
 
