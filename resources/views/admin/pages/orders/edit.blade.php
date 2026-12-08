@@ -559,7 +559,14 @@
     function save(){try{var l=Object.keys(on);if(l.length)localStorage.setItem(K,JSON.stringify(l));else localStorage.removeItem(K)}catch(e){}}
     function apply(){
         var any=Object.keys(on).length>0;
-        [].forEach.call(bar.querySelectorAll('.gm-cat'),function(b){b.setAttribute('aria-pressed',String(!!on[b.getAttribute('data-cat')]))});
+        [].forEach.call(bar.querySelectorAll('.gm-cat'),function(b){var p=!!on[b.getAttribute('data-cat')];b.setAttribute('aria-pressed',String(p));
+            /* ფერი პირდაპირ ღილაკზე — საიტის საერთო სტილი მას ვეღარ გადაფარავს */
+            b.style.setProperty('background',p?'#4b34c9':'#fff','important');b.style.setProperty('background-image','none','important');
+            b.style.setProperty('color',p?'#fff':'#2a2345','important');b.style.setProperty('border-color',p?'#4b34c9':'#d9d0f5','important');
+            b.style.setProperty('-webkit-text-fill-color',p?'#fff':'#2a2345','important')});
+        /* რაოდენობები მონიშნული კატეგორიების მიხედვით: შესაგროვებელი / შეგროვებული */
+        var nT=0,nD=0;[].forEach.call(document.querySelectorAll('.order-card-new[data-gm-l]'),function(el){if(any&&!on[el.getAttribute('data-cat')])return;if(el.getAttribute('data-gm-l')==='done')nD++;else nT++});
+        var cT=document.getElementById('gm-cnt-todo'),cD=document.getElementById('gm-cnt-done');if(cT)cT.textContent=String(nT);if(cD)cD.textContent=String(nD);
         [].forEach.call(document.querySelectorAll('.order-card-new[data-cat],#orderTable tbody tr[data-cat]'),function(el){el.classList.toggle('gm-cat-off',any&&!on[el.getAttribute('data-cat')])});
     }
     bar.addEventListener('click',function(e){var b=e.target.closest('.gm-cat');if(!b)return;e.preventDefault();var id=b.getAttribute('data-cat');if(on[id])delete on[id];else on[id]=1;save();apply()});
@@ -805,8 +812,12 @@ $notCollected = $orderProducts->filter(function($item) use ($type){
 
 </svg>
 შესაგროვებელი პროდუქტები
-<span style="background: #e7f1ee; font-size: 10px; padding: 5px; border-radius: 5px;">
+<span id="gm-cnt-todo" style="background: #e7f1ee; font-size: 10px; padding: 5px; border-radius: 5px;">
 {{ $notCollected->count() }}
+</span>
+<span class="gm-cnt-sep" aria-hidden="true" style="margin:0 6px;color:#8a84a3;">/</span>
+<span id="gm-cnt-done" title="შეგროვებული" style="background: #e3f4e8; color: #0c8a3d; font-weight: 700; font-size: 10px; padding: 5px; border-radius: 5px;">
+{{ $collected->count() }}
 </span>
 
 </div>
@@ -814,7 +825,7 @@ $notCollected = $orderProducts->filter(function($item) use ($type){
         @foreach($notCollected as $orderDetail)
 
 
-            <div data-cat="{{ isset($gmTopOf) ? $gmTopOf($orderDetail->product->category_id ?? 0) : '' }}" class="order-card-new {{ ($orderDetail->finished_at && \request()->type == 2) ? 'finished' : '' }} {{ ($orderDetail->user_finished_at && \request()->type == 1) ? 'finished' : '' }} "
+            <div data-cat="{{ isset($gmTopOf) ? $gmTopOf($orderDetail->product->category_id ?? 0) : '' }}" data-gm-l="todo" class="order-card-new {{ ($orderDetail->finished_at && \request()->type == 2) ? 'finished' : '' }} {{ ($orderDetail->user_finished_at && \request()->type == 1) ? 'finished' : '' }} "
                  data-search="
         {{ strtolower($orderDetail->product->title) }}
         {{ $orderDetail->product->barcode }}
@@ -1723,7 +1734,7 @@ bootstrap.Modal.getOrCreateInstance(modalElement).show();
         opacity: 1 !important;
     }
 </style>
-<div data-cat="{{ isset($gmTopOf) ? $gmTopOf($orderDetail->product->category_id ?? 0) : '' }}" class="order-card-new {{ $orderDetail->finished_at && !$discrepancySent ? 'finished' : '' }} {{ $discrepancySent ? 'discrepancy-sented_red' : '' }}"
+<div data-cat="{{ isset($gmTopOf) ? $gmTopOf($orderDetail->product->category_id ?? 0) : '' }}" data-gm-l="done" class="order-card-new {{ $orderDetail->finished_at && !$discrepancySent ? 'finished' : '' }} {{ $discrepancySent ? 'discrepancy-sented_red' : '' }}"
      data-search="
         {{ strtolower($orderDetail->product->title) }}
         {{ $orderDetail->product->barcode }}
