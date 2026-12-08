@@ -219,6 +219,13 @@
 
   // „პრობლემა“ ღილაკი მართვის გვერდებზე (2026-12-08): HR-იდან გადმოღებულ ზოლში ის სტილისა და მოქმედების გარეშე ჩნდებოდა.
   // აქ საკუთარი ზომა აქვს და პატარა ფორმას ხსნის — შეტყობინება იგივე გზით მიდის ადმინთან, რაც HR-ში („საკითხები“).
+  // გვერდის შეცდომები ჩატვირთვიდანვე გროვდება, რომ „პრობლემის“ შეტყობინებას დაერთოს (ბოლო 8).
+  try {
+    var ER = window.__gmErr = window.__gmErr || []; window.__gmErrOn = 1;
+    var pe = function (t) { try { t = String(t || '').replace(/\s+/g, ' ').slice(0, 220); if (!t) return; var n = new Date(); ER.push(('0' + n.getHours()).slice(-2) + ':' + ('0' + n.getMinutes()).slice(-2) + ' ' + t); if (ER.length > 8) ER.shift(); } catch (x) {} };
+    addEventListener('error', function (e) { if (e && e.message) pe(e.message + (e.filename ? ' @' + String(e.filename).replace(location.origin, '').split('?')[0] + ':' + (e.lineno || 0) : '')); });
+    addEventListener('unhandledrejection', function (e) { var r = e && e.reason; pe('Promise: ' + (r && (r.message || r.status) || r)); });
+  } catch (x) {}
   function bugCss() {
     if (d.getElementById('gm-bug-css')) return;
     var s = d.createElement('style'); s.id = 'gm-bug-css';
@@ -227,41 +234,21 @@
       'html:root body #gm-top .gm-bug svg{width:18px!important;height:18px!important;flex:0 0 auto}' +
       'html:root body #gm-top .gm-bug span{display:inline!important;font-size:13px!important;color:inherit!important}' +
       '@media(max-width:600px){html:root body #gm-top .gm-bug{width:42px!important;padding:0!important;gap:0!important}html:root body #gm-top .gm-bug span{display:none!important}}' +
-      '#gm-bugf{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:flex-end;justify-content:center;background:rgba(20,16,40,.45)}' +
-      '#gm-bugf .p{width:100%;max-width:520px;max-height:90vh;overflow:auto;box-sizing:border-box;padding:18px 18px calc(18px + env(safe-area-inset-bottom));border-radius:22px 22px 0 0;background:#fff;color:#1f1b2d;font-family:inherit}' +
-      '@media(min-width:700px){#gm-bugf{align-items:center}#gm-bugf .p{border-radius:20px}}' +
-      '#gm-bugf h2{margin:0 0 12px;font-size:19px;font-weight:700}#gm-bugf textarea{width:100%;box-sizing:border-box;min-height:110px;border:1px solid #ddd8ea;border-radius:12px;padding:10px 12px;font:inherit;font-size:16px;resize:vertical}' +
-      '#gm-bugf .h{font-size:12.5px;color:#7a7590;margin:6px 2px 12px}#gm-bugf .h.bad{color:#dc2626}' +
-      '#gm-bugf .s{width:100%;height:50px;border:0;border-radius:14px;background:#6d4ae0;color:#fff;font:inherit;font-size:15.5px;font-weight:700;cursor:pointer}#gm-bugf .s:disabled{opacity:.6}' +
-      '#gm-bugf .c{display:block;margin:10px auto 0;border:0;background:none;color:#7a7590;font:inherit;font-size:14px;cursor:pointer;padding:6px 14px}';
+      'html:root body #gm-top .gm-bug.busy{opacity:.6!important;pointer-events:none}';
     d.head.appendChild(s);
   }
-  function bugOpen() {
-    var old = d.getElementById('gm-bugf'); if (old) old.remove();
-    var o = d.createElement('div'); o.id = 'gm-bugf'; o.setAttribute('role', 'dialog'); o.setAttribute('aria-modal', 'true');
-    o.innerHTML = '<div class="p"><h2>პრობლემის დაფიქსირება</h2><textarea maxlength="3000" aria-label="აღწერე პრობლემა" placeholder="რას აკეთებდით და რა მოხდა?"></textarea>' +
-      '<div class="h">გვერდის მისამართი და მოწყობილობა თავისით დაერთვება.</div><button type="button" class="s">ადმინთან გაგზავნა</button><button type="button" class="c">გაუქმება</button></div>';
-    function close() { o.remove(); }
-    o.addEventListener('click', function (e) { if (e.target === o) close(); });
-    o.querySelector('.c').addEventListener('click', close);
-    var ta = o.querySelector('textarea'), h = o.querySelector('.h'), btn = o.querySelector('.s');
-    btn.addEventListener('click', function () {
-      var t = ta.value.trim();
-      if (t.length < 3) { h.className = 'h bad'; h.textContent = 'აღწერა აუცილებელია: რას აკეთებდით და რა მოხდა?'; ta.focus(); return; }
-      btn.disabled = true; btn.textContent = 'იგზავნება…';
-      var p = new Date(), z = function (n) { return (n < 10 ? '0' : '') + n; };
-      var msg = (t + '\n\n— დამატებული ინფორმაცია —\nგვერდი: ' + (d.title || '') + '\nმისამართი: ' + location.href + '\nდრო: ' + z(p.getDate()) + '.' + z(p.getMonth() + 1) + '.' + p.getFullYear() + ', ' + z(p.getHours()) + ':' + z(p.getMinutes()) +
-        '\nმოწყობილობა: ' + navigator.userAgent + '\nეკრანი: ' + innerWidth + '×' + innerHeight).slice(0, 4900);
-      var hd = { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' };
-      var x = (d.cookie.match(/(?:^|;\s*)XSRF-TOKEN=([^;]+)/) || [])[1]; if (x) hd['X-XSRF-TOKEN'] = decodeURIComponent(x);
-      var mt = d.querySelector('meta[name="csrf-token"]'); if (mt) hd['X-CSRF-TOKEN'] = mt.getAttribute('content');
-      fetch('/gm-tickets/create', { method: 'POST', credentials: 'same-origin', headers: hd, body: JSON.stringify({ message: msg, type: 'პრობლემის დაფიქსირება', urgent: false, image: null }) })
-        .then(function (r) { if (!r.ok) throw r.status; return r.json(); })
-        .then(function (j) { o.querySelector('.p').innerHTML = '<h2>გაიგზავნა' + (j && j.id ? ' · №' + j.id : '') + '</h2><p style="margin:0 0 14px;color:#5f5a73">ადმინი მიიღებს შეტყობინებას. პასუხს „საკითხებში“ ნახავთ.</p><button type="button" class="s">დახურვა</button>'; o.querySelector('.s').addEventListener('click', close); })
-        .catch(function () { btn.disabled = false; btn.textContent = 'ადმინთან გაგზავნა'; h.className = 'h bad'; h.textContent = 'ვერ გაიგზავნა — სცადეთ ხელახლა.'; });
+  // ფორმა იგივეა, რაც HR-ში (ეკრანის სურათით): /gm-bug.js იტვირთება მხოლოდ ღილაკზე დაჭერისას.
+  var BUGJS = null;
+  function bugOpen(btn) {
+    if (window.gmBugOpen) { window.gmBugOpen(btn); return; }
+    if (btn) btn.classList.add('busy');
+    BUGJS = BUGJS || new Promise(function (ok, no) {
+      var s = d.createElement('script'); s.src = '/gm-bug.js?v=1'; s.async = true;
+      s.onload = function () { window.gmBugOpen ? ok() : no(); }; s.onerror = function () { BUGJS = null; no(); };
+      d.head.appendChild(s);
     });
-    d.body.appendChild(o);
-    try { ta.focus(); } catch (e) {}
+    BUGJS.then(function () { if (btn) btn.classList.remove('busy'); window.gmBugOpen(btn); },
+      function () { if (btn) btn.classList.remove('busy'); alert('ფორმა ვერ ჩაიტვირთა — შეამოწმეთ ინტერნეტი და სცადეთ ხელახლა.'); });
   }
   function bugWire(root) {
     var bs = root.querySelectorAll('.gm-bug'); if (!bs.length) return;
@@ -269,7 +256,7 @@
     [].forEach.call(bs, function (b) {
       var c = b.cloneNode(true); b.parentNode.replaceChild(c, b);
       c.type = 'button'; c.removeAttribute('style');
-      c.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); bugOpen(); });
+      c.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); bugOpen(c); });
     });
   }
   function build() {
