@@ -176,7 +176,9 @@ H+'.rc-rt small{display:block;font-size:13px;color:#5a5470;font-weight:500}'+
 H+'.rc-rt b{display:block;margin-top:2px;font-size:16.5px;font-weight:800;color:#14121f;line-height:1.25;overflow-wrap:anywhere}'+
 /* ჩატი · საკითხები · მთავარი ღილაკი */
 T+'td:nth-child(7){grid-area:act!important;padding:0!important}'+
-H+'.sn-row{display:flex;gap:10px;margin:0 0 14px}'+
+H+'.sn-row{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 14px}'+
+H+'.sn-b.sn-fin{border-color:#2e7d32;background-image:linear-gradient(#eaf6ec,#eaf6ec);color:#1b5e20!important}'+
+H+'.sn-b.sn-fin svg{width:20px;height:20px;color:#1b5e20}'+
 H+'.sn-b{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:48px;padding:0 16px;border-radius:14px;border:1px solid #d9d0f5;background-image:linear-gradient(#faf8ff,#faf8ff);color:'+P+'!important;font-size:15px;font-weight:700;font-family:inherit;text-decoration:none!important;cursor:pointer;white-space:nowrap}'+
 H+'.sn-b svg{width:22px;height:22px;flex:none}'+
 H+'.sn-chat{flex:0 0 auto;min-width:124px}'+
@@ -366,6 +368,10 @@ var cur=[].slice.call((td[6].querySelector('.o-acts')||document.createElement('i
 var items=cur.map(function(x){var t=ttl(x);return {x:x,t:t,i:ORDER.indexOf(t)}}).filter(function(o){return o.t}).sort(function(p,q){return (p.i<0?99:p.i)-(q.i<0?99:q.i)}).map(function(o){
 return {icon:icon(o.t,o.x),label:NAME[o.t]||o.t,cls:o.x.classList.contains('btn-danger')?'red':o.x.classList.contains('btn-success')?'grn':'',run:function(){o.x.click()}}});
 sheet(num?'#'+num:'მოქმედებები','',items,'მოქმედება არ არის')});bar.appendChild(mb)}
+/* „შეკვეთის გაწერა“ ბარათზევე (2026-12-08): იგივე მოქმედება, რაც „•••“ სიაშია */
+var fin=links.filter(function(x){return ttl(x)==='შეკვეთის გაწერა'})[0];
+if(fin){var fb2=document.createElement('button');fb2.type='button';fb2.className='sn-b sn-fin';fb2.innerHTML=I.ok+'<span>შეკვეთის გაწერა</span>';
+fb2.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();var c=[].slice.call((td[6].querySelector('.o-acts')||document.createElement('i')).querySelectorAll('a,button')).filter(function(x){return ttl(x)==='შეკვეთის გაწერა'})[0];if(c)c.click()});line.appendChild(fb2)}
 if(line.children.length)td[6].insertBefore(line,td[6].firstChild);
 td[6].insertBefore(bar,line.parentNode?line.nextSibling:td[6].firstChild);
 }catch(e){}}
