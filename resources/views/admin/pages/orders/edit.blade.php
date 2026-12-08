@@ -585,7 +585,9 @@
         w.innerHTML='<button type="button" id="gm-l-todo" data-m="todo" aria-pressed="false"><span>შესაგროვებელი</span><b>0</b></button><button type="button" id="gm-l-done" data-m="done" aria-pressed="false"><span>შეგროვებული</span><b>0</b></button>';
         host.parentNode.insertBefore(w,host.nextSibling);
         w.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;e.preventDefault();var m=b.getAttribute('data-m');mode=mode===m?'':m;apply()});
-        var fi=document.getElementById('filterInput');if(fi)fi.addEventListener('focus',function(){if(mode){mode='';apply()}});
+        /* ნებისმიერ საძიებო ველში (ტელეფონის და კომპიუტერის, ცხრილის ფილტრებიც) კურსორის ჩადგმისას მონიშვნა იხსნება */
+        document.addEventListener('focusin',function(e){var t=e.target;if(mode&&t&&t.matches&&t.matches('#filterInput, .filter, input[type=search], input[type=text]:not([name])')&&!t.closest('.modal')){mode='';apply()}},true);
+        document.addEventListener('mousedown',function(e){var t=e.target;if(mode&&t&&t.matches&&t.matches('#filterInput, .filter, input[type=search]')){mode='';apply()}},true);
     }
     function paintL(){
         [['gm-l-todo','todo','#4b34c9','#efedf9'],['gm-l-done','done','#1b7a3a','#e3f4e8']].forEach(function(x){var b=document.getElementById(x[0]);if(!b)return;var p=mode===x[1];
