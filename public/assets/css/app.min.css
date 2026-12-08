@@ -1,17 +1,17 @@
-@import 'bootstrap.min.css';
-@import 'normalize.css';
 
 @font-face {
   font-family: 'FiraGo';
   font-style: normal;
   font-weight: 600;
-  src: url(../fonts/FiraGO-Regular.ttf) format('woff');
+  src: url(../fonts/FiraGO-Regular.woff2?v=2) format('woff2'), url(../fonts/FiraGO-Regular.ttf) format('truetype');
+  font-display: swap;
 }
 @font-face {
   font-family: 'LGV Anastasia';
   font-style: normal;
   font-weight: 400;
-  src: url(../fonts/LGVAnastasia2025Geo-Bold.ttf) format('woff');
+  src: url(../fonts/LGVAnastasia2025Geo-Bold.woff2?v=2) format('woff2'), url(../fonts/LGVAnastasia2025Geo-Bold.ttf) format('truetype');
+  font-display: swap;
 }
 html {
   scroll-behavior: smooth;

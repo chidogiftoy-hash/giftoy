@@ -82,8 +82,9 @@ class AdminDashboardController extends Controller
 
     public function myRatings()
     {
-        $user = User::query()->findOrFail(currentUser()->id);
-        return view('admin.pages.users.show',compact('user'));
+        // იგივე გვერდი, რასაც მენეჯერი ხედავს თანამშრომლის შეფასებებზე — საჭირო მონაცემებით ($pools, $lessThan)
+        return app(\App\Http\Controllers\Admin\AdminUserController::class)
+            ->showEmployeeRating(request(), currentUser()->id);
 
     }
 

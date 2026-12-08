@@ -1,0 +1,135 @@
+/* ერთიანი გვერდითი მენიუს ქცევა — admin/partials/nav.blade.php
+   მუშაობს ორ ადგილას: HR-ის გამოსაწევ მენიუში (iframe /hr-menu) და ადმინის გვერდებზე. */
+(function () {
+  'use strict';
+  var d = document, nav = d.getElementById('gm-nav');
+  if (!nav) return;
+  var framed = window.top !== window, P = framed ? window.parent : window;
+  var KEY = 'gm_pins';
+
+  function pins() { try { return JSON.parse(localStorage.getItem(KEY) || '[]') || []; } catch (e) { return []; } }
+  function save(list) {
+    try { localStorage.setItem(KEY, JSON.stringify(list)); } catch (e) {}
+    try { var t = Date.now(); localStorage.setItem(KEY + '_t', String(t)); fetch('/gm-pins', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pins: list, t: t }) }); } catch (e) {}
+    try { if (P.gmPins) P.gmPins(); } catch (e) {}
+  }
+  // აქციების ღილაკები (data-gt-promo 1/2) ერთ მისამართზეა, ამიტომ საკუთარი გასაღები აქვთ: promo:1 / promo:2.
+  // ისინი მთავარზე ნაგულისხმევად ჩანს (gt-admin.js ხატავს) — ვარსკვლავი მათ გამორთავს: სიაში ჩაიწერება {k, off:'1'}.
+  function keyOf(a) { var k = a.getAttribute('data-k'); if (k) return k; var g = a.getAttribute('data-gt-promo'); if (g === '1' || g === '2') return 'promo:' + g; var v = a.getAttribute('data-v'); return v ? 'v:' + v : a.pathname; }
+  function inv(k) { return /^promo:/.test(k); }
+  function label(a) { var l = a.querySelector('.gn-l'); return l ? l.textContent.replace(/\s*\(\d+\)\s*$/, '').trim() : ''; }
+  function closeDrawer() { try { if (framed && P.gmClose) P.gmClose(); } catch (e) {} }
+
+  // HR-ის ხედზე გადასვლა: მენიუდან პირდაპირ, ადმინის გვერდიდან /hr-ის გავლით.
+  function openView(v) {
+    var inHr = false;
+    try { inHr = framed && !P.__gmShell && P.eval('typeof S') === 'object'; } catch (e) {}
+    if (inHr) { try { P.go(v); closeDrawer(); return; } catch (e) {} }
+    try { P.name = 'gmgo:' + v; } catch (e) {}
+    P.location.href = '/hr';
+  }
+
+  // მიმდინარე გვერდის მონიშვნა.
+  var cur = null;
+  try { if (framed) { var pv = P.eval('S.view'); if (pv) cur = 'v:' + pv; } } catch (e) {}
+  if (!cur) { try { cur = P.location.pathname; } catch (e) {} }
+  // HR-ის გვერდი gm-hr.js-ს მუდმივი ?v=-ით ტვირთავს და ბრაუზერი მას 7 დღე ინახავს — ახალი ვერსია ვერ ჩანდა.
+  // მენიუ ყოველთვის ახალია: 10 წუთში ერთხელ ვამოწმებთ სერვერზე არსებულ gm-hr.js-ს; თუ მისი ნიშანი (__gmHr) გაშვებულზე ახალია,
+  // ბრაუზერის მეხსიერებაში ახალი ჩაიწერება და HR-ის გვერდი ერთხელ განახლდება.
+  try {
+    if (framed && P.eval('typeof S') === 'object') {
+      var chk = 0; try { chk = +P.sessionStorage.getItem('gm_hr_chk') || 0; } catch (e) {}
+      if (Date.now() - chk > 600000) {
+        try { P.sessionStorage.setItem('gm_hr_chk', String(Date.now())); } catch (e) {}
+        var hjs = P.document.querySelector('script[src*="/gm-hr.js"]'), hcss = P.document.querySelector('link[href*="/gm-hr.css"]');
+        if (hjs) fetch(hjs.src, { cache: 'no-cache', credentials: 'same-origin' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (t) {
+          var m = /__gmHr\s*=\s*(\d+)/.exec(t || ''), fresh = m ? +m[1] : 0, run = +P.__gmHr || 0;
+          if (fresh > run) {
+            (hcss ? fetch(hcss.href, { cache: 'reload', credentials: 'same-origin' }) : Promise.resolve()).catch(function () {}).then(function () { P.location.reload(); });
+          }
+        }).catch(function () {});
+      }
+    }
+  } catch (e) {}
+
+  var items = [].slice.call(nav.querySelectorAll('a.gn-i'));
+  // აქციების ღილაკებს ვარსკვლავი (2026-12-08): ჩართვა/გამორთვა მთავარ გვერდზე, ყველა როლზე, ვისაც ეს ღილაკი აქვს
+  items.forEach(function (a) {
+    var g = a.getAttribute('data-gt-promo');
+    if ((g === '1' || g === '2') && !a.querySelector('.gn-p')) {
+      var b = d.createElement('button'); b.type = 'button'; b.className = 'gn-p'; b.setAttribute('aria-label', 'მთავარ გვერდზე ჩვენება'); b.textContent = '★';
+      a.appendChild(b);
+    }
+  });
+  items.forEach(function (a) { if (cur && keyOf(a) === cur) a.classList.add('on'); });
+
+  var counter = d.getElementById('gn-n');
+  function drawPins() {
+    var list = pins(), shown = 0, renamed = false;
+    items.forEach(function (a) {
+      var k = keyOf(a), b = a.querySelector('.gn-p'), on;
+      if (inv(k)) on = !list.some(function (p) { return p.k === k && p.off; });
+      else {
+        on = false;
+        list.forEach(function (p) {
+          if (p.k !== k || p.off) return;
+          on = true;
+          // მენიუში სახელი შეიცვალა — მთავარის ღილაკსაც იგივე სახელი და ხატულა ჰქონდეს
+          var l = label(a), sv = a.querySelector('svg');
+          if (l && p.l !== l) { p.l = l; if (sv) p.i = sv.innerHTML; renamed = true; }
+        });
+      }
+      if (b) { b.textContent = on ? '★' : '☆'; b.classList.toggle('on', on); }
+      if (on && b) shown++;
+    });
+    if (counter) counter.textContent = shown;
+    if (renamed) save(list);
+  }
+  drawPins();
+
+  // ჩამოსაშლელი ჯგუფი „HR მართვა“: სათაურზე დაჭერით იხსნება/იკეცება.
+  var FOLD = 'gm_fold_hrm';
+  function foldItems(h) { var out = [], x = h.nextElementSibling; while (x && !x.classList.contains('gn-t') && x.id !== 'gn-edit') { if (x.classList.contains('gn-i')) out.push(x); x = x.nextElementSibling; } return out; }
+  function applyFold(h, open) { h.classList.toggle('open', open); foldItems(h).forEach(function (x) { x.style.display = open ? '' : 'none'; }); }
+  [].slice.call(nav.querySelectorAll('.gn-t')).forEach(function (h) {
+    if (h.textContent.trim() !== 'HR მართვა') return;
+    h.classList.add('gn-fold');
+    var open = false; try { open = localStorage.getItem(FOLD) === '1'; } catch (e) {}
+    if (foldItems(h).some(function (x) { return x.classList.contains('on'); })) open = true;
+    applyFold(h, open);
+  });
+
+  nav.addEventListener('click', function (e) {
+    var t = e.target;
+    var fh = t.closest('.gn-fold');
+    if (fh) { var o = !fh.classList.contains('open'); applyFold(fh, o); try { localStorage.setItem(FOLD, o ? '1' : '0'); } catch (z) {} return; }
+    if (t.closest('#gn-edit')) { nav.classList.toggle('gn-pm'); return; }
+    var a = t.closest('a.gn-i');
+    if (!a) return;
+
+    var pm = nav.classList.contains('gn-pm');
+    if (pm && !a.querySelector('.gn-p')) { e.preventDefault(); return; }   // მონიშვნის რეჟიმში გვერდი არ იხსნება
+    if (t.closest('.gn-p') || pm) {      // ვარსკვლავი (ან მონიშვნის რეჟიმში მთელი სტრიქონი): გამოტანა / მოხსნა
+      e.preventDefault();
+      var list = pins(), k = keyOf(a), i = -1;
+      list.forEach(function (p, j) { if (p.k === k) i = j; });
+      if (inv(k)) {                      // ნაგულისხმევად ჩართული: ჩანაწერი ნიშნავს „გამორთულია“
+        if (i > -1) list.splice(i, 1);
+        else list.push({ k: k, off: '1', l: label(a) });
+      } else if (i > -1) list.splice(i, 1);
+      else {
+        var v = a.getAttribute('data-v') || '', sv = a.querySelector('svg');
+        list.push({ k: k, v: v, h: v ? '' : a.href, t: a.target || '',
+                    l: label(a), i: sv ? sv.innerHTML : '' });
+      }
+      save(list); drawPins();
+      return;
+    }
+
+    var view = a.getAttribute('data-v');
+    if (view) { e.preventDefault(); openView(view); return; }
+    if (framed && a.target !== '_blank') {   // ჩვეულებრივი ბმული მენიუდან: მთელ ფანჯარაში
+      e.preventDefault(); P.location.href = a.href;
+    }
+  });
+})();

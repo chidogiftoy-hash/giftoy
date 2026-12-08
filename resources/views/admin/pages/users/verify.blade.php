@@ -15,7 +15,7 @@
                             </h4>
 
                             <p class="text-muted">
-                                შეიყვანეთ გამოგზავნილი 6-ნიშნა კოდი.
+                                შეიყვანეთ SMS-ით გამოგზავნილი 3-ნიშნა კოდი. კოდი 5 წუთს მოქმედებს.
                             </p>
 
                             <form method="POST"
@@ -31,7 +31,7 @@
                                     <input
                                             type="text"
                                             name="code"
-                                            maxlength="6"
+                                            maxlength="3"
                                             inputmode="numeric"
                                             autocomplete="one-time-code"
                                             class="form-control form-control-lg text-center

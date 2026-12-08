@@ -25,16 +25,39 @@ class HrDirectory
         if (!$user || !$user->is_admin) {
             return null;
         }
+        // როლის სახელი ზუსტად უნდა ემთხვეოდეს. User::hasRole('ადმინისტრატორი') მენეჯერსაც ატარებს,
+        // ამიტომ აქ არ გამოიყენება — თორემ მენეჯერი HR-ში ადმინისტრატორი ხდებოდა.
+        $own = $user->roles->pluck('name')->all();
         foreach (['admin' => 'hr.admin_roles', 'manager' => 'hr.manager_roles', 'employee' => 'hr.employee_roles'] as $role => $key) {
-            if (config($key) && $user->hasAnyRole(config($key))) {
+            if (array_intersect((array) config($key), $own)) {
                 return $role;
             }
         }
         // საწყობის თანამშრომელს და SEO მენეჯერსაც აქვთ თანამშრომლის პირადი სივრცე
-        if ($user->hasAnyRole(self::EXTRA_EMPLOYEE_ROLES)) {
+        if (array_intersect(self::EXTRA_EMPLOYEE_ROLES, $own)) {
             return 'employee';
         }
         return null;
+    }
+
+    /**
+     * შემადგენლობა ქეშიდან. გასაღებში ჩადებულია მომხმარებლებისა და როლების მოკლე ანაბეჭდი,
+     * ამიტომ როლის, სახელის ან ფილიალის ცვლილება HR-ში მაშინვე ჩანს (ადრე 5 წუთამდე იგვიანებდა).
+     */
+    public static function cached(): array
+    {
+        // ანაბეჭდი თვითონაც 15 წამით ინახება: HR-ის ყოველ მოთხოვნაზე ბაზას აღარ ვეკითხებით,
+        // როლის ცვლილება კი მაქსიმუმ 15 წამში ჩანს.
+        $mark = \Illuminate\Support\Facades\Cache::remember('hr.directory.mark', 15, function () {
+            try {
+                $u = \Illuminate\Support\Facades\DB::table('users')->where('is_admin', 1)->selectRaw('count(*) as c, max(updated_at) as m')->first();
+                $r = \Illuminate\Support\Facades\DB::table(config('permission.table_names.model_has_roles', 'model_has_roles'))->selectRaw('count(*) as c, sum(role_id * model_id) as s')->first();
+                return md5(json_encode([$u->c ?? 0, $u->m ?? '', $r->c ?? 0, $r->s ?? 0]));
+            } catch (\Throwable $e) {
+                return 'plain';
+            }
+        });
+        return \Illuminate\Support\Facades\Cache::remember('hr.directory.' . $mark, 300, fn () => self::build());
     }
 
     public static function build(): array
@@ -71,7 +94,7 @@ class HrDirectory
                 ];
                 if ($role === 'admin') {
                     $firstAdmin ??= $id;
-                    if ($director === null && config('hr.director_roles') && $user->hasAnyRole(config('hr.director_roles'))) {
+                    if ($director === null && array_intersect((array) config('hr.director_roles'), $user->roles->pluck('name')->all())) {
                         $director = $id;
                     }
                 }

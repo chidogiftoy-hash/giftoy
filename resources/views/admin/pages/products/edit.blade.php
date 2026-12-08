@@ -56,6 +56,20 @@
                             @endif
                             <form action="{{ route('admin.products.update',$product->id) }}" method="POST" enctype="multipart/form-data">
                                 @csrf
+                                <fieldset class="mb-3">
+                                    <legend>ნაშთები</legend>
+                                    <div class="row">
+                                        <label class="col-6 col-md-2">მინიმალური ნაშთი
+                                            <input class="form-control" type="number" min="0" step="1" name="min_quantity" value="{{ old('min_quantity', $product->min_quantity) }}">
+                                        </label>
+                                        @foreach(range(1, 5) as $level)
+                                            @php($field = 'qty_level_' . $level)
+                                            <label class="col-6 col-md-2">მაქს. · დონე {{ $level }}
+                                                <input class="form-control" type="number" min="0" step="1" name="{{ $field }}" value="{{ old($field, $product->{$field}) }}">
+                                            </label>
+                                        @endforeach
+                                    </div>
+                                </fieldset>
                                 <div class="row">
                                     <p style="font-size:21px">დასახელება: {{ $product->title }}</p>
                                     <p style="font-size:21px">კატეგორია: {{ $product->category->title ?? '' }}</p>

@@ -1754,6 +1754,11 @@ function simulationCanEdit(table,old,r,s,data,edits){
   if(table==='ratingAppeals')return !old&&r&&globalThis.HRAssessmentLedger.validAppeal(data,r,emp,r.kind!=='request'&&s.can('inbox'),s.admin);
   if(table==='ratingChanges')return s.admin&&!old&&r&&globalThis.HRAssessmentLedger.validAppend(data,r,emp);
   if(table==='settings'&&row.id==='main'&&(!r||!r.demoWorkspace||!r.assignedSimulation||!r.simulationAppealsSeeded))return false;
+  if(table==='igmsg'&&!old){
+    const official=s.user.role==='admin'||s.user.role==='manager';
+    return !!r&&r.byEmp===emp&&(!r.adm||official)&&data.units.some(u=>u.id===r.unit&&u.type!=='org')&&
+      (s.admin||s.manager||s.branch(r.unit,'chat'));
+  }
   if(table==='testruns'&&r)return validTrialRun(data,s,old,r);
   if(table==='newsr')return validNewsReceipt(data,s,old,r);
   if(s.admin)return true;
@@ -1787,7 +1792,7 @@ function simulationCanEdit(table,old,r,s,data,edits){
     case 'chktpl':case 'schedules':return s.can('work')&&(!row.unitId||s.branches.has(row.unitId));
     case 'documents':return s.can('docs')&&(!row.unitId||s.branches.has(row.unitId));
     case 'news':return s.can('board')&&row.by===emp;
-    case 'igmsg':return !old&&r?.byEmp===emp&&(s.manager||s.branch(r.unit,'chat'));
+    case 'igmsg':return false;
     case 'chats':return (!old?r:old).byEmp===emp;
     case 'chatconv':return data.chats?.some(c=>c.id===row.chatId&&c.byEmp===emp)||edits.some(([c,,,v])=>c==='chats'&&v?.id===row.chatId&&v.byEmp===emp);
     case 'chatmsg':return !old&&r.byEmp===emp&&simulationVisible(table,r,s,data);
@@ -1836,7 +1841,7 @@ function routeSimulationChat(data,scope,created){
       if(row.byEmp!==actor)continue;
       const key=JSON.stringify([table,row.unit,row.sendId||row.id]);
       if(handled.has(key))continue;handled.add(key);
-      const text='👥 '+(branches.get(row.unit)||'ობიექტი')+' — შიდა ჯგუფი: '+(scope.admin&&row.adm?'🛠 ადმინი':employeeName);
+      const text='👥 '+(branches.get(row.unit)||'ობიექტი')+' — შიდა ჯგუფი: '+(row.adm?'ადმინისტრატორი':employeeName);
       for(const recipient of HRChatRouting.recipients(row.unit,actor,now,data))notify(recipient,text,at,{igUnit:row.unit});
       continue;
     }

@@ -25,37 +25,56 @@ class CoreController extends Controller
 {
     public function index(): View
     {
+        // მთავარი გვერდის მონაცემები 5 წუთით ინახება ქეშში; ადრე ყოველ გახსნაზე თავიდან ითვლებოდა.
         $categories = Category::where('type',2)->whereNull('parent_id')->orderBy('sort_by','desc')->get();
-        $products = Product::take(2)->whereNotNull('img')->whereHas('product_stocks', function ($query) {
-            $query->where('quantity', '>', 0);
-        })->get();
-        $productsHotOffers = Product::whereNotNull('img')->whereHas('product_stocks', function ($query) {
-            $query->where('quantity', '>', 0);
-        })->where(function ($query) {
-        $query->where('is_hot_offer', 1)
-              ->orWhereHas('category', function ($q) {
-                  $q->where('is_sale', 1)->whereDate('start_date', '<=', now())
-                      ->whereDate('end_date', '>=', now());;
-              });
+        $products = \Illuminate\Support\Facades\Cache::remember('gt.home.products.v1', 300, function () {
+            return Product::take(2)->whereNotNull('img')->whereHas('product_stocks', function ($query) {
+                $query->where('quantity', '>', 0);
+            })->get();
+        });
+        $productsHotOffers = \Illuminate\Support\Facades\Cache::remember('gt.home.hot.v1', 300, function () {
+            return Product::whereNotNull('img')->whereHas('product_stocks', function ($query) {
+                $query->where('quantity', '>', 0);
+            })->where(function ($query) {
+                $query->where('is_hot_offer', 1)
+                    ->orWhereHas('category', function ($q) {
+                        $q->where('is_sale', 1)->whereDate('start_date', '<=', now())
+                            ->whereDate('end_date', '>=', now());
+                    });
             })->take(12)->get();
+        });
 
+        // გარე სერვისის გამოძახება შესული მომხმარებლისთვის: 2 წამის ლიმიტით და 5 წუთიანი ქეშით,
+        // რომ მისი შეფერხება მთავარ გვერდს აღარ აჩერებდეს.
         $todayMovement = null;
         if(Auth::check()){
-            $response = Http::withToken('YOUR_API_TOKEN')
-                ->get('hr.giftoy.ge/api/movement/'.currentUser()->personal_num);
-
-            if ($response->successful()) {
-                $json = $response->json();
-                if($json['status'] == 1){
-                    $todayMovement = $json['start_date'];
+            $personalNum = currentUser()->personal_num;
+            // შედეგი მასივში ინახება, რომ ცარიელი პასუხიც (null) დაიქეშოს და გამოძახება აღარ განმეორდეს.
+            $movement = \Illuminate\Support\Facades\Cache::remember('gt.home.movement.v2.'.md5((string) $personalNum), 300, function () use ($personalNum) {
+                $value = null;
+                try {
+                    $response = Http::withToken('YOUR_API_TOKEN')->timeout(2)
+                        ->get('hr.giftoy.ge/api/movement/'.$personalNum);
+                    if ($response->successful()) {
+                        $json = $response->json();
+                        if (($json['status'] ?? null) == 1) {
+                            $value = $json['start_date'] ?? null;
+                        }
+                    }
+                } catch (\Throwable $e) {
                 }
-                // Now you can use $users
-            }
+                return ['v' => $value];
+            });
+            $todayMovement = $movement['v'] ?? null;
         }
-        $branches = Stock::select('address','latitude','longitude')->where('is_published',1)->whereNotNull('latitude')->whereNotNull('longitude')->orderBy('sort_order','asc')->get();
-        $productsCount = Product::query()->whereHas('product_stocks', function ($query) {
-            $query->where('quantity', '>', 0);
-        })->where('img_verified',1)->whereNotNull('img')->count();
+        $branches = \Illuminate\Support\Facades\Cache::remember('gt.site.branches.v1', 600, function () {
+            return Stock::select('address','latitude','longitude')->where('is_published',1)->whereNotNull('latitude')->whereNotNull('longitude')->orderBy('sort_order','asc')->get();
+        });
+        $productsCount = \Illuminate\Support\Facades\Cache::remember('gt.home.count.v1', 300, function () {
+            return Product::query()->whereHas('product_stocks', function ($query) {
+                $query->where('quantity', '>', 0);
+            })->where('img_verified',1)->whereNotNull('img')->count();
+        });
         return view('website.pages.index',compact('products','categories','productsHotOffers','todayMovement','branches','productsCount'));
     }
 
@@ -101,25 +120,92 @@ class CoreController extends Controller
     //     }
     // }
 
+    /** Apply catalog relevance before pagination, while keeping explicit price/date sorting. */
+    private function matchCatalogTitle($products, string $input, bool $rank, bool $categories = false, bool $suggest = false)
+    {
+        $text = mb_strtolower(mb_substr(trim($input), 0, 100));
+        if ($text === '') {
+            return;
+        }
+        $georgian = strtr($text, [
+            'tch'=>'ჭ', 'sh'=>'შ', 'ch'=>'ჩ', 'ts'=>'ც', 'dz'=>'ძ', 'zh'=>'ჟ', 'kh'=>'ხ', 'gh'=>'ღ', 'th'=>'თ',
+            'a'=>'ა', 'b'=>'ბ', 'g'=>'გ', 'd'=>'დ', 'e'=>'ე', 'v'=>'ვ', 'z'=>'ზ', 't'=>'თ',
+            'i'=>'ი', 'k'=>'კ', 'l'=>'ლ', 'm'=>'მ', 'n'=>'ნ', 'o'=>'ო', 'p'=>'პ', 'r'=>'რ',
+            's'=>'ს', 'u'=>'უ', 'f'=>'ფ', 'q'=>'ქ', 'y'=>'ყ', 'w'=>'წ', 'c'=>'ც', 'x'=>'ხ',
+            'j'=>'ჯ', 'h'=>'ჰ',
+        ]);
+        $forms = array_values(array_unique([$text, $georgian]));
+        $patterns = array_map(fn ($word) => addcslashes($word, '\\%_'), $forms);
+        // For a single word allow one inserted, omitted or substituted letter.
+        $near = [];
+        foreach ($forms as $word) {
+            if (!$suggest || !preg_match('/^\p{L}{4,20}$/u', $word)) {
+                continue;
+            }
+            $chars = preg_split('//u', $word, -1, PREG_SPLIT_NO_EMPTY);
+            foreach ($chars as $i => $char) {
+                $left = implode('', array_slice($chars, 0, $i));
+                $right = implode('', array_slice($chars, $i + 1));
+                $near[] = $left.'[[:alpha:]]?'.$right;
+                if (isset($chars[$i + 1])) {
+                    $near[] = $left.$chars[$i + 1].$char.implode('', array_slice($chars, $i + 2));
+                }
+                $near[] = $left.'[[:alpha:]]'.$char.$right;
+            }
+            $near[] = $word.'[[:alpha:]]';
+        }
+        $groups = \App\Services\CatalogTerms::groups($text);
+        $products->where(function ($q) use ($patterns, $near, $categories, $groups) {
+            if ($groups) {
+                $q->orWhere(function ($all) use ($groups) {
+                    foreach ($groups as $forms) {
+                        // Tokens contain letters and numbers only. Each must start a title word.
+                        $all->whereRaw('LOWER(title) REGEXP ?', ['(^|[^[:alnum:]])('.implode('|', $forms).')']);
+                    }
+                });
+            }
+            foreach ($patterns as $pattern) {
+                $like = '%'.$pattern.'%';
+                $q->orWhere(function ($barcode) use ($like, $categories) {
+                    $barcode->where('barcode', 'like', $like);
+                    if (!$categories) {
+                        $barcode->whereHas('product_stocks', function ($stock) {
+                            $stock->select(DB::raw('SUM(quantity)'))->groupBy('product_id')->havingRaw('SUM(quantity) > 5');
+                        });
+                    }
+                });
+                if ($categories) {
+                    $q->orWhereHas('category', fn ($cat) => $cat->where('title', 'like', $like));
+                }
+            }
+            if ($near) {
+                $q->orWhereRaw('LOWER(title) REGEXP ?', ['(^|[^[:alnum:]])('.implode('|', $near).')($|[^[:alnum:]])']);
+            }
+        });
+        if ($rank) {
+            $slots = implode(',', array_fill(0, count($forms), '?'));
+            $prefix = implode(' OR ', array_fill(0, count($forms), 'LOWER(title) LIKE ?'));
+            $order = "CASE WHEN LOWER(title) IN ($slots) OR barcode = ? THEN 0 WHEN $prefix THEN 1 WHEN $prefix THEN 2";
+            $bindings = [...$forms, $text, ...array_map(fn ($p) => $p.'%', $patterns), ...array_map(fn ($p) => '%'.$p.'%', $patterns)];
+            if ($near) {
+                $word = '('.implode('|', $near).')';
+                $order .= ' WHEN LOWER(title) REGEXP ? THEN 3 WHEN LOWER(title) REGEXP ? THEN 4';
+                $bindings[] = '^'.$word.'$';
+                $bindings[] = '^'.$word.'($|[^[:alnum:]])';
+            }
+            $products->orderByRaw($order.' ELSE 5 END', $bindings);
+        }
+    }
+
     public function fetchProducts(Request $request)
     {
         if ($request->get('query')) {
 
             $query = trim($request->get('query'));
 
-            $data = Product::where(function ($q) use ($query) {
-
-                    $q->where('title', 'LIKE', "%{$query}%")
-                      ->orWhere('barcode', 'LIKE', "%{$query}%")
-                        // კატეგორიის სახელით ძებნა
-                        ->orWhereHas('category', function ($categoryQuery) use ($query) {
-                            $categoryQuery->where('title', 'LIKE', "%{$query}%");
-                        });
-
-                })
-                ->whereNotNull('img')
-                ->where('price', '>', 0)
-                ->get();
+            $builder = Product::query()->whereNotNull('img')->where('price', '>', 0);
+            $this->matchCatalogTitle($builder, $query, true, true, true);
+            $data = $builder->orderBy('id')->limit(30)->get();
 
             $output = '<ul class="dropdown-menu" style="display: block; position: relative; width: 100%; height: 400px; overflow: hidden; overflow-y: scroll;">';
 
@@ -314,12 +400,8 @@ class CoreController extends Controller
         */
         // $products = Product::query()->whereNotNull('img');
         $subCategories = [];
-        if ($request->title){
-            $products = $products->where('title','LIKE',"%{$request->title}%")->orWhere('barcode','LIKE',"%{$request->title}%")->where('img_verified',1)->whereNotNull('img')->whereHas('product_stocks', function ($query) {
-                $query->select(DB::raw('SUM(quantity) as total_quantity'))
-                    ->groupBy('product_id')
-                    ->havingRaw('total_quantity > 5');
-            });
+        if ($request->filled('title')) {
+            $this->matchCatalogTitle($products, (string) $request->title, !$request->sort_by);
         }
         if ($request->category_id){
             $parentCategory = Category::where('infinati_category_id',$request->category_id)->first();
@@ -327,6 +409,12 @@ class CoreController extends Controller
             $categoryIds[] = $parentCategory->infinati_category_id;
             $products = $products->whereIn('category_id',$categoryIds);
             $category = $parentCategory;
+        }
+        if ($request->filled('price_min')) {
+            $products->where('price', '>=', $request->price_min);
+        }
+        if ($request->filled('price_max')) {
+            $products->where('price', '<=', $request->price_max);
         }
         // if ($request->sub_category_id){
         //     $products = $products->where('sub_category_id',$request->sub_category_id);
@@ -387,12 +475,8 @@ class CoreController extends Controller
         })->where('img_verified',1)->whereNotNull('img');
         // }
         // $products = Product::whereNotNull('img');
-        if ($request->title){
-            $products = $products->where('title','LIKE',"%{$request->title}%")->orWhere('barcode','LIKE',"%{$request->title}%")->where('img_verified',1)->whereNotNull('img')->whereHas('product_stocks', function ($query) {
-                $query->select(DB::raw('SUM(quantity) as total_quantity'))
-                    ->groupBy('product_id')
-                    ->havingRaw('total_quantity > 5');
-            });
+        if ($request->filled('title')) {
+            $this->matchCatalogTitle($products, (string) $request->title, !$request->sort_by, false, $request->boolean('suggest'));
         }
         if ($request->category_id){
             // $subCategories = SubCategory::where('infinati_category_id',$request->category_id)->get();
@@ -402,11 +486,11 @@ class CoreController extends Controller
             $categoryIds[] = $parentCategory->infinati_category_id;
             $products = $products->whereIn('category_id',$categoryIds);
         }
-        if ($request->price_min){
-            $products = $products->where('price','>=',$request->price_min);
+        if ($request->filled('price_min')) {
+            $products->where('price', '>=', $request->price_min);
         }
-        if ($request->price_max){
-            $products = $products->where('price','<=',$request->price_max);
+        if ($request->filled('price_max')) {
+            $products->where('price', '<=', $request->price_max);
         }
         if ($request->sub_category_id){
             $products = $products->where('sub_category_id',$request->sub_category_id);

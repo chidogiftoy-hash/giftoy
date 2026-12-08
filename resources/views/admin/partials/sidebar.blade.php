@@ -199,14 +199,7 @@ body[data-sidebar=dark] .vertical-menu {
 <li class="menu-title bacsss third-color" key="t-menu">თანამშრომლები</li>
 
 
-@if(currentUser()->hasRole('თანამშრომელი'))
-        <li class="bacsss">
-            <a href="{{ route('admin.my.ratings') }}" class="waves-effect">
-                <svg class="giftoy-menu-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 65 65" width="29" height="29" aria-hidden="true" focusable="false"><rect y="2.92" width="65" height="59.15" rx="16.25" fill="#008df8"/><path fill="#fff" fill-rule="evenodd" d="M25,14h6v1H25Z M23,15h9v1H23Z M22,16h12v1H22Z M21,17h13v1H21Z M20,18h15v1H20Z M20,19h15v1H20Z M20,20h16v1H20Z M20,21h16v1H20Z M20,22h16v1H20Z M20,23h16v1H20Z M20,24h16v1H20Z M20,25h15v1H20Z M21,26h13v1H21Z M21,27h13v1H21Z M23,28h9v1H23Z M24,29h7v1H24Z M44,30h1v1H44Z M43,31h3v1H43Z M42,32h4v1H42Z M42,33h4v1H42Z M21,34h3v1H21Z M42,34h5v1H42Z M19,35h11v1H19Z M41,35h6v1H41Z M17,36h12v1H17Z M38,36h1v1H38Z M40,36h9v1H40Z M16,37h13v1H16Z M33,37h21v1H33Z M15,38h14v1H15Z M33,38h21v1H33Z M14,39h15v1H14Z M34,39h19v1H34Z M14,40h16v1H14Z M35,40h17v1H35Z M13,41h18v1H13Z M36,41h15v1H36Z M13,42h19v1H13Z M37,42h14v1H37Z M13,43h19v1H13Z M38,43h12v1H38Z M13,44h19v1H13Z M38,44h12v1H38Z M13,45h19v1H13Z M37,45h13v1H37Z M13,46h19v1H13Z M37,46h14v1H37Z M17,47h2v1H17Z M37,47h14v1H37Z M37,48h5v1H37Z M46,48h5v1H46Z M37,49h4v1H37Z M48,49h3v1H48Z M37,50h1v1H37Z"/></svg>
-                <span>ჩემი შეფასებები</span>
-            </a>
-        </li>
-        @endif
+
 
 
 

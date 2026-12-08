@@ -1,0 +1,23 @@
+{
+    email {$ACME_EMAIL}
+}
+
+www.giftoy.ge {
+    redir https://giftoy.ge{uri} permanent
+}
+
+giftoy.ge {
+    root * /var/www/public
+    encode zstd gzip
+    php_fastcgi app:9000
+    file_server
+}
+
+old.giftoy.ge {
+    root * /var/www_old/public
+    encode zstd gzip
+    php_fastcgi old-app:9000 {
+        root /var/www/public
+    }
+    file_server
+}

@@ -46,11 +46,8 @@
 <meta name="twitter:image"
       content="{{ asset('/assets/images/slider.webp') }}">
 
-<meta name="csrf-token" content="{{ csrf_token() }}">
 
-@if(Auth::check())
-    <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.4/dist/JsBarcode.all.min.js"></script>
-@endif
+
 
 
 
@@ -147,41 +144,86 @@
 
             <div class="swiper-wrapper">
 
-                <!-- Slide 1 -->
                 <div class="swiper-slide">
-
-                    <a href="/products">
-
+                    <a href="/products?hot_offer=1">
                         <img
-                            src="{{ asset('/assets/images/slider.webp') }}"
-                            alt="Giftoy - სათამაშოების ონლაინ მაღაზია საქართველოში"
+                            src="/gt-banners/b1.jpg"
+                            srcset="/gt-banners/b1-m.jpg 1100w, /gt-banners/b1.jpg 1971w"
+                            sizes="(max-width: 1320px) 100vw, 1320px"
+                            width="1971" height="798"
+                            alt="ჩუ... სიურპრიზია! დიდი ფასდაკლება წინ არის"
                             fetchpriority="high"
                             class="img-fluid">
-
                     </a>
-
                 </div>
 
-
-                <!-- Slide 2 -->
                 <div class="swiper-slide">
-
-                    <a href="/products">
-
+                    <a href="/products?hot_offer=1">
                         <img
-                            src="{{ asset('/assets/images/slider.webp') }}"
-                            alt="Giftoy - სათამაშოები ბავშვებისთვის"
+                            src="/gt-banners/b2.jpg"
+                            srcset="/gt-banners/b2-m.jpg 1100w, /gt-banners/b2.jpg 1971w"
+                            sizes="(max-width: 1320px) 100vw, 1320px"
+                            width="1971" height="798"
+                            alt="ფასები ჩამოსრიალდა! ნახე აქციები"
                             loading="lazy"
                             class="img-fluid">
-
                     </a>
-
                 </div>
 
+                <div class="swiper-slide">
+                    <a href="/products">
+                        <img
+                            src="/gt-banners/b3.jpg"
+                            srcset="/gt-banners/b3-m.jpg 1100w, /gt-banners/b3.jpg 1971w"
+                            sizes="(max-width: 1320px) 100vw, 1320px"
+                            width="1971" height="798"
+                            alt="შენ რა ჩაიფიქრე? საჩუქრის იდეები"
+                            loading="lazy"
+                            class="img-fluid">
+                    </a>
+                </div>
 
+            
+                <div class="swiper-slide">
+                    <a href="/products?hot_offer=1">
+                        <img
+                            src="/gt-banners/b4.jpg"
+                            srcset="/gt-banners/b4-m.jpg 1100w, /gt-banners/b4.jpg 1971w"
+                            sizes="(max-width: 1320px) 100vw, 1320px"
+                            width="1971" height="798"
+                            alt="ჩიტმა ამბავი მოიტანა — საახალწლო ფასდაკლება წინ არის"
+                            loading="lazy"
+                            class="img-fluid">
+                    </a>
+                </div>
+
+                <div class="swiper-slide">
+                    <a href="/products?hot_offer=1">
+                        <img
+                            src="/gt-banners/b5.jpg"
+                            srcset="/gt-banners/b5-m.jpg 1100w, /gt-banners/b5.jpg 1971w"
+                            sizes="(max-width: 1320px) 100vw, 1320px"
+                            width="1971" height="798"
+                            alt="მხოლოდ შენ გეტყვი... დიდი ფასდაკლება მზადდება"
+                            loading="lazy"
+                            class="img-fluid">
+                    </a>
+                </div>
+
+                <div class="swiper-slide">
+                    <a href="/products?hot_offer=1">
+                        <img
+                            src="/gt-banners/b6.jpg"
+                            srcset="/gt-banners/b6-m.jpg 1100w, /gt-banners/b6.jpg 1971w"
+                            sizes="(max-width: 1320px) 100vw, 1320px"
+                            width="1971" height="798"
+                            alt="აბა, რა ჩანს? წინ დიდი ფასდაკლებაა"
+                            loading="lazy"
+                            class="img-fluid">
+                    </a>
+                </div>
 
             </div>
-
 
             <!-- Arrows -->
 
@@ -579,6 +621,21 @@
 
 
 
+{{-- კატეგორიები ტელეფონზე და პლანშეტზე: ოთხკუთხა ბარათები ორ სვეტად (როგორც კომპიუტერზე) --}}
+<style>
+@media (max-width: 991.98px){
+  html body .aqcat-section a.aqcat-card.gt-catpic .gt-pcr .gt-pcr-b{top:6px!important;left:6px!important;font-size:14px!important}
+  html body .aqcat-section a.aqcat-card.gt-catpic .gt-pcr .gt-pcr-b small{font-size:9px!important}
+}
+
+/* კატეგორიების ფოტოები თავისი ფონებით (ყველა ეკრანზე); ადმინიდან ჩასმული ახალი ფოტო თავისით ჩანს */
+html body .aqcat-section a.aqcat-card.gt-catpic::before{background:#f3ecf7 var(--gt-catpic) center/cover no-repeat!important}
+html body .aqcat-section a.aqcat-card.gt-catpic.gt-catcut::before{background-size:72% auto!important}
+html body .aqcat-section a.aqcat-card.gt-catpic .aqcat-image{display:none!important}
+/* კატეგორიაზე ფასდაკლება: ფოტო რჩება, ზემოდან ჩანს მხოლოდ ფასდაკლების ნიშანი */
+html body .aqcat-section a.aqcat-card.gt-catpic .gt-pcr .gt-pcr-s,html body .aqcat-section a.aqcat-card.gt-catpic .gt-pcr .gt-pcr-p{display:none!important}
+html body .aqcat-section a.aqcat-card.gt-catpic .gt-pcr .gt-pcr-b{top:-2%!important;left:-4%!important;background:#fff!important;padding:3px 9px!important;border-radius:999px!important;box-shadow:0 3px 10px rgba(69,25,82,.22)!important;text-shadow:none!important;z-index:4}
+</style>
 <section class="aqcat-section py-5">
 
     <div class="container">
@@ -621,26 +678,37 @@
             @foreach($categories->where('show_main',1) as $category)
             <div class="col-xl-3 col-lg-4 col-md-6 col-6">
 
-                <a href="{{ route('products',['category_id' => $category->infinati_category_id]) }}" class="aqcat-card aqcat-pink" style="    background: {{$category->color}};">
+                @php
+                    // წრის ფოტო: მზა ფერადფონიანი ფოტო; თუ კატეგორიას ასეთი არ აქვს — ადმინიდან ჩასმული ფოტო
+                    $gtReady = public_path('gt-cat/'.$category->infinati_category_id.'.jpg');
+                    $gtOwn = $category->img ? public_path('category_images/'.$category->img) : null;
+                    $gtReadyT = @is_file($gtReady) ? (int) @filemtime($gtReady) : 0;
+                    $gtOwnT = ($gtOwn && @is_file($gtOwn)) ? (int) @filemtime($gtOwn) : 0;
+                    if ($gtReadyT) { $gtPic = '/gt-cat/'.$category->infinati_category_id.'.jpg?v='.$gtReadyT; }
+                    elseif ($gtOwnT) { $gtPic = '/category_images/'.rawurlencode($category->img).'?v='.$gtOwnT; }
+                    else { $gtPic = null; }
+                    $gtCut = $gtPic && ! $gtReadyT && preg_match('/\.(png|webp|svg)$/i', (string) $category->img);
+                @endphp
+                <a href="{{ route('products',['category_id' => $category->infinati_category_id]) }}" class="aqcat-card aqcat-pink{{ $gtPic ? ' gt-catpic' : '' }}{{ $gtCut ? ' gt-catcut' : '' }}" data-cat="{{ $category->infinati_category_id }}" style="    background: {{$category->color}};@if($gtPic) --gt-catpic:url('{{ $gtPic }}');@endif">
 
                     <div class="aqcat-info">
 
                         <h3>{{ $category->title }}</h3>
                         @php
-                            $categoryIds = $category->subcategories()
-                                ->pluck('infinati_category_id')
-                                ->toArray();
-
-                            $categoryIds[] = $category->infinati_category_id;
-
-                            $productsCount = \App\Models\Product::query()
-                                ->whereIn('category_id', $categoryIds)
-                                ->whereHas('product_stocks', function ($query) {
-                                    $query->where('quantity', '>', 0);
-                                })
-                                ->where('img_verified', 1)
-                                ->whereNotNull('img')
-                                ->count();
+                            $productsCount = \Illuminate\Support\Facades\Cache::remember('gt.home.catcount.v1.'.$category->id, 600, function () use ($category) {
+                                $categoryIds = $category->subcategories()
+                                    ->pluck('infinati_category_id')
+                                    ->toArray();
+                                $categoryIds[] = $category->infinati_category_id;
+                                return \App\Models\Product::query()
+                                    ->whereIn('category_id', $categoryIds)
+                                    ->whereHas('product_stocks', function ($query) {
+                                        $query->where('quantity', '>', 0);
+                                    })
+                                    ->where('img_verified', 1)
+                                    ->whereNotNull('img')
+                                    ->count();
+                            });
                         @endphp
                         <span>{{ $productsCount }} პროდუქტი</span>
 
@@ -1029,9 +1097,9 @@ document.addEventListener("DOMContentLoaded", function() {
 </script>
 <link
 rel="stylesheet"
-href="https://unpkg.com/leaflet/dist/leaflet.css">
+href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 
-<script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+<script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 
 <script>
     document.addEventListener("DOMContentLoaded", function () {
@@ -1049,13 +1117,24 @@ L.control.zoom({
     position: "bottomright"
 }).addTo(map);
 
-L.tileLayer(
+const tiles = L.tileLayer(
     "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
     {
         maxZoom: 19,
         attribution: '&copy; OpenStreetMap contributors'
     }
-).addTo(map);
+);
+if ('IntersectionObserver' in window) {
+    const observer = new IntersectionObserver(entries => {
+        if (entries.some(entry => entry.isIntersecting)) {
+            observer.disconnect();
+            tiles.addTo(map);
+        }
+    }, { rootMargin: '400px' });
+    observer.observe(map.getContainer());
+} else {
+    tiles.addTo(map);
+}
 
 //--------------------------------------------------------
 // HIDE CARD INIT

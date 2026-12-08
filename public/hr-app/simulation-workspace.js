@@ -133,27 +133,47 @@
       const result=queue.then(write);queue=result.catch(()=>{});return result;
     }
   };
-  // Refresh lists on return to the tab, without replacing an open form or test.
+  const chatViewOpen=()=>S.view==='workchat'||S.view==='chat';
   function canRefreshView(){
-    if(!actor||S.modal||S.viewAs||S._tMode||S._svMode||document.hidden||document.activeElement?.matches('input,textarea,select'))return false;
-    if(S.view==='workchat'||S.view==='chat'){
-      if(S._chNew||S._chSending||S._chAdding||S._igSending||S._chPics?.length||document.getElementById('ghr-workchat-issue-frame'))return false;
-      return !Array.from(document.querySelectorAll('[id^="chr_"],[id^="chb_"],#igta')).some(input=>input.value);
+    if(!actor||S.modal||S.viewAs||S._tMode||S._svMode||document.hidden)return false;
+    if(chatViewOpen()){
+      if(S._chNew||S._chSending||S._chAdding||S._igSending||document.getElementById('ghr-workchat-issue-frame'))return false;
+      if(S._chIntra||S._chId)return true;
     }
-    return ['home','team','inbox','notifications','staffRatings','surveys'].includes(S.view);
+    return !document.activeElement?.matches('input,textarea,select')&&(chatViewOpen()||['home','team','inbox','notifications','staffRatings','surveys'].includes(S.view));
   }
   async function refresh(){
     if(ticket&&HRTrialSession.current()?.token!==ticket.token){sessionGone();return}
     if(refreshing||!canRefreshView())return;
     refreshing=true;
     try{
+      const previous=raw,view=S.view,loaded=await readFresh(true);
+      if(!loaded)return;
       await window.HRSimulation.runRow(async()=>{
-        const previous=raw,view=S.view,loaded=await readFresh(true);
-        if(!loaded||previous!==raw||S.view!==view||!canRefreshView())return;
+        if(previous!==raw||late.length||S.view!==view||!canRefreshView())return;
         if(uid!==loaded.uid||identity!==loaded.identity){location.reload();return}
+        const inChat=chatViewOpen();
+        const changed=name=>JSON.stringify(col[name]||[])!==JSON.stringify(loaded.data[name]||[]);
+        const structureChanged=inChat&&['users','employees','units','chats','chatconv'].some(changed);
+        const messagesChanged=inChat&&['igmsg','chatmsg','chatread'].some(changed);
         update(loaded);
         for(const name of COLS)col[name]=loaded.data[name]||[];
-        IDX_VER++;S._lastLocal=raw;S.me={...byId('users',uid)};S.emp=empOf(actor);applyWS();render();
+        IDX_VER++;S._lastLocal=raw;S.me={...byId('users',uid)};S.emp=empOf(actor);applyWS();
+        if(inChat&&!structureChanged){
+          if(!messagesChanged)return;
+          if((S._chIntra||S._chId)&&window.GWC?.refreshThread?.())return;
+        }
+        const draft=document.querySelector('#igta,[id^="chr_"],[id^="chb_"]');
+        const focused=draft&&draft===document.activeElement;
+        render();
+        const replacement=draft&&document.getElementById(draft.id);
+        if(replacement){
+          replacement.value=draft.value;
+          if(focused){
+            replacement.focus({preventScroll:true});
+            replacement.setSelectionRange(draft.selectionStart,draft.selectionEnd);
+          }
+        }
       });
     }catch{}finally{refreshing=false}
   }
@@ -163,5 +183,6 @@
   window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
   window.addEventListener('focus',refresh);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
-  setInterval(refresh,30000);
+  setInterval(()=>{if(actor&&chatViewOpen())refresh()},4000);
+  setInterval(()=>{if(actor&&!chatViewOpen())refresh()},30000);
 })();

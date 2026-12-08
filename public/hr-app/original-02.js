@@ -965,7 +965,7 @@ openFn=function(){if(window.innerWidth<=860&&!S.railOpen){(window.gmToggle?gmTog
   if(!rail.querySelector('.rq')){const d=document.createElement('div');d.className='rq';d.innerHTML=`<div class="rq-in"><span class="ico">${ICONS.search}</span><input id="rq" placeholder="ძიება…" autocomplete="off" aria-label="ძიება" oninput="rqInput(this)" onkeydown="rqKey(event,this)"><button id="rq-x" class="rq-x" onclick="rqClear()" aria-label="გასუფთავება">${I('<path d="M18 6L6 18M6 6l12 12"/>')}</button></div><div id="rq-res" class="rq-res"></div>`;const br=rail.querySelector('.brand');br?br.after(d):rail.prepend(d);d.querySelector('#rq').value=S.rq}
   rqUpdate();if(had){const i=document.getElementById('rq');if(i){i.focus();try{i.setSelectionRange(pos,pos)}catch(e){}}}}}
 /* ===================== V3.18: "G მწვანე" interface — top menu, tiles, time ring, week list ===================== */
-THEMES.splice(2,0,{id:'green',name:'G მწვანე · ზედა მენიუ',desc:'მწვანე აქცენტი, ზედა მენიუ, სწრაფი ღილაკები და სამუშაო დროის წრე',dark:false,bg:'#EEF5F1',s2:'#E3EFE8',line:'#D3E4DA',accent:'#0F6B4F',soft:'#DDEFE6',layout:'top'});
+THEMES.splice(2,0,{id:'green',name:'G მწვანე',desc:'მწვანე ღილაკები და ოქროსფერი აქცენტები',dark:false,bg:'#EEF5F1',s2:'#E3EFE8',line:'#D3E4DA',accent:'#0F6B4F',soft:'#DDEFE6'});
 {const _ap=applyTheme;applyTheme=function(id){_ap(id);const t=THEMES.find(x=>x.id===id);const r=document.documentElement;if(t&&t.layout==='top')r.setAttribute('data-layout','top');else r.removeAttribute('data-layout')}}
 applyTheme(curTheme());
 const isTop=()=>document.documentElement.getAttribute('data-layout')==='top';
@@ -2288,6 +2288,64 @@ THEMES.splice(0,0,{id:'pastel',name:'მშვიდი პასტელი',d
 {const _ct=curTheme;curTheme=function(){let v=null,f=null;try{v=localStorage.getItem('ghr-theme');f=localStorage.getItem('ghr-pastel1')}catch(e){}
   if(!f&&(v===null||v==='vivid'||v==='business')){try{localStorage.setItem('ghr-theme','pastel');localStorage.setItem('ghr-pastel1','1')}catch(e){}return 'pastel'}return v===null?'pastel':_ct()}}
 {const _ap=applyTheme;applyTheme=function(id){_ap(id);const t=THEMES.find(x=>x.id===id);const r=document.documentElement;if(t&&t.pastel){r.setAttribute('data-pastel','1');r.style.setProperty('--fg','#2E2A3A');r.style.setProperty('--muted','#77708A');r.style.setProperty('--g','#7C6BC4')}else r.removeAttribute('data-pastel')}}
+// The current appearance and the original pastel palette are separately selectable.
+const currentAppearance = THEMES.find(theme => theme.id === 'pastel');
+THEMES.splice(THEMES.indexOf(currentAppearance) + 1, 0, {...currentAppearance, id:'pastel-classic'});
+currentAppearance.name = 'ახალი';
+currentAppearance.desc = 'დღევანდელი ფერები, ხატულები და ღილაკები';
+
+{
+  const applyPalette = applyTheme;
+  applyTheme = function(id) {
+    applyPalette(id);
+    const root = document.documentElement;
+    if (id === 'pastel') root.removeAttribute('data-hr-skin');
+    else root.setAttribute('data-hr-skin', id || 'shift');
+  };
+  const style = document.createElement('style');
+  style.id = 'hr-button-appearance';
+  style.textContent = `
+    html[data-hr-skin] {
+      --hr-button-radius: 12px;
+      --hr-icon-bg: var(--ic-bg);
+      --hr-icon-ink: var(--ic-fg);
+    }
+    html[data-hr-skin][data-style="biz"], html[data-hr-skin][data-mono] {
+      --hr-button-radius: 5px;
+      --hr-icon-bg: var(--surface2);
+      --hr-icon-ink: var(--accent);
+    }
+    html[data-hr-skin]:is([data-vivid]:not([data-mono]),[data-hr-skin="colorful"]) :is(.g-ic,.tb-ni,.eh-icon,.g-btn) {
+      --hr-button-radius: 16px;
+      --hr-icon-bg: color-mix(in srgb, var(--hr-category, var(--accent)) 15%, var(--surface));
+      --hr-icon-ink: color-mix(in srgb, var(--hr-category, var(--accent)) 76%, #171322);
+    }
+    html[data-hr-skin] :is(.c-green,.c-teal) { --hr-category: #138765 }
+    html[data-hr-skin] .c-orange { --hr-category: #be6512 }
+    html[data-hr-skin] .c-blue { --hr-category: #2f6fe0 }
+    html[data-hr-skin] .c-violet { --hr-category: #7650bd }
+    html[data-hr-skin] .c-gray { --hr-category: #636572 }
+    html[data-hr-skin] #gm-pf2 .g-btn {
+      background: var(--accent); color: var(--accent-fg);
+      border-radius: var(--hr-button-radius); box-shadow: inset 0 0 0 1px var(--line);
+    }
+    html[data-hr-skin] #gm-pf2 .g-row .g-ic,
+    html[data-hr-skin] .tb-nb .tb-ni {
+      background: var(--hr-icon-bg)!important; color: var(--hr-icon-ink)!important;
+      border-radius: var(--hr-button-radius)!important; box-shadow: inset 0 0 0 1px var(--line)!important;
+    }
+    html[data-hr-skin]:root body :is(.main>.gm-mt,.employee-home .eh-tiles.gm-t4) .eh-tile.gm-pin:not([data-st="red"],[data-st="yellow"],[data-st="green"]) {
+      --hr-category: var(--c, var(--accent));
+      border-color: var(--line)!important; border-radius: var(--hr-button-radius)!important;
+      background: var(--surface)!important; color: var(--fg)!important; box-shadow: 0 2px 4px color-mix(in srgb,var(--fg) 10%,transparent)!important;
+    }
+    html[data-hr-skin]:root body :is(.main>.gm-mt,.employee-home .eh-tiles.gm-t4) .eh-tile.gm-pin:not([data-st="red"],[data-st="yellow"],[data-st="green"]) .eh-icon {
+      background: var(--hr-icon-bg)!important; color: var(--hr-icon-ink)!important;
+      border-radius: var(--hr-button-radius)!important; box-shadow: none!important;
+    }
+  `;
+  document.head.appendChild(style);
+}
 applyTheme(curTheme());
 /* ===================== V3.64: countdown to the next shift on the work-day card ===================== */
 function nextShiftStart(empId){const now=Date.now();const td=todayISO();

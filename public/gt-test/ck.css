@@ -1,0 +1,104 @@
+
+/* შეკვეთის გაფორმების გვერდი მაკეტის მიხედვით */
+html body .checkout-page.gt-ck{background:#fdfbfe!important;padding:18px 0 48px!important}
+html body .gt-ck .container{max-width:1240px}
+html body .gt-ck .gt-ck-top{display:flex!important;justify-content:space-between;align-items:center;padding:0 0 12px!important;margin:0 0 20px!important;border:0!important;border-bottom:1.5px solid #dcd3e3!important;background:none!important}
+html body .gt-ck .gt-ck-top .checkout-logo img{height:46px!important;width:auto!important}
+html body .gt-ck .checkout-user,html body .gt-ck .checkout-breadcrumb,html body .gt-ck .section-subtitle,html body .gt-ck .previous,html body .gt-ck .summary-footer{display:none!important}
+html body .gt-ck .gt-ck-back{display:inline-flex;align-items:center;gap:10px;color:#451952;font-size:16px;font-weight:600;text-decoration:none}
+html body .gt-ck .gt-ck-back i{font-size:20px}
+html body .gt-ck .gt-ck-h1{font-family:FiraGo,"Noto Sans Georgian",sans-serif;font-size:34px;font-weight:800;color:#2a0f34;margin:0 0 16px;line-height:1.2}
+html body .gt-ck .row.g-5{--bs-gutter-x:2.2rem;--bs-gutter-y:0}
+html body .gt-ck .checkout-card{background:none!important;border:0!important;box-shadow:none!important;padding:0!important;border-radius:0!important}
+html body .gt-ck #checkoutForm .checkout-section{margin:0 0 14px!important;padding:0 0 16px!important;border:0!important;border-bottom:1.5px solid #dcd3e3!important;background:none!important;box-shadow:none!important;border-radius:0!important}
+html body .gt-ck #checkoutForm .checkout-section:last-of-type{border-bottom:0!important;margin-bottom:0!important}
+html body .gt-ck .section-title{font-family:FiraGo,"Noto Sans Georgian",sans-serif!important;font-size:22px!important;font-weight:800!important;color:#2a0f34!important;margin:0 0 8px!important;padding:0!important;letter-spacing:0!important;text-transform:none!important}
+html body .gt-ck .modern-label{display:block;font-size:15px!important;font-weight:600!important;color:#3b2a47!important;margin:0 0 6px!important}
+html body .gt-ck .modern-input{height:48px!important;border:1.5px solid #b9afc2!important;border-radius:10px!important;background-color:#fff!important;font-size:16px!important;color:#2a1740!important;padding:0 14px!important;box-shadow:none!important}
+html body .gt-ck select.modern-input{padding-right:40px!important}
+html body .gt-ck textarea.modern-input{height:auto!important;padding:10px 14px!important}
+html body .gt-ck .modern-input:focus{border-color:#451952!important;box-shadow:0 0 0 3px rgba(69,25,82,.12)!important}
+html body .gt-ck .modern-input::placeholder{color:#8f8499!important}
+html body .gt-ck input[name="email"],html body .gt-ck input[name="mobile"],html body .gt-ck input[name="address"]{padding-left:50px!important;background-repeat:no-repeat!important;background-position:16px center!important;background-size:24px 24px!important}
+html body .gt-ck input[name="email"]{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%232a0f34' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='5' width='18' height='14' rx='2'/%3E%3Cpath d='M3.5 7l8.5 6 8.5-6'/%3E%3C/svg%3E")!important}
+html body .gt-ck input[name="mobile"]{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%232a0f34' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6.5 3.5h3l1.5 4-2 1.5a12 12 0 0 0 6 6l1.5-2 4 1.500v3a2 2 0 0 1-2 2A16 16 0 0 1 4.500 5.500a2 2 0 0 1 2-2z'/%3E%3C/svg%3E")!important}
+html body .gt-ck input[name="address"]{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%232a0f34' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 21s-7-6.200-7-11.500a7 7 0 0 1 14 0C19 14.800 12 21 12 21z'/%3E%3Ccircle cx='12' cy='9.500' r='2.500'/%3E%3C/svg%3E")!important}
+html body .gt-ck .gt-ck-contact{display:grid!important;grid-template-columns:1fr 1fr;gap:0 22px}
+html body .gt-ck .gt-ck-contact>.section-title,html body .gt-ck .gt-ck-contact>.modern-check{grid-column:1/-1}
+html body .gt-ck .gt-ck-contact>.mb-3,html body .gt-ck .gt-ck-contact>.mb-4{margin:0 0 12px!important;min-width:0}
+html body .gt-ck .gt-ck-contact>.section-title{order:0}
+html body .gt-ck .gt-ck-contact>.mb-3{order:1}
+html body .gt-ck .gt-ck-contact>.mb-4{order:2}
+html body .gt-ck .gt-ck-contact>.modern-check{order:3}
+html body .gt-ck .modern-check{display:flex!important;align-items:center;gap:12px;padding:0!important;margin:0!important;min-height:0!important}
+html body .gt-ck .modern-check .form-check-input{float:none!important;flex:0 0 22px;width:22px!important;height:22px!important;margin:0!important;border:1.5px solid #8f8499!important;border-radius:5px!important;box-shadow:none!important;cursor:pointer}
+html body .gt-ck .modern-check .form-check-input:checked{background-color:#451952!important;border-color:#451952!important}
+html body .gt-ck .modern-check .form-check-label{font-size:15.5px!important;color:#2a1740!important;margin:0!important;cursor:pointer}
+html body .gt-ck .modern-check .form-check-label a{color:#451952!important;text-decoration:underline!important;text-underline-offset:3px}
+html body .gt-ck .shipping-switch{display:grid!important;grid-template-columns:1fr 1fr;gap:22px;margin:0!important}
+html body .gt-ck .shipping-option{display:block!important;margin:0!important;position:relative;min-width:0}
+html body .gt-ck .shipping-option>input{position:absolute!important;opacity:0!important;pointer-events:none}
+html body .gt-ck .shipping-card{display:flex!important;align-items:center;gap:12px;height:100%;min-height:58px;padding:8px 14px 8px 54px!important;border:1.5px solid #b9afc2!important;border-radius:12px!important;background:#fff!important;position:relative;cursor:pointer;box-shadow:none!important;margin:0!important}
+html body .gt-ck .shipping-card::before{content:"";position:absolute;left:20px;top:50%;width:22px;height:22px;margin-top:-11px;border-radius:50%;border:1.5px solid #6f6679;background:#fff;box-sizing:border-box}
+html body .gt-ck .shipping-option>input:checked+.shipping-card{background:#f3ecf8!important;border-color:#451952!important}
+html body .gt-ck .shipping-option>input:checked+.shipping-card::before{border-color:#451952;background:#451952;box-shadow:inset 0 0 0 4px #fff}
+html body .gt-ck .shipping-card i{font-size:28px!important;color:#2a0f34!important;line-height:1;background:none!important;width:auto!important;height:auto!important}
+html body .gt-ck .shipping-card strong{font-size:17px!important;font-weight:600!important;color:#2a0f34!important;line-height:1.25}
+html body .gt-ck .shipping-card small{display:none!important}
+html body .gt-ck .courier_information,html body .gt-ck .office_information{margin-top:12px!important}
+html body .gt-ck .courier_information>.row{display:grid!important;grid-template-columns:5fr 7fr;gap:0 22px;margin:0!important}
+html body .gt-ck .courier_information>.row>div{width:auto!important;max-width:none!important;padding:0!important;margin:0!important;min-width:0}
+html body .gt-ck .gt-ck-note{margin-top:12px!important}
+html body .gt-ck .gt-ck-note>.modern-label,html body .gt-ck .gt-ck-note>textarea{display:none!important}
+html body .gt-ck .gt-ck-note.open>textarea{display:block!important;margin-top:8px}
+html body .gt-ck .gt-ck-noteb{display:inline-flex;align-items:center;gap:10px;border:0;background:none;padding:2px 4px;color:#451952;font-size:16px;font-weight:500;cursor:pointer}
+html body .gt-ck .gt-ck-noteb b{font-size:22px;font-weight:500;line-height:1;width:18px;text-align:center}
+html body .gt-ck .payment-card{display:block!important;margin:4px 0 0!important;padding:0!important;border:0!important;background:none!important;cursor:pointer}
+html body .gt-ck .payment-card>input{position:absolute!important;opacity:0!important;pointer-events:none}
+html body .gt-ck .payment-box{display:flex!important;align-items:center;justify-content:space-between;gap:12px;padding:13px 20px!important;border:1.5px solid #b9afc2!important;border-radius:12px!important;background:#fff!important;box-shadow:none!important}
+html body .gt-ck .payment-card>input:checked+.payment-box{background:#f3ecf8!important;border-color:#b9a6c9!important}
+html body .gt-ck .payment-left{display:flex!important;align-items:center;gap:14px}
+html body .gt-ck .payment-radio{flex:0 0 22px;width:22px!important;height:22px!important;border-radius:50%!important;border:1.5px solid #6f6679!important;background:#fff!important;box-sizing:border-box}
+html body .gt-ck .payment-radio::after,html body .gt-ck .payment-radio::before{content:none!important}
+html body .gt-ck .payment-card>input:checked+.payment-box .payment-radio{border-color:#451952!important;background:#451952!important;box-shadow:inset 0 0 0 4px #f3ecf8}
+html body .gt-ck .payment-left h5{font-family:FiraGo,"Noto Sans Georgian",sans-serif!important;font-size:17px!important;font-weight:600!important;color:#2a0f34!important;margin:0!important}
+html body .gt-ck .payment-left span{display:none!important}
+html body .gt-ck .payment-box>strong{font-size:17px!important;font-weight:500!important;color:#2a0f34!important;white-space:nowrap}
+html body .gt-ck .checkout-summary{background:#fff!important;border:1.5px solid #dcd3e3!important;border-radius:16px!important;padding:22px 26px 24px!important;box-shadow:none!important;position:sticky;top:20px;margin:0!important}
+html body .gt-ck .gt-ck-sumt{font-family:FiraGo,"Noto Sans Georgian",sans-serif;font-size:22px;font-weight:800;color:#2a0f34;margin:0 0 10px}
+html body .gt-ck .summary-totals{border:0!important;padding:0!important;margin:0!important;background:none!important}
+html body .gt-ck .summary-totals>div{display:flex!important;justify-content:space-between;align-items:baseline;gap:12px;padding:5px 0!important;margin:0!important;border:0!important;font-size:16.5px!important}
+html body .gt-ck .summary-totals>div>span{color:#2a1740!important;font-size:16.5px!important;font-weight:400!important}
+html body .gt-ck .summary-totals>div>strong{color:#2a1740!important;font-size:16.5px!important;font-weight:500!important;white-space:nowrap}
+html body .gt-ck .summary-totals>div.gt-ck-hide{display:none!important}
+html body .gt-ck .summary-totals>.gt-ck-disc>strong{color:#1f8a43!important;font-weight:700!important}
+html body .gt-ck #shippingCharge.gt-free{font-size:0!important}
+html body .gt-ck #shippingCharge.gt-free::after{content:"უფასო";font-size:16.5px;font-weight:700;color:#1f8a43}
+html body .gt-ck .summary-totals>.summary-final{border-top:1.5px solid #dcd3e3!important;margin-top:12px!important;padding-top:16px!important}
+html body .gt-ck .summary-totals>.summary-final>span{font-family:FiraGo,"Noto Sans Georgian",sans-serif;font-size:20px!important;font-weight:800!important;color:#2a0f34!important}
+html body .gt-ck .summary-totals>.summary-final>strong{font-size:25px!important;font-weight:800!important;color:#2a0f34!important}
+html body .gt-ck .checkout-summary .gt-ck-terms{margin:16px 0 16px!important;padding:0!important;border:0!important}
+html body .gt-ck .checkout-summary .checkout-buttons{display:block!important;margin:0!important;padding:0!important}
+html body .gt-ck .btn-checkout{display:block!important;width:100%!important;height:58px!important;border:0!important;border-radius:12px!important;background:#e65c00!important;color:#fff!important;font-family:FiraGo,"Noto Sans Georgian",sans-serif!important;font-size:19px!important;font-weight:800!important;box-shadow:none!important;margin:0!important}
+html body .gt-ck .btn-checkout:hover{background:#d15200!important}
+@media(max-width:991.98px){
+html body .checkout-page.gt-ck{padding:12px 0 110px!important}
+html body .gt-ck .gt-ck-top{margin-bottom:14px!important;padding-bottom:10px!important}
+html body .gt-ck .gt-ck-top .checkout-logo img{height:38px!important}
+html body .gt-ck .gt-ck-back{font-size:14px;gap:6px}
+html body .gt-ck .gt-ck-h1{font-size:26px;margin-bottom:10px}
+html body .gt-ck .section-title{font-size:21px!important}
+html body .gt-ck .gt-ck-contact{grid-template-columns:minmax(0,1fr)}
+html body .gt-ck .gt-ck-contact>.mb-4{order:1}
+html body .gt-ck .gt-ck-contact>.mb-3{order:2}
+html body .gt-ck .shipping-switch{gap:10px}
+html body .gt-ck .shipping-card{padding:8px 8px 8px 44px!important;gap:8px;min-height:60px}
+html body .gt-ck .shipping-card::before{left:14px}
+html body .gt-ck .shipping-card i{font-size:24px!important}
+html body .gt-ck .shipping-card strong{font-size:15px!important}
+html body .gt-ck .courier_information>.row{grid-template-columns:minmax(0,1fr);gap:10px 0}
+html body .gt-ck #checkoutForm .checkout-section:last-of-type{border-bottom:1.5px solid #dcd3e3!important;margin-bottom:8px!important}
+html body .gt-ck .checkout-summary{position:static;border:0!important;border-radius:0!important;padding:0!important;background:none!important}
+html body .gt-ck .gt-ck-sumt{display:none}
+html body .gt-ck .summary-totals>.summary-final>strong{font-size:27px!important}
+}

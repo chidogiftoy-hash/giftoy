@@ -29,11 +29,82 @@ use App\Exports\InventoryDifferenceExport;
 
 class AdminProductController extends Controller
 {
+    private const SALES_STORES_FILE = 'app/product-sales-stores.json';
+    private const BALANCE_SOURCES_FILE = 'app/product-balance-sources.json';
+    private const STORE_SETTINGS_FILE = 'app/product-store-settings.json';
+
+    private function storeSelections(): array
+    {
+        $read = static fn ($path) => json_decode(file_get_contents(storage_path($path)), true, 512, JSON_THROW_ON_ERROR);
+        if (is_file(storage_path(self::STORE_SETTINGS_FILE))) {
+            return $read(self::STORE_SETTINGS_FILE);
+        }
+        return [
+            'sales' => is_file(storage_path(self::SALES_STORES_FILE)) ? $read(self::SALES_STORES_FILE) : null,
+            'balance' => is_file(storage_path(self::BALANCE_SOURCES_FILE)) ? $read(self::BALANCE_SOURCES_FILE) : null,
+        ];
+    }
+
+    private function salesStoreOptions()
+    {
+        return Stock::query()->orderBy('title')->get(['id', 'title', 'infinati_stock_id', 'is_published'])
+            ->unique(fn ($stock) => $stock->infinati_stock_id ?? 'local-'.$stock->id)->values();
+    }
+
+    private function selectedSalesStores($options, ?array $ids)
+    {
+        $options = $options->whereNotNull('infinati_stock_id')->unique('infinati_stock_id');
+        if ($ids === null) {
+            return $options->where('is_published', 1);
+        }
+        return $options->whereIn('infinati_stock_id', $ids);
+    }
+
+    public function saveSalesStores(Request $request): JsonResponse
+    {
+        abort_unless(currentUser()->hasRole('ადმინისტრატორი'), 403);
+        $idRules = ['required', 'integer', 'distinct', 'exists:stocks,infinati_stock_id'];
+        if ($request->has('ids')) {
+            $data = $request->validate([
+                'scope' => ['sometimes', 'in:sales,balance'], 'all_sources' => ['sometimes', 'boolean'],
+                'ids' => ['present', 'array'], 'ids.*' => $idRules,
+            ]);
+            $scope = $data['scope'] ?? 'sales';
+            $changes = [$scope => $scope === 'balance' && $request->boolean('all_sources') ? null : $data['ids']];
+        } else {
+            $changes = $request->validate([
+                'sales' => ['sometimes', 'array'], 'sales.*' => $idRules,
+                'balance' => ['sometimes', 'nullable', 'array'], 'balance.*' => $idRules,
+                'levels' => ['sometimes', 'array'],
+                'levels.*' => ['array:store,level'],
+                'levels.*.store' => ['required', 'integer', 'distinct', 'exists:stocks,id'],
+                'levels.*.level' => ['present', 'nullable', 'integer', 'between:1,5'],
+            ]);
+        }
+        if ($changes) {
+            \Illuminate\Support\Facades\Cache::store('file')->lock('product-store-settings-write', 10)->block(5, function () use ($changes) {
+                $settings = $this->storeSelections();
+                foreach ($changes['levels'] ?? [] as $item) {
+                    $settings['levels'][$item['store']] = $item['level'] === null ? null : (int) $item['level'];
+                }
+                unset($changes['levels']);
+                $settings = array_replace($settings, $changes);
+                \Illuminate\Support\Facades\File::replace(storage_path(self::STORE_SETTINGS_FILE), json_encode($settings, JSON_THROW_ON_ERROR));
+            });
+        }
+        return response()->json(['saved' => true]);
+    }
+
     public function index(): View
     {
 		$stocks = Stock::where('is_published',1)->get();
 		$categories = Category::all();
-        return view('admin.pages.products.index',compact('stocks','categories'));
+        $storeOptions = $this->salesStoreOptions();
+        $settings = $this->storeSelections();
+        $selectedStoreIds = $this->selectedSalesStores($storeOptions, $settings['sales'])->pluck('infinati_stock_id');
+        $balanceIds = $settings['balance'];
+        $storeLevels = $settings['levels'] ?? [];
+        return view('admin.pages.products.index',compact('stocks','categories','storeOptions','selectedStoreIds','balanceIds','storeLevels'));
     }
 
     public function myProductStocks()
@@ -1040,18 +1111,61 @@ $products = $products->leftJoinSub($stockSub, 'stock_sum', function ($join) {
 		if($request->category_id){
             $products = $products->whereIn('category_id',$request->category_id);
         }
-        $products = $products->latest();
-        return Datatables()->of($products)
-            ->addIndexColumn()
-			->addColumn('product_counts', function ($data) use ($request) {
-			    if($request->stock_id){
-			        return $data->product_stocks()
-			            ->where('stock_id', $request->stock_id)
-			            ->sum('quantity');
-			    }
+        $settings = $this->storeSelections();
+        $balanceIds = $settings['balance'];
+        $products->withSum([
+            'product_stocks as product_counts' => function ($query) use ($balanceIds) {
+                if ($balanceIds !== null) {
+                    $query->whereIn('stock_id', $balanceIds);
+                }
+            },
+        ], 'quantity');
 
-			    return $data->product_stocks()->sum('quantity');
-			})
+        $storeOptions = $this->salesStoreOptions();
+        $salesStores = $this->selectedSalesStores($storeOptions, $settings['sales'])->pluck('title', 'infinati_stock_id');
+        $positiveStoreBalances = function ($query) use ($salesStores) {
+            $query->select('product_id', 'stock_id')->whereIn('stock_id', $salesStores->keys())
+                ->groupBy('product_id', 'stock_id')->havingRaw('SUM(quantity) > 0');
+            return $query;
+        };
+        $products->with(['product_stocks' => $positiveStoreBalances]);
+        $stockedStoreCount = DB::query()
+            ->fromSub($positiveStoreBalances(ProductStock::query()), 'positive_balances')
+            ->whereColumn('positive_balances.product_id', 'products.id')
+            ->selectRaw('COUNT(*)');
+
+        // ჩემი საწყობის ნაშთი (2026-12-07): შესული მომხმარებლის საწყობი (users.stock_id → stocks.infinati_stock_id)
+        $myStockId = optional(currentUser()->stock)->infinati_stock_id;
+        if ($myStockId) {
+            $products->withSum([
+                'product_stocks as my_count' => function ($query) use ($myStockId) {
+                    $query->where('stock_id', $myStockId);
+                },
+            ], 'quantity');
+        }
+
+        return Datatables()->of($products)
+            ->with('salesStores', $salesStores)
+            ->with('warehouseTotal', $storeOptions->count())
+            ->addColumn('stocked_store_ids', fn ($product) => $product->product_stocks->pluck('stock_id')->values()->all())
+            ->removeColumn('product_stocks')
+            ->addIndexColumn()
+            ->editColumn('product_counts', function ($product) {
+                return $product->product_counts ?? 0;
+            })
+            ->addColumn('my_count', function ($product) use ($myStockId) {
+                return $myStockId ? ($product->my_count ?? 0) : null;
+            })
+            ->orderColumn('product_counts', function ($query, $direction) {
+                $query->orderByRaw('COALESCE(product_counts, 0) ' . ($direction === 'desc' ? 'DESC' : 'ASC'));
+            })
+            ->orderColumn('stocked_store_count', function ($query, $direction) use ($stockedStoreCount) {
+                $query->orderBy($stockedStoreCount, $direction);
+            })
+            ->orderColumn('missing_store_count', function ($query, $direction) use ($stockedStoreCount) {
+                // Every product uses the same selected stores, so missing counts sort in reverse.
+                $query->orderBy($stockedStoreCount, $direction === 'desc' ? 'asc' : 'desc');
+            })
             ->addColumn('seo_status', function ($data) {
                 $html = '<i style="font-size:21px; color:red" class="fa fa-times"></i>';
                 if($data->meta_title && $data->meta_description && $data->meta_keywords){
@@ -1269,6 +1383,17 @@ $products = $products->leftJoinSub($stockSub, 'stock_sum', function ($join) {
 
 	public function createWholesaleOrder(Request $request)
     {
+        $request->validate([
+            'stock_id' => 'required|integer',
+            'from_stock_id' => 'required|integer',
+            'level_id' => 'required|integer|between:1,5',
+            'expected_count' => 'nullable|integer|min:1',
+        ]);
+        $fromStock = Stock::where('infinati_stock_id', $request->from_stock_id)->first();
+        $stock = Stock::where('infinati_stock_id', $request->stock_id)->first();
+        if (!$fromStock || !$stock) {
+            return response()->json(['message' => 'აირჩიეთ გამგზავნი და მიმღები საწყობები.'], 422);
+        }
         $shipping_address= [
 			'firstname' => '',
 			'lastname'  => '',
@@ -1344,10 +1469,20 @@ $products = $products->leftJoinSub($stockSub, 'stock_sum', function ($join) {
             $products = $products->where('qty_level_'.$request->level_id,'>',0);
         }
 		if($request->category_id){
-            $products = $products->where('category_id',$request->category_id);
+            $products = $products->whereIn('category_id', (array) $request->category_id);
         }
-        // $products = $products->latest();
+        if ($request->boolean('preview')) {
+            return response()->json(['count' => $products->count('products.id')]);
+        }
         $products = $products->get();
+        if ($products->isEmpty()) {
+            return response()->json(['message' => 'შეკვეთისთვის პროდუქტები ვერ მოიძებნა.'], 422);
+        }
+        if ($request->filled('expected_count') && $products->count() !== (int) $request->expected_count) {
+            return response()->json(['message' => 'პროდუქტების რაოდენობა შეიცვალა. გადაამოწმეთ და ხელახლა დაადასტურეთ.'], 409);
+        }
+
+        return DB::transaction(function () use ($request, $shipping_address, $products, $fromStock, $stock) {
 
 		// return $request->shipping_method;
 		$orderNumber = getTrx();
@@ -1355,8 +1490,6 @@ $products = $products->leftJoinSub($stockSub, 'stock_sum', function ($join) {
 		if($orderExist){
 			$orderNumber = getTrx();
 		}
-		$fromStock = Stock::where('infinati_stock_id',$request->from_stock_id)->first();
-		$stock = Stock::where('infinati_stock_id',$request->stock_id)->first();
 		$payment_status = 1;
 		$order = new Order;
 		$order->order_number        = $orderNumber;
@@ -1388,7 +1521,8 @@ $products = $products->leftJoinSub($stockSub, 'stock_sum', function ($join) {
 			'status' => 2,
 			'user_id' => currentUser()->id
 		]);
-        return response()->json(['status' => true]);
+        return response()->json(['status' => true, 'order_number' => $orderNumber, 'count' => $products->count()]);
+        });
 
     }
 
@@ -1618,10 +1752,25 @@ $products = $products->leftJoinSub($stockSub, 'stock_sum', function ($join) {
         }
     }
 
+    private function stockDetailHtml(Product $product, Request $request): string
+    {
+        $salesStores = null;
+        $balances = collect();
+        if ($request->boolean('all_warehouses') || $request->boolean('sales_stores_only')) {
+            $options = $this->salesStoreOptions();
+            $salesStores = $request->boolean('all_warehouses') ? $options : $this->selectedSalesStores($options, $this->storeSelections()['sales']);
+            $balances = $product->product_stocks()
+                ->whereIn('stock_id', $salesStores->pluck('infinati_stock_id'))
+                ->selectRaw('stock_id, SUM(quantity) AS quantity, MAX(updated_at) AS updated_at')
+                ->groupBy('stock_id')->get()->keyBy('stock_id');
+        }
+        return view('admin.general.products.detail', compact('product', 'salesStores', 'balances'))->render();
+    }
+
     public function productDetailShow(Request $request)
     {
         $product = Product::findOrFail($request->id);
-        return jsonResponse(['status' => 0,'html' => view('admin.general.products.detail',compact('product'))->render()]);;
+        return jsonResponse(['status' => 0, 'html' => $this->stockDetailHtml($product, $request)]);
     }
 
     public function productUpdateQuantity(Request $request,InfinatiIntegrationService $infinatiIntegrationService)
@@ -1640,7 +1789,7 @@ $products = $products->leftJoinSub($stockSub, 'stock_sum', function ($join) {
                 ]);
             }
         }
-        return jsonResponse(['status' => 0,'data' =>  $productStocks['Result'],'html' => view('admin.general.products.detail',compact('product'))->render()]);;
+        return jsonResponse(['status' => 0, 'data' => $productStocks['Result'], 'html' => $this->stockDetailHtml($product, $request)]);
     }
 
     public function updateDateProperty(Request $request){

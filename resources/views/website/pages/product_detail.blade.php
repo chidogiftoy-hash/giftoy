@@ -964,11 +964,11 @@ width:8px;
 
   <span class="discount">-{{ number_format(100 - $relationProduct->sale_price / $relationProduct->price * 100,0) }}%</span>
 
-  <button class="wishlist">
+  <button class="wishlist {{ $relationProduct->is_favorite ? 'remove-from-wishlist' : 'add-to-wishlist' }}" data-id="{{ $relationProduct->id }}">
 
-    <i class="bi bi-heart"></i>
+                  <i class="{{ $relationProduct->is_favorite ? 'bi bi-heart-fill' : 'bi bi-heart' }}"></i>
 
-  </button>
+                </button>
 
   <div class="product-image">
 

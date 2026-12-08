@@ -13,11 +13,18 @@
     try { var t = Date.now(); localStorage.setItem(KEY + '_t', String(t)); fetch('/gm-pins', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pins: list, t: t }) }); } catch (e) {}
     try { if (P.gmPins) P.gmPins(); } catch (e) {}
   }
-  function keyOf(a) { var v = a.getAttribute('data-v'); return v ? 'v:' + v : a.pathname; }
+  // აქციების ღილაკები (data-gt-promo 1/2) ერთ მისამართზეა, ამიტომ საკუთარი გასაღები აქვთ: promo:1 / promo:2.
+  // ისინი მთავარზე ნაგულისხმევად ჩანს (gt-admin.js ხატავს) — ვარსკვლავი მათ გამორთავს: სიაში ჩაიწერება {k, off:'1'}.
+  function keyOf(a) { var k = a.getAttribute('data-k'); if (k) return k; var g = a.getAttribute('data-gt-promo'); if (g === '1' || g === '2') return 'promo:' + g; var v = a.getAttribute('data-v'); return v ? 'v:' + v : a.pathname; }
+  function inv(k) { return /^promo:/.test(k); }
+  function label(a) { var l = a.querySelector('.gn-l'); return l ? l.textContent.replace(/\s*\(\d+\)\s*$/, '').trim() : ''; }
   function closeDrawer() { try { if (framed && P.gmClose) P.gmClose(); } catch (e) {} }
 
   // HR-ის ხედზე გადასვლა: მენიუდან პირდაპირ, ადმინის გვერდიდან /hr-ის გავლით.
+  // პირადი გვერდები (2026-12-08): „გრაფიკი და დრო“ მართვის სივრციდანაც შენს პირად გრაფიკს ხსნის — gm-hr.js „p:“-ს პირად სივრცეში ხსნის
+  var PERS = { work: 1 };
   function openView(v) {
+    if (PERS[v]) v = 'p:' + v;
     var inHr = false;
     try { inHr = framed && !P.__gmShell && P.eval('typeof S') === 'object'; } catch (e) {}
     if (inHr) { try { P.go(v); closeDrawer(); return; } catch (e) {} }
@@ -29,17 +36,73 @@
   var cur = null;
   try { if (framed) { var pv = P.eval('S.view'); if (pv) cur = 'v:' + pv; } } catch (e) {}
   if (!cur) { try { cur = P.location.pathname; } catch (e) {} }
+  // HR-ის გვერდი gm-hr.js-ს მუდმივი ?v=-ით ტვირთავს და ბრაუზერი მას 7 დღე ინახავს — ახალი ვერსია ვერ ჩანდა.
+  // მენიუ ყოველთვის ახალია: 10 წუთში ერთხელ ვამოწმებთ სერვერზე არსებულ gm-hr.js-ს; თუ მისი ნიშანი (__gmHr) გაშვებულზე ახალია,
+  // ბრაუზერის მეხსიერებაში ახალი ჩაიწერება და HR-ის გვერდი ერთხელ განახლდება.
+  try {
+    if (framed && P.eval('typeof S') === 'object') {
+      var chk = 0; try { chk = +P.sessionStorage.getItem('gm_hr_chk') || 0; } catch (e) {}
+      if (Date.now() - chk > 600000) {
+        try { P.sessionStorage.setItem('gm_hr_chk', String(Date.now())); } catch (e) {}
+        var hjs = P.document.querySelector('script[src*="/gm-hr.js"]'), hcss = P.document.querySelector('link[href*="/gm-hr.css"]');
+        if (hjs) fetch(hjs.src, { cache: 'no-cache', credentials: 'same-origin' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (t) {
+          var m = /__gmHr\s*=\s*(\d+)/.exec(t || ''), fresh = m ? +m[1] : 0, run = +P.__gmHr || 0;
+          if (fresh > run) {
+            (hcss ? fetch(hcss.href, { cache: 'reload', credentials: 'same-origin' }) : Promise.resolve()).catch(function () {}).then(function () { P.location.reload(); });
+          }
+        }).catch(function () {});
+      }
+    }
+  } catch (e) {}
+
+  // „პრობლემები“ (2026-12-08, Claude): HR-ის ადმინს (ვისაც „HR ადმინის პანელი“ აქვს) — პრობლემის შეტყობინებების გვერდი
+  // (gm-hr.js, ხედი gmbugs). „დასამტკიცებელი განაცხადების“ შემდეგ ჩნდება; ღია პრობლემების რიცხვს gm-hr.js წერს.
+  try {
+    var hrAdm = nav.querySelector('a.gn-i[data-v="m:admin"]'), near = nav.querySelector('a.gn-i[data-v="m:inbox"]') || hrAdm;
+    if (hrAdm && near && !nav.querySelector('a.gn-i[data-v="m:gmbugs"]')) {
+      var bug = near.cloneNode(true);
+      bug.setAttribute('data-v', 'm:gmbugs'); bug.setAttribute('data-ic', 'bug'); bug.setAttribute('href', '/hr');
+      bug.removeAttribute('data-k'); bug.classList.remove('on');
+      var bsv = bug.querySelector('svg');
+      if (bsv) bsv.innerHTML = '<path d="M8 7V6a4 4 0 0 1 8 0v1"/><rect x="6" y="7" width="12" height="13" rx="6"/><path d="M12 11v9M3 13h3M18 13h3M4 7l2.5 2M20 7l-2.5 2M4 20l2.5-2.5M20 20l-2.5-2.5"/>';
+      var bl = bug.querySelector('.gn-l'); if (bl) bl.textContent = 'პრობლემები';
+      var bp = bug.querySelector('.gn-p'); if (bp) { bp.classList.remove('on'); bp.textContent = '☆'; }
+      near.parentNode.insertBefore(bug, near.nextSibling);
+    }
+  } catch (e) {}
+
   var items = [].slice.call(nav.querySelectorAll('a.gn-i'));
+  // აქციების ღილაკებს ვარსკვლავი (2026-12-08): ჩართვა/გამორთვა მთავარ გვერდზე, ყველა როლზე, ვისაც ეს ღილაკი აქვს
+  items.forEach(function (a) {
+    var g = a.getAttribute('data-gt-promo');
+    if ((g === '1' || g === '2') && !a.querySelector('.gn-p')) {
+      var b = d.createElement('button'); b.type = 'button'; b.className = 'gn-p'; b.setAttribute('aria-label', 'მთავარ გვერდზე ჩვენება'); b.textContent = '★';
+      a.appendChild(b);
+    }
+  });
   items.forEach(function (a) { if (cur && keyOf(a) === cur) a.classList.add('on'); });
 
   var counter = d.getElementById('gn-n');
   function drawPins() {
-    var list = pins();
+    var list = pins(), shown = 0, renamed = false;
     items.forEach(function (a) {
-      var b = a.querySelector('.gn-p'), on = list.some(function (p) { return p.k === keyOf(a); });
+      var k = keyOf(a), b = a.querySelector('.gn-p'), on;
+      if (inv(k)) on = !list.some(function (p) { return p.k === k && p.off; });
+      else {
+        on = false;
+        list.forEach(function (p) {
+          if (p.k !== k || p.off) return;
+          on = true;
+          // მენიუში სახელი შეიცვალა — მთავარის ღილაკსაც იგივე სახელი და ხატულა ჰქონდეს
+          var l = label(a), sv = a.querySelector('svg');
+          if (l && p.l !== l) { p.l = l; if (sv) p.i = sv.innerHTML; renamed = true; }
+        });
+      }
       if (b) { b.textContent = on ? '★' : '☆'; b.classList.toggle('on', on); }
+      if (on && b) shown++;
     });
-    if (counter) counter.textContent = list.length;
+    if (counter) counter.textContent = shown;
+    if (renamed) save(list);
   }
   drawPins();
 
@@ -69,11 +132,14 @@
       e.preventDefault();
       var list = pins(), k = keyOf(a), i = -1;
       list.forEach(function (p, j) { if (p.k === k) i = j; });
-      if (i > -1) list.splice(i, 1);
+      if (inv(k)) {                      // ნაგულისხმევად ჩართული: ჩანაწერი ნიშნავს „გამორთულია“
+        if (i > -1) list.splice(i, 1);
+        else list.push({ k: k, off: '1', l: label(a) });
+      } else if (i > -1) list.splice(i, 1);
       else {
         var v = a.getAttribute('data-v') || '', sv = a.querySelector('svg');
         list.push({ k: k, v: v, h: v ? '' : a.href, t: a.target || '',
-                    l: a.querySelector('.gn-l').textContent.trim(), i: sv ? sv.innerHTML : '' });
+                    l: label(a), i: sv ? sv.innerHTML : '' });
       }
       save(list); drawPins();
       return;

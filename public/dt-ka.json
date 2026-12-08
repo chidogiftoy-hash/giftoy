@@ -1,0 +1,22 @@
+{
+ "lengthMenu": "აჩვენე _MENU_ ჩანაწერი",
+ "search": "ძიება:",
+ "searchPlaceholder": "ძიება...",
+ "info": "_START_–_END_ / სულ _TOTAL_",
+ "infoEmpty": "ჩანაწერი არ არის",
+ "infoFiltered": "(გაფილტრულია _MAX_ ჩანაწერიდან)",
+ "zeroRecords": "ვერაფერი მოიძებნა",
+ "emptyTable": "ცხრილში მონაცემები არ არის",
+ "processing": "იტვირთება...",
+ "loadingRecords": "იტვირთება...",
+ "paginate": {
+  "first": "პირველი",
+  "last": "ბოლო",
+  "previous": "წინა",
+  "next": "შემდეგი"
+ },
+ "aria": {
+  "sortAscending": ": ზრდადობით",
+  "sortDescending": ": კლებადობით"
+ }
+}

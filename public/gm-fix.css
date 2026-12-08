@@ -1,0 +1,50 @@
+/* ადმინის გვერდების ხარვეზების გასწორება (აუდიტი 02.12.2026). ყველა წესი მხოლოდ ჩვენებას ეხება. */
+
+/* 6. „უზუსტობები“: მუქ ბანერზე ღია ტექსტი */
+html body .issues-page .ud-top-strip h4,html body .issues-page .ud-top-strip h4 i{color:#fff!important}
+html body .issues-page .ud-top-strip p{color:#c9d5e6!important}
+
+/* 7. ჩანართები (ინვოისები და სხვ.): აქტიურ ჩანართზე თეთრი ტექსტი */
+html body .page-content ul.nav-pills li.nav-item a.nav-link.active,
+html.gm-shell body .page-content ul.nav-pills li.nav-item a.nav-link.active{background:var(--accent,#7c6bc4)!important;color:var(--accent-fg,#fff)!important}
+html body .page-content ul.nav-pills li.nav-item a.nav-link.active i{color:inherit!important}
+
+/* მეორეხარისხოვანი ღილაკი ფერმკრთალი აღარ არის: თეთრი ფონი, მკაფიო ჩარჩო */
+html.gm-shell body .btn-outline-primary{background:var(--surface,#fff)!important;border:1.5px solid var(--accent,#7c6bc4)!important;color:var(--accent,#7c6bc4)!important;font-weight:600}
+html.gm-shell body .btn-outline-primary:hover{background:var(--accent,#7c6bc4)!important;color:var(--accent-fg,#fff)!important}
+
+/* 11. ფილტრის ველი ჩარჩოდან არ გადის (select2) */
+html body .page-content .form-group .select2-container{width:100%!important;max-width:100%!important}
+html body .page-content .form-group{min-width:0}
+html body .page-content .select2-selection--multiple{max-width:100%;overflow:hidden}
+
+/* 11. პროდუქციები: დონეების ველებს წარწერა აქვს */
+.gm-lvl{display:inline-flex;flex-direction:column;align-items:flex-start;gap:2px;margin:0;font-weight:400}
+.gm-lvl>span{font-size:10.5px;line-height:1;color:var(--muted,#7a7690);white-space:nowrap}
+
+/* 12. „მოთხოვნადი პროდუქციები“: ბანერის ტექსტი და აღწერის სვეტი სიტყვის შუაში აღარ ტყდება */
+html body .request-intro-icon-right{display:none!important}
+html body *:has(>.request-intro-content){grid-template-columns:72px minmax(0,1fr)!important;min-height:0!important}
+html body .request-intro-text,html body .request-intro-title{word-break:normal!important;overflow-wrap:break-word!important;hyphens:none}
+html body .request-description-cell{min-width:170px;word-break:normal!important;overflow-wrap:break-word!important}
+
+/* ცხრილები: ნომრის სვეტი ერთ ხაზზე */
+html body .page-content table.dataTable>tbody>tr>td:first-child,html body .page-content table.dataTable>thead>tr>th:first-child{white-space:nowrap}
+
+/* ინვოისები: თანხა რიცხვის შუაში არ ტყდება; ღილაკი ეკრანიდან არ გადის */
+html body .page-content .small>span.text-success,html body .page-content .small>span.text-warning{white-space:nowrap;display:inline-block}
+@media(max-width:767px){
+html body .page-content .card-body>.d-flex,html body .page-content .card-body .d-flex.justify-content-between{flex-wrap:wrap;gap:8px}
+html body .page-content .card-body .d-flex.justify-content-between>.btn{max-width:100%;white-space:normal}
+}
+
+/* 18. ტელეფონი: ფილტრი ჩაკეცილია, ღილაკით იხსნება */
+.gm-filt{border:1px solid var(--line,#e6e1ec);border-radius:14px;background:var(--surface,#fff);margin:0 0 14px;padding:0}
+.gm-filt>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px;padding:12px 14px;font-weight:700;font-size:15px;color:var(--fg,#1f1d2b)}
+.gm-filt>summary::-webkit-details-marker{display:none}
+.gm-filt>summary::after{content:"";margin-left:auto;width:8px;height:8px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);transition:transform .15s}
+.gm-filt[open]>summary::after{transform:rotate(-135deg)}
+.gm-filt>.row{padding:0 12px 10px;margin:0!important}
+
+/* PUSH: გაფრთხილება */
+html body .page-content .alert-warning{background:#fff7e0!important;border:1px solid #f1c46b!important;color:#6b4a00!important}

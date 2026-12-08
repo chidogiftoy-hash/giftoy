@@ -20,7 +20,10 @@ class AdminMessageController extends Controller
             return Datatables()->of($query)
                 ->addIndexColumn()
                 ->addColumn('formatted_message', function ($data) {
-                    $text = $data->message;
+                    $text = e($data->message);
+                    // ერთჯერადი კოდები სიაში არ ჩანს
+                    $text = preg_replace('/((?:კოდი|კოდია|code|OTP)[^0-9]{0,25})\d{3,8}/iu', '$1•••', $text);
+                    $text = preg_replace('/(@[\w.\-]+\s+#)\d{3,8}/u', '$1•••', $text);
 
                     // Regex to convert URLs to clickable links
                     $textWithLinks = preg_replace(

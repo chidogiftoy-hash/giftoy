@@ -796,7 +796,13 @@ function chatConvKey(cvId){return (S.me?S.me.id:'')+'_'+cvId}
 function chatLastSeen(cvId){const r=byId('chatread',chatConvKey(cvId));return r?r.at:''}
 function chatConvUnread(cv){const last=chatLastSeen(cv.id);return chatMsgsOf(cv.chatId,cv.id).filter(m=>m.byEmp!==S.emp.id&&m.at>last).length}
 function chatInboxUnread(){return chatMyRecvConvs().filter(cv=>cv.status!=='closed'||true).reduce((n,cv)=>n+(chatConvUnread(cv)>0?1:0),0)}
-async function chatMarkRead(cvId){const k=chatConvKey(cvId);const now=new Date().toISOString();await dbSet('chatread',k,{convId:cvId,userId:S.me?S.me.id:'',at:now})}
+async function chatMarkRead(cvId){
+  const cv=byId('chatconv',cvId);
+  if(!cv||cv.chatId!==S._chId)return;
+  const messages=chatMsgsOf(cv.chatId,cvId);
+  const at=messages[messages.length-1]?.at||byId('chats',cv.chatId)?.at;
+  if(at&&at>chatLastSeen(cvId))await dbSet('chatread',chatConvKey(cvId),{convId:cvId,userId:S.me.id,at});
+}
 function chatShort(t,n){t=(t||'').replace(/\s+/g,' ').trim();return t.length>(n||42)?t.slice(0,n||42)+'…':(t||'(ფოტო)')}
 
 /* ---- photos (reuse dlImg compressor) ---- */
@@ -876,15 +882,15 @@ function igBubble(m){const own=m.byEmp===S.emp.id;const by=byId('employees',m.by
       const body=m.pic
         ? `<div class="igf-bub me pic">${pic}</div><div class="igf-tm me">${tm} <span class="igf-ck">${igSeen(m)?'✓✓':'✓'}</span></div>`
         : `<div class="igf-bub me"><div class="igf-tx">${esc(m.text||'')}</div></div><div class="igf-tm me">${tm} <span class="igf-ck">${igSeen(m)?'✓✓':'✓'}</span></div>`;
-      return `<div class="igf-row me"><div class="igf-main me"><div class="igf-nm me">თქვენ</div>${body}</div></div>`;
+      return `<div class="igf-row me"><div class="igf-main me"><div class="igf-nm me">${m.adm ? nm : "თქვენ"}</div>${body}</div></div>`;
     }
     const col=igNameColor(m.byEmp,m.adm);const av=igFace(by,col,m.adm);
     const inner=m.pic
       ? `<div class="igf-bub them pic">${pic}</div><div class="igf-tm">${tm}</div>`
       : `<div class="igf-line"><div class="igf-bub them"><div class="igf-tx">${esc(m.text||'')}</div></div><span class="igf-tm">${tm}</span></div>`;
-    return `<div class="igf-row them">${av}<div class="igf-main"><div class="igf-nm" style="color:${col}">${m.adm?officialName(by):esc(nm)}</div>${inner}</div></div>`;
+    return `<div class="igf-row them">${av}<div class="igf-main"><div class="igf-nm" style="color:${col}">${esc(nm)}</div>${inner}</div></div>`;
   }
-  return `<div class="ch-msg ${m.adm?'adm':(own?'me':'them')}">${m.pic?`<img class="ch-mpic" src="${m.pic}" alt="ფოტო">`:''}${m.text?`<div class="ch-mtx">${esc(m.text)}</div>`:''}<div class="ch-mmeta">${m.adm?officialName(by):esc(nm)} · ${hhmm(m.at)}</div></div>`;}
+  return `<div class="ch-msg ${m.adm?'adm':(own?'me':'them')}">${m.pic?`<img class="ch-mpic" src="${m.pic}" alt="ფოტო">`:''}${m.text?`<div class="ch-mtx">${esc(m.text)}</div>`:''}<div class="ch-mmeta">${esc(nm)} · ${hhmm(m.at)}</div></div>`;}
 function igThreadHtml(msgs){if(!msgs.length)return '<div class="small muted ig-empty">ჯერ წერილი არ არის — დაიწყე საუბარი 👋</div>';let out='';let day='';msgs.forEach(m=>{const d=tbDay(m.at);if(d!==day){day=d;out+=`<div class="igf-day"><span>${igDayLabel(d)}</span></div>`}out+=igBubble(m)});return out}
 function chatIntraView(){const unit=chatIgUnit();const adminU=igAdminActor();const ownOrg=!(S.emp&&S.emp.unitId&&(byId('units',S.emp.unitId)||{}).type!=='org');
   let picker='';
@@ -902,6 +908,22 @@ function chatIntraView(){const unit=chatIgUnit();const adminU=igAdminActor();con
     : `<div class="ch-reply big"><textarea id="igta" class="sv-ta" placeholder="მიწერე…" onkeydown="if(event.key==='Enter'&&(event.ctrlKey||event.metaKey))igSend('${unit}')"></textarea>${chatPicker()}<button class="btn primary" onclick="igSend('${unit}')">✈ გაგზავნა</button></div>`
   ):'<div class="ch-closed-note">ამ ჯგუფში წერა არ შეგიძლია</div>';
   return picker+head+chips+thread+compose;}
+function chatShowSent(input,sentText){
+  input=input&&document.getElementById(input.id);
+  if(!input){render();return;}
+  const draft=input.value.trim()===sentText?'':input.value;
+  const focused=document.activeElement===input;
+  render();
+  const composer=document.getElementById(input.id);
+  if(!composer)return;
+  composer.value=draft;
+  if(focused)composer.focus({preventScroll:true});
+  const thread=document.querySelector('#ghr-new-chat .scx-scroll,#ghr-new-chat .ig-thread,#ghr-new-chat .ch-thread');
+  if(thread){
+    thread.scrollTop=thread.scrollHeight;
+    if(thread.scrollHeight<=thread.clientHeight)thread.lastElementChild?.scrollIntoView({block:'nearest'});
+  }
+}
 async function igSend(unit){
   const guard=hrCommunicationGuard(), actor=S.emp?.id, adm=igAdminActor();
   if(!guard()||!unit||unit!==chatIgUnit()||S._igSending)return;
@@ -916,10 +938,10 @@ async function igSend(unit){
       if(!employee||!db.units.some(u=>u.id===unit)||(employee.unitId!==unit&&!adm))throw Error('group changed');
       if(db.igmsg.some(m=>m.sendId===operation&&m.unit===unit&&m.byEmp===actor))return;
       chatAppendPieces(db.igmsg,{unit,byEmp:actor,adm,sendId:operation},text,pics,base);
-      const notice='👥 '+chatUnitName(unit)+' — შიდა ჯგუფი: '+(adm?'🛠 ადმინი':empName(employee));
+      const notice='👥 '+chatUnitName(unit)+' — შიდა ჯგუფი: '+(adm?'ადმინისტრატორი':empName(employee));
       for(const employeeId of chatNotifyTargets(unit,actor,base,db))chatAppendNotice(db,employeeId,notice,at,{igUnit:unit});
     },guard,[['employees',actor],['units',unit]]);
-    if(guard()){S._igSendReceipt=null;S._chPics=[];if(inp)inp.value='';render();}
+    if(guard()&&S._chIntra&&chatIgUnit()===unit){S._igSendReceipt=null;S._chPics=[];chatShowSent(inp,text);}
   }catch{if(guard())toast('ჯგუფის წერილი ვერ შეინახა. ხელახლა სცადეთ.');}
   finally{S._igSending=false;}
 }
@@ -1126,7 +1148,7 @@ async function chatReply(cvId){
         chatAppendNotices(db,cv.unit,actor,chatId,cvId,toUnit,at,ch.byEmp);
       }
     },guard,[['chats',chatId],['chatconv',cvId],['employees',actor]]);
-    if(guard()){S._chReplyReceipt=null;S._chPics=[];if(inp)inp.value='';render();}
+    if(guard()&&S._chId===chatId){S._chReplyReceipt=null;S._chPics=[];chatShowSent(inp,text);}
   }catch{if(guard())toast('პასუხი ვერ შეინახა. ხელახლა სცადეთ.');}
   finally{S._chSending=false;}
 }
@@ -1177,7 +1199,7 @@ async function chatBroadcast(chatId){
       }
     },guard,[['chats',chatId],...ids.map(id=>['chatconv',id])]);
     if(guard()){
-      S._chBroadcastReceipt=null;S._chPics=[];if(inp)inp.value='';render();
+      if(S._chId===chatId){S._chBroadcastReceipt=null;S._chPics=[];chatShowSent(inp,text);}
     }
   }catch{if(guard())toast('წერილი ვერ შეინახა. შეამოწმეთ მიმღებები და ხელახლა სცადეთ.');}
   finally{S._chSending=false;}

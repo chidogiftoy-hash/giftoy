@@ -392,7 +392,7 @@
                             <div class="sorting-title">
 
                                 <div class="sorting-title-icon">
-                                    <i class="bx bx-sort-alt-2"></i>
+                                    <i class="bx bx-sort"></i>
                                 </div>
 
                                 <div>
@@ -458,7 +458,7 @@
                                                     <i class="bx bx-store-alt text-primary"></i>
 
                                                     <span>
-                                                        {{ $stock->name }}
+                                                        {{ $stock->name ?: $stock->title }}
                                                     </span>
 
                                                 </div>
@@ -471,7 +471,7 @@
                                                         <i class="bx bx-map"></i>
 
                                                         <span>
-                                                            {{ $stock->address }} - {{ $stock->title }}
+                                                            {{ $stock->address }}
                                                         </span>
 
                                                     </div>

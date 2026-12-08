@@ -10,10 +10,38 @@
           rel="stylesheet" type="text/css"/>
 
     <link href="{{ asset('/admin/libs/select2/css/select2.min.css') }}" rel="stylesheet" type="text/css" />
+    <style>
+        .category-list .category-tools { display: flex; align-items: center; gap: .75rem; margin-bottom: 1rem; }
+        .category-tools .dataTables_filter { flex: 1; min-width: 0; max-width: 36rem; }
+        .category-tools label { display: block; margin: 0; }
+        .category-list .category-tools input, .category-list .category-tools select { width: 100%; min-height: 44px; margin: 0; }
+        .category-list .category-tools select { width: 5rem; }
+        .category-list #users { border-collapse: collapse; margin: 0; }
+        .category-list #users th, .category-list #users td { padding: .75rem; vertical-align: middle; }
+        .category-list #users td { border-bottom: 1px solid var(--bs-border-color, #dedce2); }
+        .category-list #users td:nth-child(2) { font-size: 1.25rem; line-height: 1.4; font-weight: 600; white-space: normal; overflow-wrap: anywhere; }
+        .category-list #users th:last-child, .category-list #users td:nth-child(3) { text-align: right; }
+        .category-actions { display: inline-flex; flex-wrap: wrap; justify-content: flex-end; gap: .375rem; }
+        .category-list .category-actions .btn { display: inline-grid; place-items: center; min-width: 44px; min-height: 44px; margin: 0; padding: .5rem; }
+        .category-list .category-actions .btn:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+        @media (max-width: 640px) {
+            .category-list .card-body { padding: .75rem; }
+            .category-list #users thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+            .category-list #users thead:focus-within { position: static; width: auto; height: auto; clip-path: none; }
+            .category-list #users, .category-list #users tbody { display: block; }
+            .category-list #users tbody tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .2rem .5rem; align-items: center; padding: .75rem 0; border-bottom: 1px solid var(--bs-border-color, #dedce2); }
+            .category-list #users tbody td { padding: 0; border: 0; }
+            .category-list #users td:first-child { grid-area: 2 / 1; font-size: .9375rem; line-height: 1.35; opacity: .8; }
+            .category-list #users td:first-child:not([colspan])::before { content: '#'; }
+            .category-list #users td:nth-child(2) { grid-area: 1 / 1; font-size: 1.3125rem; }
+            .category-list #users td:nth-child(3) { grid-area: 1 / 2 / span 2; max-width: 8.8rem; }
+            .category-list #users td[colspan] { grid-column: 1 / -1; text-align: center; }
+        }
+    </style>
 @endpush
 @section('content')
 
-    <div class="page-content">
+    <div class="page-content category-list">
         <div class="container-fluid">
 
             <!-- start page title -->
@@ -38,31 +66,11 @@
                                             aria-label="Close"></button>
                                 </div>
                             @endif
-                            {{---
-                            <a class="btn btn-primary mb-3" href="{{ route('admin.settings.categories.create') }}">ძირითადი კატეგორიის დამატება</a><br>
-
-                            ---}}
-                            <!--<a class="btn btn-primary" href="#" id="set_time">თარიღის მინიჭება</a><br>-->
-                            {{--                            <h4 class="card-title">Default Datatable</h4>--}}
-                            {{--                            <p class="card-title-desc">DataTables has most features enabled by--}}
-                            {{--                                default, so all you need to do to use it with your own tables is to call--}}
-                            {{--                                the construction function: <code>$().DataTable();</code>.--}}
-                            {{--                            </p>--}}
-                            <div class="row mb-4">
-
-                                {{--                <div class="form-group col-md-6">--}}
-                                {{--                    <strong>აირჩიეთ ქვეკატეგორია:</strong>--}}
-                                {{--                    <select name="flight_id" id="sub_category_id" class="form-control js-example-basic-multiple">--}}
-                                {{--                        <option value="" selected>აირჩიეთ ქვეკატეგორია</option>--}}
-
-                                {{--                    </select>--}}
-                                {{--                </div>--}}
-                            </div>
-                            <table id="users" class="table table-bordered dt-responsive  nowrap w-100">
+                            <table id="users" class="table w-100">
                                 <thead>
                                 <tr>
                                     <th scope="col">#</th>
-                                    <th scope="col">პროდუქცია</th>
+                                    <th scope="col">კატეგორია</th>
                                     {{--                                    <th scope="col">კოდი</th>--}}
                                     <th scope="col">მოქმედება</th>
                                 </tr>
@@ -148,11 +156,21 @@
 
             table = $('#users').DataTable({
                 processing: true,
+                responsive: false,
+                autoWidth: false,
+                dom: '<"category-tools"fl>rtip',
+                initComplete: function () {
+                    const wrapper = this.api().table().container();
+                    $(wrapper).find('input[type="search"]').attr({'aria-label': 'კატეგორიის ძიება', placeholder: 'ძიება…'});
+                    $(wrapper).find('.dataTables_length select').attr('aria-label', 'ჩანაწერები გვერდზე');
+                },
                 order: [[0, 'desc']],
                 serverSide: true,
                 iDisplayLength: 100,
                 language: {
-                    url: "{{ __('table-language') }}"
+                    url: "{{ __('table-language') }}",
+                    search: '_INPUT_',
+                    lengthMenu: '_MENU_'
                 },
                 ajax: {
                     url: "{{ route('admin.settings.categories.ajax') }}",
@@ -170,9 +188,14 @@
                     // {data: 'barcode', name: 'barcode'},
                     // {data: 'real_estate_title', name: 'real_estate_type',searchable:false},
                     // {data: 'name', name: 'name',searchable:false},
-                    {data: 'action', name: 'action',searchable:false},
+                    {data: 'action', name: 'action', searchable: false, orderable: false},
 
                 ],createdRow: function (row, data, index) {
+                    const actions = row.cells[2];
+                    $(actions).wrapInner('<span class="category-actions"></span>');
+                    $(actions).find('a').each(function () {
+                        this.setAttribute('aria-label', this.title || 'კატეგორიის რედაქტირება');
+                    });
                     $(row).find('[data-bs-toggle="tooltip"]').tooltip();
                 }
             });

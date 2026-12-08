@@ -2,6 +2,10 @@
 namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\RequestedProduct;
+use App\Models\Product;
+use App\Services\Demand;
+use App\Services\DemandInventory;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 class AdminRequestedProductController extends Controller
@@ -16,8 +20,8 @@ class AdminRequestedProductController extends Controller
         $from = $data['date_from'] ?? null;
         $to = $data['date_to'] ?? null;
         if ($from === null && $to === null && !$request->boolean('all_time')) {
-            $today = now();
-            return [$today->copy()->startOfMonth()->toDateString(), $today->toDateString()];
+            $today = now('Asia/Tbilisi');
+            return [$today->copy()->startOfWeek(1)->toDateString(), $today->copy()->endOfWeek(7)->toDateString()];
         }
 
         if ($from && $to && $from > $to) {
@@ -39,9 +43,18 @@ class AdminRequestedProductController extends Controller
                 fn ($q) => $q->whereDate('created_at', '<=', $to)
             );
     }
+    private function demandRows()
+    {
+        $store = RequestedProduct::query()->select('id','user_id','stock_id','description','created_at')
+            ->selectRaw('0 as from_web, NULL as event_key');
+        $web = \Illuminate\Support\Facades\DB::table('catalog_search_events')
+            ->selectRaw('NULL as id, NULL as user_id, NULL as stock_id, term as description, created_at, 1 as from_web, intent as event_key');
+        return RequestedProduct::query()->fromSub($store->unionAll($web), 'requested_products');
+    }
+
     private function grouped(?string $from, ?string $to)
     {
-        return $this->dateScope(RequestedProduct::query(), $from, $to)
+        return $this->dateScope($this->demandRows(), $from, $to)
             ->select('description')
             ->selectRaw('COUNT(*) as total, COUNT(DISTINCT stock_id) as trend_locations')
             ->whereNotNull('description')
@@ -66,6 +79,11 @@ class AdminRequestedProductController extends Controller
 
     public function index(Request $request)
     {
+        if (!$request->query() && (currentUser()->hasRole('ადმინისტრატორი') || currentUser()->hasRole('დირექტორი') || currentUser()->hasRole('System Administrator'))) {
+            return response()->view('admin.pages.requested-products.workspace', [
+                'workspace' => \App\Services\DemandWorkspace::data(),
+            ])->header('Cache-Control', 'private, no-store');
+        }
         [$dateFrom, $dateTo] = $this->dates($request);
         $allTime = $dateFrom === null && $dateTo === null;
         $employeeIds = collect($request->input('employees', []))
@@ -83,7 +101,7 @@ class AdminRequestedProductController extends Controller
             ->values()
             ->all();
         $query = $this->dateScope(
-            RequestedProduct::with([
+            $this->demandRows()->with([
                 'user',
                 'stock',
             ]),
@@ -104,7 +122,7 @@ class AdminRequestedProductController extends Controller
             $query->whereIn('description', $descriptions);
         }
         $requestedProducts = $query
-            ->latest()
+            ->latest()->orderByDesc('id')->orderByDesc('event_key')
             ->paginate(20)
             ->withQueryString();
         $topRequestedProducts = $this
@@ -144,7 +162,7 @@ class AdminRequestedProductController extends Controller
                 )
             )
             ->values();
-        $filterDescriptions = (clone $filterQuery)
+        $filterDescriptions = ($isRequestAdmin ? $this->dateScope($this->demandRows(), $dateFrom, $dateTo) : clone $filterQuery)
             ->whereNotNull('description')
             ->where('description', '!=', '')
             ->distinct()
@@ -275,7 +293,7 @@ class AdminRequestedProductController extends Controller
             $request->description
         );
         $items = $this->dateScope(
-            RequestedProduct::with([
+            $this->demandRows()->with([
                 'user',
                 'stock',
             ]),
@@ -295,7 +313,7 @@ class AdminRequestedProductController extends Controller
                 ->map(
                     fn ($item) => [
                         'id' => $item->id,
-                        'employee' =>
+                        'employee' => $item->from_web ? 'საიტის ძიება' :
                             $item->user?->full_name
                             ?? $item->user?->name
                             ?? '-',
@@ -315,6 +333,8 @@ class AdminRequestedProductController extends Controller
     public function store(Request $request)
     {
         $request->validate([
+            'outcome' => ['nullable', 'in:supplied,not_supplied'],
+            'catalog_id' => ['nullable', 'integer'],
             'description' => [
                 'required',
                 'string',
@@ -322,18 +342,97 @@ class AdminRequestedProductController extends Controller
             ],
         ]);
         $user = currentUser();
-        RequestedProduct::create([
-            'user_id' => $user->id,
-            'stock_id' => $user->stock?->id,
-            'description' => trim(
-                $request->description
-            ),
-        ]);
+        DB::transaction(function () use ($user, $request) {
+            $product = null;
+            if ($request->filled('catalog_id')) {
+                $product = Product::query()->when(!$user->hasRole('ადმინისტრატორი'), fn ($q) => $q->where('is_hidden', 0))
+                    ->findOrFail((int) $request->input('catalog_id'), ['id', 'title']);
+            }
+            $term = $product ? $product->title : trim($request->description);
+            $branch = $user->stock?->id;
+            RequestedProduct::create([
+                'user_id' => $user->id, 'stock_id' => $branch, 'description' => $term,
+                'product_id' => $product?->id,
+                'service_record' => DemandInventory::capture($term, $branch, $request->input('outcome'), $product?->id),
+            ]);
+        });
         return back()->with(
             'success',
             'მოთხოვნადი პროდუქცია წარმატებით დაემატა.'
         );
     }
+    public function catalog(Request $request)
+    {
+        $user = currentUser();
+        abort_unless($user, 403);
+        $query = $request->validate(['q' => ['required', 'string', 'max:2000']])['q'];
+        return response()->json(Product::query()->when(!$user->hasRole('ადმინისტრატორი'), fn ($q) => $q->where('is_hidden', 0))
+            ->gmSearch($query)->orderBy('title')->orderBy('id')
+            ->limit(30)->get(['id', 'title', 'barcode'])->map(fn ($product) => [
+                'id' => $product->id, 'title' => $product->title, 'barcode' => $product->barcode,
+            ]));
+    }
+
+    public function reviewCatalog(Request $request)
+    {
+        $user = currentUser();
+        abort_unless($user->hasRole('ადმინისტრატორი'), 403);
+        $data = $request->validate([
+            'term' => ['required', 'string', 'max:2000'], 'decision' => ['required', 'in:link,absent'],
+            'product_ids' => ['required_if:decision,link', 'array', 'max:150'],
+            'product_ids.*' => ['integer', 'distinct', 'exists:products,id'],
+        ]);
+        $ids = $data['decision'] === 'link' ? array_map('intval', $data['product_ids']) : [];
+        $term = trim($data['term']);
+        DB::transaction(function () use ($user, $term, $ids) {
+            DB::table('demand_catalog_reviews')->upsert([[
+                'term_hash' => hash('sha256', Demand::key($term)), 'term' => $term,
+                'product_ids' => json_encode(array_values($ids)), 'reviewer_id' => $user->id,
+                'created_at' => now(), 'updated_at' => now(),
+            ]], ['term_hash'], ['term', 'product_ids', 'reviewer_id', 'updated_at']);
+            if (!$ids) {
+                $key = Demand::key($term);
+                if (DemandInventory::forRows([$key => []])[$key]['matched']) {
+                    throw ValidationException::withMessages(['catalog' => 'ამ დასახელებით პროდუქტი კატალოგში არსებობს.']);
+                }
+            }
+        });
+        return back()->with('success', 'კატალოგის შემოწმება შენახულია.')->with('reviewedDemand', $term);
+    }
+
+    public function branchHistory(Request $request)
+    {
+        abort_unless(currentUser()->hasRole('ადმინისტრატორი'), 403);
+        $data = $request->validate([
+            'term' => ['required','string','max:2000'], 'branch' => ['required','integer','min:0'],
+            'page' => ['nullable','integer','min:1'],
+        ]);
+        [$from,$to] = $this->dates($request);
+        $key = Demand::key($data['term']);
+        $query = $this->dateScope(RequestedProduct::query(), $from, $to);
+        if ((int) $data['branch'] === 0) {
+            $query->where(fn ($q) => $q->whereNull('stock_id')->orWhere('stock_id', 0));
+        } else {
+            $query->where('stock_id', $data['branch']);
+        }
+        $terms = (clone $query)->distinct()->pluck('description')->filter(fn ($v) => Demand::key((string) $v) === $key);
+        $page = $query->with('user:id,name,surname')->whereIn('description', $terms)
+            ->orderByDesc('created_at')->orderByDesc('id')->simplePaginate(20);
+        return response()->json([
+            'more' => $page->hasMorePages(),
+            'items' => collect($page->items())->map(function ($event) use ($key) {
+                $record = $event->service_record;
+                $sameTerm = ($record['key'] ?? null) === $key;
+                return [
+                    'date' => $event->created_at?->format('d.m.Y H:i'),
+                    'employee' => trim(($event->user?->name ?? '').' '.($event->user?->surname ?? '')) ?: 'უცნობია',
+                    'quantity' => $sameTerm ? ($record['quantity'] ?? null) : null,
+                    'outcome' => $sameTerm ? ($record['outcome'] ?? null) : null,
+                ];
+            }),
+        ]);
+    }
+
     public function update(
         Request $request,
         $id
@@ -349,12 +448,13 @@ class AdminRequestedProductController extends Controller
                 'max:2000',
             ],
         ]);
-        RequestedProduct::findOrFail($id)
-            ->update([
-                'description' => trim(
-                    $request->description
-                ),
-            ]);
+        $item = RequestedProduct::findOrFail($id);
+        $description = trim($request->description);
+        if (Demand::key($description) !== Demand::key($item->description)) {
+            $item->product_id = null;
+        }
+        $item->description = $description;
+        $item->save();
         return back()->with(
             'success',
             'მოთხოვნა წარმატებით განახლდა.'

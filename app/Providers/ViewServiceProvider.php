@@ -36,26 +36,61 @@ class ViewServiceProvider extends ServiceProvider
             'profile', 'App\Http\View\Composers\ProfileComposer'
         );
 
+        // საიტის საერთო მონაცემები: ერთ მოთხოვნაზე ერთხელ გამოითვლება (ადრე ყოველ ჩასმულ ფაილზე
+        // თავიდან ეშვებოდა), კატეგორიების ხე და ფილიალები კი 10 წუთით ინახება ქეშში.
         View::composer(['website.*','auth.login'], function ($view) {
-//            $languages = Language::all();
-            $user_id = auth()->user()->id??null;
-            $carts = Cart::where('session_id',session()->get('session_id'))->get();
-            if($user_id != null){
-                $carts = Cart::where('user_id',$user_id)->get();
-            }else{
-                $carts = Cart::where('session_id',session()->get('session_id'))->get();
+            $request = request();
+            $shared = $request->attributes->get('gt_site_shared');
+            if ($shared === null) {
+                $user_id = auth()->user()->id ?? null;
+                $carts = $user_id != null
+                    ? Cart::where('user_id', $user_id)->get()
+                    : Cart::where('session_id', session()->get('session_id'))->get();
+
+                $categories = \Illuminate\Support\Facades\Cache::remember('gt.site.categories.v1', 600, function () {
+                    $roots = Category::where('type', 2)->whereNull('parent_id')->get();
+                    $ids = $roots->pluck('infinati_category_id')->filter()->values()->all();
+                    $subs = $ids
+                        ? Category::whereIn('parent_id', $ids)->orderBy('title')->get()->groupBy('parent_id')
+                        : collect();
+                    // მენიუს მხოლოდ ის სჭირდება, აქვს თუ არა კატეგორიას პროდუქტი; ადრე ამისთვის ყველა
+                    // პროდუქტი იტვირთებოდა. აქ ერთი დაჯგუფებული მოთხოვნაა, ხოლო products კავშირში
+                    // დევს ნიშანი (0 ან 1 ელემენტი) და არა ნამდვილი პროდუქტები.
+                    $counts = \App\Models\Product::query()->whereNotNull('img')
+                        ->selectRaw('category_id, count(*) as c')->groupBy('category_id')->pluck('c', 'category_id');
+                    $mark = function ($cat) use ($counts) {
+                        $has = (int) ($counts[$cat->infinati_category_id] ?? 0) > 0;
+                        $cat->setRelation('products', collect($has ? [true] : []));
+                    };
+                    foreach ($roots as $root) {
+                        $children = $subs->get($root->infinati_category_id, collect())->values();
+                        foreach ($children as $child) {
+                            $mark($child);
+                        }
+                        $root->setRelation('subCategories', $children);
+                        $root->setRelation('subcategories', $children);
+                        $mark($root);
+                    }
+                    return $roots;
+                });
+
+                $favoritesCount = 0;
+                if (isset($_COOKIE['car_ids']) && json_decode($_COOKIE['car_ids'], true)) {
+                    $favoritesCount = count(json_decode($_COOKIE['car_ids'], true));
+                }
+
+                $branches = \Illuminate\Support\Facades\Cache::remember('gt.site.branches.v1', 600, function () {
+                    return Stock::select('address','latitude','longitude')->where('is_published',1)->whereNotNull('latitude')->whereNotNull('longitude')->orderBy('sort_order','asc')->get();
+                });
+
+                $shared = compact('carts', 'categories', 'branches', 'favoritesCount');
+                $request->attributes->set('gt_site_shared', $shared);
             }
-            $categories = Category::where('type',2)->whereNull('parent_id')->get();
-            $favoritesCount = 0;
-            if(isset($_COOKIE['car_ids']) && json_decode($_COOKIE['car_ids'],true)){
-                $favoritesCount = count(json_decode($_COOKIE['car_ids'],true));
-            }
-            $branches = Stock::select('address','latitude','longitude')->where('is_published',1)->whereNotNull('latitude')->whereNotNull('longitude')->orderBy('sort_order','asc')->get();
             $view
-                ->with('carts', $carts)
-                ->with('categories', $categories)
-                ->with('branches', $branches)
-                ->with('favoritesCount', $favoritesCount)
+                ->with('carts', $shared['carts'])
+                ->with('categories', $shared['categories'])
+                ->with('branches', $shared['branches'])
+                ->with('favoritesCount', $shared['favoritesCount'])
             ;
         });
 

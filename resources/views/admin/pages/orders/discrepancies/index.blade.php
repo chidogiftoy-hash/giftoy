@@ -256,7 +256,7 @@
                                                                 name="search"
                                                                 class="form-control"
                                                                 value="{{ request('search') }}"
-                                                                placeholder="ძებნა პროდუქტის დასახელებით, შტრიხკოდით ან შეკვეთის ნომრით..."
+                                                                placeholder="ძებნა: დასახელება, შტრიხკოდი, შეკვეთის №"
                                                         >
                                                     </div>
 

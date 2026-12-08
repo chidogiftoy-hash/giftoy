@@ -30,7 +30,7 @@
                             <div class="card-body">
                                 @if (count($errors) > 0)
                                     <div class="alert alert-danger">
-                                        <strong>Whoops!</strong> There were some problems with your input.<br><br>
+                                        <strong>შეცდომა:</strong>
                                         <ul>
                                             @foreach ($errors->all() as $error)
                                                 <li>{{ $error }}</li>
@@ -44,7 +44,8 @@
                                         <strong>{{ $message }}</strong>
                                     </div>
                                 @endif
-                                <form class="form-sample" action="{{ route('admin.push_notifications.send') }}" method="POST" enctype="multipart/form-data">
+                                <div class="alert alert-warning" style="margin-bottom:14px">შეტყობინება მიუვა აპლიკაციის <b>ყველა მომხმარებელს</b> — {{ $recipients ?? 0 }} მოწყობილობას. გაგზავნის შემდეგ უკან დაბრუნება შეუძლებელია.</div>
+                                <form class="form-sample" action="{{ route('admin.push_notifications.send') }}" method="POST" enctype="multipart/form-data" onsubmit="var t=document.getElementById('send_text').value.trim();if(t.length<3){alert('ტექსტი ცარიელია');return false}return confirm('შეტყობინება გაეგზავნება {{ $recipients ?? 0 }} მოწყობილობას:\n\n'+t+'\n\nგავაგზავნო?')">
                                 @csrf
                                 <div class="row">
 
@@ -55,7 +56,7 @@
                                             <div class="col-md-12">
                                                 <div class="form-group">
                                                     <label>ტექსტი</label>
-                                                    <textarea class="form-control" name="text" id="send_text" cols="30" rows="10"></textarea>
+                                                    <textarea class="form-control" name="text" id="send_text" cols="30" rows="6" maxlength="500" required>{{ old('text') }}</textarea>
                                                     @error('text')
                                                     <span class="invalid-feedback" style="display: block" role="alert">
                                                             <strong>{{ $message }}</strong>

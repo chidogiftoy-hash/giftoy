@@ -117,3 +117,80 @@ html[data-hr-resuming] body > :not(#director-resume){visibility:hidden!important
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
 }
+
+/* Home shortcuts, including the management workspace. */
+#app .eh-tiles > button.eh-tile.gm-pin {
+  --home-label: clamp(1.0625rem, .96rem + .45vw, 1.25rem);
+  --home-feedback: #176a36;
+  height: auto !important;
+  font-size: var(--home-label) !important;
+  line-height: 1.3 !important;
+}
+#app .eh-tiles > button.eh-tile.gm-pin[data-st="red"] {
+  --home-label: clamp(1.25rem, 1.12rem + .6vw, 1.5rem);
+  --home-feedback: #a72231;
+}
+#app .eh-tiles > button.eh-tile.gm-pin[data-st="yellow"] { --home-feedback: #825300; }
+#app .eh-tiles > button.gm-pin > span:not(.eh-icon) {
+  display: block !important;
+  min-height: 0;
+  min-width: 0;
+  font-size: var(--home-label) !important;
+  line-height: 1.3 !important;
+  white-space: normal !important;
+  overflow-wrap: anywhere !important;
+}
+#app .eh-tiles > .gm-pin .gm-pn {
+  min-width: 0;
+  font-size: clamp(.9375rem, .9rem + .25vw, 1.0625rem) !important;
+  line-height: 1.35 !important;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+#app .eh-tiles > .gm-pin:is(:active, :focus-visible) {
+  background: var(--home-feedback) !important;
+  color: white !important;
+}
+#app .eh-tiles > .gm-pin:is(:active, :focus-visible) > :is(span:not(.eh-icon), .gm-pn) {
+  color: white !important;
+}
+#app:has(.eh-tiles) nav.bottombar button[data-nav-color] {
+  min-width: 0;
+  min-height: 48px;
+  font-size: clamp(.875rem, .83rem + .22vw, 1rem) !important;
+  line-height: 1.25;
+  padding-inline: 4px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+#app:has(.eh-tiles) :is(.bottombar button, .topbar button, .topbar a[href], .dtop button, .dtop a[href], .ws-sel):not(:disabled, [aria-disabled="true"], .disabled, .off):is(:active, :focus-visible) {
+  box-shadow: inset 0 0 0 2px var(--accent, #7454a7) !important;
+  filter: brightness(.86);
+}
+#app:has(.eh-tiles) nav.bottombar button:is(:active, :focus-visible) {
+  background: var(--accent-soft, #ede5f6) !important;
+}
+#app:has(.eh-tiles) :is(.gm-pin, .bottombar button, .topbar button, .topbar a[href], .dtop button, .dtop a[href], .ws-sel):focus-visible {
+  outline: 3px solid var(--accent, #7454a7) !important;
+  outline-offset: 2px;
+}
+@media (hover: hover) and (pointer: fine) {
+  #app .eh-tiles > .gm-pin:not(:disabled):hover {
+    background: var(--home-feedback) !important;
+    color: white !important;
+  }
+  #app .eh-tiles > .gm-pin:not(:disabled):hover > :is(span:not(.eh-icon), .gm-pn) {
+    color: white !important;
+  }
+  #app:has(.eh-tiles) :is(.bottombar button, .topbar button, .topbar a[href], .dtop button, .dtop a[href], .ws-sel):not(:disabled, [aria-disabled="true"], .disabled, .off):hover {
+    box-shadow: inset 0 0 0 2px var(--accent, #7454a7) !important;
+    filter: brightness(.86);
+  }
+  #app:has(.eh-tiles) nav.bottombar button:hover {
+    background: var(--accent-soft, #ede5f6) !important;
+  }
+}
+@media (max-width: 359px) {
+  #app .eh-tiles.gm-t4 { grid-template-columns: minmax(0, 1fr) !important; }
+  #app .eh-tiles.gm-t4 > .gm-pin { grid-column: 1 / -1 !important; }
+}

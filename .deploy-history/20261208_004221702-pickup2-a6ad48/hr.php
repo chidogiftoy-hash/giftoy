@@ -1,0 +1,432 @@
+<?php
+
+use App\Http\Controllers\Hr\HrController;
+use Illuminate\Support\Facades\Route;
+
+// CHIDO HR. სტატიკური ფაილები: public/hr-app (იხ. INSTALL-HR.md).
+// ავტორიზაცია კონტროლერშია, რომ fetch-ს 302-ის ნაცვლად 401 მიეღოს.
+Route::any('/hr/{path?}', [HrController::class, 'handle'])
+    ->where('path', '.*')
+    ->middleware('throttle:600,1')
+    ->name('hr.entry');
+
+\Illuminate\Support\Facades\Route::get("/hr-menu", fn () => view(request()->boolean("old") ? "admin.hr-menu" : "admin.nav-menu"))->middleware("auth")->name("hr.menu");
+
+// გარეთ გამოტანილი ღილაკები (პინები) ანგარიშზე ინახება, რომ ყველა მოწყობილობაზე ერთნაირად ჩანდეს.
+\Illuminate\Support\Facades\Route::match(['get', 'post'], '/gm-pins', function (\Illuminate\Http\Request $request) {
+    $file = storage_path('app/gm-pins/' . (int) $request->user()->id . '.json');
+    if ($request->isMethod('post')) {
+        $pins = $request->input('pins');
+        if (!is_array($pins) || count($pins) > 60) { return response()->json(['ok' => false], 422); }
+        $clean = [];
+        foreach ($pins as $p) {
+            if (!is_array($p)) { continue; }
+            $row = [];
+            foreach ($p as $k => $v) { if (is_string($k) && strlen($k) <= 12 && is_scalar($v)) { $row[$k] = mb_substr((string) $v, 0, 4000); } }
+            $clean[] = $row;
+        }
+        @mkdir(dirname($file), 0775, true);
+        file_put_contents($file, json_encode(['pins' => $clean, 't' => (int) $request->input('t', 0)], JSON_UNESCAPED_UNICODE), LOCK_EX);
+        return response()->json(['ok' => true]);
+    }
+    $saved = is_file($file) ? json_decode((string) file_get_contents($file), true) : null;
+    return response()->json(is_array($saved) ? $saved : ['pins' => null, 't' => 0])->header('Cache-Control', 'no-store');
+})->middleware('auth')->withoutMiddleware([\App\Http\Middleware\VerifyCsrfToken::class])->name('gm.pins');
+
+// პირადი პარამეტრები (ინტერფეისის არჩევანი, ხმა) ანგარიშზე ინახება, რომ ყველა მოწყობილობაზე ერთნაირი იყოს.
+// მხოლოდ ქვემოთ ჩამოთვლილი მოკლე მნიშვნელობები ინახება; სხვა მონაცემს ეს მისამართი არ ეხება.
+\Illuminate\Support\Facades\Route::match(['get', 'post'], '/gm-prefs', function (\Illuminate\Http\Request $request) {
+    $file = storage_path('app/gm-prefs/' . (int) $request->user()->id . '.json');
+    $saved = is_file($file) ? json_decode((string) file_get_contents($file), true) : null;
+    $prefs = is_array($saved) && is_array($saved['prefs'] ?? null) ? $saved['prefs'] : [];
+    if ($request->isMethod('post')) {
+        $in = $request->input('prefs');
+        if (!is_array($in)) { return response()->json(['ok' => false], 422); }
+        foreach (['ghr-theme', 'gm_sound'] as $k) {
+            if (isset($in[$k]) && is_string($in[$k]) && preg_match('/^[A-Za-z0-9_-]{1,40}$/', $in[$k])) { $prefs[$k] = $in[$k]; }
+        }
+        $t = (int) round(microtime(true) * 1000);
+        @mkdir(dirname($file), 0775, true);
+        file_put_contents($file, json_encode(['prefs' => $prefs, 't' => $t]), LOCK_EX);
+        return response()->json(['ok' => true, 't' => $t]);
+    }
+    return response()->json(['prefs' => $prefs ?: null, 't' => (int) ($saved['t'] ?? 0)])->header('Cache-Control', 'no-store');
+})->middleware(['auth', 'throttle:120,1'])->withoutMiddleware([\App\Http\Middleware\VerifyCsrfToken::class])->name('gm.prefs');
+
+// ჩემი შეფასების ბარათი: გამოკითხვის ქულა (100-ში) და პირადი მონაცემები — მხოლოდ შემსვლელი ანგარიშის საკუთარი.
+\Illuminate\Support\Facades\Route::get('/gm-my-rating', function (\Illuminate\Http\Request $request) {
+    $u = $request->user();
+    return response()->json([
+        'name' => $u->full_name,
+        'warehouse' => $u->stock?->address,
+        'email' => $u->email,
+        'tel' => $u->tel,
+        'personal_num' => $u->personal_num,
+        'percentage' => (int) ($u->getRatingStatistics()['percentage'] ?? 0),
+    ])->header('Cache-Control', 'no-store');
+})->middleware(['auth', 'throttle:60,1'])->name('gm.myrating');
+
+// საკითხების (tickets) სია HR-ის სამსახურებრივი ჩატისთვის — მხოლოდ წაკითხვა.
+// ხილვადობის წესი იგივეა, რაც საკითხების გვერდზე (AdminTicketController::getProductsForAjax).
+\Illuminate\Support\Facades\Route::get('/gm-tickets', function (\Illuminate\Http\Request $request) {
+    $me = $request->user();
+    $arch = $request->boolean('arch');
+    $open = ['pending', 'preparing', 'show_user'];
+    $labels = ['cancel' => 'გაუქმებული', 'pending' => 'მიმდინარე', 'preparing' => 'მუშავდება', 'done' => 'შესრულებული', 'completed' => 'დასრულებული', 'show_user' => 'შენიშვნა'];
+    $q = \App\Models\Ticket::query()->with(['subject:id,title'])->latest('id');
+    if ($me->hasRole('თანამშრომელი') || $me->hasRole('საწყობის თანამშრომელი')) {
+        $q->whereHas('users', fn ($u) => $u->where('users.id', $me->id));
+    }
+    $arch ? $q->whereNotIn('status', $open) : $q->whereIn('status', $open);
+    $term = trim((string) $request->input('q', ''));
+    if ($term !== '') {
+        $q->where(function ($w) use ($term) {
+            if (ctype_digit($term)) { $w->orWhere('tickets.id', (int) $term); }
+            $w->orWhere('title', 'like', '%' . $term . '%')
+              ->orWhereHas('subject', fn ($s) => $s->where('title', 'like', '%' . $term . '%'))
+              ->orWhereHas('ticket_messages', fn ($m) => $m->where('message', 'like', '%' . $term . '%'));
+        });
+    }
+    $tickets = $q->limit($arch ? 400 : 300)->get();
+    $ids = $tickets->pluck('id');
+    $firstIds = \App\Models\TicketMessage::whereIn('ticket_id', $ids)->selectRaw('MIN(id) as id')->groupBy('ticket_id')->pluck('id');
+    $lastIds = \App\Models\TicketMessage::whereIn('ticket_id', $ids)->selectRaw('MAX(id) as id')->groupBy('ticket_id')->pluck('id');
+    $msgs = \App\Models\TicketMessage::whereIn('id', $firstIds->merge($lastIds)->unique())->with('user.stock')->get()->groupBy('ticket_id');
+    $unread = \Illuminate\Support\Facades\DB::table('ticket_users')->whereIn('ticket_id', $ids)->where('user_id', $me->id)->where('is_unread', 1)->pluck('ticket_id')->flip();
+    $rows = $tickets->map(function ($t) use ($msgs, $unread, $labels) {
+        $m = ($msgs[$t->id] ?? collect())->sortBy('id');
+        $first = $m->first(); $last = $m->last();
+        return [
+            'id' => $t->id,
+            'title' => $t->subject_id ? ($t->subject?->title ?? $t->title) : $t->title,
+            'status' => $t->status,
+            'statusLabel' => $labels[$t->status] ?? $t->status,
+            'priority' => $t->priority,
+            'sender' => $first?->user?->full_name ?? '',
+            'place' => $first?->user?->stock?->address ?? '',
+            'last' => \Illuminate\Support\Str::words(strip_tags((string) ($last?->message ?? '')), 12, '…'),
+            'at' => optional($last?->created_at ?? $t->updated_at ?? $t->created_at)->toIso8601String(),
+            'unread' => isset($unread[$t->id]),
+        ];
+    })->values();
+    return response()->json(['rows' => $rows])->header('Cache-Control', 'private, no-store');
+})->middleware('auth')->name('gm.tickets');
+
+// ===== საკითხები HR-ის ფორმისთვის (ძველი დიზაინი, ნამდვილი მონაცემები) =====
+// წაკითხვა და ჩაწერა იმავე წესებით და იმავე მოქმედებებით, რაც საკითხების გვერდზეა (AdminTicketController).
+\Illuminate\Support\Facades\Route::middleware('auth')->prefix('gm-tickets')->group(function () {
+    $isEmp = fn ($u) => $u->hasRole('თანამშრომელი') || $u->hasRole('საწყობის თანამშრომელი');
+    $guard = function ($ticket, $me) use ($isEmp) {
+        if ($isEmp($me) && !$ticket->users()->where('users.id', $me->id)->exists()) { abort(403); }
+    };
+    $upload = function (?string $dataUrl) {
+        if (!$dataUrl || !preg_match('#^data:(image/(png|jpeg|webp|gif));base64,([A-Za-z0-9+/=]+)$#', $dataUrl, $m)) { return null; }
+        $bin = base64_decode($m[3], true);
+        if ($bin === false || strlen($bin) > 10 * 1024 * 1024) { return null; }
+        $tmp = tempnam(sys_get_temp_dir(), 'gmt');
+        file_put_contents($tmp, $bin);
+        return new \Illuminate\Http\UploadedFile($tmp, 'upload.' . ($m[2] === 'jpeg' ? 'jpg' : $m[2]), $m[1], null, true);
+    };
+
+    \Illuminate\Support\Facades\Route::get('/full', function (\Illuminate\Http\Request $request) use ($isEmp) {
+        $me = $request->user();
+        $emp = $isEmp($me);
+        $open = ['pending', 'preparing', 'show_user'];
+        $base = function () use ($me, $emp) {
+            $q = \App\Models\Ticket::query()->with(['subject:id,title', 'users', 'ticket_messages.user.stock', 'ticket_status_logs.user'])->latest('id');
+            if ($emp) { $q->whereHas('users', fn ($u) => $u->where('users.id', $me->id)); }
+            return $q;
+        };
+        $tickets = $base()->whereIn('status', $open)->limit(150)->get()->concat($base()->whereNotIn('status', $open)->limit(60)->get());
+        $one = (int) $request->input('id');
+        if ($one && !$tickets->contains('id', $one)) { $tickets = $tickets->concat($base()->where('tickets.id', $one)->get()); }
+        $unread = \Illuminate\Support\Facades\DB::table('ticket_users')->whereIn('ticket_id', $tickets->pluck('id'))->where('user_id', $me->id)->where('is_unread', 1)->pluck('ticket_id')->flip();
+        $iso = fn ($d) => $d ? \Carbon\Carbon::parse($d)->toIso8601String() : null;
+        $issues = $tickets->map(function ($t) use ($iso, $unread) {
+            return [
+                'id' => $t->id,
+                'title' => $t->subject_id ? ($t->subject?->title ?? $t->title) : $t->title,
+                'status' => $t->status, 'priority' => $t->priority, 'communication' => $t->communication, 'phone' => $t->phone,
+                'createdAt' => $iso($t->created_at), 'unread' => isset($unread[$t->id]),
+                'users' => $t->users->map(fn ($u) => ['id' => $u->id, 'name' => $u->full_name])->values(),
+                'messages' => $t->ticket_messages->sortBy('id')->map(fn ($m) => [
+                    'uid' => $m->user_id, 'name' => $m->user?->full_name ?? '—', 'tel' => $m->user?->tel ?? '',
+                    'place' => $m->user?->stock?->address ?? '', 'text' => (string) $m->message, 'image' => (bool) $m->image, 'img' => $m->image ? '/storage/' . ltrim($m->image, '/') : null, 'at' => $iso($m->created_at),
+                ])->values(),
+                'logs' => $t->ticket_status_logs->sortBy('id')->map(fn ($l) => ['status' => $l->status, 'uid' => $l->user_id, 'name' => $l->user?->full_name ?? '', 'at' => $iso($l->created_at)])->values(),
+            ];
+        })->values();
+        $users = $emp ? [] : \App\Models\User::role([2, 5, 7, 8, 9])->with('stock')->get()->map(fn ($u) => ['id' => $u->id, 'name' => $u->full_name, 'tel' => $u->tel ?? '', 'place' => $u->stock?->address ?? ''])->values();
+        return response()->json([
+            'csrf' => csrf_token(),
+            'me' => ['id' => $me->id, 'name' => $me->full_name, 'tel' => $me->tel ?? '', 'place' => $me->stock?->address ?? ''],
+            'seesAll' => !$emp,
+            'subjects' => \App\Models\TicketSubject::query()->get(['id', 'title']),
+            'users' => $users,
+            'issues' => $issues,
+        ])->header('Cache-Control', 'private, no-store');
+    });
+
+    \Illuminate\Support\Facades\Route::post('/create', function (\Illuminate\Http\Request $request) use ($upload) {
+        $request->validate(['message' => 'required|string|max:5000', 'type' => 'required|string|max:200', 'urgent' => 'nullable|boolean', 'image' => 'nullable|string']);
+        $me = $request->user();
+        $subject = \App\Models\TicketSubject::where('title', $request->input('type'))->first();
+        $before = \App\Models\Ticket::max('id');
+        $inner = \Illuminate\Http\Request::create('/admin/tickets/store', 'POST', [
+            'title' => $subject ? null : $request->input('type'),
+            'subject_id' => $subject?->id,
+            'message' => $request->input('message'),
+            'communication' => 'text',
+            'phone' => $me->tel ?? '',
+            'priority' => $request->boolean('urgent') ? 'critical' : 'medium',
+        ], [], array_filter(['image' => $upload($request->input('image'))]));
+        $inner->setUserResolver(fn () => $me);
+        app(\App\Http\Controllers\Admin\AdminTicketController::class)->store($inner, app(\App\Services\MessageService::class));
+        $ticket = \App\Models\Ticket::where('id', '>', (int) $before)->whereHas('ticket_messages', fn ($m) => $m->where('user_id', $me->id))->latest('id')->first();
+        return response()->json(['ok' => (bool) $ticket, 'id' => $ticket?->id]);
+    });
+
+    \Illuminate\Support\Facades\Route::post('/{ticket}/message', function (\Illuminate\Http\Request $request, \App\Models\Ticket $ticket) use ($guard, $upload) {
+        $request->validate(['message' => 'required|string|max:5000', 'image' => 'nullable|string']);
+        $guard($ticket, $request->user());
+        $inner = \Illuminate\Http\Request::create('/admin/tickets/message_store/' . $ticket->id, 'POST', ['message' => $request->input('message')], [], array_filter(['image' => $upload($request->input('image'))]));
+        $inner->setUserResolver(fn () => $request->user());
+        app(\App\Http\Controllers\Admin\AdminTicketController::class)->messageStore($inner, app(\App\Services\MessageService::class), $ticket->id);
+        return response()->json(['ok' => true]);
+    });
+
+    \Illuminate\Support\Facades\Route::post('/{ticket}/status', function (\Illuminate\Http\Request $request, \App\Models\Ticket $ticket) use ($guard) {
+        $request->validate(['status' => 'required|in:pending,completed,done,cancel']);
+        $guard($ticket, $request->user());
+        $inner = \Illuminate\Http\Request::create('/admin/tickets/update/' . $ticket->id, 'PUT', ['status' => $request->input('status')]);
+        $inner->setUserResolver(fn () => $request->user());
+        app(\App\Http\Controllers\Admin\AdminTicketController::class)->update($inner, $ticket);
+        return response()->json(['ok' => true]);
+    });
+
+    \Illuminate\Support\Facades\Route::post('/{ticket}/seen', function (\Illuminate\Http\Request $request, \App\Models\Ticket $ticket) use ($guard) {
+        $guard($ticket, $request->user());
+        $ticket->users()->updateExistingPivot($request->user()->id, ['is_unread' => 0]);
+        $ticket->ticket_view_logs()->create(['user_id' => $request->user()->id]);
+        return response()->json(['ok' => true]);
+    });
+
+    \Illuminate\Support\Facades\Route::post('/{ticket}/users', function (\Illuminate\Http\Request $request, \App\Models\Ticket $ticket) use ($isEmp) {
+        $request->validate(['user_id' => 'required|integer|exists:users,id', 'remove' => 'nullable|boolean']);
+        if ($isEmp($request->user())) { abort(403); }
+        $ctl = app(\App\Http\Controllers\Admin\AdminTicketController::class);
+        if ($request->boolean('remove')) { $ctl->userDestroy($ticket, \App\Models\User::findOrFail($request->input('user_id'))); }
+        else {
+            $inner = \Illuminate\Http\Request::create('/', 'POST', ['user_id' => $request->input('user_id')]);
+            $inner->setUserResolver(fn () => $request->user());
+            $ctl->userStore($inner, $ticket, app(\App\Services\MessageService::class));
+        }
+        return response()->json(['ok' => true]);
+    });
+});
+
+// ტელეფონი · შეკვეთის შეგროვება (/admin/orders): ნივთების სია აგროვების ნიშნით და ნივთის ცვლილება კომენტარით.
+// აგროვება თავად ძველი მისამართით ხდება (/admin/orders/update_quantity). ცვლილება შეუძლია მხოლოდ იმ ფილიალს, რომელმაც შეკვეთა აიღო,
+// სანამ შეკვეთა გაუქმებული ან დასრულებული არ არის. ყველა ცვლილება კომენტარით ინახება storage/app/gm-order-changes/{შეკვეთა}.json-ში.
+\Illuminate\Support\Facades\Route::middleware(['auth', 'throttle:240,1'])->group(function () {
+    $can = function (\App\Models\Order $o, $u): bool {
+        return (bool) $o->admin_id && $u->stock_id && (int) $o->admin_stock_id === (int) $u->stock_id && !in_array((int) $o->status, [1, 4], true);
+    };
+    $logFile = fn (int $orderId): string => storage_path('app/gm-order-changes/' . $orderId . '.json');
+    $readLog = function (int $orderId) use ($logFile): array {
+        $f = $logFile($orderId);
+        $rows = is_file($f) ? json_decode((string) file_get_contents($f), true) : null;
+        return is_array($rows) ? $rows : [];
+    };
+    $stockOf = function ($product, $u): int {
+        $sid = $u->stock?->infinati_stock_id;
+        return $product && $sid ? (int) $product->product_stocks()->where('stock_id', $sid)->sum('quantity') : 0;
+    };
+
+    \Illuminate\Support\Facades\Route::get('/gm-order/{id}', function (\Illuminate\Http\Request $request, $id) use ($can, $readLog, $stockOf) {
+        $u = $request->user();
+        $order = \App\Models\Order::with(['order_details', 'order_details.product'])->findOrFail((int) $id);
+        $notes = [];
+        foreach ($readLog((int) $order->id) as $row) { if (isset($row['detail_id'])) { $notes[(int) $row['detail_id']] = $row; } }
+        $items = [];
+        foreach ($order->order_details as $d) {
+            $p = $d->product;
+            $n = $notes[(int) $d->id] ?? null;
+            // განულებული ნივთი (ამოღებული კომენტარით) სიაში რჩება გადახაზული; სხვა გზით წაშლილი — არ ჩანს.
+            $zero = $d->status !== 'active';
+            if ($zero && !($n && !empty($n['after']['zero']))) { continue; }
+            $items[] = [
+                'zero' => $zero,
+                'id' => (int) $d->id,
+                'product_id' => (int) $d->product_id,
+                'title' => (string) ($p->title ?? ''),
+                'barcode' => (string) ($p->barcode ?? ''),
+                'thumb' => ($p && $p->img) ? (string) $p->get_thumb_image : null,
+                'qty' => (int) $d->quantity,
+                'price' => round((float) $d->base_price, 2),
+                'total' => round((float) $d->total_price, 2),
+                'stock' => $stockOf($p, $u),
+                'done' => (bool) $d->finished_at,
+                'note' => $n ? [
+                    'comment' => (string) ($n['comment'] ?? ''),
+                    'by' => (string) ($n['by'] ?? ''),
+                    'at' => (string) ($n['at'] ?? ''),
+                    'was' => (string) ($n['before']['title'] ?? ''),
+                    'before' => \Illuminate\Support\Arr::only((array) ($n['before'] ?? []), ['product_id', 'title', 'quantity', 'price', 'total']),
+                    'after' => \Illuminate\Support\Arr::only((array) ($n['after'] ?? []), ['product_id', 'title', 'quantity', 'price', 'total', 'zero']),
+                ] : null,
+            ];
+        }
+        return response()->json([
+            'id' => (int) $order->id,
+            'number' => (string) $order->order_number,
+            'status' => (int) $order->status,
+            'taken' => (bool) $order->admin_id,
+            'mine' => (int) $order->admin_id === (int) $u->id,
+            'can' => $can($order, $u),
+            'total' => round((float) $order->total_price, 2),
+            'items' => $items,
+        ])->header('Cache-Control', 'private, no-store');
+    })->whereNumber('id')->name('gm.order');
+
+    // ნივთის აგროვება: ძველი მისამართი (/admin/orders/update_quantity) მომხმარებლის შეკვეთაზე ვერ მუშაობს (შეკვეთას საწყობი არ აქვს მითითებული),
+    // ამიტომ აქ იგივე ჩანაწერი კეთდება პირდაპირ: finished_at + ვინ ააგროვა, და მცდელობა ჟურნალში ინახება.
+    \Illuminate\Support\Facades\Route::post('/gm-order-collect/{id}', function (\Illuminate\Http\Request $request, $id) use ($can) {
+        $u = $request->user();
+        $d = \App\Models\OrderDetail::with('order')->findOrFail((int) $id);
+        if (!$d->order) { return response()->json(['ok' => false, 'msg' => 'შეკვეთა ვერ მოიძებნა.'], 404); }
+        if (!$d->order->admin_id) { return response()->json(['ok' => false, 'msg' => 'შეკვეთა ჯერ აღებული არ არის — ჯერ აიღეთ შეკვეთა.'], 422); }
+        if (!$u->stock_id || (int) $d->order->admin_stock_id !== (int) $u->stock_id) { return response()->json(['ok' => false, 'msg' => 'ეს შეკვეთა სხვა ფილიალმა აიღო — აგროვება მხოლოდ მას შეუძლია.'], 403); }
+        if (in_array((int) $d->order->status, [1, 4], true)) { return response()->json(['ok' => false, 'msg' => 'შეკვეთა გაუქმებული ან დასრულებულია — აგროვება აღარ შეიძლება.'], 422); }
+        if ($d->status !== 'active') { return response()->json(['ok' => false, 'msg' => 'ეს ნივთი შეკვეთიდან ამოღებულია.'], 422); }
+        if ($d->finished_at) { return response()->json(['ok' => true, 'already' => true]); }
+        $d->finished_at = now();
+        $d->admin_id = $u->id;
+        $d->save();
+        try {
+            \App\Models\OrderDetailUserAttempt::create(['order_detail_id' => $d->id, 'user_id' => $u->id, 'expected_quantity' => $d->quantity, 'entered_quantity' => $d->quantity]);
+        } catch (\Throwable $e) { report($e); }
+        return response()->json(['ok' => true]);
+    })->whereNumber('id')->name('gm.order.collect');
+
+    \Illuminate\Support\Facades\Route::get('/gm-order-product', function (\Illuminate\Http\Request $request) use ($stockOf) {
+        $q = trim((string) $request->query('q', ''));
+        if (mb_strlen($q) < 2) { return response()->json(['items' => []]); }
+        $u = $request->user();
+        $items = \App\Models\Product::query()->where('is_hidden', 0)->gmSearch($q)
+            ->orderByRaw('CASE WHEN barcode = ? THEN 0 WHEN title LIKE ? THEN 1 ELSE 2 END', [$q, addcslashes($q, '%_\\') . '%'])
+            ->limit(8)->get()
+            ->map(fn ($p) => ['id' => (int) $p->id, 'title' => (string) $p->title, 'barcode' => (string) $p->barcode, 'thumb' => $p->img ? (string) $p->get_thumb_image : null, 'price' => round((float) $p->sale_price, 2), 'stock' => $stockOf($p, $u)]);
+        return response()->json(['items' => $items])->header('Cache-Control', 'private, no-store');
+    })->name('gm.order.product');
+
+    \Illuminate\Support\Facades\Route::post('/gm-order-item/{id}', function (\Illuminate\Http\Request $request, $id) use ($can, $logFile, $readLog) {
+        // ნივთის განულება: ნივთი შეკვეთიდან ამოდის (როგორც ძველი „წაშლა“), ჯამი 0 ხდება, მიზეზი ინახება.
+        if ($request->boolean('zero')) {
+            $z = $request->validate(['comment' => 'required|string|min:3|max:500']);
+            $u = $request->user();
+            $d = \App\Models\OrderDetail::with(['order', 'product'])->findOrFail((int) $id);
+            if (!$d->order || $d->status !== 'active' || !$can($d->order, $u)) {
+                return response()->json(['ok' => false, 'msg' => 'ამ შეკვეთის ნივთის განულება არ შეგიძლიათ: შეკვეთა თქვენს ფილიალს არ აუღია ან უკვე დასრულებულია.'], 403);
+            }
+            $before = ['product_id' => (int) $d->product_id, 'title' => (string) ($d->product->title ?? ''), 'quantity' => (int) $d->quantity, 'price' => round((float) $d->base_price, 2), 'total' => round((float) $d->total_price, 2)];
+            $d->status = 'removed';
+            $d->total_price = 0;
+            $d->finished_at = null;
+            $d->save();
+            $rows = $readLog((int) $d->order_id);
+            $rows[] = ['detail_id' => (int) $d->id, 'by' => (string) ($u->full_name ?? $u->name ?? $u->id), 'user_id' => (int) $u->id, 'at' => now()->format('d.m.Y H:i'), 'comment' => trim((string) $z['comment']), 'before' => $before, 'after' => ['zero' => true]];
+            $f = $logFile((int) $d->order_id);
+            @mkdir(dirname($f), 0775, true);
+            file_put_contents($f, json_encode($rows, JSON_UNESCAPED_UNICODE), LOCK_EX);
+            return response()->json(['ok' => true]);
+        }
+        $data = $request->validate([
+            'product_id' => 'nullable|integer|exists:products,id',
+            'quantity' => 'required|integer|min:1|max:9999',
+            'price' => 'required|numeric|min:0|max:100000',
+            'comment' => 'required|string|min:3|max:500',
+        ]);
+        $u = $request->user();
+        $d = \App\Models\OrderDetail::with(['order', 'product'])->findOrFail((int) $id);
+        if (!$d->order || $d->status !== 'active' || !$can($d->order, $u)) {
+            return response()->json(['ok' => false, 'msg' => 'ამ შეკვეთის ნივთის შეცვლა არ შეგიძლიათ: შეკვეთა თქვენს ფილიალს არ აუღია ან უკვე დასრულებულია.'], 403);
+        }
+        $newPid = (int) ($data['product_id'] ?? $d->product_id) ?: (int) $d->product_id;
+        if ($newPid !== (int) $d->product_id) {
+            $dup = \App\Models\OrderDetail::where('order_id', $d->order_id)->where('status', 'active')->where('product_id', $newPid)->where('id', '!=', $d->id)->exists();
+            if ($dup) { return response()->json(['ok' => false, 'msg' => 'ეს ნივთი ამ შეკვეთაში უკვე არის.'], 422); }
+        }
+        $qty = (int) $data['quantity'];
+        $price = round((float) $data['price'], 2);
+        $before = ['product_id' => (int) $d->product_id, 'title' => (string) ($d->product->title ?? ''), 'quantity' => (int) $d->quantity, 'price' => round((float) $d->base_price, 2), 'total' => round((float) $d->total_price, 2)];
+        $changedGoods = $newPid !== (int) $d->product_id || $qty !== (int) $d->quantity;
+        $d->product_id = $newPid;
+        $d->quantity = $qty;
+        $d->base_price = $price;
+        $d->total_price = round($price * $qty, 2);
+        // ნივთი ან რაოდენობა შეიცვალა → თავიდან უნდა შეგროვდეს.
+        if ($changedGoods) { $d->finished_at = null; }
+        $d->save();
+        $newTitle = (string) (\App\Models\Product::find($newPid)->title ?? '');
+        $rows = $readLog((int) $d->order_id);
+        $rows[] = [
+            'detail_id' => (int) $d->id,
+            'by' => (string) ($u->full_name ?? $u->name ?? $u->id),
+            'user_id' => (int) $u->id,
+            'at' => now()->format('d.m.Y H:i'),
+            'comment' => trim((string) $data['comment']),
+            'before' => $before,
+            'after' => ['product_id' => $newPid, 'title' => $newTitle, 'quantity' => $qty, 'price' => $price, 'total' => round($price * $qty, 2)],
+        ];
+        $f = $logFile((int) $d->order_id);
+        @mkdir(dirname($f), 0775, true);
+        file_put_contents($f, json_encode($rows, JSON_UNESCAPED_UNICODE), LOCK_EX);
+        return response()->json(['ok' => true]);
+    })->whereNumber('id')->name('gm.order.item');
+});
+
+// შეკვეთის გაცემა 4-ნიშნა კოდით (2026-12-08): ადგილიდან გატანის შეკვეთა „გამზადებულზე“ გადასვლისას მომხმარებელს SMS-ით უგზავნის კოდს (AdminOrderController::saveOrderStatus);
+// თანამშრომელი კოდს შეკვეთების გვერდზე წერს (find), შემდეგ „შეკვეთა გაიტანეს“ (release) — შეკვეთა დასრულებულში გადადის.
+\Illuminate\Support\Facades\Route::middleware(['auth','throttle:20,1'])->prefix('gm-pickup')->group(function () {
+    $lookup = function ($request, $locking) {
+        $code = $request->validate(['code' => ['required','string','regex:/^\d{4}$/D']])['code'];
+        $staff = $request->user();
+        $stock = (int) $staff->stock_id;
+        abort_unless($stock > 0 && ($staff->hasRole('ადმინისტრატორი') ||
+            $staff->hasRole('საწყობის თანამშრომელი') || $staff->hasRole('თანამშრომელი')), 403);
+        $digest = hash_hmac('sha256', $stock.':'.$code, config('app.key'));
+        $table = \Illuminate\Support\Facades\DB::table('order_pickups');
+        $id = (clone $table)->where('code_hash',$digest)->where('issued_stock_id',$stock)->value('order_id');
+        $order = $id ? \App\Models\Order::whereKey($id)->when($locking, fn($q) => $q->lockForUpdate())->first() : null;
+        abort_unless($order && (int)$order->status === 3 && (int)($order->admin_stock_id ?: $order->stock_id) === $stock &&
+            $table->where('order_id',$id)->where('code_hash',$digest)->whereNull('released_at')->exists(), 422, 'კოდი ვერ მოიძებნა');
+        return $order;
+    };
+    \Illuminate\Support\Facades\Route::post('find', function (\Illuminate\Http\Request $request) use ($lookup) {
+        $order = $lookup($request,false);
+        $customer = $order->user;
+        return response()->json(['id'=>$order->id,'number'=>$order->order_number,
+            'customer'=>trim(($customer->name ?? '').' '.($customer->surname ?? '')),
+            'items'=>$order->order_details()->where('status','active')->with('product')->get()->map(fn($d)=>['title'=>$d->product->title ?? '', 'qty'=>$d->quantity])]);
+    });
+    \Illuminate\Support\Facades\Route::post('release', function (\Illuminate\Http\Request $request) use ($lookup) {
+        $request->validate(['id'=>'required|integer']);
+        $order = \Illuminate\Support\Facades\DB::transaction(function () use ($request,$lookup) {
+            $order = $lookup($request,true);
+            abort_unless((int)$order->id === (int)$request->id,422);
+            $order->update(['status'=>4]);
+            $order->order_logs()->create(['status'=>4,'user_id'=>$request->user()->id,'comment'=>'გაცემულია კოდით']);
+            \Illuminate\Support\Facades\DB::table('order_pickups')->where('order_id',$order->id)->update(['code_hash'=>null,'released_by'=>$request->user()->id,'released_at'=>now()]);
+            return $order;
+        });
+        if ((int)$order->order_type === 2) {
+            try {
+                app(\App\Services\MessageService::class)->sms($order->user->tel,'თქვენი შეკვეთა ('.$order->order_number.') დასრულებულია');
+            } catch (\Throwable $error) {
+                report($error);
+            }
+        }
+        return response()->json(['ok'=>true]);
+    });
+});

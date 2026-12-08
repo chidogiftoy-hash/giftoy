@@ -201,6 +201,10 @@ Route::get('/cart',[CartController::class,'cart'])->name('cart');
 Route::post('/cart/clear', [CartController::class, 'clear'])->name('cart.clear');
 Route::get('/products',[CoreController::class,'products'])->name('products');
 Route::view('/products_new','website.pages.products_ajax');
+
+Route::get('/catalog-demand/suggestions',[\App\Http\Controllers\SearchDemandController::class,'suggest'])->middleware('throttle:120,1');
+Route::post('/catalog-demand',[\App\Http\Controllers\SearchDemandController::class,'record'])->middleware('throttle:60,1');
+
 Route::get('/products_ajax',[CoreController::class,'productsAjax'])->name('products.ajax');
 Route::get('/product/{id}/{slug?}',[CoreController::class,'productDetail'])->name('product.detail');
 Route::post('/update_cart_item/{id}',[CartController::class,'updateCartItem'])->name('update-cart-item');
@@ -339,6 +343,9 @@ Route::middleware(['auth'])->group(function () {
                 '/all-top-employees',
                 [AdminRequestedProductController::class, 'allTopEmployees']
             )->name('all-top-employees');
+            Route::get('/catalog-products', [AdminRequestedProductController::class, 'catalog'])->name('catalog-products');
+            Route::post('/catalog-review', [AdminRequestedProductController::class, 'reviewCatalog'])->name('catalog-review');
+            Route::get('/branch-history', [AdminRequestedProductController::class, 'branchHistory'])->name('branch-history');
         
         });
 
@@ -414,6 +421,8 @@ Route::prefix('documents')->name('documents.')->group(function () {
 
 
         Route::group(['prefix' => 'products','as' => 'products.'], function (){
+            Route::post('/sales-stores', [AdminProductController::class, 'saveSalesStores'])->name('sales-stores.save');
+            Route::post('/warehouse-refresh', \App\Http\Controllers\Admin\WarehouseRefreshController::class)->name('warehouse.refresh');
             Route::get('/',[AdminProductController::class,'index'])->name('index');
             Route::get('/my_product_stocks',[AdminProductController::class,'myProductStocks'])->name('my.product.stocks');
             Route::get('/product_stock_inventories',[AdminProductController::class,'productStockInventories'])->name('product.stock.inventories');
@@ -706,3 +715,4 @@ require __DIR__.'/career.php';
 require __DIR__.'/cash.php';
 require __DIR__.'/invoices.php';
 require __DIR__.'/hr.php';
+require __DIR__.'/gt.php';

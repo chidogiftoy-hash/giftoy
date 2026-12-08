@@ -13,7 +13,7 @@ use App\Models\User;
 class GmFunctions
 {
     public const DIRECTOR = 'დირექტორი';
-    public const ROLES = ['თანამშრომელი', 'საწყობის თანამშრომელი', 'SEO მენეჯერი', 'მენეჯერი', 'ადმინისტრატორი'];
+    public const ROLES = ['თანამშრომელი', 'საწყობის თანამშრომელი', 'SEO მენეჯერი', 'მენეჯერი', 'ადმინისტრატორი', 'დირექტორი', 'მარკეტინგი', 'აქციების დამდასტურებელი', 'საბითუმო', 'ინფლუენსერი'];
     private const FULL = ['მენეჯერი', 'ადმინისტრატორი'];
     private const LEGACY = ['orders', 'discrepancies', 'requested'];
 
@@ -23,52 +23,64 @@ class GmFunctions
     public static function registry(): array
     {
         return [
-            ['requests', 'ჩემი სამუშაო', 'განაცხადები', 'req', 'hr', 'requests', 'all'],
-            ['work', 'ჩემი სამუშაო', 'გრაფიკი და დრო', 'clock', 'hr', 'work', 'all'],
-            ['workchat', 'ჩემი სამუშაო', 'ჩატი და საკითხები', 'chat', 'hr', 'workchat', 'all'],
-            ['surveys', 'ჩემი სამუშაო', 'გამოკითხვა', 'survey', 'hr', 'surveys', 'all'],
-            ['docs', 'ჩემი სამუშაო', 'დოკუმენტები', 'folder', 'hr', 'docs', 'all'],
-            ['payslip', 'ჩემი სამუშაო', 'ჩემი ხელფასი', 'card', 'hr', 'payslip', 'all'],
-            ['my_ratings', 'ჩემი სამუშაო', 'ჩემი შეფასებები', 'star', 'lnk', ['admin.my.ratings', []], 'all'],
+            // გვერდითი მენიუს განლაგება 2026-12-07 (მფლობელის სია): ჯგუფები და რიგი აქედან მოდის.
+            // უსათაურო ზედა ჯგუფი — მთავარი და საიტზე გადასვლა.
+            ['home', 'მთავარი', 'მთავარი', 'home', 'hr', 'home', 'all'],
+            ['site', 'მთავარი', 'საიტზე გადასვლა', 'globe', 'lnk', ['index', []], 'all'],
 
-            ['m_home', 'HR მართვა', 'მართვის მთავარი', 'grid', 'hr', 'm:home', 'full'],
-            ['m_inbox', 'HR მართვა', 'დასამტკიცებელი', 'check', 'hr', 'm:inbox', 'full'],
-            ['m_work', 'HR მართვა', 'გრაფიკის მართვა', 'clock', 'hr', 'm:work', 'full'],
-            ['m_board', 'HR მართვა', 'კონტროლი', 'chart', 'hr', 'm:board', 'full'],
-            ['m_people', 'HR მართვა', 'თანამშრომლები', 'users', 'hr', 'm:people', 'full'],
-            ['m_reports', 'HR მართვა', 'რეპორტები', 'doc', 'hr', 'm:reports', 'full'],
-            ['m_ratings', 'HR მართვა', 'რეიტინგი', 'star', 'hr', 'm:staffRatings', 'full'],
-            ['m_payroll', 'HR მართვა', 'ხელფასები და დადასტურება', 'card', 'hr', 'm:payroll', 'full'],
-            ['m_vacancies', 'HR მართვა', 'ვაკანსიები', 'case', 'hr', 'm:vacancies', 'full'],
-            ['m_registrations', 'HR მართვა', 'რეგისტრაციები', 'req', 'hr', 'm:registrations', 'full'],
-            ['m_admin', 'HR მართვა', 'ადმინის პანელი', 'gear', 'hr', 'm:admin', 'full'],
+            ['requests', 'HR', 'ჩემი განაცხადები', 'req', 'hr', 'requests', 'all'],
+            ['payslip', 'HR', 'ჩემი ხელფასი', 'card', 'hr', 'payslip', 'all'],
+            ['my_ratings', 'HR', 'ჩემი შეფასებები', 'star', 'lnk', ['admin.my.ratings', []], 'all'],
+            ['work', 'HR', 'გრაფიკი და დრო', 'clock', 'hr', 'work', 'all'],
+            ['surveys', 'HR', 'გამოკითხვა', 'survey', 'hr', 'surveys', 'all'],
+            ['docs', 'HR', 'HR-ის წესები და დოკუმენტები', 'folder', 'hr', 'docs', 'all'],
+            ['m_home', 'HR', 'HR-ის მართვის მთავარი გვერდი', 'grid', 'hr', 'm:home', 'full'],
+            ['m_inbox', 'HR', 'დასამტკიცებელი განაცხადები', 'check', 'hr', 'm:inbox', 'full'],
+            ['m_work', 'HR', 'გრაფიკის მართვა', 'clock', 'hr', 'm:work', 'full'],
+            ['m_people', 'HR', 'თანამშრომლები', 'users', 'hr', 'm:people', 'full'],
+            ['m_board', 'HR', 'კონტროლი', 'chart', 'hr', 'm:board', 'full'],
+            ['m_reports', 'HR', 'HR რეპორტები', 'doc', 'hr', 'm:reports', 'full'],
+            ['m_ratings', 'HR', 'რეიტინგი', 'star', 'hr', 'm:staffRatings', 'full'],
+            ['ratings', 'HR', 'თანამშრომლების შეფასებები', 'star', 'lnk', ['admin.employee_ratings.index', []], 'full'],
+            ['ratings_low', 'HR', '20-ზე დაბალი შეფასებები', 'star', 'lnk', ['admin.employee_ratings.index', [2]], 'full'],
+            ['m_payroll', 'HR', 'ხელფასები და დადასტურება', 'card', 'hr', 'm:payroll', 'full'],
+            ['bonus', 'HR', 'თანამშრომლების ბონუს-ქულები', 'card', 'lnk', ['admin.users.bonus.index', []], 'full'],
+            ['m_vacancies', 'HR', 'HR ვაკანსიები', 'case', 'hr', 'm:vacancies', 'full'],
+            ['career', 'HR', 'კარიერა და ვაკანსიები', 'case', 'lnk', ['admin.career.index', []], 'full'],
+            ['m_registrations', 'HR', 'რეგისტრაციები', 'req', 'hr', 'm:registrations', 'full'],
+            ['m_admin', 'HR', 'HR ადმინის პანელი', 'gear', 'hr', 'm:admin', 'full'],
 
-            ['orders', 'მაღაზია', 'შეკვეთები', 'bag', 'lnk', ['admin.orders.index', []], 'all'],
-            ['send', 'მაღაზია', 'შეკვეთის გაგზავნა', 'up', 'lnk', ['admin.orders.index', [3, 2]], 'all'],
-            ['receive', 'მაღაზია', 'შეკვეთის მიღება', 'down', 'lnk', ['admin.orders.index', [3, 1]], 'all'],
-            ['inventory', 'მაღაზია', 'პროდუქციის ინვენტარიზაცია', 'check', 'lnk', ['admin.products.my.product.stocks', []], 'all'],
-            ['discrepancies', 'მაღაზია', 'უზუსტობები', 'warn', 'lnk', ['admin.discrepancies.index', []], 'all'],
-            ['requested', 'მაღაზია', 'მოთხოვნადი პროდუქციები', 'box', 'lnk', ['admin.requested-products.index', []], 'all'],
-            ['products', 'მაღაზია', 'პროდუქციები', 'grid', 'lnk', ['admin.products.index', []], 'all'],
-            ['categories', 'მაღაზია', 'კატეგორიები', 'grid', 'lnk', ['admin.settings.categories.index', []], 'full'],
+            ['orders', 'შეკვეთები', 'ყველა შეკვეთა', 'bag', 'lnk', ['admin.orders.index', []], 'all'],
+            ['receive', 'შეკვეთები', 'შეკვეთის მიღება', 'down', 'lnk', ['admin.orders.index', [3, 1]], 'all'],
+            ['send', 'შეკვეთები', 'შეკვეთის გაგზავნა', 'up', 'lnk', ['admin.orders.index', [3, 2]], 'all'],
+            ['transactions', 'შეკვეთები', 'შეკვეთების ტრანზაქციები', 'card', 'lnk', ['admin.transactions.index', []], 'full'],
+            ['reports', 'შეკვეთები', 'შეკვეთების რეპორტები', 'chart', 'lnk', ['admin.reports.orders', []], 'full'],
 
-            ['users', 'მართვა', 'მომხმარებლები', 'users', 'lnk', ['admin.users.index', []], 'full'],
-            ['ratings', 'მართვა', 'თანამშრომლის შეფასებები', 'star', 'lnk', ['admin.employee_ratings.index', []], 'full'],
-            ['ratings_low', 'მართვა', 'თანამშრომლის შეფასებები < 20', 'star', 'lnk', ['admin.employee_ratings.index', [2]], 'full'],
-            ['career', 'მართვა', 'კარიერა · ვაკანსიები', 'case', 'lnk', ['admin.career.index', []], 'full'],
-            ['blogs', 'მართვა', 'სიახლეები', 'doc', 'lnk', ['admin.blogs.index', []], 'full'],
-            ['bonus', 'მართვა', 'გამომუშავებული თანხა', 'card', 'lnk', ['admin.users.bonus.index', []], 'full'],
-            ['reports', 'მართვა', 'რეპორტები', 'chart', 'lnk', ['admin.reports.orders', []], 'full'],
-            ['transactions', 'მართვა', 'ტრანზაქციები', 'card', 'lnk', ['admin.transactions.index', []], 'full'],
-            ['documents', 'მართვა', 'დოკუმენტების მართვა', 'folder', 'lnk', ['admin.documents.index', []], 'full'],
-            ['inv_stats', 'მართვა', 'საწყობების აღწერის სტატისტიკა', 'chart', 'lnk', ['admin.products.product.stock.inventories', []], 'full'],
-            ['push', 'მართვა', 'PUSH შეტყობინებები', 'bell', 'lnk', ['admin.push_notifications.index', []], 'full'],
-            ['sms', 'მართვა', 'გაგზავნილი შეტყობინებები', 'chat', 'lnk', ['admin.sms_histories.index', []], 'full'],
-            ['sync', 'მართვა', 'სინქრონიზაცია', 'sync', 'lnk', ['admin.sync.index', []], 'full'],
+            ['products', 'პროდუქცია და საწყობი', 'პროდუქცია', 'grid', 'lnk', ['admin.products.index', []], 'all'],
+            ['categories', 'პროდუქცია და საწყობი', 'პროდუქციის კატეგორიები', 'grid', 'lnk', ['admin.settings.categories.index', []], 'full'],
+            ['requested', 'პროდუქცია და საწყობი', 'მოთხოვნადი პროდუქცია', 'box', 'lnk', ['admin.requested-products.index', []], 'all'],
+            ['inventory', 'პროდუქცია და საწყობი', 'პროდუქციის ინვენტარიზაცია', 'check', 'lnk', ['admin.products.my.product.stocks', []], 'all'],
+            ['discrepancies', 'პროდუქცია და საწყობი', 'უზუსტობები', 'warn', 'lnk', ['admin.discrepancies.index', []], 'all'],
+            ['inv_stats', 'პროდუქცია და საწყობი', 'საწყობების აღწერის სტატისტიკა', 'chart', 'lnk', ['admin.products.product.stock.inventories', []], 'full'],
 
-            ['pages', 'პარამეტრები', 'გვერდები', 'gear', 'lnk', ['admin.settings.pages.index', []], 'full'],
-            ['stocks', 'პარამეტრები', 'ფილიალები', 'gear', 'lnk', ['admin.settings.stocks.index', []], 'full'],
-            ['ticket_subjects', 'პარამეტრები', 'საკითხის სათაურები', 'gear', 'lnk', ['admin.settings.ticket_subjects.index', []], 'full'],
+            // აქციები (/admin/promotions, App\Http\Controllers\GtPromoController). სახეობა 'gt': ცხრილში ჩანს და უფლებას
+            // წყვეტს; მენიუში ბმულებს nav.blade.php ხატავს GtPromoController::rightsOf()-ით (data-gt-promo, gt-admin.js აღარ ამატებს).
+            ['promo_plan', 'აქციები', 'აქციების დაგეგმვა', 'card', 'gt', ['gt.menu.none', []], 'full'],
+            ['promo_confirm', 'აქციები', 'აქციების დადასტურება', 'check', 'gt', ['gt.menu.none', []], 'full'],
+
+            ['workchat', 'კომუნიკაცია', 'ჩატი და საკითხები', 'chat', 'hr', 'workchat', 'all'],
+            ['blogs', 'კომუნიკაცია', 'სიახლეები', 'doc', 'lnk', ['admin.blogs.index', []], 'full'],
+            ['push', 'კომუნიკაცია', 'PUSH შეტყობინებები', 'bell', 'lnk', ['admin.push_notifications.index', []], 'full'],
+            ['sms', 'კომუნიკაცია', 'გაგზავნილი SMS-ების ისტორია', 'chat', 'lnk', ['admin.sms_histories.index', []], 'full'],
+            ['ticket_subjects', 'კომუნიკაცია', 'საკითხის სათაურები', 'gear', 'lnk', ['admin.settings.ticket_subjects.index', []], 'full'],
+
+            ['stocks', 'ფილიალები', 'ფილიალების სია', 'gear', 'lnk', ['admin.settings.stocks.index', []], 'full'],
+            ['documents', 'ფილიალები', 'ფილიალების დოკუმენტების მართვა', 'folder', 'lnk', ['admin.documents.index', []], 'full'],
+
+            ['users', 'სისტემის პარამეტრები', 'მომხმარებლები', 'users', 'lnk', ['admin.users.index', []], 'full'],
+            ['m_roles', 'სისტემის პარამეტრები', 'როლები', 'gear', 'hr', 'm:roles', 'full'],
+            ['pages', 'სისტემის პარამეტრები', 'გვერდები', 'gear', 'lnk', ['admin.settings.pages.index', []], 'full'],
+            ['sync', 'სისტემის პარამეტრები', 'სინქრონიზაცია', 'sync', 'lnk', ['admin.sync.index', []], 'full'],
         ];
     }
 
@@ -141,7 +153,7 @@ class GmFunctions
     /**
      * ღილაკის მდგომარეობა: red = პრობლემაა და მოსაგვარებელია, yellow = გვარდება,
      * green = მოგვარებულია, none = ამ ღილაკისთვის წესი ჯერ არ არის განსაზღვრული.
-     * წესები ემატება თანდათან; ახლა განსაზღვრულია მხოლოდ საკითხებისთვის.
+     * წესები ემატება თანდათან: საკითხები, ფილიალების დოკუმენტები, უზუსტობები.
      */
     public static function status(string $key): array
     {
@@ -160,6 +172,16 @@ class GmFunctions
                     return ['yellow', 'გვარდება ' . $work . ' საკითხი'];
                 }
                 return ['green', 'ღია საკითხი არ არის'];
+            }
+            if ($key === 'discrepancies') {
+                // 2026-12-07: განსახილველი უზუსტობები (სტატუსი pending) — ჩარევას საჭიროებს
+                $pending = \Illuminate\Support\Facades\Cache::remember('gm.board.discrepancies', 60, function () {
+                    return \App\Models\OrderDiscrepancy::query()->where('status', 'pending')->count();
+                });
+                if ($pending > 0) {
+                    return ['red', $pending . ' უზუსტობა განსახილველია'];
+                }
+                return ['green', 'განსახილველი უზუსტობა არ არის'];
             }
             if ($key === 'documents') {
                 [$total, $branches, $done] = \Illuminate\Support\Facades\Cache::remember('gm.board.documents', 60, function () {
@@ -273,6 +295,63 @@ class GmFunctions
         $data[$key][$role] = $on;
         self::$saved = $data;
         return file_put_contents(self::file(), json_encode($data, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT), LOCK_EX) !== false;
+    }
+
+    /* ---------- მთელი განყოფილების დაცვა (არა მხოლოდ მთავარი გვერდის) ---------- */
+
+    // თანამშრომელი საკუთარ შეფასებებზე პასუხობს /my_ratings-იდან — ეს ორი მოქმედება ყველასთვის ღიაა.
+    private const AREA_OPEN = ['admin.users.poll.confirm', 'admin.users.poll.comment'];
+    // მისამართი სხვა განყოფილებაშია, მაგრამ შინაარსით ამ ფუნქციას ეკუთვნის.
+    private const AREA_ALIAS = ['admin.users.show.employee.ratings' => ['ratings', 'ratings_low']];
+
+    /**
+     * რომელ ფუნქცი(ებ)ას ეკუთვნის მისამართი მთელი განყოფილების დონეზე: დამატება, რედაქტირება,
+     * შენახვა, წაშლა, ajax — ყველაფერი, რაც იმავე სახელით იწყება, რითაც მენიუს ბმული.
+     * მხოლოდ იმ ფუნქციებისთვის, რომლებიც ნაგულისხმევად მარტო მენეჯერს/ადმინისტრატორს აქვთ ('full').
+     * [] = ეს მისამართი არცერთ ასეთ განყოფილებას არ ეკუთვნის (არ ვზღუდავთ).
+     */
+    public static function areaKeys(?string $name): array
+    {
+        if (!$name || in_array($name, self::AREA_OPEN, true)) {
+            return [];
+        }
+        if (isset(self::AREA_ALIAS[$name])) {
+            return self::AREA_ALIAS[$name];
+        }
+        $best = '';
+        $keys = [];
+        foreach (self::registry() as $f) {
+            if ($f[4] !== 'lnk' || $f[6] !== 'full') {
+                continue;
+            }
+            $cut = strrpos($f[5][0], '.');
+            $prefix = $cut === false ? $f[5][0] : substr($f[5][0], 0, $cut + 1);
+            if (!str_starts_with($name, $prefix)) {
+                continue;
+            }
+            if (strlen($prefix) > strlen($best)) {
+                $best = $prefix;
+                $keys = [$f[0]];
+            } elseif ($prefix === $best) {
+                $keys[] = $f[0];
+            }
+        }
+        return $keys;
+    }
+
+    /** აქვს თუ არა მომხმარებელს ამ განყოფილების ერთი ფუნქცია მაინც. */
+    public static function areaAllowed(?User $user, ?string $name): bool
+    {
+        $keys = self::areaKeys($name);
+        if (!$keys) {
+            return true;
+        }
+        foreach ($keys as $key) {
+            if (self::allowed($user, $key)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** გვერდის პირდაპირ გახსნის შემოწმება (მენიუს ბმულის მისამართით): null = ამ მისამართს არ ვამოწმებთ */

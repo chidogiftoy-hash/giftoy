@@ -124,6 +124,27 @@
                                     </div>
                                 </div>
 
+                                {{-- დამატებითი როლები: ანგარიშს შეიძლება ერთზე მეტი როლი ჰქონდეს (მაგ. თანამშრომელი + დირექტორი).
+                                     ზედა ველი მთავარ როლს აჩვენებს; აქ მონიშნული როლები მასთან ერთად ინახება. --}}
+                                @php
+                                    $gmOwn = array_values(array_intersect(array_keys($roles), array_keys($userRole)));
+                                    $gmPrimary = $gmOwn ? end($gmOwn) : null;
+                                @endphp
+                                <div class="col-xs-12 col-sm-12 col-md-12">
+                                    <div class="form-group">
+                                        <strong>დამატებითი როლები:</strong>
+                                        <div style="display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:6px">
+                                            @foreach ($roles as $gmRole)
+                                                <label style="display:inline-flex;align-items:center;gap:6px;margin:0;font-weight:500;min-height:32px">
+                                                    <input type="checkbox" name="extra_roles[]" value="{{ $gmRole }}" @checked(in_array($gmRole, $gmOwn, true) && $gmRole !== $gmPrimary)>
+                                                    {{ $gmRole }}
+                                                </label>
+                                            @endforeach
+                                        </div>
+                                        <small class="text-muted">მონიშნე მხოლოდ მაშინ, თუ ანგარიშს მთავარ როლთან ერთად სხვა როლიც უნდა ჰქონდეს.</small>
+                                    </div>
+                                </div>
+
                                 <div class="col-xs-12 col-sm-12 col-md-6">
                                     <div class="form-group">
                                         <strong>საწყობი:</strong>

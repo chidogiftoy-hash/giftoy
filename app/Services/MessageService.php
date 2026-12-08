@@ -101,7 +101,7 @@ class MessageService
 
     public function verificationSms($tel)
     {
-        $verificationCode = 1234;
+        $verificationCode = rand(1000, 9999);
         session()->put('verification_tel',$tel);
         session()->put('verification_code',$verificationCode);
         $text = "თქვენი კოდია: ".$verificationCode."\n\n@giftoy.ge #".$verificationCode;

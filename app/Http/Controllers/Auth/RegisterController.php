@@ -101,6 +101,18 @@ class RegisterController extends Controller
         ]);
         $user->assignRole(4);
         $this->infinatiIntegrationService->saveCustomer($user);
+        // Referral link (/register?reff_id=CODE): link the new customer to the inviter. Must never block registration.
+        try {
+            $reff = trim((string) ($data['reff_id'] ?? request('reff_id', '')));
+            if ($reff !== '' && strlen($reff) <= 32) {
+                $inviter = User::where('promo_code', $reff)->where('id', '!=', $user->id)->first();
+                if ($inviter) {
+                    $user->forceFill(['parent_user_id' => $inviter->id])->save();
+                }
+            }
+        } catch (\Throwable $e) {
+            report($e);
+        }
         // $this->messageService->sms($user->tel,'');
         return $user;
 

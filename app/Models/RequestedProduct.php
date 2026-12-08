@@ -11,7 +11,10 @@ class RequestedProduct extends Model
         'stock_id',
         'product_id',
         'description',
+        'service_record',
     ];
+
+    protected $casts = ['service_record' => 'array'];
 
     public function user()
     {

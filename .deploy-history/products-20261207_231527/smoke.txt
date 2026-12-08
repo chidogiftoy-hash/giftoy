@@ -1,0 +1,3 @@
+user=1 stock=693079 rows=2 total=13134
+my_count=[0,0] product_counts=[0,0]
+PRODUCTS_SMOKE_OK

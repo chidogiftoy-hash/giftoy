@@ -1,2 +1,7 @@
 User-agent: *
-Disallow:
+Disallow: /admin/
+Disallow: /hr/
+Disallow: /cash/
+Disallow: /invoices/
+
+Sitemap: https://giftoy.chido.ge/sitemap.xml

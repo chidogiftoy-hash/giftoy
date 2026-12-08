@@ -1,0 +1,973 @@
+;(function(){/* სწრაფი ასახვა 2026-12-07: gm-hr-ის პერიოდული შესწორებები render()-ის შემდეგაც მაშინვე სრულდება */
+try{if(window.__gmSI)return;window.__gmSI=window.setInterval;window.__gmFns=[];
+window.setInterval=function(f,n){try{if(typeof f==='function'&&n>=200&&n<=3000)window.__gmFns.push(f);}catch(e){}return window.__gmSI.apply(window,arguments);};}catch(e){}
+})();
+(function(){var H=String.fromCharCode(173),V=/[აეიოუ]/,G=/[ა-ჰ]/,R=/[ა-ჰ]{9,}/g,T=/[ა-ჰ]{9,}/;
+function hy(w){if(w.indexOf(H)>-1)return w;var o="",i;for(i=0;i<w.length;i++){o+=w.charAt(i);if(i>=2&&i<w.length-3&&V.test(w.charAt(i))&&G.test(w.charAt(i+1))&&!V.test(w.charAt(i+1)))o+=H}return o}
+function run(){var m=document.querySelector(".main");if(!m)return;var tw=document.createTreeWalker(m,NodeFilter.SHOW_TEXT,null),n,L=[];while(n=tw.nextNode()){if(T.test(n.nodeValue)&&n.nodeValue.trim().length>=32){var p=n.parentElement;if(p&&!/^(TEXTAREA|INPUT|SCRIPT|STYLE|OPTION)$/.test(p.tagName)&&!p.isContentEditable)L.push(n)}}L.forEach(function(n){var v=n.nodeValue.replace(R,hy);if(v!==n.nodeValue)n.nodeValue=v})}
+var t=0;function st(){try{new MutationObserver(function(){if(t)return;t=setTimeout(function(){t=0;try{run()}catch(e){}},60)}).observe(document.body,{childList:true,subtree:true})}catch(e){}try{run()}catch(e){}}
+if(document.body)st();else document.addEventListener("DOMContentLoaded",st)})();
+;(function(){var K='gm_pins',F=null;function LS(){if(!F){F=document.createElement('iframe');F.style.display='none';F.setAttribute('aria-hidden','true');document.documentElement.appendChild(F)}return F.contentWindow.localStorage}function get(){try{return JSON.parse(LS().getItem(K)||'[]')||[]}catch(e){return[]}}try{var st=document.createElement('style');st.textContent='.eh-tiles>.eh-tile:not(.gm-pin){display:none!important}.eh-tiles.gm-empty{display:none!important}';document.head.appendChild(st)}catch(e){}window.gmPins=function(){try{var n=document.querySelector('.eh-tiles');if(!n)return;var L=get(),sig=JSON.stringify(L);if(n.getAttribute('data-sig')===sig)return;[].slice.call(n.querySelectorAll('.gm-pin')).forEach(function(x){x.remove()});L.filter(function(p){/* 2026-12-07: „მართვის მთავარი“ და „მთავარი“ ფილები ამოღებულია — მთავარ გვერდზე ფუნქცია არ ჰქონდათ (გვერდით მენიუში რჩება) */return !(p&&(p.v==='m:home'||p.v==='home'||['მართვის მთავარი','მთავარი'].indexOf(String(p.l||'').trim())>-1))}).forEach(function(p){var b=document.createElement('button');b.className='eh-tile gm-pin';b.setAttribute('data-k',p.v?'v:'+p.v:String(p.h||''));b.innerHTML='<span class="eh-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">'+p.i+'</svg></span><span></span>';b.lastChild.textContent=p.l;b.onclick=function(){if(p.v){go(p.v)}else if(p.t==='_blank'){window.open(p.h,'_blank')}else{location.href=p.h}};n.appendChild(b)});n.setAttribute('data-sig',sig);n.classList.toggle('gm-empty',!L.length)}catch(e){}};var t=0;function st2(){try{new MutationObserver(function(){var n=document.querySelector('.eh-tiles');if(n&&!n.hasAttribute('data-sig'))window.gmPins()}).observe(document.body,{childList:true,subtree:true})}catch(e){}window.gmPins()}if(document.body)st2();else document.addEventListener('DOMContentLoaded',st2)})();
+;(function(){var T={paid:1,unpaid:1,admin:1,alt:1,sick:1,overtime:1,swap:1,permswap:1,leave:1,trip:1,resign:1};document.addEventListener("click",function(e){try{var c=e.target.closest&&e.target.closest(".lv-st.lv-ck");if(!c)return;var m=/myPick\(.([a-z]+).\)/.exec(c.getAttribute("onclick")||"");if(!m||!T[m[1]])return;setTimeout(function(){try{newAppModal();setTimeout(function(){try{naPick(m[1])}catch(z){}},60)}catch(z){}},60)}catch(z){}},false)})();
+;(function(){/* HR-ში არჩეული ინტერფეისი (თემა) მთელ საიტზე: ინახება cookie ghr_tid-ში, ადმინის გვერდები იქიდან კითხულობს */
+function put(id){try{document.cookie="ghr_tid="+encodeURIComponent(id||"")+";path=/;max-age=31536000;SameSite=Lax"}catch(e){}}
+function hook(){try{if(typeof curTheme!=="function"||typeof applyTheme!=="function")return false;put(curTheme());if(!window.__gmth){var o=window.applyTheme;window.applyTheme=function(id){put(id);return o.apply(this,arguments)};window.__gmth=1}return true}catch(e){return false}}
+if(!hook()){var n=0,iv=setInterval(function(){if(hook()||++n>40)clearInterval(iv)},250)}
+function again(){try{if(typeof curTheme==="function")put(curTheme())}catch(e){}}
+[1500,4000,9000].forEach(function(t){setTimeout(again,t)});addEventListener("pagehide",again);document.addEventListener("visibilitychange",again)})();
+;(function(){/* HR-ის მიმდინარე სახის შენახვა ადმინის გვერდებისთვის (იხ. gm-shell.js) */
+var F=null;function LS(){if(!F){F=document.createElement("iframe");F.style.display="none";F.setAttribute("aria-hidden","true");document.documentElement.appendChild(F)}return F.contentWindow.localStorage}
+var RX=/bottombar|\.topbar|\.tb-|\.dtop|\.gm-dprof|\.ico\b|\.gi\b|\.gf\b|\.navtile|\.has3|\.burger-ico/;
+function snap(){try{var h=document.documentElement,bb=document.querySelector(".bottombar");if(typeof S==="undefined"||!S.emp)return;var prev={};try{prev=JSON.parse(LS().getItem("gm_shell")||"{}")||{}}catch(e){}if(bb&&!bb.offsetWidth)bb=null;
+var attrs={},vars={},names={},css=[],i,a;
+for(i=0;i<h.attributes.length;i++){a=h.attributes[i];if(a.name.indexOf("data-")===0)attrs[a.name]=a.value}
+function walk(list,wrap){for(var j=0;j<list.length;j++){var r=list[j];if(r.style){for(var q=0;q<r.style.length;q++){var p=r.style[q];if(p.indexOf("--")===0)names[p]=1}}
+if(r.cssRules&&r.conditionText!==undefined){if(r.type===4)walk(r.cssRules,"@media "+r.conditionText+"{")}
+else if(r.selectorText&&RX.test(r.selectorText)){css.push(wrap?wrap+r.cssText+"}":r.cssText)}}}
+for(i=0;i<document.styleSheets.length;i++){try{walk(document.styleSheets[i].cssRules,"")}catch(e){}}
+for(i=0;i<h.style.length;i++){if(h.style[i].indexOf("--")===0)names[h.style[i]]=1}
+var cs=getComputedStyle(h);for(var n in names){var v=cs.getPropertyValue(n);if(v&&v.trim())vars[n]=v.trim()}
+var bar=prev.bar||"";if(bb){var c=bb.cloneNode(true);[].forEach.call(c.querySelectorAll(".badge"),function(x){x.remove()});bar=c.outerHTML}
+var top=prev.top||"",wide=window.innerWidth>860,te=[".main .dtop",".topbar"].map(function(q){return document.querySelector(q)}).filter(function(x){return x&&x.offsetWidth>0})[0];
+var tops=prev.tops||{};if(te){var tc=te.cloneNode(true);[].forEach.call(tc.querySelectorAll(".badge,.tb-badge"),function(x){x.remove()});tops[wide?"w":"n"]=tc.outerHTML}
+LS().setItem("gm_shell",JSON.stringify({v:2,t:Date.now(),attrs:attrs,vars:vars,css:css.join("\n"),bar:bar,tops:tops}))}catch(e){}}
+[2000,5000,10000].forEach(function(t){setTimeout(snap,t)});addEventListener("pagehide",snap);
+document.addEventListener("visibilitychange",snap);
+document.addEventListener("click",function(e){if(e.target.closest&&e.target.closest(".th-card"))setTimeout(snap,400)},true)})();
+;(function(){/* ხმოვანი სიგნალი ახალ შეტყობინებაზე, ჩატის წერილზე და SOS-ზე (როცა აპი ღიაა).
+   გამორთვა: localStorage gm_sound = "0". ბრაუზერი ხმას მხოლოდ გვერდზე პირველი შეხების შემდეგ უშვებს. */
+var ctx=null,last=null,lastSos=null;
+function unlock(){try{if(!ctx){var C=window.AudioContext||window.webkitAudioContext;if(!C)return;ctx=new C()}if(ctx.state==="suspended")ctx.resume()}catch(e){}}
+["pointerdown","keydown","touchstart"].forEach(function(ev){addEventListener(ev,unlock,{passive:true,capture:true})});
+function tone(f,at,len,vol){var o=ctx.createOscillator(),g=ctx.createGain();o.type="sine";o.frequency.value=f;g.gain.setValueAtTime(0.0001,at);g.gain.exponentialRampToValueAtTime(vol,at+0.02);g.gain.exponentialRampToValueAtTime(0.0001,at+len);o.connect(g);g.connect(ctx.destination);o.start(at);o.stop(at+len+0.02)}
+function muted(){try{return localStorage.getItem("gm_sound")==="0"}catch(e){return false}}
+window.gmDing=function(urgent){try{if(muted())return"muted";unlock();if(!ctx||ctx.state!=="running")return"locked";var t=ctx.currentTime+0.02;
+if(urgent){[0,0.28,0.56].forEach(function(d){tone(1175,t+d,0.2,0.35)})}else{tone(880,t,0.18,0.22);tone(1320,t+0.16,0.26,0.22)}
+try{if(navigator.vibrate)navigator.vibrate(urgent?[180,90,180,90,180]:[120])}catch(e){}return"played"}catch(e){return"error"}};
+function author(x){return x.byEmp||x.by||x.fromEmp||x.from||x.emp||x.author||x.employeeId||""}
+function count(){if(typeof S==="undefined"||typeof col==="undefined"||!S.emp)return null;var me=S.emp.id,n=0,s=0;
+(col.notifications||[]).forEach(function(x){if(x.employeeId===me&&!x.read)n++});
+["igmsg","chatmsg","chats","dmsgs","hrmsgs"].forEach(function(k){(col[k]||[]).forEach(function(x){if(author(x)!==me)n++})});
+(col.sos||[]).forEach(function(x){if(x.status!=="resolved"&&x.byEmp!==me)s++});return{n:n,s:s,me:me}}
+var who=null;setInterval(function(){try{var c=count();if(!c)return;if(who!==c.me){who=c.me;last=c.n;lastSos=c.s;return}
+if(c.s>lastSos)window.gmDing(true);else if(c.n>last)window.gmDing(false);last=c.n;lastSos=c.s}catch(e){}},1500)})();
+;(function(){/* თითქმის მყისიერი სინქრონი: სერვერი ყოველ ცვლილებაზე ანახლებს /hr-pulse.txt-ს;
+   აქ მას 2.5 წამში ერთხელ ვამოწმებთ და ცვლილებისას აპის ჩვეულებრივ განახლებას ვუშვებთ. */
+var last=null,busy=false;
+function tick(){if(busy||document.hidden)return;busy=true;
+fetch("/hr-pulse.txt",{cache:"no-cache",credentials:"omit"}).then(function(r){return r.ok?r.text():null}).then(function(t){
+if(t===null)return;if(last!==null&&t!==last){try{window.dispatchEvent(new Event("focus"))}catch(e){}}last=t}).catch(function(){}).then(function(){busy=false})}
+setInterval(tick,2500);document.addEventListener("visibilitychange",function(){if(!document.hidden)tick()})})();
+;(function(){/* კომპიუტერის ზედა ზოლში პროფილის ღილაკი (ტელეფონზე ის ისედაც არის) */
+function add(){try{var r=document.querySelector(".dtop-r");if(!r||r.querySelector(".gm-dprof"))return;var src=document.querySelector(".topbar .tb-av");
+var b=document.createElement("button");b.type="button";b.className="gm-dprof";b.setAttribute("aria-label","პროფილი");b.title="პროფილი";
+var t="";try{t=String(empName(S.emp)||"").trim();if(t==="—")t=""}catch(e){}if(!t)t=src?src.textContent.replace(/\s+/g,"").slice(0,3):"";if(t)b.textContent=t;else b.innerHTML='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="9" r="3.5"/><path d="M5 20a7 7 0 0 1 14 0"/></svg>';
+b.onclick=function(){try{go("profile")}catch(e){}};r.appendChild(b)}catch(e){}}
+function start(){try{new MutationObserver(function(){add()}).observe(document.body,{childList:true,subtree:true})}catch(e){}add()}
+if(document.body)start();else document.addEventListener("DOMContentLoaded",start)})();
+;(function(){/* ადმინის გვერდის ზედა ზოლიდან მოთხოვნილი მოქმედება (SOS, ჩატი, ძიება) — იხ. gm-shell.js */
+var M={sos:function(){sosOpen()},chat:function(){tbChatGo()},fn:function(){openFn()},notice:function(){tbTestNotice()},"issue-new":function(){go("workchat");setTimeout(function(){try{GWC.issue("new=1")}catch(e){}},400)}};
+var n=0,iv=setInterval(function(){try{if(typeof go==="function"&&typeof S!=="undefined"&&S.emp){clearInterval(iv);var w=window.name||"";if(w.indexOf("gmdo:")===0){window.name="";var f=M[w.slice(5)];if(f)setTimeout(function(){try{f()}catch(e){}},300)}}}catch(e){}if(++n>80)clearInterval(iv)},250)})();
+;(function(){/* ინტერფეისის (თემის) შეცვლა მხოლოდ დადასტურების შემდეგ; შეცვლისთანავე ახალი სახე ინახება ყველა გვერდისთვის */
+function ask(name,yes){var o=document.createElement("div");o.id="gm-thc";o.style.cssText="position:fixed;left:0;top:0;right:0;bottom:0;z-index:4000;background:rgba(15,23,42,.5);display:grid;place-items:center;padding:16px";
+o.innerHTML='<div role="dialog" aria-modal="true" style="width:min(380px,100%);background:var(--surface,#fff);color:var(--fg,#1f1d2b);border:1px solid var(--line,#e5e0ea);border-radius:18px;padding:20px;box-shadow:0 20px 50px rgba(0,0,0,.3);font-family:inherit"><b style="display:block;font-size:18px;margin-bottom:8px">ინტერფეისის შეცვლა</b><p style="margin:0 0 16px;font-size:14px;line-height:1.5;color:var(--muted,#6b6880)">აირჩიეთ „<span id="gm-thn"></span>“. ფერები, ხატულები და ღილაკები შეიცვლება ყველა გვერდზე. გსურთ შეცვლა?</p><div style="display:flex;gap:10px"><button type="button" data-a="no" style="flex:1;min-height:46px;border-radius:12px;border:1px solid var(--line,#e5e0ea);background:var(--surface2,#f4eef5);color:var(--fg,#1f1d2b);font:inherit;font-weight:700;cursor:pointer">გაუქმება</button><button type="button" data-a="yes" style="flex:1;min-height:46px;border-radius:12px;border:0;background:var(--accent,#7c6bc4);color:var(--accent-fg,#fff);font:inherit;font-weight:700;cursor:pointer">შეცვლა</button></div></div>';
+o.querySelector("#gm-thn").textContent=name;o.addEventListener("click",function(e){var b=e.target.closest("button");if(e.target===o||(b&&b.getAttribute("data-a")==="no")){o.remove();return}if(b&&b.getAttribute("data-a")==="yes"){o.remove();yes()}});document.body.appendChild(o)}
+function hook(){try{if(typeof setTheme!=="function"||typeof curTheme!=="function"||typeof THEMES==="undefined")return false;if(window.__gmtc)return true;var orig=window.setTheme;
+window.setTheme=function(id){var self=this;if(String(id||"")===String(curTheme()||""))return;var t=null;try{t=THEMES.find(function(x){return x.id===id})}catch(e){}
+ask(t&&t.name?t.name:"ინტერფეისი",function(){orig.call(self,id);setTimeout(function(){try{document.dispatchEvent(new Event("visibilitychange"))}catch(e){}},500)})};window.__gmtc=1;return true}catch(e){return false}}
+if(!hook()){var n=0,iv=setInterval(function(){if(hook()||++n>60)clearInterval(iv)},250)}})();
+;(function(){/* არჩეული ინტერფეისი ყოველთვის ერთი და იგივეა: გვერდის გახსნისას HR ჯერ „შესვლამდე“ შენახულ თემას
+   ადებდა და ანგარიშის თემას აღარ აბრუნებდა. აქ ანგარიშის თემა ჩატვირთვისთანავე ედება და მოწყობილობაზეც ინახება. */
+var F=null;function LS(){if(!F){F=document.createElement("iframe");F.style.display="none";F.setAttribute("aria-hidden","true");document.documentElement.appendChild(F)}return F.contentWindow.localStorage}
+var K="gm_theme_id",applied=null;
+function put(id){try{LS().setItem(K,id||"")}catch(e){}}
+function use(id){try{if(typeof applyTheme!=="function")return;if(applied===id)return;applyTheme(id||"");applied=id}catch(e){}}
+try{var early=LS().getItem(K);if(early!==null)use(early)}catch(e){}
+function sync(){try{if(typeof curTheme!=="function"||typeof S==="undefined"||!S.emp)return false;var id=curTheme()||"";use(id);put(id);return true}catch(e){return false}}
+var n=0,iv=setInterval(function(){if(sync()||++n>80){clearInterval(iv);setInterval(sync,3000)}},250)})();
+;(function(){/* ყველა ობიექტის შიდა ჯგუფი ჩანს ადმინისტრატორთან და მენეჯერთან: ობიექტის ამოსარჩევი შიდა ჯგუფის თავზე.
+   სხვა ობიექტის ჯგუფში მენეჯერი მხოლოდ კითხულობს (წერა — როგორც აქამდე: წევრებს და ადმინისტრატორს). */
+function priv(){try{var r=realRole();return !!r&&r!=="employee"&&!S.viewAs}catch(e){return false}}
+function units(){try{return col.units.filter(function(u){return u.type!=="org"})}catch(e){return[]}}
+function hook(){try{if(typeof chatIgUnit!=="function"||typeof chatIntraView!=="function"||typeof realRole!=="function")return false;if(window.__gmig)return true;
+var u0=window.chatIgUnit;window.chatIgUnit=function(){if(!priv())return u0.apply(this,arguments);var o=units(),own=S.emp&&S.emp.unitId;
+if(S._igUnit&&o.some(function(u){return u.id===S._igUnit}))return S._igUnit;if(own&&o.some(function(u){return u.id===own}))return own;return o.length?o[0].id:(own||"")};
+var v0=window.chatIntraView;window.chatIntraView=function(){var html=v0.apply(this,arguments);try{if(!priv()||String(html).indexOf("ig-pick")>-1)return html;var o=units();if(o.length<2)return html;var cur=chatIgUnit();
+var pick='<div class="ig-pick gm-igp"><label class="sw-l">ობიექტის შიდა ჯგუფი</label><select class="sv-in" onchange="S._igUnit=this.value;render()">'+o.map(function(u){return'<option value="'+esc(u.id)+'"'+(u.id===cur?" selected":"")+">"+esc(chatUnitName(u.id))+"</option>"}).join("")+"</select></div>";
+return pick+html}catch(e){return html}};window.__gmig=1;return true}catch(e){return false}}
+if(!hook()){var n=0,iv=setInterval(function(){if(hook()||++n>80)clearInterval(iv)},250)}})();
+
+;(function(){var seen={};setInterval(function(){try{if(typeof col!=='object'||!col.sms||typeof toast!=='function')return;var now=Date.now();col.sms.forEach(function(r){if(!r||seen[r.id])return;var at=Date.parse(r.at||r.createdAt||'');if(r.status==='failed'&&at&&now-at<90000&&/app\.|swap|sos/.test(String(r.ev||''))){seen[r.id]=1;toast('მიმღებს SMS ვერ გაეგზავნა'+(r.err?' ('+r.err+')':'')+'. შეატყობინე პირადად.')}else if(at&&now-at>=90000)seen[r.id]=1})}catch(e){}},2500)})();
+
+;(function(){
+/* CHIDO-10: empty week = "schedule not made yet", not seven rest days */
+function nosched(){try{if(typeof S!=='object'||S.view!=='work')return;var sg=document.querySelector('.main .sg');if(!sg||sg.querySelector('.gm-nosched'))return;var t=(sg.innerText||'').replace(/­/g,'');var cov=sg.querySelector('.sg-cov');var body=cov?t.replace((cov.innerText||'').replace(/­/g,''),''):t;if(/\d{1,2}:\d{2}\s*[–-]\s*\d{1,2}:\d{2}/.test(body))return;if(!/დასვენება/.test(body))return;var d=document.createElement('div');d.className='gm-nosched';d.textContent='ამ კვირის გრაფიკი ჯერ არ არის შედგენილი. „დასვენება“ აქ ნიშნავს, რომ ცვლა ჯერ არ არის ჩაწერილი.';sg.insertBefore(d,sg.firstChild)}catch(e){}}
+setInterval(nosched,1200);try{new MutationObserver(nosched).observe(document.body,{childList:true,subtree:true})}catch(e){}
+/* CHIDO-30: after choosing a type, jump to the details */
+function wrapPick(){if(typeof window.naPick!=='function'||window.naPick.__gm)return;var o=window.naPick;var w=function(){var r=o.apply(this,arguments);setTimeout(function(){try{var m=document.querySelector('.modal');if(!m)return;var el=m.querySelector('#af,#ah,#ar');if(el){var lab=el.closest('label,div');(lab||el).scrollIntoView({block:'center',behavior:'smooth'})}}catch(e){}},260);return r};w.__gm=1;window.naPick=w}
+/* CHIDO-16: days already requested and waiting are not free */
+function wrapSubmit(){if(typeof window.submitApp!=='function'||window.submitApp.__gm)return;var o=window.submitApp;var w=function(){try{var t=val('at');if(t==='paid'||t==='unpaid'||t==='admin'){var f=val('af'),to=val('at2');if(f&&to&&to>=f){var nd=appDays(t,f,to),L=limits(S.emp)[t],pend=0;col.applications.forEach(function(a){if(a.employeeId===S.emp.id&&a.type===t&&a.status==='pending')pend+=(+a.days||0)});if(L&&pend>0&&nd>L.left-pend){toast('ბალანსი არ გყოფნის: თავისუფალია '+Math.max(0,L.left-pend)+' დღე ('+pend+' დღე მოლოდინშია)');return}}}}catch(e){}return o.apply(this,arguments)};w.__gm=1;window.submitApp=w}
+setInterval(function(){try{wrapPick();wrapSubmit()}catch(e){}},1500);
+})();
+
+;(function(){
+/* pins follow the account: pull from the server on load/focus, push local ones the first time */
+var K='gm_pins',F=null,busy=false;
+function LS(){if(!F){F=document.createElement('iframe');F.style.display='none';F.setAttribute('aria-hidden','true');document.documentElement.appendChild(F)}return F.contentWindow.localStorage}
+function sync(){if(busy)return;busy=true;fetch('/gm-pins',{credentials:'same-origin',cache:'no-store'}).then(function(r){return r.ok?r.json():null}).then(function(s){busy=false;if(!s)return;var ls=LS(),lt=+(ls.getItem(K+'_t')||0),lv=ls.getItem(K)||'[]';if(Array.isArray(s.pins)&&(+s.t||0)>lt){var sv=JSON.stringify(s.pins);if(sv!==lv){ls.setItem(K,sv);try{var n=document.querySelector('.eh-tiles');if(n)n.removeAttribute('data-sig');if(window.gmPins)window.gmPins()}catch(e){}}ls.setItem(K+'_t',String(+s.t||0))}else if((!Array.isArray(s.pins)||lt>(+s.t||0))&&lv!=='[]'){var t=lt||Date.now();ls.setItem(K+'_t',String(t));fetch('/gm-pins',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:lv?JSON.stringify({pins:JSON.parse(lv),t:t}):'{}'})}}).catch(function(){busy=false})}
+setTimeout(sync,1500);setInterval(sync,30000);window.addEventListener('focus',function(){setTimeout(sync,300)});
+})();
+
+;(function(){
+/* Navigation on the phone.
+   (1) The management space had no "back" button (the app draws one only in the personal space).
+   (2) After a page refresh, or on coming back from another page, the app always opened on home: the place (space, view, tab, month) is now kept for this tab for two hours and reopened.
+   Only the place is kept, never form contents or personal data. */
+var K='gm_place',booted=false,lastSaved='',lastPos='',holdScroll=false;
+/* A view asked for from an admin page arrives in window.name ("gmgo:<view>") and the app opens it itself, often before this file has wrapped go(). For the personal-only views that early call lands on home in the management space, so the request is noted here and finished in boot(). */
+var want='';try{var n0=String(window.name||'');if(n0.indexOf('gmgo:')===0)want=n0.slice(5)}catch(e){}
+function ok(){try{return typeof S==='object'&&S&&S.me&&S.emp&&!S.viewAs&&S.ready!==false&&!!document.querySelector('.main')}catch(e){return false}}
+function css(){if(document.getElementById('gm-bk-css'))return;var st=document.createElement('style');st.id='gm-bk-css';
+st.textContent='#gm-bk{display:inline-flex;align-items:center;justify-content:center;gap:3px;flex:0 0 auto;min-width:42px;height:42px;padding:0 10px 0 8px;margin-left:4px;border:0;border-radius:12px;background:var(--accent-soft,#efeaf9);color:var(--accent,#6d4fd1);font:inherit;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap}#gm-bk svg{width:18px;height:18px}#gm-bk:active{transform:scale(.96)}@media (max-width:430px){#gm-bk span{display:none}#gm-bk{padding:0 10px}}';
+document.head.appendChild(st)}
+function goBack(){try{if(typeof hrNavigateBack==='function'){hrNavigateBack('home');return}}catch(e){}try{window.go('home')}catch(e){}}
+function draw(){try{if(!ok())return;var tb=document.querySelector('.main .topbar');if(!tb)return;
+var want=S.workspace==='admin'&&S.view!=='home',b=document.getElementById('gm-bk'),home=tb.querySelector('.tb-home');
+if(want){css();if(!b||b.parentNode!==tb){if(b)b.remove();b=document.createElement('button');b.id='gm-bk';b.type='button';b.setAttribute('aria-label','უკან');
+b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg><span>უკან</span>';
+b.addEventListener('click',goBack);var bg=tb.querySelector('.burger');tb.insertBefore(b,bg?bg.nextSibling:tb.firstChild)}
+if(home&&window.innerWidth<=860&&home.style.display!=='none'){home.style.display='none';home.setAttribute('data-gm-hid','1')}}
+else{if(b)b.remove();if(home&&home.getAttribute('data-gm-hid')){home.style.display='';home.removeAttribute('data-gm-hid')}}}catch(e){}}
+function place(){var p=S.param,skip=false;if(p===undefined)p=null;if(p!==null&&typeof p!=='string'&&typeof p!=='number'){p=null;skip=true}
+var tab={};try{for(var k in (S.tab||{})){var v=S.tab[k];if(typeof v==='string'&&v.length<40)tab[k]=v}}catch(e){}
+return {u:String(S.me.id),w:S.workspace==='admin'?'admin':'personal',v:String(S.view||'home'),p:p,x:skip,tab:tab,m:typeof S.month==='string'?S.month:''}}
+function pos(){var m=document.querySelector('.main');return [Math.round(window.scrollY||0),Math.round((document.body&&document.body.scrollTop)||0),Math.round((m&&m.scrollTop)||0)]}
+function save(){try{var c=place(),j=JSON.stringify(c);if(j!==lastSaved){lastSaved=j;lastPos='';c.at=Date.now();sessionStorage.setItem(K,JSON.stringify(c))}if(holdScroll)return;var p=JSON.stringify([c.w,c.v,pos()]);if(p!==lastPos){lastPos=p;sessionStorage.setItem(K+'_y',p)}}catch(e){}}
+/* Coming back to the same view (refresh, or "back" from another page) used to land at the top of the page. The scroll position is put back; the tiles are drawn a little later, so it is tried a few times and given up as soon as the person scrolls. */
+function rescroll(w,v){var y=null;try{y=JSON.parse(sessionStorage.getItem(K+'_y')||'null')}catch(e){}if(!y||y[0]!==w||y[1]!==v||!y[2]||!(y[2][0]||y[2][1]||y[2][2]))return;holdScroll=true;var touched=false,stop=function(){touched=true};['wheel','touchstart','keydown','mousedown'].forEach(function(ev){addEventListener(ev,stop,{passive:true,once:true,capture:true})});var n=0,put=function(){if(touched||S.view!==v){holdScroll=false;return}try{window.scrollTo(0,y[2][0]);if(document.body)document.body.scrollTop=y[2][1];var m=document.querySelector('.main');if(m)m.scrollTop=y[2][2]}catch(e){}if(++n<8)setTimeout(put,n<3?150:400);else holdScroll=false};put()}
+function reopen(e){try{if(e.tab&&S.tab){for(var k in e.tab)S.tab[k]=e.tab[k]}if(e.m&&typeof S.month==='string')S.month=e.m}catch(x){}
+var p=e.p===null?undefined:e.p;
+if(e.w==='admin'&&S.workspace!=='admin'){window.go('m:'+e.v,p);return}
+if(e.w==='personal'&&S.workspace==='admin'){try{selectWorkspace('personal')}catch(x){return}}
+window.go(e.v,p)}
+function boot(){if(want==='payslip'||want==='mine'){var w=want;want='';var late=function(){try{if(S.view!==w)window.go(w)}catch(x){}};if(/^gmgo:/.test(String(window.name||''))){setTimeout(late,900)}else{late()}return}
+var e=null;try{e=JSON.parse(sessionStorage.getItem(K)||'null')}catch(x){}
+var pending=false;try{pending=/^gm(go|do):/.test(window.name||'')}catch(x){}
+/* the place lives only in this tab (sessionStorage); a jump asked from a menu (window.name) or a link with # wins over it */if(!e||pending||location.hash||e.x||e.u!==String(S.me.id)||Date.now()-(e.at||0)>72e5)return;
+if(S.view!=='home')return;var cw=S.workspace==='admin'?'admin':'personal';
+if(e.v==='home'&&e.w===cw){rescroll(e.w,e.v);return}
+if(e.w==='admin'&&typeof canManage==='function'&&!canManage())return;
+reopen(e);setTimeout(function(){rescroll(e.w,e.v)},350)}
+function tick(){try{if(!ok())return;if(!window.go||!window.go.__gm)return;if(!booted){booted=true;boot();draw();return}save();draw()}catch(e){}}
+setInterval(tick,400);
+try{var q=0;new MutationObserver(function(){if(q)return;q=setTimeout(function(){q=0;draw()},60)}).observe(document.documentElement,{childList:true,subtree:true})}catch(e){}
+})();
+
+;(function(){
+/* "m:<view>" opens a management view from anywhere: enter the management space first, then go */
+var iv=setInterval(function(){try{if(typeof window.go!=='function'||window.go.__gm)return;var o=window.go;var w=function(v,p1){if(typeof v==='string'&&v.indexOf('m:')===0){var x=v.slice(2);(async function(){try{if(S.workspace!=='admin'){await (typeof hrEnterManagement==='function'?hrEnterManagement():enterAdmin())}}catch(e){}try{o(x,p1)}catch(e){}})();return}/* personal-only views (my salary, my requests) do not exist in the management space: the app sends them back to home there. Leave management first, then open. */if((v==='payslip'||v==='mine')&&typeof S==='object'&&S&&S.workspace==='admin'){try{if(typeof window.hrOpenWorkspacePage==='function'){return window.hrOpenWorkspacePage('personal',v)}if(typeof selectWorkspace==='function'){selectWorkspace('personal')}}catch(e){}}return o.apply(this,arguments)};w.__gm=1;window.go=w}catch(e){}},300);
+/* home: a clear way into management for admins and managers */
+function gmMgmt(){try{var h=document.querySelector('.main .employee-home');if(!h||document.getElementById('gm-mgmt-btn'))return;if(typeof S!=='object'||!S.emp||S.view!=='home'||S.workspace==='admin')return;if(typeof canManage!=='function'||!canManage())return;var b=document.createElement('button');b.id='gm-mgmt-btn';b.type='button';b.innerHTML='<span style="flex:0 0 auto;width:38px;height:38px;border-radius:11px;display:grid;place-items:center;background:var(--accent-soft,#eeeafb);color:var(--accent,#6d4fd1)"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg></span><span style="flex:1 1 auto;text-align:left;max-width:none">HR მართვის სივრცე</span><span style="color:var(--muted,#8b86a0);font-size:20px;max-width:none">›</span>';b.style.cssText='order:0;grid-column:1/-1;display:flex;align-items:center;gap:14px;width:100%;margin:6px 0 12px;padding:12px 18px;border:1px solid var(--line,#e8e3ee);border-radius:18px;background:var(--surface,#fff);color:var(--fg,#1f1b2d);font:inherit;font-weight:700;font-size:16px;cursor:pointer;min-height:62px';b.onclick=function(){go('m:home')};var first=h.firstElementChild;if(first&&first.nextSibling)h.insertBefore(b,first.nextSibling);else h.appendChild(b)}catch(e){}}setInterval(gmMgmt,1200);try{new MutationObserver(gmMgmt).observe(document.body,{childList:true,subtree:true})}catch(e){}gmMgmt();
+})();
+
+;(function(){
+/* desktop profile: pair the two history cards, and put app link / management / logout on one row */
+function gmProf(){return;try{if(typeof S!=='object'||S.view!=='profile'||window.innerWidth<1000)return;var m=document.querySelector('.main');if(!m)return;
+var a=m.querySelector(':scope>.employee-assets-entry');if(a){var b=a.nextElementSibling;if(b&&b.tagName==='SECTION'){var w=document.createElement('div');w.className='gm-two';m.insertBefore(w,a);w.appendChild(a);w.appendChild(b)}}
+var lo=m.querySelector(':scope>.profile-logout-wrap');if(lo){var row=document.createElement('div');row.className='gm-row';m.insertBefore(row,lo);var p=row.previousElementSibling;if(p&&p.tagName==='P'&&p.querySelector('a,button'))row.appendChild(p);var me=m.querySelector(':scope>.management-entry');if(me)row.appendChild(me);row.appendChild(lo)}
+}catch(e){}}setInterval(gmProf,700);try{new MutationObserver(gmProf).observe(document.body,{childList:true,subtree:true})}catch(e){}gmProf();
+})();
+
+;(function(){/* UX: განაცხადის ტიპების ხატულები — ერთიანი ხაზოვანი სტილი ფერადი სმაილების ნაცვლად */
+var M={"🌴":'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+"📋":'<rect x="6" y="4" width="12" height="17" rx="2"/><path d="M9 4h6v3H9zM9 12h6M9 16h4"/>',
+"🏛":'<path d="M3 10 12 4l9 6M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20h18"/>',
+"🔄":'<path d="M20 12a8 8 0 0 1-14 5.3M4 12a8 8 0 0 1 14-5.3"/><path d="M18 3v4h-4M6 21v-4h4"/>',
+"🩺":'<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8v8M8 12h8"/>',
+"⏱":'<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/>',
+"🔁":'<path d="M4 8h14l-3-3M20 16H6l3 3"/>',
+"♾":'<path d="M8 8a4 4 0 1 0 0 8c3 0 5-8 8-8a4 4 0 1 1 0 8c-3 0-5-8-8-8z"/>',
+"🚶":'<path d="M10 4h8v16h-8"/><path d="M14 12H4M7 9l-3 3 3 3"/>',
+"✈":'<path d="M3 13l18-8-6 16-3-7z"/><path d="M12 14l9-9"/>',
+"🚪":'<path d="M6 21V4h10v17M4 21h16M13 12h.5"/>',
+"⏰":'<circle cx="12" cy="13" r="7"/><path d="M12 10v3l2 2M5 4 3 6M19 4l2 2"/>',
+"🚫":'<circle cx="12" cy="12" r="9"/><path d="M6 6l12 12"/>',
+"👶":'<path d="M12 20s-7-4.4-7-9.5A4 4 0 0 1 12 8a4 4 0 0 1 7 2.500C19 15.600 12 20 12 20z"/>'};
+function fix(){try{var n=document.querySelectorAll('.lv-st-ic:not([data-gi])');for(var i=0;i<n.length;i++){var e=n[i];e.setAttribute('data-gi','1');var k=(e.textContent||'').replace(/️/g,'').trim();if(M[k])e.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">'+M[k]+'</svg>'}}catch(e){}}
+try{new MutationObserver(fix).observe(document.body,{childList:true,subtree:true})}catch(e){}fix()})();
+
+;(function(){/* პროფილის გვერდი ახალი განლაგებით (დიზაინის მაკეტის მიხედვით): ბარათი + რეიტინგი, სამუშაო და საკონტაქტო ინფორმაცია, ცნობა, ისტორია, პარამეტრები.
+   არსებული ბლოკები და მოქმედებები იგივეა — მხოლოდ განლაგება და სახეა ახალი. */
+var SV=function(p){return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">'+p+'</svg>'};
+var IC={doc:SV('<path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4M10 12h5M10 16h5"/>'),box:SV('<path d="M12 3 4 7.5v9L12 21l8-4.500v-9z"/><path d="M4 7.5 12 12l8-4.500M12 12v9"/>'),hist:SV('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'),lock:SV('<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>'),pal:SV('<path d="M12 3a9 9 0 1 0 0 18c1.500 0 2-1 2-2s-.5-1.500.5-2.500S18 16 19.500 15A9 9 0 0 0 12 3z"/><circle cx="7.500" cy="11" r="1"/><circle cx="10.500" cy="7.500" r="1"/><circle cx="15" cy="8" r="1"/>'),dev:SV('<rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 18h2"/>'),out:SV('<path d="M10 4H6a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h4"/><path d="M14 8l4 4-4 4M18 12H9"/>'),grid:SV('<rect x="4" y="4" width="7" height="7" rx="1.500"/><rect x="13" y="4" width="7" height="7" rx="1.500"/><rect x="4" y="13" width="7" height="7" rx="1.500"/><rect x="13" y="13" width="7" height="7" rx="1.500"/>'),chev:SV('<path d="m9 6 6 6-6 6"/>'),pen:SV('<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.500 6.500 4 4"/>'),bld:SV('<path d="M5 21V5a1 1 0 0 1 1-1h8a1 1 0 0 1 1 1v16M15 10h3a1 1 0 0 1 1 1v10M3 21h18M8 8h1M11 8h1M8 12h1M11 12h1M8 16h1M11 16h1"/>'),ph:SV('<path d="M5 4h4l2 5-2.500 1.500a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/>'),mail:SV('<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>')};
+function esc(x){return String(x==null?'':x).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function maskPhone(p){var d=String(p||'').replace(/\D/g,'');if(d.length<5)return p?'•••':'—';return d.slice(0,3)+' •• •• '+d.slice(-2)}
+function maskMail(m){m=String(m||'');var i=m.indexOf('@');if(i<1)return m?'•••':'—';return m[0]+'•••'+m.slice(i)}
+function row(ic,cls,label,right,act){return '<button type="button" class="g-row" data-act="'+act+'"><span class="g-ic '+cls+'">'+ic+'</span><span class="g-rl">'+label+'</span>'+(right?'<span class="g-rr">'+right+'</span>':'')+'<span class="g-ch">'+IC.chev+'</span></button>'}
+function build(){try{
+  if(typeof S!=='object'||!S.emp||S.view!=='profile')return;
+  var m=document.querySelector('.main');if(!m||m.querySelector('#gm-pf2'))return;
+  var pf=m.querySelector(':scope>.pf');if(!pf)return;
+  var e=S.emp,edit=!!window.__pfEdit;
+  var work=pf.querySelector('.pf-work'),form=pf.querySelector('.pf-rgt'),cx=pf.querySelector('.cx-card'),rate=m.querySelector(':scope>.as-workspace');
+  var assetsBtn=m.querySelector('.employee-assets-entry button'),cnt='';if(assetsBtn){var mm=/(\d+)\s*ჩანა/.exec((assetsBtn.textContent||'').replace(/­/g,''));if(mm)cnt=mm[1]+' ჩანაწერი'}
+  var canM=false;try{canM=typeof canManage==='function'&&canManage()&&S.workspace!=='admin'}catch(x){}
+  var role='';try{role=posName(e.positionId)||''}catch(x){}
+  var co='';try{co=coName()}catch(x){}
+  var ini='';try{ini=pfInit(e)}catch(x){ini=(e.firstName||'').slice(0,1)+(e.lastName||'').slice(0,1)}
+  var cxList=cx&&cx.querySelector('.cx-list'),cxEmpty=!cxList||/ჯერ არ/.test(cxList.textContent||'');
+  var w=document.createElement('div');w.id='gm-pf2';
+  w.innerHTML=
+   '<div class="g-col g-l">'+
+     '<section class="g-hero"><span class="g-av">'+esc(ini)+'</span><div class="g-hi"><h2>'+esc(empName(e))+'</h2>'+(role?'<span class="g-role">'+esc(role)+'</span>':'')+'<div class="g-co">'+IC.bld+'<span>'+esc(co)+'</span></div></div></section>'+
+     '<section class="g-card g-work"></section>'+
+     '<section class="g-card g-contact"><div class="g-h"><h3>საკონტაქტო ინფორმაცია</h3>'+(edit?'':'<button type="button" class="g-edit" data-act="edit">'+IC.pen+'<span>რედაქტირება</span></button>')+'</div>'+
+        (edit?'<div class="g-form"></div>':'<div class="g-kv"><span class="g-ic c-green">'+IC.ph+'</span><span class="g-rl">ტელეფონი</span><b>'+esc(maskPhone(e.phone))+'</b></div><div class="g-kv"><span class="g-ic c-gray">'+IC.mail+'</span><span class="g-rl">ელფოსტა</span><b>'+esc(maskMail(e.email))+'</b></div>')+'</section>'+
+   '</div>'+
+   '<div class="g-col g-r">'+
+     '<div class="g-rate"></div>'+
+     '<section class="g-card g-cert"><h3>სამსახურებრივი ცნობა</h3><div class="g-certrow"><span class="g-ic c-violet">'+IC.doc+'</span><span class="g-rl">'+(cxEmpty?'ჯერ არ გაცემულა':'გაცემული ცნობები ქვემოთ')+'</span><button type="button" class="g-btn" data-act="cert">ცნობის მოთხოვნა</button></div><div class="g-certlist"></div></section>'+
+     '<section class="g-card"><h3>ჩემი ისტორია</h3>'+row(IC.box,'c-green','ნივთების გადაბარება',cnt,'assets')+row(IC.hist,'c-orange','სამსახურებრივი ისტორია','','career')+'</section>'+
+     '<section class="g-card" id="gm-pf-set"><h3>პარამეტრები</h3>'+row(IC.lock,'c-orange','პაროლის შეცვლა','','pass')+row(IC.pal,'c-violet','ინტერფეისის არჩევა','','theme')+row(IC.dev,'c-blue','აპის დაყენება და გაზიარება','','install')+(canM?row(IC.grid,'c-violet','მართვის სივრცე','','manage'):'')+row(IC.out,'c-gray','გასვლა','','logout')+'</section>'+
+   '</div>';
+  var ORDER=['ობიექტი','კვირის დატვირთვა','დანიშვნის თარიღი','ხელმძღვანელი','მომხმარებელი'];
+  if(work){var rows=[].slice.call(work.querySelectorAll('.pf-r'));ORDER.forEach(function(l){rows.forEach(function(r){var t=((r.querySelector('.pf-rl')||{}).textContent||'').replace(/­/g,'').trim();if(t===l)work.appendChild(r)})});w.querySelector('.g-work').appendChild(work)}
+  if(rate)w.querySelector('.g-rate').appendChild(rate);
+  if(cxList&&!cxEmpty)w.querySelector('.g-certlist').appendChild(cxList);
+  if(edit&&form){w.querySelector('.g-form').appendChild(form)}
+  var head=m.querySelector(':scope>.pf-head');
+  if(head&&head.nextSibling)m.insertBefore(w,head.nextSibling);else m.appendChild(w);
+  m.classList.add('gm-pf2-on');
+  w.addEventListener('click',function(ev){
+    var b=ev.target.closest&&ev.target.closest('.pf-btns button');if(b){window.__pfEdit=false;return}
+  },true);
+  w.addEventListener('click',function(ev){
+    var b=ev.target.closest&&ev.target.closest('[data-act]');if(!b)return;var a=b.getAttribute('data-act');
+    try{
+      if(a==='edit'){window.__pfEdit=true;render()}
+      else if(a==='cert'){S._cx=null;certModal()}
+      else if(a==='assets'){employeeAssetHistory()}
+      else if(a==='career'){employeeCareerHistory()}
+      else if(a==='pass'){location.href='/admin/change_password'}
+      else if(a==='theme'){themeModal()}
+      else if(a==='install'){location.href='/hr/install'}
+      else if(a==='manage'){hrEnterManagement()}
+      else if(a==='logout'){logout()}
+    }catch(x){}
+  });
+}catch(x){}}
+try{new MutationObserver(build).observe(document.body,{childList:true,subtree:true})}catch(x){}
+setInterval(function(){try{if(typeof S==='object'&&S.view!=='profile')window.__pfEdit=false}catch(x){}build()},800);build();
+})();
+
+;(function(){/* ძიება ეძებს ყველაფერს: HR-ის მონაცემებისა და ფუნქციების გარდა — საიტის ყველა გვერდს (მენიუდან) და საკითხებს */
+var MENU=null,loading=false,tkTimer=0,tkQ=null,tkRows=[],tkBusy=false;
+function esc(x){return String(x==null?'':x).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function lat(s){try{return typeof translit==='function'?translit(s):''}catch(e){return ''}}
+function loadMenu(){if(MENU||loading)return;loading=true;
+  fetch('/hr-menu',{credentials:'same-origin'}).then(function(r){return r.ok?r.text():''}).then(function(t){
+    var d=new DOMParser().parseFromString(t,'text/html'),out=[],grp='';
+    [].forEach.call(d.querySelectorAll('.gn-t,a.gn-i'),function(n){
+      if(n.classList.contains('gn-t')){grp=(n.textContent||'').trim();return}
+      if(n.getAttribute('data-v'))return;                       /* HR-ის ხედები უკვე „ფუნქციებშია“ */
+      var l=((n.querySelector('.gn-l')||n).textContent||'').replace(/[★☆]/g,'').replace(/\s+/g,' ').trim(),h=n.getAttribute('href')||'';
+      if(l&&h&&h!=='#')out.push({l:l,h:h,g:grp,b:n.target==='_blank'});
+    });
+    MENU=out;loading=false;fill();
+  }).catch(function(){loading=false;MENU=[]});
+}
+function words(q){return q.split(/\s+/).filter(Boolean)}
+function hit(hay,ws){hay=hay.toLowerCase();var l=lat(hay);return ws.every(function(w){return hay.indexOf(w)>-1||(/^[a-z0-9]+$/.test(w)&&l.indexOf(w)>-1)})}
+function loadTickets(q){
+  if(q.length<2){tkQ=q;tkRows=[];return}
+  if(tkQ===q||tkBusy)return;
+  clearTimeout(tkTimer);tkTimer=setTimeout(function(){tkBusy=true;var want=q;
+    Promise.all([0,1].map(function(a){return fetch('/gm-tickets?arch='+a+'&q='+encodeURIComponent(want),{credentials:'same-origin',cache:'no-store'}).then(function(r){return r.ok?r.json():{rows:[]}}).catch(function(){return {rows:[]}})})).then(function(res){
+      tkBusy=false;tkQ=want;tkRows=(res[0].rows||[]).concat(res[1].rows||[]).slice(0,25);fill();
+    });
+  },350);
+}
+function fill(){try{
+  if(typeof S!=='object'||!S.emp||S.view!=='search')return;
+  var m=document.querySelector('.main');if(!m)return;
+  var inp=document.getElementById('gq'),q=((inp&&inp.value)||S.q||'').trim().toLowerCase(),ws=words(q);
+  var host=document.getElementById('gm-sx');
+  if(!host){host=document.createElement('div');host.id='gm-sx';var first=m.querySelector(':scope>.card');if(first&&first.nextSibling)m.insertBefore(host,first.nextSibling);else m.appendChild(host)}
+  loadMenu();loadTickets(q);
+  var html='';
+  if(ws.length&&tkQ===q&&tkRows.length){
+    html+='<div class="card fn-box" style="margin-bottom:12px"><div class="row" style="gap:8px;align-items:baseline;margin-bottom:6px"><h2 style="margin:0">საკითხები</h2><span class="small muted">'+tkRows.length+' ნაპოვნია</span></div><div class="fn-g">'+tkRows.map(function(t){return '<button class="fn-i" data-tk="'+esc(t.id)+'"><span class="fn-ic">▤</span><span style="min-width:0"><span class="fn-t">#'+esc(t.id)+' · '+esc(t.title||'საკითხი')+' <small style="font-weight:600;color:var(--muted)">'+esc(t.statusLabel||'')+'</small></span><span class="fn-d">'+esc([t.sender,t.last].filter(Boolean).join(' · '))+'</span></span><span class="fn-go" aria-hidden="true">›</span></button>'}).join('')+'</div></div>';
+  }
+  /* თანამშრომლები: ვისაც მართვის უფლება აქვს, პირად სივრცეშიც პოულობს (HR-ის საკუთარი ძიება იქ მხოლოდ პირად მონაცემებს ეძებს) */
+  var canM=false;try{canM=typeof canManage==='function'&&canManage()}catch(x){}
+  var alreadyHr=false;try{alreadyHr=typeof isMgr==='function'&&isMgr()}catch(x){}
+  if(ws.length&&canM&&!alreadyHr&&typeof col==='object'&&col.employees){
+    var es=col.employees.filter(function(e){var un='',po='';try{un=unitName(e.unitId)||''}catch(x){}try{po=posName(e.positionId)||''}catch(x){}return hit([e.firstName,e.lastName,un,po,String(e.phone||'').replace(/\D/g,'')].join(' '),ws)}).slice(0,20);
+    if(es.length)html+='<div class="card fn-box" style="margin-bottom:12px"><div class="row" style="gap:8px;align-items:baseline;margin-bottom:6px"><h2 style="margin:0">თანამშრომლები</h2><span class="small muted">'+es.length+(es.length===20?'+':'')+' ნაპოვნია</span></div><div class="fn-g">'+es.map(function(e){var un='',po='';try{un=unitName(e.unitId)||''}catch(x){}try{po=posName(e.positionId)||''}catch(x){}return '<button class="fn-i" data-emp="'+esc(e.id)+'"><span class="fn-ic">👤</span><span style="min-width:0"><span class="fn-t">'+esc((e.firstName||'')+' '+(e.lastName||''))+'</span><span class="fn-d">'+esc([po,un].filter(Boolean).join(' · '))+'</span></span><span class="fn-go" aria-hidden="true">›</span></button>'}).join('')+'</div></div>';
+  }
+  var pages=(MENU||[]).filter(function(p){return !ws.length||hit(p.g+' '+p.l,ws)});
+  if(pages.length){
+    var by={},order=[];pages.forEach(function(p){if(!by[p.g]){by[p.g]=[];order.push(p.g)}by[p.g].push(p)});
+    html+='<div class="card fn-box" style="margin-bottom:12px"><div class="row" style="gap:8px;align-items:baseline;margin-bottom:6px"><h2 style="margin:0">საიტის გვერდები</h2><span class="small muted">'+(ws.length?pages.length+' ნაპოვნია':'შეკვეთები, პროდუქცია, სალარო, აქციები, კომუნიკაცია, პარამეტრები')+'</span></div>'+order.map(function(g){return '<div class="fn-g"><div class="fn-gh">'+esc(g||'სხვა')+'</div>'+by[g].map(function(p){return '<button class="fn-i" data-href="'+esc(p.h)+'"'+(p.b?' data-blank="1"':'')+'><span class="fn-ic">↗</span><span style="min-width:0"><span class="fn-t">'+esc(p.l)+'</span><span class="fn-d">'+esc(g)+'</span></span><span class="fn-go" aria-hidden="true">›</span></button>'}).join('')+'</div>'}).join('')+'</div>';
+  }
+  if(host.__h!==html){host.__h=html;host.innerHTML=html}
+}catch(e){}}
+document.addEventListener('input',function(e){if(e.target&&e.target.id==='gq')setTimeout(fill,60)},true);
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('#gm-sx .fn-i');if(!b)return;
+  var h=b.getAttribute('data-href'),tk=b.getAttribute('data-tk');
+  var em=b.getAttribute('data-emp');if(em){try{go('m:employee',em)}catch(x){}return}
+  if(h){if(b.getAttribute('data-blank'))window.open(h,'_blank');else location.href=h;return}
+  if(tk){try{go('workchat');setTimeout(function(){try{GWC.issue('issue=t'+tk)}catch(x){}},500)}catch(x){}}
+});
+try{new MutationObserver(function(){if(typeof S==='object'&&S.view==='search'&&!document.getElementById('gm-sx'))fill()}).observe(document.body,{childList:true,subtree:true})}catch(e){}
+})();
+
+;(function(){/* ზედა ღილაკების UX: მინიშნება ყველა ღილაკზე, გამორთული ღილაკი გამორთულად ჩანს, ფართო ეკრანზე ხატულას წარწერაც ახლავს */
+var L={'tb-menu':'მენიუ','tb-call':'ზარი','tb-wa':'WhatsApp','tb-chat':'ჩატი','tb-home':'მთავარი'};
+function fix(){try{
+  var bs=document.querySelectorAll('.tb-mid>.tb-menu,.tb-mid>.tb-call,.tb-mid>.tb-wa,.tb-mid>.tb-chat,.tb-mid>.tb-home,.tb-mid>.tb-sos');
+  for(var i=0;i<bs.length;i++){var b=bs[i];if(b.getAttribute('data-ux'))continue;b.setAttribute('data-ux','1');
+    var al=b.getAttribute('aria-label')||'',k=(b.className.match(/tb-(menu|call|wa|chat|home)/)||[])[0];
+    if(k&&L[k])b.setAttribute('data-l',L[k]);
+    var off=/გამორთულია|მიუთითებელია/.test(al);
+    if(off)b.classList.add('tb-off');
+    if(!b.getAttribute('title'))b.setAttribute('title',off?(L[k]||'')+' — '+(/გამორთულია/.test(al)?'ამ სივრცეში გამორთულია':'ნომერი მითითებული არ არის'):(al||L[k]||''));
+  }
+}catch(e){}}
+try{new MutationObserver(fix).observe(document.body,{childList:true,subtree:true})}catch(e){}
+fix();
+})();
+
+;(function(){
+/* director: pinned home buttons take a status colour (red = problem, yellow = being solved, green = solved) */
+var M=null,off=false,last=0;
+var GO=['მთავარი','HR','შეკვეთები','პროდუქცია და საწყობი','სალარო','ინვოისები','აქციები','კომუნიკაცია','ფილიალები','სისტემის პარამეტრები','დირექტორი','სხვა'];/* 2026-12-07: გვერდითი მენიუს ახალი ჯგუფები (GmFunctions::registry). ძველი სახელები შენახული სტატუსიდან — ახალზე */var GA={'ჩემი სამუშაო':'HR','HR მართვა':'HR','მაღაზია':'შეკვეთები','მართვა':'სისტემის პარამეტრები','პარამეტრები':'სისტემის პარამეტრები'};
+var IC={requests:'<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h3"/>',work:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',workchat:'<path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/>',surveys:'<path d="M4 5h16v11H9l-5 4z"/><path d="m9 10 2 2 4-4"/>',docs:'<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',payslip:'<rect x="3" y="6" width="18" height="13" rx="2"/><circle cx="12" cy="12.5" r="2.5"/><path d="M6 9.5v6M18 9.5v6"/>',my_ratings:'<path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>',m_home:'<path d="M3 10.5 12 3l9 7.5V21H3z"/><path d="M9 21v-6h6v6"/>',m_inbox:'<path d="M4 13h4l1.5 3h5L16 13h4"/><path d="M4 13 6.5 5h11L20 13v6H4z"/>',m_work:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M8 14h3M13 14h3M8 17h3"/>',m_board:'<path d="M12 21a9 9 0 1 1 9-9"/><path d="M12 12 16 8"/><circle cx="12" cy="12" r="1.5"/>',m_people:'<circle cx="9" cy="9" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 5.5a3.5 3.5 0 0 1 0 7M18 20a6.5 6.5 0 0 0-2-4.7"/>',m_reports:'<path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4M10 17v-3M13 17v-5M16 17v-2"/>',m_ratings:'<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4"/>',m_payroll:'<path d="M12 3v18M16 7.5c0-1.7-1.8-3-4-3s-4 1.300-4 3 1.800 3 4 3 4 1.300 4 3-1.800 3-4 3-4-1.300-4-3"/>',m_vacancies:'<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M3 13h18"/>',m_registrations:'<circle cx="10" cy="8" r="4"/><path d="M3 21a7 7 0 0 1 14 0M19 8v6M16 11h6"/>',m_admin:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.900 4.900l2.100 2.100M17 17l2.100 2.100M4.900 19.100 7 17M17 7l2.100-2.100"/>',orders:'<path d="M5 8h14l-1 12H6z"/><path d="M9 8a3 3 0 0 1 6 0"/>',send:'<path d="M12 16V4M7 9l5-5 5 5M4 20h16"/>',receive:'<path d="M12 4v12M7 11l5 5 5-5M4 20h16"/>',inventory:'<rect x="6" y="4" width="12" height="17" rx="2"/><path d="M9 4h6v3H9zM9 14l2 2 4-4"/>',discrepancies:'<path d="M12 3 2 20h20z"/><path d="M12 10v5M12 18v.500"/>',requested:'<path d="M12 3 3 7.500v9L12 21l9-4.500v-9z"/><path d="M3 7.500 12 12l9-4.500M12 12v9"/>',products:'<path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4z"/><circle cx="17" cy="17" r="3"/>',categories:'<path d="M12 3 3 8l9 5 9-5z"/><path d="m3 13 9 5 9-5"/>',users:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',ratings:'<circle cx="12" cy="9" r="6"/><path d="m9 14-2 7 5-3 5 3-2-7"/>',ratings_low:'<path d="M3 6l6 6 4-4 8 8"/><path d="M21 10v6h-6"/>',career:'<path d="M12 3 2 8l10 5 10-5z"/><path d="M6 10.500V16c0 1.500 3 3 6 3s6-1.500 6-3v-5.500M22 8v6"/>',blogs:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 8h6v5H7zM16 8h1M16 12h1M7 16h10"/>',bonus:'<circle cx="9" cy="9" r="5"/><circle cx="15" cy="15" r="5"/>',reports:'<path d="M4 20V4M4 20h16M8 16v-5M12 16V8M16 16v-3"/>',transactions:'<path d="M4 8h14M14 4l4 4-4 4M20 16H6M10 12l-4 4 4 4"/>',documents:'<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 12h6M9 16h6"/>',inv_stats:'<path d="M12 3a9 9 0 1 0 9 9h-9z"/><path d="M15 3.500A9 9 0 0 1 20.500 9H15z"/>',push:'<path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 20a2 2 0 0 0 4 0"/>',sms:'<path d="M3 5h18v13H8l-5 3z"/><path d="M8 10h.010M12 10h.010M16 10h.010"/>',sync:'<path d="M20 12a8 8 0 0 1-14 5.300M4 12a8 8 0 0 1 14-5.300"/><path d="M18 3v4h-4M6 21v-4h4"/>',pages:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M7 6.500h.010M10 6.500h.010"/>',stocks:'<path d="M3 21V9l9-6 9 6v12"/><path d="M9 21v-7h6v7M3 21h18"/>',ticket_subjects:'<path d="M4 6h.010M4 12h.010M4 18h.010M8 6h12M8 12h12M8 18h8"/>',inv_all:'<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>',inv_new:'<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M12 8v6M9 11h6"/>',inv_send:'<path d="M3 11 21 3l-7 18-3-7z"/>',inv_rec:'<path d="M4 6h16v12H4z"/><path d="m4 7 8 6 8-6"/>',cash:'<rect x="3" y="7" width="18" height="12" rx="2"/><path d="M3 11h18M7 15h3"/>',cash_emp:'<rect x="3" y="9" width="18" height="11" rx="2"/><path d="M7 9V6a5 5 0 0 1 10 0v3"/>',board:'<rect x="4" y="4" width="7" height="9" rx="1.500"/><rect x="13" y="4" width="7" height="5" rx="1.500"/><rect x="13" y="11" width="7" height="9" rx="1.500"/><rect x="4" y="15" width="7" height="5" rx="1.500"/>',functions:'<rect x="2" y="7" width="20" height="10" rx="5"/><circle cx="16" cy="12" r="3"/>',site:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>'};
+function extra(p){if(p.indexOf('/admin/invoices/create')===0)return['ინვოისები','inv_new'];if(p.indexOf('/admin/invoices/senders')===0)return['ინვოისები','inv_send'];if(p.indexOf('/admin/invoices/recipients')===0)return['ინვოისები','inv_rec'];if(p.indexOf('/admin/invoices')===0)return['ინვოისები','inv_all'];if(p.indexOf('/cash/employee')===0)return['სალარო','cash_emp'];if(p.indexOf('/cash')===0)return['სალარო','cash'];if(p.indexOf('/admin/board')===0)return['დირექტორი','board'];if(p.indexOf('/admin/functions')===0)return['დირექტორი','functions'];return['სხვა',p===''||p==='/'?'site':null]}
+function paint(){if(!M)return;try{var tiles=[].slice.call(document.querySelectorAll('.eh-tile.gm-pin[data-k]'));if(!tiles.length)return;var sig=[];tiles.forEach(function(b){var k=b.getAttribute('data-k'),s=null,p='';if(k.indexOf('v:')===0){s=M.v[k.slice(2)]}else{try{p=new URL(k,location.origin).pathname.replace(/\/+$/,'');s=M.h[p]}catch(e){}}if(s&&typeof window.gmTileStatus==='function'){try{s=window.gmTileStatus(k,s)||s}catch(e){}}var g,key;if(s){g=s[2];key=s[3]}else{var x=extra(p);g=x[0];key=x[1]}if(GA[g])g=GA[g];b.__g=g;b.__s=s&&s[0]!=='none'?s:null;if(b.getAttribute('data-g')!==g)b.setAttribute('data-g',g);var gi=String(Math.max(0,GO.indexOf(g)));if(b.getAttribute('data-gi')!==gi)b.setAttribute('data-gi',gi);if(key&&IC[key]&&b.getAttribute('data-ic')!==key){var sv=b.querySelector('.eh-icon svg');if(sv){sv.innerHTML=IC[key];b.setAttribute('data-ic',key)}}var n=b.querySelector('.gm-pn');if(b.__s){if(b.getAttribute('data-st')!==b.__s[0])b.setAttribute('data-st',b.__s[0]);if(b.title!==b.__s[1])b.title=b.__s[1];if(!n){n=document.createElement('small');n.className='gm-pn';b.appendChild(n)}if(n.textContent!==b.__s[1])n.textContent=b.__s[1]}else{if(b.hasAttribute('data-st'))b.removeAttribute('data-st');if(n)n.remove()}sig.push(k+':'+g+':'+(b.__s?b.__s[0]:''))});
+var box=tiles[0].parentNode;if(!box)return;var ph=true;/* 2026-12-07: ყველგან ტელეფონის განლაგება — ჯგუფების გარეშე *//* ტელეფონზე: კომპაქტური ბადე 3 სვეტად, ჯგუფის სათაურების გარეშე */if(box.classList.contains('gm-t4')===ph)box.classList.toggle('gm-t4',!ph);sig=sig.join('|')+(ph?'|ph':'');if(box.getAttribute('data-gsig')===sig)return;box.setAttribute('data-gsig',sig);[].slice.call(box.querySelectorAll('.gm-gh')).forEach(function(x){x.remove()});var rank={red:0,yellow:1,green:2};GO.forEach(function(g,gi){var list=[].slice.call(box.querySelectorAll('.gm-pin')).filter(function(b){return b.__g===g});if(!list.length)return;list.sort(function(a,b){var ra=a.__s?rank[a.__s[0]]:3,rb=b.__s?rank[b.__s[0]]:3;return ra-rb});var red=list.filter(function(b){return b.__s&&b.__s[0]==='red'}).length;var h=document.createElement('div');h.className='gm-gh';h.style.order=String(gi*100);h.innerHTML='<b></b><i></i>'+(red?'<em></em>':'');h.firstChild.textContent=g;h.children[1].textContent=String(list.length);if(red)h.children[2].textContent='პრობლემა: '+red;if(!ph)box.appendChild(h);list.forEach(function(b,i){b.style.order=String(gi*100+1+i)})})}catch(e){}}
+function load(){if(off)return;if(Date.now()-last<60000){paint();return}last=Date.now();fetch('/admin/board/status',{credentials:'same-origin',headers:{Accept:'application/json'}}).then(function(r){if(r.status===403){off=true;return null}return r.ok?r.json():null}).then(function(j){if(j&&j.v){M=j;try{localStorage.setItem('gm_board_m',JSON.stringify(j))}catch(e){}paint()}}).catch(function(){})}
+function start(){/* ფილების რიგი პირველივე დახატვიდან სტაბილურია: ბოლო სტატუსი ინახება და მაშინვე გამოიყენება */try{var c=JSON.parse(localStorage.getItem('gm_board_m')||'null');if(c&&c.v){M=c;paint()}}catch(e){}try{new MutationObserver(function(){if(M)paint()}).observe(document.body,{childList:true,subtree:true})}catch(e){}setTimeout(load,300);setInterval(load,60000);window.addEventListener('focus',function(){setTimeout(load,400)})}
+if(document.body)start();else document.addEventListener('DOMContentLoaded',start);
+})();
+
+;(function(){
+/* management home: pinned buttons are shown here too (same list as on the personal home) */
+function fix(){try{if(typeof S!=='object'||!S)return;var m=document.querySelector('.main');if(!m)return;var g=m.querySelector(':scope > .mgh'),n=m.querySelector(':scope > .gm-mhome');var want=S.workspace==='admin'&&S.view==='home'&&!!g;/* 2026-12-07: იგივე გარსი, რაც პირად მთავარზე — იგივე დიზაინი, რაოდენობები და 6-ზე მეტის ქვემოთ გადატანა */if(want&&!n){n=document.createElement('section');n.className='employee-home gm-mhome';n.innerHTML='<nav class="eh-tiles gm-mt" aria-label="სწრაფი მენიუ"></nav>';m.insertBefore(n,g);if(window.gmPins)window.gmPins()}else if(!want&&n){n.remove();var o=m.querySelector(':scope > .eh-tiles.gm-ovf');if(o)o.remove()}}catch(e){}}
+function start(){try{new MutationObserver(fix).observe(document.body,{childList:true,subtree:true})}catch(e){}fix();setInterval(fix,700)}
+if(document.body)start();else document.addEventListener('DOMContentLoaded',start);
+})();
+
+;(function(){try{if(!document.querySelector('script[data-gm-search]')){var s=document.createElement('script');s.src='/gm-search.js?v=5';s.async=true;s.setAttribute('data-gm-search','1');document.head.appendChild(s)}}catch(e){}})();
+
+;(function(){
+/* internal group chat as a messenger: on wide screens a chat list on the left, the conversation on the right */
+var Q='';
+function esc(t){var s=document.createElement('span');s.textContent=t==null?'':String(t);return s.innerHTML}
+function enh(cr,inIgf){try{if(!cr||cr.querySelector('.gm-plus'))return;
+    var mk=function(cls,lab,svg){var b=document.createElement('button');b.type='button';b.className=cls;b.setAttribute('aria-label',lab);b.innerHTML=svg;return b};
+    var fin=function(){return cr.querySelector('.igf-cam input[type=file]')};
+    var pl=mk('gm-plus','ფაილის დამატება','<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="currentColor" class="gm-pf"/><path d="M12 6.500v11M6.500 12h11" stroke="#fff" stroke-width="2.4" stroke-linecap="round" class="gm-pp"/></svg>'.replace(/\.500/g,'.5'));
+    var gal=mk('gm-gal','ფოტოს არჩევა','<svg viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" d="M5 3h14a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3H5a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3zm-.9 14.600 4.300-4.600a1 1 0 0 1 1.450 0l2.300 2.400 3.400-3.900a1 1 0 0 1 1.500 0l3 3.500V6a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v11.600zM8.500 10.500a2 2 0 1 0 0-4 2 2 0 0 0 0 4z"/></svg>'.replace(/(\.\d)00/g,'$1'));
+    var chev=mk('gm-chev','ღილაკების ჩვენება','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"/></svg>');
+    var cap=document.createElement('input');cap.type='file';cap.accept='image/*';cap.setAttribute('capture','environment');cap.hidden=true;cap.className='gm-cap';
+    cap.addEventListener('change',function(){try{chatAddPics(cap)}catch(e){}});
+    var cam=cr.querySelector('.igf-cam');cr.insertBefore(chev,cr.firstChild);cr.insertBefore(pl,cr.firstChild);if(cam&&cam.nextSibling)cr.insertBefore(gal,cam.nextSibling);cr.appendChild(cap);
+    pl.addEventListener('click',function(){var f=fin();if(f)f.click()});gal.addEventListener('click',function(){var f=fin();if(f)f.click()});
+    if(cam)cam.addEventListener('click',function(e){if(window.innerWidth<1000&&e.target.tagName!=='INPUT'){e.preventDefault();cap.click()}});
+    var ta2=cr.querySelector('textarea'),sd=cr.querySelector('.igf-send');if(!inIgf)cr.classList.add('gm-nolike');
+    var has=function(){var h=!!(ta2&&ta2.value.trim())||!!(S._chPics&&S._chPics.length);cr.classList.toggle('gm-has',h);return h};
+    if(sd&&!sd.querySelector('.gm-like')){var lk=document.createElement('span');lk.className='gm-like';lk.innerHTML='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M2 10h3.500v11H2zM7.500 21V10.200l3.700-7.400c.3-.6 1-.9 1.600-.7 1.300.4 2.100 1.700 1.900 3L14 9h5.600c1.500 0 2.600 1.400 2.300 2.900l-1.400 7.200c-.2 1.100-1.200 1.900-2.300 1.900z"/></svg>'.replace(/(\.\d)00/g,'$1');sd.appendChild(lk);
+      sd.addEventListener('click',function(){if(inIgf&&!has()&&ta2){ta2.value='👍'}},true)}
+    if(ta2){ta2.addEventListener('input',has);ta2.addEventListener('focus',function(){cr.classList.add('gm-foc')});ta2.addEventListener('blur',function(){setTimeout(function(){cr.classList.remove('gm-foc')},150)})}
+    chev.addEventListener('mousedown',function(e){e.preventDefault()});chev.addEventListener('click',function(){cr.classList.remove('gm-foc')});
+
+    try{var SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(SR&&ta2){var mic=mk('gm-mic','ხმით აკრეფა','<svg viewBox="0 0 24 24" fill="currentColor"><rect x="8.5" y="2" width="7" height="12.5" rx="3.5"/><path d="M5 11a7 7 0 0 0 14 0" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M12 18v3.5M8.5 21.500h7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>'.replace('21.500','21.5'));
+      gal.parentNode.insertBefore(mic,gal.nextSibling);var rec=null;
+      mic.addEventListener('click',function(){if(rec){try{rec.stop()}catch(e){}return}try{rec=new SR();rec.lang='ka-GE';rec.interimResults=false;var b0=ta2.value;rec.onresult=function(ev){var t='';for(var q=0;q<ev.results.length;q++)t+=ev.results[q][0].transcript;ta2.value=(b0?b0+' ':'')+t;ta2.dispatchEvent(new Event('input',{bubbles:true}))};rec.onend=rec.onerror=function(){rec=null;mic.classList.remove('on')};mic.classList.add('on');rec.start()}catch(e){rec=null;mic.classList.remove('on')}})}}catch(e){}
+    try{if(ta2){var emo=mk('gm-emo','სმაილი','<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="currentColor"/><circle cx="8.3" cy="9.500" r="1.500" fill="#fff"/><circle cx="15.700" cy="9.500" r="1.500" fill="#fff"/><path d="M7 14a5.200 5.200 0 0 0 10 0z" fill="#fff"/></svg>'.replace(/(\.\d)00/g,'$1'));
+      ta2.parentNode.insertBefore(emo,ta2.nextSibling);
+      emo.addEventListener('mousedown',function(e){e.preventDefault()});
+      emo.addEventListener('click',function(){var cp=cr.parentNode,pn=cp.querySelector('.gm-emop');if(pn){pn.remove();return}pn=document.createElement('div');pn.className='gm-emop';pn.innerHTML='😀 😂 😊 😍 😘 😉 😎 🤔 😢 😭 😡 👍 👎 👏 🙏 💪 ❤️ 🔥 🎉 ✅ ❌ ⚠️ 📦 🚚 💰 📞 🕐 👌 🤝 🙂'.split(' ').map(function(x){return '<button type="button">'+x+'</button>'}).join('');cp.insertBefore(pn,cr);
+        pn.addEventListener('mousedown',function(e){e.preventDefault()});
+        pn.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;var st=ta2.selectionStart==null?ta2.value.length:ta2.selectionStart,en=ta2.selectionEnd==null?st:ta2.selectionEnd;ta2.value=ta2.value.slice(0,st)+b.textContent+ta2.value.slice(en);var np=st+b.textContent.length;try{ta2.setSelectionRange(np,np)}catch(x){}ta2.dispatchEvent(new Event('input',{bubbles:true}))})})}}catch(e){}
+    has()}catch(e){}}
+function decor(igf){var th=igf.querySelector('.igf-thread');if(!th)return;var ch=[].slice.call(th.children),keys=ch.map(function(r){if(!r.classList||!r.classList.contains('igf-row'))return null;if(r.classList.contains('me'))return '\u0001me';var n=r.querySelector('.igf-nm');return n?n.textContent:'?'});
+  ch.forEach(function(r,i){var k=keys[i];if(k===null){if(r.classList&&r.classList.contains('igf-day')){var sp=r.querySelector('span'),nx=ch[i+1],tm=nx&&nx.querySelector?nx.querySelector('.igf-tm'):null;if(sp){var o=sp.getAttribute('data-o');if(o===null){o=sp.textContent;sp.setAttribute('data-o',o)}var t=tm?(tm.textContent||'').trim().slice(0,5):'';var w=o==='დღეს'&&t?t:(t?o+' · '+t:o);if(sp.textContent!==w)sp.textContent=w}}return}
+    r.classList.toggle('gm-f',keys[i-1]!==k);r.classList.toggle('gm-l',keys[i+1]!==k);r.classList.toggle('gm-stat',false)});
+  for(var x=ch.length-1;x>=0;x--){if(keys[x]===null)continue;if(keys[x]==='\u0001me'){var tm2=ch[x].querySelector('.igf-tm');if(tm2){ch[x].classList.add('gm-stat');var seen=/✓✓/.test(tm2.textContent);var v=seen?'ნანახია':'გაგზავნილია';if(tm2.getAttribute('data-s')!==v)tm2.setAttribute('data-s',v)}}break}}
+function build2(){try{var g=document.querySelector('.igf');if(!g)return;g.classList.toggle('gm-memopen',!!window.__gmMem);if(g.parentNode)g.parentNode.classList.toggle('gm-info-off',!!window.__gmMem);var d=g.querySelector('details.ig-mem');if(d&&window.__gmMem&&!d.open)d.open=true}catch(e){}}
+var ICS='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l1.5-5h15L21 9"/><path d="M3 9a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0"/><path d="M5 12v8h14v-8"/><path d="M10 20v-5h4v5"/></svg>',ICW='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21V9l9-5 9 5v12"/><path d="M7 21v-8h10v8"/><path d="M7 17h10M12 13v8"/></svg>';
+function info(sec,igf){try{var nm=(igf.querySelector('.chx-ht b')||{}).textContent||'',sub=(igf.querySelector('.chx-ht .igf-mem')||{}).textContent||'',ml=igf.querySelector('.ig-mem .ig-mem-l'),chips=ml?ml.innerHTML:'';
+  var sig=nm+'|'+sub+'|'+chips.length,old=sec.querySelector('.gm-inf');if(old&&old.getAttribute('data-sig')===sig)return;if(old)old.remove();
+  var a=document.createElement('aside');a.className='gm-inf';a.setAttribute('data-sig',sig);
+  a.innerHTML='<div class="gm-ia">'+(/საწყობ/.test(nm)?ICW:ICS)+'</div><b class="gm-in">'+esc(nm)+'</b><span class="gm-is">'+esc(sub.replace(/\s*›\s*$/,''))+'</span><div class="gm-ib"><button type="button" data-a="find"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></i>ძიება</button><button type="button" data-a="call"><i><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6.600 10.800a15.100 15.100 0 0 0 6.600 6.600l2.200-2.200a1 1 0 0 1 1-.25 11.400 11.400 0 0 0 3.600.6 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.500a1 1 0 0 1 1 1c0 1.250.2 2.450.6 3.600a1 1 0 0 1-.25 1z"/></svg></i>ზარი</button></div><details open class="gm-id"><summary>საუბრის მონაწილეები</summary><div class="gm-il">'+chips+'</div></details>';
+  a.innerHTML=a.innerHTML.replace(/(\.\d)00/g,'$1').replace(/(\.\d\d)0/g,'$1');
+  sec.appendChild(a);
+  a.addEventListener('click',function(e){var b=e.target.closest('button[data-a]');if(!b)return;if(b.getAttribute('data-a')==='find'){var si=document.querySelector('.gm-msl input');if(si)si.focus()}else{var c=igf.querySelector('.gm-hb[data-a=call]');if(c)c.click()}})}catch(e){}}
+function build(){try{
+  if(typeof S!=='object'||!S)return;try{document.documentElement.classList.toggle('gm-nobar',S.view==='workchat'||S.view==='chat')}catch(e){}try{[].forEach.call(document.querySelectorAll('.igf-crow'),function(c){enh(c,!!c.closest('.igf'))})}catch(e){}var igf=document.querySelector('.igf');var old=document.querySelector('.gm-msl');
+  if(!igf||S.view!=='workchat'){if(old)old.remove();window.__gmList=true;document.documentElement.classList.remove('gm-mlist');return}
+  try{var ta=igf.querySelector('#igta');var phv='Aa';if(ta&&ta.getAttribute('placeholder')!==phv)ta.setAttribute('placeholder',phv)}catch(e){}
+  try{var hd=igf.querySelector('.chx-head');if(hd&&!hd.querySelector('.gm-ha')){var ha=document.createElement('div');ha.className='gm-ha';ha.innerHTML='<button type="button" class="gm-hb" data-a="call" aria-label="ზარი"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.8 2z"/></svg></button><button type="button" class="gm-hb" data-a="mem" aria-label="ჯგუფის წევრები"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></button>';hd.appendChild(ha);
+    ha.addEventListener('click',function(e){var bt=e.target.closest('.gm-hb');if(!bt)return;if(bt.getAttribute('data-a')==='mem'){window.__gmMem=!window.__gmMem;build2()}else{var c=[].filter.call(document.querySelectorAll('.topbar button,.topbar a'),function(x){return /ზარი/.test(x.textContent||'')||/ზარი/.test(x.getAttribute('aria-label')||'')})[0];if(c)c.click()}})}
+    build2()}catch(e){}
+
+  try{decor(igf)}catch(e){}
+  try{var hb=igf.querySelector('.chx-ht b'),ob=igf.querySelector('.ig-head .ig-h-t b');if(hb&&ob){var nm=ob.textContent.replace(/\s*—\s*შიდა ჯგუფი\s*$/,'').trim();if(nm&&hb.textContent!==nm)hb.textContent=nm}}catch(e){}
+  var sec=igf.parentNode,sel=sec.querySelector('.ig-pick select');
+  var mob=window.innerWidth<1000;
+  if(!sel){if(old)old.remove();sec.classList.remove('gm-ms');document.documentElement.classList.remove('gm-mlist');return}
+  document.documentElement.classList.toggle('gm-mlist',mob);
+  if(mob){sec.classList.remove('gm-ms');if(window.__gmList===undefined)window.__gmList=true;
+    var bk=igf.querySelector('.chx-back');if(bk&&!bk.getAttribute('data-gm')){bk.setAttribute('data-gm','1');bk.addEventListener('click',function(e){if(window.innerWidth<1000){e.preventDefault();e.stopImmediatePropagation();window.__gmList=true;build()}},true)}
+    if(!window.__gmList){if(old)old.remove();return}}
+  var last={};try{col.igmsg.forEach(function(m){var p=last[m.unit];if(!p||String(m.at)>String(p.at))last[m.unit]=m})}catch(e){}
+  var sig=sel.value+'|'+sel.options.length+'|'+Object.keys(last).map(function(k){return k+last[k].at}).join(',')+'|'+Q+'|'+(mob?'m':'d');
+  if(old&&old.getAttribute('data-sig')===sig)return;
+  if(old)old.remove();
+  var box=document.createElement('aside');box.className='gm-msl'+(mob?' gm-mfull':'');box.setAttribute('data-sig',sig);
+  var items=[].map.call(sel.options,function(o){var m=last[o.value];return{id:o.value,name:o.textContent.trim(),at:m?String(m.at):'',text:m?(m.pic?'📷 ფოტო':String(m.text||'')):''}});
+  items.sort(function(a,b){return a.at===b.at?0:(a.at>b.at?-1:1)});
+  var q=Q.toLowerCase();
+  var html='<div class="gm-msh">'+(true?'<button type="button" class="gm-msx" aria-label="უკან"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></button>':'')+'<b>ჩატები</b><button type="button" class="gm-msn" aria-label="ჩატის ძიება"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-6"/><path d="M18.4 2.6a2 2 0 0 1 2.9 2.9L12 15l-4 1 1-4z"/></svg></button></div><label class="gm-mss"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input type="search" placeholder="ჩატის ძიება" aria-label="ჩატის ძიება"></label><div class="gm-msi">';
+  items.forEach(function(it){if(q&&it.name.toLowerCase().indexOf(q)<0)return;var t=it.at?(it.at.slice(0,10)===new Date().toISOString().slice(0,10)?it.at.slice(11,16):it.at.slice(8,10)+'.'+it.at.slice(5,7)):'';html+='<button type="button" class="gm-msr'+(it.id===sel.value?' on':'')+'" data-id="'+esc(it.id)+'"><span class="gm-msa">'+(/საწყობ/.test(it.name)?ICW:ICS)+'</span><span class="gm-msb"><span class="gm-mst"><b>'+esc(it.name)+'</b><i>'+esc(t)+'</i></span><span class="gm-msp">'+esc(it.text||'ჯერ წერილი არ არის')+'</span></span></button>'});
+  html+='</div>';box.innerHTML=html;
+  try{var top=0;[].forEach.call(document.querySelectorAll('.topbar,[aria-label="მენიუ"]'),function(el){var r=el.getBoundingClientRect();if(r.height>0&&r.top<120){var b=el.classList.contains('topbar')?r.bottom:r.bottom+12;if(b>top)top=b}});var tv=Math.round(top)+'px';if(sec.style.getPropertyValue('--gm-top')!==tv)sec.style.setProperty('--gm-top',tv)}catch(e){}
+  if(mob){document.body.appendChild(box)}else{sec.classList.add('gm-ms');sec.insertBefore(box,sec.firstChild)}
+  if(!mob)info(sec,igf);
+  var inp=box.querySelector('input');inp.value=Q;inp.addEventListener('input',function(){Q=inp.value;var pos=inp.selectionStart;build();var n=document.querySelector('.gm-msl input');if(n){n.focus();try{n.setSelectionRange(pos,pos)}catch(e){}}});
+  box.addEventListener('click',function(e){if(e.target.closest('.gm-msx')){try{S._chIntra=false;render()}catch(x){}return}if(e.target.closest('.gm-msn')){var si=box.querySelector('input');if(si)si.focus();return}var r=e.target.closest('.gm-msr');if(!r)return;var s2=document.querySelector('.ig-pick select');if(!s2)return;window.__gmList=false;s2.value=r.getAttribute('data-id');s2.dispatchEvent(new Event('change',{bubbles:true}))});
+}catch(e){}}
+function start(){try{new MutationObserver(build).observe(document.body,{childList:true,subtree:true})}catch(e){}window.addEventListener('resize',build);build()}
+if(document.body)start();else document.addEventListener('DOMContentLoaded',start);
+})();
+
+;(function(){
+/* phone keyboard: keep the chat composer right above the keyboard, with no empty strip under it */
+var vv=window.visualViewport;if(!vv)return;var root=document.documentElement;var base=0,ua=navigator.userAgent||'',ios26=/iPhone|iPod/.test(ua)&&/Version\/(2[6-9]|[3-9]\d)[.\d]* /.test(ua)&&/Safari/.test(ua)&&!/CriOS|FxiOS|EdgiOS/.test(ua);
+function fix(){try{
+  var on=window.innerWidth<1000&&root.classList.contains('gm-nobar');
+  var lh=Math.max(window.innerHeight||0,document.documentElement.clientHeight||0);var raw=Math.max(0,Math.round(lh-vv.height-vv.offsetTop));var open=on&&raw>80;if(!open&&raw<80)base=raw;var corr=base>8?base:(ios26?50:0);var kb=open?Math.max(0,raw-corr):0;
+  root.style.setProperty('--gm-kb',kb+'px');root.classList.toggle('gm-kbd',open);
+  var g=document.querySelector('.igf');
+  if(g){if(open){g.style.setProperty('top',Math.round(vv.offsetTop)+'px','important');g.style.setProperty('height',Math.round(vv.height+corr)+'px','important');g.style.setProperty('bottom','auto','important')}
+    else if(g.style.height){g.style.removeProperty('top');g.style.removeProperty('height');g.style.removeProperty('bottom')}
+    if(open){var t=g.querySelector('.igf-thread');if(t&&!t.__gmk){t.__gmk=1;t.scrollTop=t.scrollHeight;setTimeout(function(){t.__gmk=0},600)}}}
+}catch(e){}}
+window.addEventListener('scroll',fix,{passive:true});setInterval(fix,500);vv.addEventListener('resize',fix);vv.addEventListener('scroll',fix);window.addEventListener('focusin',function(){setTimeout(fix,60);setTimeout(fix,350)});window.addEventListener('focusout',function(){setTimeout(fix,120)});
+})();
+
+;(function(){/* დასამტკიცებელი განცხადებები: ღილაკი გარეთ წითლდება და რაოდენობა აწერია; შიგნით წითლდება ის ტიპები, რომლებიც დადასტურებას ელოდება */
+function mine(){try{var me=S.emp&&S.emp.id,adm=isAdmin();return col.applications.filter(function(a){
+  if(a.status!=='pending')return false;
+  if(adm||a.approverId===me)return true;
+  try{return stageOf(a)===2&&settings().secondApprover===me}catch(_){return false}})}catch(_){return []}}
+function css(){if(document.getElementById('gm-need-css'))return;var s=document.createElement('style');s.id='gm-need-css';
+  s.textContent='html:root:root body #app .eh-tiles .eh-tile.gm-pin.gm-pin.gm-need{position:relative!important;grid-template-columns:40px minmax(0,1fr)!important;column-gap:12px!important;min-height:64px!important;padding:11px 14px!important;border-radius:12px!important;background:#fdecea!important;background-image:none!important;border:2px solid #d92d20!important;color:#8f1d14!important;box-shadow:0 0 0 3px rgba(217,45,32,.14)!important}'
+   +'html:root:root body #app .eh-tiles .eh-tile.gm-pin.gm-pin.gm-need:hover{background:#fbd9d5!important;box-shadow:0 6px 16px rgba(217,45,32,.25)!important}'
+   +'html:root:root body #app .eh-tiles .eh-tile.gm-pin.gm-pin.gm-need .eh-icon{width:40px!important;height:40px!important;background:#d92d20!important;background-image:none!important;color:#fff!important;border-radius:10px!important;box-shadow:none!important}'
+   +'html:root:root body #app .eh-tiles .eh-tile.gm-pin.gm-pin.gm-need .eh-icon svg{color:#fff!important}'
+   +'html:root:root body #app .eh-tiles .eh-tile.gm-pin.gm-pin.gm-need>span:not(.eh-icon):not(.gm-need-n){color:#8f1d14!important;font-weight:800!important;padding-right:34px!important}'
+   +'html:root:root body #app .eh-tile .gm-need-n{position:absolute!important;top:50%!important;right:12px!important;transform:translateY(-50%)!important;grid-column:auto!important;display:block!important;width:auto!important;min-width:28px!important;height:28px!important;min-height:0!important;margin:0!important;padding:0 8px!important;border:0!important;border-radius:999px!important;background:#d92d20!important;color:#fff!important;font:800 15px/28px FiraGo,system-ui,sans-serif!important;text-align:center!important;box-shadow:0 2px 6px rgba(217,45,32,.45)!important;pointer-events:none}'
+   +'.nav button.gm-need .badge,.tnav button.gm-need .badge{background:#d92d20!important;color:#fff!important}'
+   +'.lv-st.rq-ty.gm-need{background:#fff1f2!important;box-shadow:inset 0 0 0 2px #e11d48!important}'
+   +'.lv-st.rq-ty.gm-need .lv-st-l{color:#9f1239!important}.lv-st.rq-ty.gm-need .lv-st-v b{color:#e11d48!important}'
+   +'html[data-hr-skin="business"]:not([data-theme="dark"]):root:root body #app .eh-tiles{gap:10px 12px!important}'
+   +'html[data-hr-skin="business"]:not([data-theme="dark"]):root:root body #app .eh-tiles .eh-tile.gm-pin.gm-pin[data-gi="0"]{--gk:#5B3FD9}'
+   +'html[data-hr-skin="business"]:not([data-theme="dark"]):root:root body #app .eh-tiles .eh-tile.gm-pin.gm-pin[data-gi="1"]{--gk:#0E9F97}'
+   +'html[data-hr-skin="business"]:not([data-theme="dark"]):root:root body #app .eh-tiles .eh-tile.gm-pin.gm-pin[data-gi="2"]{--gk:#EA6A0F}'
+   +'html[data-hr-skin="business"]:not([data-theme="dark"]):root:root body #app .eh-tiles .eh-tile.gm-pin.gm-pin[data-gi="3"]{--gk:#16A34A}'
+   +'html[data-hr-skin="business"]:not([data-theme="dark"]):root:root body #app .eh-tiles .eh-tile.gm-pin.gm-pin[data-gi="4"]{--gk:#2563EB}'
+   +'html[data-hr-skin="business"]:not([data-theme="dark"]):root:root body #app .eh-tiles .eh-tile.gm-pin.gm-pin[data-gi="5"]{--gk:#DB2777}'
+   +'html[data-hr-skin="business"]:not([data-theme="dark"]):root:root body #app .eh-tiles .eh-tile.gm-pin.gm-pin[data-gi="6"]{--gk:#5B6B82}'
+   +'html[data-hr-skin="business"]:not([data-theme="dark"]):root:root body #app .eh-tiles .eh-tile.gm-pin.gm-pin[data-gi="7"]{--gk:#B45309}'
+   +'html[data-hr-skin="business"]:not([data-theme="dark"]):root:root body #app .eh-tiles .eh-tile.gm-pin.gm-pin[data-gi="8"]{--gk:#0891B2}'
+   +'html[data-hr-skin="business"]:not([data-theme="dark"]):root:root body #app .eh-tiles .eh-tile.gm-pin.gm-pin[data-gi="9"]{--gk:#7C3AED}'
+   +'html[data-hr-skin="business"]:not([data-theme="dark"]):root:root body #app .eh-tiles .eh-tile.gm-pin.gm-pin:not(.gm-need):not([data-st="red"]):not([data-st="yellow"]):not([data-st="green"]){--gk0:var(--gk,var(--accent));grid-template-columns:40px minmax(0,1fr)!important;column-gap:12px!important;min-height:64px!important;padding:11px 14px!important;background:#fff!important;border:1px solid #e3e6ee!important;border-left:4px solid var(--gk0)!important;border-radius:12px!important;box-shadow:0 1px 2px rgba(16,24,40,.06)!important;transition:box-shadow .15s,transform .15s,background .15s,border-color .15s}'
+   +'html[data-hr-skin="business"]:not([data-theme="dark"]):root:root body #app .eh-tiles .eh-tile.gm-pin.gm-pin:not(.gm-need):not([data-st="red"]):not([data-st="yellow"]):not([data-st="green"]) .eh-icon{width:40px!important;height:40px!important;border-radius:10px!important;background:color-mix(in srgb,var(--gk0) 12%,#fff)!important;color:var(--gk0)!important}'
+   +'html[data-hr-skin="business"]:not([data-theme="dark"]):root:root body #app .eh-tiles .eh-tile.gm-pin.gm-pin:not(.gm-need):not([data-st="red"]):not([data-st="yellow"]):not([data-st="green"]) .eh-icon svg{width:22px!important;height:22px!important}'
+   +'html[data-hr-skin="business"]:not([data-theme="dark"]):root:root body #app .eh-tiles .eh-tile.gm-pin.gm-pin:not(.gm-need):not([data-st="red"]):not([data-st="yellow"]):not([data-st="green"])>span:not(.eh-icon){font-size:15px!important;font-weight:700!important;line-height:1.25!important;color:#1b2030!important}'
+   +'html[data-hr-skin="business"]:not([data-theme="dark"]):root:root body #app .eh-tiles .eh-tile.gm-pin.gm-pin:not(.gm-need):not([data-st="red"]):not([data-st="yellow"]):not([data-st="green"]):hover{transform:translateY(-1px)!important;background:color-mix(in srgb,var(--gk0) 6%,#fff)!important;border-color:var(--gk0)!important;box-shadow:0 8px 18px color-mix(in srgb,var(--gk0) 20%,transparent)!important}'
+   +'html[data-hr-skin="business"]:not([data-theme="dark"]):root:root body #app .eh-tiles .eh-tile.gm-pin.gm-pin:not(.gm-need):not([data-st="red"]):not([data-st="yellow"]):not([data-st="green"]):hover .eh-icon{background:var(--gk0)!important;color:#fff!important}'
+   +'html[data-hr-skin="business"]:not([data-theme="dark"]):root:root body #app .eh-tiles .eh-tile.gm-pin.gm-pin:focus-visible{outline:3px solid color-mix(in srgb,var(--gk0,#1f3a5f) 45%,transparent)!important;outline-offset:2px}'
+   +'html[data-hr-skin="business"]:not([data-theme="dark"]):root:root body #app .eh-tiles .gm-gh{margin:18px 0 2px!important;padding:0 2px 6px!important;background:none!important;border-radius:0!important;border-bottom:2px solid #e3e6ee!important;gap:10px!important}'
+   +'html[data-hr-skin="business"]:not([data-theme="dark"]):root:root body #app .eh-tiles .gm-gh:first-of-type{margin-top:4px!important}'
+   +'html[data-hr-skin="business"]:not([data-theme="dark"]):root:root body #app .eh-tiles .gm-gh b{font-size:16px!important;font-weight:800!important;color:#141824!important;letter-spacing:.1px}'
+   +'html[data-hr-skin="business"]:not([data-theme="dark"]):root:root body #app .eh-tiles .gm-gh i{background:#eceef4!important;color:#4a5065!important;font-size:12px!important;font-weight:700!important;padding:1px 9px!important;margin-left:0!important}'
+   +'html[data-hr-skin="business"]:not([data-theme="dark"]):root:root body #app .eh-tiles .gm-gh i::before{content:none!important}'
+   +'@media(max-width:700px){html:root:root body #app .eh-tiles .eh-tile.gm-pin.gm-pin.gm-need,html[data-hr-skin="business"]:not([data-theme="dark"]):root:root body #app .eh-tiles .eh-tile.gm-pin.gm-pin:not(.gm-need):not([data-st="red"]):not([data-st="yellow"]):not([data-st="green"]){grid-template-columns:30px minmax(0,1fr)!important;column-gap:8px!important;padding:9px 9px!important;min-height:56px!important}html:root:root body #app .eh-tiles .eh-tile.gm-pin.gm-pin.gm-need .eh-icon,html[data-hr-skin="business"]:not([data-theme="dark"]):root:root body #app .eh-tiles .eh-tile.gm-pin.gm-pin:not(.gm-need):not([data-st="red"]):not([data-st="yellow"]):not([data-st="green"]) .eh-icon{width:30px!important;height:30px!important;border-radius:8px!important}html:root:root body #app .eh-tiles .eh-tile.gm-pin.gm-pin.gm-need .eh-icon svg,html[data-hr-skin="business"]:not([data-theme="dark"]):root:root body #app .eh-tiles .eh-tile.gm-pin.gm-pin:not(.gm-need):not([data-st="red"]):not([data-st="yellow"]):not([data-st="green"]) .eh-icon svg{width:17px!important;height:17px!important}html:root:root body #app .eh-tiles .eh-tile.gm-pin.gm-pin.gm-need>span:not(.eh-icon):not(.gm-need-n),html[data-hr-skin="business"]:not([data-theme="dark"]):root:root body #app .eh-tiles .eh-tile.gm-pin.gm-pin:not(.gm-need):not([data-st="red"]):not([data-st="yellow"]):not([data-st="green"])>span:not(.eh-icon):not(.gm-need-n){font-size:13px!important;line-height:1.2!important;word-break:normal!important;overflow-wrap:break-word!important;padding-right:0!important;min-width:0!important}html:root:root body #app .eh-tile .gm-need-n{top:-9px!important;right:-6px!important;transform:none!important;min-width:24px!important;height:24px!important;font-size:13px!important;line-height:24px!important;padding:0 7px!important}}';
+  document.head.appendChild(s)}
+function mark(el,n){var on=n>0;if(el.classList.contains('gm-need')!==on)el.classList.toggle('gm-need',on)}
+function run(){try{
+  if(typeof S!=='object'||!S||!S.me||typeof col!=='object'||!col.applications)return;
+  var list=mine(),n=list.length,by={};list.forEach(function(a){by[a.type]=(by[a.type]||0)+1});
+  css();
+  // გარეთ: „დასამტკიცებელი" ღილაკი მენიუს ბადეში და გვერდით მენიუში
+  var tiles=document.querySelectorAll('.eh-tile[data-k$="inbox"]');
+  for(var i=0;i<tiles.length;i++){var t=tiles[i],b=t.querySelector('.gm-need-n');mark(t,n);
+    if(n>0){if(!b){b=document.createElement('span');b.className='gm-need-n';t.appendChild(b)}if(b.textContent!==String(n))b.textContent=String(n);t.setAttribute('title','დადასტურებას ელოდება '+n+' განცხადება')}
+    else if(b)b.remove()}
+  var navs=document.querySelectorAll('button[data-sec="inbox"]');for(var j=0;j<navs.length;j++)mark(navs[j],n);
+  // შიგნით: ტიპის ფილა წითლდება, თუ ამ ტიპის განცხადება დადასტურებას ელოდება
+  if(S.view==='inbox'){var ty=document.querySelectorAll('.main .lv-st.rq-ty[onclick]');
+    for(var k=0;k<ty.length;k++){var m=/rqPickType\('([a-z_]+)'\)/.exec(ty[k].getAttribute('onclick')||'');if(!m)continue;var shown=0;try{var bb=ty[k].querySelector('.lv-st-v b');shown=(!S.tab.inbox||S.tab.inbox==='pending')&&bb?(parseInt(bb.textContent,10)||0):0}catch(_){}mark(ty[k],(by[m[1]]||0)+shown)}}
+}catch(_){}}
+setInterval(run,1500);
+try{var q=null;new MutationObserver(function(){if(q)return;q=setTimeout(function(){q=null;run()},200)}).observe(document.documentElement,{childList:true,subtree:true})}catch(_){}
+})();
+
+;(function(){/* პირადი პარამეტრები (ინტერფეისის არჩევანი, ხმა) ანგარიშზე ინახება და ყველა მოწყობილობაზე ერთნაირია.
+   გვერდი არ იტვირთება თავიდან: ცვლილებისას იგზავნება ერთი მოკლე მოთხოვნა, გახსნისას და დაბრუნებისას — ერთი მოკლე წაკითხვა.
+   ანგარიშზე შენახული მნიშვნელობა მთავარია; მოწყობილობა ანგარიშს მხოლოდ მაშინ ცვლის, როცა მომხმარებელი თვითონ შეცვლის რამეს. */
+var U="/gm-prefs",K=["ghr-theme","gm_sound"],sent=null,ready=false,busy=false,lastPull=0,fails=0,timer=null;
+function g(k){try{return localStorage.getItem(k)}catch(e){return null}}
+function s(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+function snap(){var o={};K.forEach(function(k){var v=g(k);if(typeof v==="string"&&/^[A-Za-z0-9_-]{1,40}$/.test(v))o[k]=v});return o}
+function take(p){var cur=snap(),th=false;
+K.forEach(function(k){if(typeof p[k]==="string"&&p[k]!==cur[k]){s(k,p[k]);if(k==="ghr-theme")th=true}});
+if(th){try{if(typeof curTheme==="function")curTheme()}catch(e){}s("ghr-theme",p["ghr-theme"]);
+try{if(typeof curTheme==="function"&&typeof applyTheme==="function")applyTheme(curTheme())}catch(e){}}}
+function pull(force){if(busy)return;var n=Date.now();if(!force&&n-lastPull<30000)return;lastPull=n;busy=true;
+try{fetch(U,{credentials:"same-origin",cache:"no-store",headers:{"Accept":"application/json"}}).then(function(r){return r.ok?r.json():null}).then(function(d){busy=false;
+if(!d||typeof d!=="object")return;if(d.prefs&&typeof d.prefs==="object")take(d.prefs);sent=JSON.stringify(snap());ready=true}).catch(function(){busy=false})}catch(e){busy=false}}
+function push(){if(!ready||fails>3)return;var o=snap(),j=JSON.stringify(o);if(j===sent)return;var was=sent;sent=j;
+try{fetch(U,{method:"POST",credentials:"same-origin",keepalive:true,headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({prefs:o})}).then(function(r){if(r.ok){fails=0}else{fails++;sent=was}}).catch(function(){fails++;sent=was})}catch(e){fails++;sent=was}}
+function soon(){clearTimeout(timer);timer=setTimeout(push,700)}
+function back(){if(document.visibilityState==="hidden"){push();return}if(ready&&JSON.stringify(snap())!==sent){push();return}pull(false)}
+document.addEventListener("click",soon,true);document.addEventListener("change",soon,true);
+document.addEventListener("visibilitychange",back);addEventListener("focus",back);addEventListener("pagehide",push);
+pull(true)})();
+
+;(function(){return;/* გამორთულია 2026-12-07: „გამოკითხვის შეფასების“ ბარათი მთავარი გვერდიდან ამოღებულია */
+/* ჩემი შეფასება: გამოკითხვის ქულა 100-ში ცალკე ბარათად, პირად მონაცემებთან ერთად (მხოლოდ ჩემი ბარათი) */
+var D=null,busy=false,css=false;
+function style(){if(css)return;css=true;var s=document.createElement('style');s.textContent='.gm-mr-card{margin-top:12px;padding:16px 18px;border-radius:14px;background:var(--surface,#fff);border:1px solid var(--line,#e6e2f0)}.gm-mr-card h2{margin:0 0 8px;font-size:16px}.gm-mr-score strong{font-size:32px;font-weight:800}.gm-mr-score small{font-size:15px;color:var(--muted,#667085)}.gm-mr-bar{height:10px;border-radius:99px;background:#eceef3;overflow:hidden;margin:8px 0 12px}.gm-mr-bar i{display:block;height:100%;background:var(--accent,#5B3FD9)}.gm-mr-r{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid var(--line,#eceef3);font-size:14px}.gm-mr-r span{color:var(--muted,#667085)}';document.head.appendChild(s)}
+function data(){if(D)return Promise.resolve(D);return fetch('/gm-my-rating',{credentials:'same-origin',cache:'no-store',headers:{Accept:'application/json'}}).then(function(r){return r.ok?r.json():null}).then(function(j){if(j)D=j;return D}).catch(function(){return null})}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function row(l,v){return '<div class="gm-mr-r"><span>'+esc(l)+'</span><b>'+esc(v||'—')+'</b></div>'}
+function run(){if(busy)return;var host=document.querySelector('#app .as-personal-entry:not([data-gm-mr])');if(!host)return;busy=true;
+data().then(function(d){busy=false;if(!d||host.dataset.gmMr)return;host.dataset.gmMr='1';style();
+var p=Math.max(0,Math.min(100,Number(d.percentage)||0));var card=document.createElement('section');card.className='gm-mr-card';
+card.innerHTML='<h2>გამოკითხვის შეფასება</h2><div class="gm-mr-score"><strong>'+p+' <small>/ 100</small></strong><div class="gm-mr-bar"><i style="width:'+p+'%"></i></div></div>'+
+'<div class="gm-mr-info">'+row('სახელი, გვარი',d.name)+row('საწყობი',d.warehouse)+row('ელ.ფოსტა',d.email)+row('მობილური',d.tel)+row('პირადი ნომერი',d.personal_num)+'</div>';
+host.insertAdjacentElement('afterend',card)}).catch(function(){busy=false})}
+var q=null;try{new MutationObserver(function(){clearTimeout(q);q=setTimeout(run,200)}).observe(document.documentElement,{childList:true,subtree:true})}catch(e){}
+run()})();
+
+;(function(){return;/* გამორთულია 2026-12-07: ძიება გაერთიანდა — მხოლოდ ქვედა ზოლის „ძიება“ რჩება და ის ეძებს ყველაფერს (იხ. ბოლო ბლოკი). */
+/* ტელეფონი: ზედა ზოლში, მენიუსა და ზარს შორის — ძიების ღილაკი. დაჭერით იხსნება ძიების გვერდი და კურსორი საძიებო ველში დგება. */
+var css='@media (max-width:999px){'+
+'html:root body .main .topbar .tb-mid>.tb-sp{display:none!important}'+
+'html:root body .main .topbar>.tb-q{display:block!important;order:2;flex:1 1 0;min-width:40px;width:auto;max-width:none;margin:0!important;height:40px;box-sizing:border-box;padding:0 8px 0 32px!important;border:1px solid #e3def3;border-radius:12px;font-size:16px!important;color:#1f2a44;outline:0;cursor:pointer;'+
+'background:#fff url("data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 24 24\' fill=\'none\' stroke=\'%236b5fb5\' stroke-width=\'2.2\' stroke-linecap=\'round\'%3E%3Ccircle cx=\'11\' cy=\'11\' r=\'7\'/%3E%3Cpath d=\'m20 20-3.5-3.5\'/%3E%3C/svg%3E") 11px 50%/17px no-repeat}'+
+'html:root body .main .topbar>.tb-q::placeholder{color:transparent}'+
+'html:root body .main .topbar:has(.tb-back)>.tb-q,html:root body .main .topbar:has(#gm-bk)>.tb-q{display:none!important}'+
+'}';
+try{var st=document.createElement('style');st.id='gm-tbq';st.textContent=css;document.head.appendChild(st)}catch(e){}
+function open(e){var t=e.target;if(!t||!t.classList||!t.classList.contains('tb-q')||window.innerWidth>999)return;
+try{if(typeof S!=='object'||!S||typeof window.go!=='function')return;e.preventDefault();t.blur();S.sf={};window.go('search');
+var f=function(){var g=document.getElementById('gq');if(g){try{g.focus()}catch(x){}}};f();setTimeout(f,80)}catch(x){}}
+document.addEventListener('focusin',open);document.addEventListener('click',open);
+})();
+
+;(function(){/* ტელეფონი: თარიღი და საათი მისალმებიდან გადადის „ჩემი სამუშაო დღის“ ბარათში (ღილაკის ზემოთ) — ფილებს მეტი ადგილი რჩება. */
+var css='.eh-workday .gm-dt{display:none}@media (max-width:767px){'+
+'html:root body .employee-home .eh-workday .wd>.gm-dt{display:flex;order:-1;align-items:baseline;justify-content:space-between;gap:10px;width:100%;box-sizing:border-box;margin:0 0 2px;padding:0 4px;font-size:13.5px;font-weight:600;color:#5b6b63}'+
+'html:root body .employee-home .eh-workday .wd>.gm-dt b{font-size:16px;font-weight:800;color:#2f6b4f;font-variant-numeric:tabular-nums}'+
+'html:root body .employee-home:has(.eh-workday .gm-dt)>.eh-greeting{display:none!important}'+
+'}';
+try{var st=document.createElement('style');st.id='gm-dtc';st.textContent=css;document.head.appendChild(st)}catch(e){}
+function dt(){try{var g=document.querySelector('.employee-home .eh-greeting'),wd=document.querySelector('.employee-home .eh-workday .wd');if(!g||!wd)return;
+var d=g.querySelector('.muted'),c=g.querySelector('.eh-clock'),row=wd.querySelector(':scope>.gm-dt');
+if(!row){row=document.createElement('div');row.className='gm-dt';row.innerHTML='<span></span><b></b>';wd.insertBefore(row,wd.firstChild)}
+var a=d?d.textContent.trim():'',b=c?c.textContent.trim():'';
+if(row.firstChild.textContent!==a)row.firstChild.textContent=a;if(row.lastChild.textContent!==b)row.lastChild.textContent=b}catch(e){}}
+setInterval(dt,500);dt();
+})();
+
+;(function(){/* ძიების გვერდი: მხოლოდ ერთი საძიებო ველი — ფილტრები (ყველა/ნებისმიერი სიტყვა, ზუსტი ფრაზა, ლათინურით, დეტალური ძიება) დამალულია; ნაგულისხმევი რეჟიმი ყველაფერს ეძებს. */
+try{var st=document.createElement('style');st.id='gm-sq1';st.textContent='html:root body .main>.card:has(>#gq)>.row,html:root body .main>.card:has(>#gq) .sf-box{display:none!important}html:root body .main>.card:has(>#gq)>#gq{margin-bottom:0!important}html:root body .main:has(>.card>#gq)>#gm-sx:not(:empty)~.card.empty{display:none!important}';document.head.appendChild(st)}catch(e){}
+})();
+
+;(function(){/* ტელეფონი: მთავარი გვერდის ფილების ბლოკი ~17%-ით დაბალია (პატარა ხატულა, შრიფტი და დაშორებები) — ქვედა ბარათი უფრო ზემოთ ამოდის. */
+try{var st=document.createElement('style');st.id='gm-tcmp';st.textContent='@media (max-width:767px){html:root body .employee-home>.eh-tiles:not(.gm-t4){gap:12px 4px!important;margin:2px 0 14px!important}html:root body .employee-home>.eh-tiles:not(.gm-t4) .eh-tile{gap:6px!important;padding:3px 0!important;font-size:13.4px!important;line-height:1.25!important;letter-spacing:-.01em}html:root body .employee-home>.eh-tiles:not(.gm-t4) .eh-tile .eh-icon{width:54px!important;height:54px!important;border-radius:19px!important}html:root body .employee-home>.eh-tiles:not(.gm-t4) .eh-tile .eh-icon svg{width:23px!important;height:23px!important}}';document.head.appendChild(st)}catch(e){}
+})();
+
+;(function(){/* „შეკვეთის მიღების“ ბარათიდან: ჩატი გამგზავნ საწყობთან — იხსნება ახალი მიმოწერა, მიმღებად ეს საწყობი უკვე არჩეულია. (window.name = gmdo:chatto:<საწყობის სახელი>) */
+var w='';try{w=String(window.name||'')}catch(e){}
+if(w.indexOf('gmdo:chatto:')!==0)return;
+try{window.name=''}catch(e){}
+var want='';try{want=decodeURIComponent(w.slice(12))}catch(e){want=w.slice(12)}
+function norm(x){return String(x||'').toLowerCase().replace(/\bn\s*\d+\b/g,' ').replace(/[^a-z0-9\u10d0-\u10ff]+/g,' ').replace(/\s+/g,' ').trim()}
+var n=0,iv=setInterval(function(){try{
+if(typeof go==='function'&&typeof S!=='undefined'&&S.emp&&typeof chatNew==='function'&&typeof chatAllUnits==='function'){clearInterval(iv);
+setTimeout(function(){try{go('chat');chatNew();var k=norm(want),my=(typeof chatMyUnits==='function'?chatMyUnits():[]),hit=null;
+if(k){chatAllUnits().forEach(function(u){if(hit||my.indexOf(u.id)>=0)return;var nm=norm(chatUnitName(u.id));if(nm&&(nm===k||nm.indexOf(k)>=0||k.indexOf(nm)>=0))hit=u.id})}
+if(hit&&S._chNew&&S._chNew.to.indexOf(hit)<0)chatToggleTo(hit)}catch(e){}},350)}
+}catch(e){}if(++n>80)clearInterval(iv)},250);
+})();
+
+;(function(){/* მთავარი გვერდი: „დღის მიმოხილვა“, „შვებულების ბალანსი“ და „ჩემი რეიტინგი“ ამოღებულია (2026-12-07). დასაბრუნებლად წაშალეთ ეს ბლოკი. */
+try{var st=document.createElement('style');st.id='gm-hide2';st.textContent='html:root body .employee-home>section.as-personal-entry,html:root body .employee-home [data-gm-hide="1"]{display:none!important}';(document.head||document.documentElement).appendChild(st)}catch(e){}
+function run(){try{var eh=document.querySelector('.employee-home');if(!eh)return;
+var hs=eh.querySelectorAll('h1,h2,h3,h4,b,strong,.card-title,div,span');
+for(var i=0;i<hs.length;i++){var h=hs[i];if(h.children.length||['შვებულების ბალანსი','დღის მიმოხილვა'].indexOf((h.textContent||'').replace(/\s+/g,' ').trim())<0)continue;
+var c=h.closest('.card')||h.parentElement;
+while(c&&c.parentElement&&c.parentElement!==eh&&!c.parentElement.classList.contains('eh-existing')&&!c.classList.contains('card'))c=c.parentElement;
+if(!c||c===eh||c.classList.contains('eh-existing')||c.classList.contains('eh-workday')||c.classList.contains('eh-tiles'))continue;
+if(/სამუშაოს დაწყება|ჩემი სამუშაო დღე/.test(c.textContent||''))continue;
+if(c.getAttribute('data-gm-hide')!=='1')c.setAttribute('data-gm-hide','1')}
+}catch(e){}}
+setInterval(run,600);run();
+})();
+
+;(function(){/* ქვედა ზოლი (თანამშრომლის სივრცე): „მთავარის“ გვერდით ზარის ღილაკი — შეტყობინებები; სულ 5 ღილაკი. წაუკითხავების რაოდენობა წითელ ბურთულაში. */
+try{var st=document.createElement('style');st.id='gm-bell';st.textContent=
+'html:root body .bottombar:has(>button[data-gm-bell])>button{flex:1 1 0!important;min-width:0!important;padding-left:2px!important;padding-right:2px!important;font-size:12.5px!important;white-space:nowrap}'+
+'html:root body .bottombar>button[data-gm-bell]{position:relative;flex:1.35 1 0!important;font-size:11.5px!important;letter-spacing:-.02em;overflow-wrap:normal!important;word-break:keep-all!important}'+
+'html:root body .bottombar>button[data-gm-bell] .gm-bn{position:absolute;top:4px;left:50%;margin-left:8px;min-width:18px;height:18px;padding:0 5px;box-sizing:border-box;border-radius:9px;background:#dc2626;color:#fff;font-size:11px;font-weight:800;line-height:18px;text-align:center}'+
+'html:root body .bottombar>button[data-gm-bell] .gm-bn:empty{display:none}';
+(document.head||document.documentElement).appendChild(st)}catch(e){}
+var BELL='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>';
+function unread(){try{return col.notifications.filter(function(n){if(n.employeeId!==S.emp.id||n.read)return false;try{if(typeof nSpaceOf==='function')return nSpaceOf(n)==='personal'}catch(e){}return true}).length}catch(e){return 0}}
+function run(){try{
+if(typeof S!=='object'||!S||!S.me||!S.emp)return;
+var nav=document.querySelector('.bottombar');if(!nav)return;
+var mg=false;try{mg=S.workspace==='admin'&&typeof canManage==='function'&&canManage()}catch(e){}
+var b=nav.querySelector(':scope>button[data-gm-bell]');
+if(mg){if(b)b.remove();return}
+if(!b){var bs=nav.querySelectorAll(':scope>button');if(!bs.length)return;
+for(var i=0;i<bs.length;i++){if(/go\('notifications'\)/.test(bs[i].getAttribute('onclick')||''))return}
+b=document.createElement('button');b.type='button';b.setAttribute('data-gm-bell','1');b.setAttribute('data-nav-color','inbox');b.setAttribute('onclick',"go('notifications')");
+var ic='';try{ic=(typeof ICONS==='object'&&ICONS.notifications)||''}catch(e){}
+b.innerHTML='<span class="ico">'+(ic||BELL)+'</span>შეტყობინება<i class="gm-bn"></i>';
+nav.insertBefore(b,bs[0].nextSibling)}
+if(!b.getAttribute('data-gm-fs')){b.setAttribute('data-gm-fs','1');b.style.setProperty('font-size','11.5px','important');b.style.setProperty('letter-spacing','-.02em','important');b.style.setProperty('white-space','nowrap','important');b.style.setProperty('flex','1.3 1 0','important');b.style.setProperty('min-width','0','important')}
+var on=S.view==='notifications';if(b.classList.contains('active')!==on)b.classList.toggle('active',on);
+var ac=on?'page':'false';if(b.getAttribute('aria-current')!==ac)b.setAttribute('aria-current',ac);
+var n=unread(),t=n>0?(n>99?'99+':String(n)):'',bn=b.querySelector('.gm-bn');if(bn&&bn.textContent!==t)bn.textContent=t;
+var al='შეტყობინებები'+(n?' — '+n+' წაუკითხავი':'');if(b.getAttribute('aria-label')!==al)b.setAttribute('aria-label',al);
+}catch(e){}}
+setInterval(run,500);
+try{new MutationObserver(function(){run()}).observe(document.documentElement,{childList:true,subtree:true})}catch(e){}
+run();
+})();
+
+;(function(){/* პროფილი: „ჩემი შეფასებები“ — ბმული „ჩემი რეიტინგის“ ქვეშ, „სამუშაო ინფორმაციის“ ზემოთ (გვერდითი მენიუდან გადმოტანილია). ჩანს მხოლოდ მაშინ, როცა ეს ფუნქცია როლს ჩართული აქვს (მოწმდება /hr-menu-თი). */
+var ok=null,busy=false;
+try{var st=document.createElement('style');st.id='gm-myr-css';st.textContent=
+'html:root body .main>#gm-myr{display:flex;align-items:center;gap:14px;margin:12px 0;padding:14px 16px;border-radius:16px;border:1px solid var(--line,#e6e2f0);background:var(--surface,#fff);color:inherit;text-decoration:none;font-size:16.5px;font-weight:700}'+
+'html:root body .main>#gm-myr .gm-myr-i{flex:none;width:44px;height:44px;border-radius:13px;display:grid;place-items:center;background:#f1eefb;color:#5b45c9}'+
+'html:root body .main>#gm-myr .gm-myr-i svg{width:22px;height:22px}'+
+'html:root body .main>#gm-myr .gm-myr-t{flex:1 1 auto;min-width:0}'+
+'html:root body .main>#gm-myr .gm-myr-c{flex:none;color:#8a84a0;font-size:22px;line-height:1}';
+(document.head||document.documentElement).appendChild(st)}catch(e){}
+function chk(){if(ok!==null||busy)return;busy=true;fetch('/hr-menu',{credentials:'same-origin'}).then(function(r){return r.ok?r.text():''}).then(function(t){busy=false;ok=/href="[^"]*\/admin\/my_ratings"/.test(t)}).catch(function(){busy=false})}
+function run(){try{
+if(typeof S!=='object'||!S||!S.emp)return;var cur=document.getElementById('gm-myr');
+if(S.view!=='profile'||S.workspace==='admin'){if(cur)cur.remove();return}
+chk();if(!ok){if(cur)cur.remove();return}if(cur)return;
+var m=document.querySelector('.main');if(!m)return;var hs=m.querySelectorAll('h1,h2,h3,h4,b,strong,div,span'),card=null;
+for(var i=0;i<hs.length;i++){var h=hs[i];if(h.children.length||(h.textContent||'').replace(/\s+/g,' ').trim()!=='სამუშაო ინფორმაცია')continue;card=h;while(card.parentElement&&card.parentElement!==m)card=card.parentElement;break}
+if(!card||card.parentElement!==m)return;
+var a=document.createElement('a');a.id='gm-myr';a.href='/admin/my_ratings';
+a.innerHTML='<span class="gm-myr-i"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 2.700 5.600 6.100.9-4.400 4.300 1 6.100L12 17l-5.400 2.900 1-6.100L3.200 9.500l6.100-.9z"/></svg></span><span class="gm-myr-t">ჩემი შეფასებები</span><span class="gm-myr-c">›</span>';
+m.insertBefore(a,card)}catch(e){}}
+setInterval(run,500);run();
+})();
+
+;(function(){/* მთავარი გვერდის ფილებზე და ზედა ჩატის ღილაკზე — შესასრულებელი საქმეების რაოდენობა წითლად.
+   • შეკვეთის მიღება / გაგზავნა: იმდენი, რამდენ შეკვეთასაც თავად ეს სია აჩვენებს (იგივე მოთხოვნა, რასაც გვერდი აგზავნის), წუთში ერთხელ.
+   • ჩატი: წაუკითხავი მიმოწერების რაოდენობა (ფილაზეც და ზედა ღილაკზეც).
+   სხვა ფილებს წესი ჯერ არ აქვს. შეცდომისას არაფერი ჩანს. */
+try{var st=document.createElement('style');st.id='gm-cnt';st.textContent=
+'html:root body .eh-tile[data-gm-n]{position:relative}'+
+'html:root body .eh-tile[data-gm-n] .eh-icon{position:relative;background:#fde8e8!important;color:#dc2626!important;box-shadow:0 0 0 2px #f5b5b5!important}'+
+'html:root body .eh-tile[data-gm-n] .eh-icon::after{content:attr(data-n);position:absolute;top:-7px;right:-9px;min-width:22px;height:22px;padding:0 6px;box-sizing:border-box;border-radius:11px;background:#dc2626;color:#fff;font:800 12.5px/22px system-ui,sans-serif;text-align:center;box-shadow:0 0 0 2px #fff}'+
+'html:root body .eh-tile[data-gm-n]>span:not(.eh-icon){color:#b91c1c;font-weight:700}'+
+'html:root body .eh-tile>.gm-oc{display:block;margin-top:3px;font-size:10.5px;line-height:1.2;font-weight:700;color:#b91c1c;white-space:nowrap;letter-spacing:-.02em}'+
+'html:root body .tb-chat[data-gm-n]{position:relative;border-color:#f5b5b5!important;color:#dc2626!important}'+
+'html:root body .tb-chat[data-gm-n]::after{content:attr(data-gm-n);position:absolute;top:-6px;right:-6px;min-width:20px;height:20px;padding:0 5px;box-sizing:border-box;border-radius:10px;background:#dc2626;color:#fff;font:800 12px/20px system-ui,sans-serif;text-align:center;box-shadow:0 0 0 2px #fff}';
+(document.head||document.documentElement).appendChild(st)}catch(e){}
+var C={},T={},busy={},tok=null,tokAt=0;try{C=JSON.parse(sessionStorage.getItem('gm_lstcnt')||'{}')||{}}catch(e){C={}}
+var LISTS={'/admin/orders/3/1':1,'/admin/orders/3/2':1};
+function token(page){if(tok&&Date.now()-tokAt<6e5)return Promise.resolve(tok);
+return fetch(page,{credentials:'same-origin',headers:{Accept:'text/html'}}).then(function(r){if(!r.ok||/\/login/.test(r.url))throw 0;return r.text()}).then(function(t){
+var m=/name="csrf-token"\s+content="([^"]+)"/.exec(t)||/_token\s*=\s*'([^']+)'/.exec(t)||/name="_token"\s+value="([^"]+)"/.exec(t);if(!m)throw 0;tok=m[1];tokAt=Date.now();return tok})}
+function load(path){if(busy[path]||(T[path]&&Date.now()-T[path]<60000))return;busy[path]=true;T[path]=Date.now();
+var parts=path.split('/'),u='/admin/orders/ajax/'+parts[3]+'/'+parts[4];
+token(path).then(function(tk){var b=new URLSearchParams();b.append('_token',tk);b.append('draw','1');b.append('start','0');b.append('length','1');
+[1,2].forEach(function(x){b.append('order_type[]',x)});[2,3].forEach(function(x){b.append('status[]',x)});[1,2,3].forEach(function(x){b.append('payment_status[]',x)});
+return fetch(u,{method:'POST',credentials:'same-origin',headers:{'X-CSRF-TOKEN':tk,'X-Requested-With':'XMLHttpRequest',Accept:'application/json','Content-Type':'application/x-www-form-urlencoded;charset=UTF-8'},body:b.toString()})})
+.then(function(r){if(r.status===419){tok=null}if(!r.ok)throw 0;return r.json()}).then(function(j){var n=+(j&&(j.recordsFiltered!=null?j.recordsFiltered:j.recordsTotal));C[path]=isFinite(n)?n:null;try{sessionStorage.setItem('gm_lstcnt',JSON.stringify(C))}catch(e){}busy[path]=false;paint()})
+.catch(function(){busy[path]=false;C[path]=null})}
+/* „შეკვეთები“ ფილა: ასაღები (აღების ღილაკიანი) და შესაგროვებელი (აღებული, ჯერ „მზადდება“) — იგივე ფილტრით, რასაც სია იყენებს */
+var O=null,oBusy=false,oAt=0;try{O=JSON.parse(sessionStorage.getItem('gm_ordcnt')||'null')}catch(e){}
+function loadOrd(){if(oBusy||Date.now()-oAt<60000)return;oBusy=true;oAt=Date.now();
+token('/admin/orders').then(function(tk){var b=new URLSearchParams();b.append('_token',tk);b.append('draw','1');b.append('start','0');b.append('length','300');
+[1,2].forEach(function(x){b.append('order_type[]',x)});[2,3].forEach(function(x){b.append('status[]',x)});[1,2,3].forEach(function(x){b.append('payment_status[]',x)});
+return fetch('/admin/orders/ajax',{method:'POST',credentials:'same-origin',headers:{'X-CSRF-TOKEN':tk,'X-Requested-With':'XMLHttpRequest',Accept:'application/json','Content-Type':'application/x-www-form-urlencoded;charset=UTF-8'},body:b.toString()})})
+.then(function(r){if(r.status===419){tok=null}if(!r.ok)throw 0;return r.json()}).then(function(j){var d=(j&&j.data)||[],t=0,c=0;d.forEach(function(x){if(/confirmDeliveryOrder/.test(String(x.action||'')))t++;else if(x.admin_id)c++});O={t:t,c:c};try{sessionStorage.setItem('gm_ordcnt',JSON.stringify(O))}catch(e){}oBusy=false;paint()})
+.catch(function(){oBusy=false})}
+/* „რეიტინგი“ ფილა: განსახილველი განცხადებების რაოდენობა (იგივე, რაც ყოფილ დიდ ბარათზე ეწერა) */
+function lbl(b){var s=b.querySelector('span:not(.eh-icon)');return s?s.textContent.trim():''}
+function rating(){try{var h=globalThis.staffRatings&&typeof staffRatings.homeTile==='function'?staffRatings.homeTile():'';var m=/<b>(\d+)<\/b>/.exec(h||'');return m?+m[1]:0}catch(e){return 0}}
+function cap(b,txt){var e=b.querySelector('.gm-oc');if(!txt){if(e)e.remove();return}if(!e){e=document.createElement('small');e.className='gm-oc';b.appendChild(e)}if(e.textContent!==txt)e.textContent=txt}
+function chat(){try{if(typeof chatInboxUnread==='function'){var n=+chatInboxUnread();return isFinite(n)?n:0}}catch(e){}return 0}
+function set(el,n,icon){var t=n==='!'?'!':n>0?(n>99?'99+':String(n)):'';if(t){if(el.getAttribute('data-gm-n')!==t)el.setAttribute('data-gm-n',t);if(icon&&icon.getAttribute('data-n')!==t)icon.setAttribute('data-n',t)}else{if(el.hasAttribute('data-gm-n'))el.removeAttribute('data-gm-n');if(icon&&icon.hasAttribute('data-n'))icon.removeAttribute('data-n')}}
+/* 2026-12-07: სხვა კატეგორიებიც — სადაც ჩარევაა საჭირო, ფილა წითლდება და რაოდენობა ეწერება (იგივე მონაცემით, რასაც შესაბამისი გვერდი აჩვენებს).
+   გამოკითხვა: შესავსები გამოკითხვები და ტესტები · ჩემი ხელფასი: დასადასტურებელი თვე · დოკუმენტები: გასაცნობი დოკუმენტები და წესები ·
+   ხელფასები და დადასტურება: თანამშრომლის უარი წინა თვეზე · რეგისტრაციები: განსახილველი · კონტროლი: დღეს აგვიანებს / გაცდენა ·
+   სტატუსით წითელი ფილა (დირექტორის წესები: საკითხები, ფილიალების დოკუმენტები, უზუსტობები) — რიცხვი შენიშვნიდან. */
+var XK={'v:surveys':'surveys','v:payslip':'payslip','v:docs':'docs','v:m:payroll':'payroll','v:m:registrations':'reg','v:m:board':'board'},HX={},hxAt=0;
+function rr(){try{return typeof realRole==='function'?realRole():(isAdmin()?'admin':isMgr()?'manager':'employee')}catch(e){return ''}}
+function hrAll(){if(Date.now()-hxAt<20000)return HX;hxAt=Date.now();var r={},me=S.emp&&S.emp.id,role=rr();
+try{var sv=0;try{if(typeof svAdm==='function'&&!svAdm())sv=(col.surveys||[]).filter(function(s){return s.status==='active'&&svFor(s,me)&&!svDone(s.id,me)}).length}catch(e){}
+  try{if(typeof tAdm==='function'&&!tAdm())sv+=(col.tests||[]).filter(function(x){return x.status==='active'&&tFor(x,me)&&tWinOpen(x)&&tEmpStatus(x,me).k==='todo'}).length}catch(e){}r.surveys=sv}catch(e){}
+try{r.payslip=PC.open().filter(function(m){return PC.subject(S.emp,m)&&!PC.get(m,me)&&todayISO()<=PC.deadline(m)}).length}catch(e){}
+try{var dn=(col.documents||[]).filter(function(d){return d.requiresAck&&(!d.unitId||d.unitId===S.emp.unitId)&&!documentAck(d,me)}).length;
+  try{if(typeof RULES_VER!=='undefined'&&!(col.acks||[]).some(function(a){return a.docId==='app_rules_'+RULES_VER&&a.employeeId===me}))dn++}catch(e){}r.docs=dn}catch(e){}
+try{if(role==='admin'){var pm=PC.prev();r.payroll=pm>=PC.START?PC.stat(pm).dis:0}}catch(e){}
+try{r.reg=(col[ 'registrations' ]||[]).filter(function(x){return x.status==='pending'}).length}catch(e){}
+try{if(role==='admin'||role==='manager'){var act=(col.employees||[]).filter(function(e){return ['active','decret'].indexOf(e.status)>-1});var all=role==='admin'?act:act.filter(function(e){return e.managerId===me});
+  r.board=bdRows(all,todayISO()).filter(function(x){return x.g==='late'||x.g==='absent'}).length}}catch(e){}
+HX=r;return r}
+function key(b){var k=b.getAttribute('data-k')||'';if(k.indexOf('v:')===0)return k;if(k){try{return new URL(k,location.origin).pathname.replace(/\/$/,'')}catch(e){return k}}
+var m=/go\('([^']+)'\)/.exec(b.getAttribute('onclick')||'');return m?'v:'+m[1]:''}
+function paint(){try{
+if(typeof S!=='object'||!S||!S.emp)return;var cu=chat();
+var tc=document.querySelector('.main .topbar .tb-chat');if(tc)set(tc,cu,null);
+if(S.view!=='home')return;
+[].forEach.call(document.querySelectorAll('.employee-home .eh-tile'),function(b){var k=key(b),ic=b.querySelector('.eh-icon'),n=0;
+if(LISTS[k]){load(k);n=C[k]||0}else if(k==='v:workchat'||k==='v:chat'){n=cu}else if(k==='/admin/orders'){loadOrd();if(O){n=(O.t||0)+(O.c||0);cap(b,n?('ასაღები '+(O.t||0)+' · შესაგრ. '+(O.c||0)):'')}}else if(b.classList.contains('gm-need')){var q=b.querySelector('.gm-need-n');n=q?(parseInt(q.textContent,10)||0):0}else if(lbl(b)==='რეიტინგი'){n=rating()}else if(XK[k]){n=+hrAll()[XK[k]]||0}else if(b.getAttribute('data-gt-promo')==='2'){var pq=/\((\d+)\)/.exec(lbl(b));n=pq?+pq[1]:0}
+if(b.__s&&b.__s[0]==='red'){var sq=/\d+/.exec(String(b.__s[1]||'')),sn=sq?+sq[0]:0;if(sn>n)n=sn;if(!n)n='!'}
+set(b,n,ic)})}catch(e){}}
+window.__gmCnt=paint;setInterval(paint,1500);paint();
+})();
+
+;(function(){/* ერთი ძიება: ქვედა ზოლის „ძიება“ (თანამშრომლის სივრცე) ხსნის სრულ ძიებას — HR-ის მონაცემები, ფუნქციები, საიტის გვერდები და საკითხები — ძველი „ფუნქციის ძიების“ ნაცვლად. */
+function btn(){var bs=document.querySelectorAll('.bottombar>button');for(var i=0;i<bs.length;i++){if(/go\('selfsearch'\)/.test(bs[i].getAttribute('onclick')||''))return bs[i]}return null}
+document.addEventListener('click',function(e){try{
+var b=e.target&&e.target.closest?e.target.closest('.bottombar>button'):null;if(!b||!/go\('selfsearch'\)/.test(b.getAttribute('onclick')||''))return;
+if(typeof S!=='object'||!S||!S.emp||S.workspace==='admin'||typeof window.go!=='function')return;
+e.preventDefault();e.stopPropagation();S.sf={};window.go('search');
+var f=function(){var g=document.getElementById('gq');if(g){try{g.focus()}catch(x){}}};f();setTimeout(f,80)}catch(x){}},true);
+setInterval(function(){try{if(typeof S!=='object'||!S||!S.emp)return;var b=btn();if(!b)return;var on=S.view==='search'||S.view==='selfsearch';
+if(b.classList.contains('active')!==on)b.classList.toggle('active',on);var ac=on?'page':'false';if(b.getAttribute('aria-current')!==ac)b.setAttribute('aria-current',ac)}catch(e){}},500);
+})();
+
+;(function(){/* ზედა ზოლის დალაგება ტელეფონზე 2026-12-07 */try{if(document.getElementById('gm-tbx'))return;var s=document.createElement('style');s.id='gm-tbx';s.textContent="@media(max-width:767px){html body .shell .main>.topbar{gap:0!important;padding:8px 14px 10px!important;align-items:center!important}html body .shell .main>.topbar .tb-mid>.tb-home,html body .shell .main>.topbar .tb-mid>.tb-menu,html body .shell .main>.topbar .tb-mid>.tb-call,html body .shell .main>.topbar .tb-mid>.tb-wa,html body .shell .main>.topbar .tb-mid>.tb-chat,html body .shell .main>.topbar .tb-mid>.tb-sos{height:42px!important;min-height:42px!important;max-height:42px!important;box-sizing:border-box!important;margin:0!important;box-shadow:none!important;flex:0 0 auto!important}html body .shell .main>.topbar .tb-mid>.tb-home{width:42px!important;border-radius:13px!important;overflow:hidden!important;padding:0!important;background-image:linear-gradient(#fff,#fff)!important;border:.8px solid #eae2ec!important}html body .shell .main>.topbar .tb-mid>.tb-home img{width:100%!important;height:100%!important;object-fit:contain!important;display:block}html body .shell .main>.topbar .tb-mid>.tb-menu{width:42px!important;border-radius:13px!important;margin-left:8px!important;background-image:linear-gradient(#fff,#fff)!important;border:.8px solid #eae2ec!important}html body .shell .main>.topbar .tb-mid>.tb-sp{flex:1 1 auto!important;min-width:8px!important}html body .shell .main>.topbar .tb-mid>.tb-call,html body .shell .main>.topbar .tb-mid>.tb-wa,html body .shell .main>.topbar .tb-mid>.tb-chat{width:44px!important;opacity:1!important;background-image:linear-gradient(#fff,#fff)!important;border:.8px solid #eae2ec!important;border-radius:0!important;position:relative!important}html body .shell .main>.topbar .tb-mid>.tb-call{border-radius:13px 0 0 13px!important;border-right-width:0!important}html body .shell .main>.topbar .tb-mid>.tb-wa{border-right-width:0!important;border-left-width:0!important}html body .shell .main>.topbar .tb-mid>.tb-chat{border-radius:0 13px 13px 0!important;border-left-width:0!important}html body .shell .main>.topbar .tb-mid>.tb-wa:before,html body .shell .main>.topbar .tb-mid>.tb-chat:before{content:\"\";position:absolute;left:0;top:11px;bottom:11px;width:1px;background:#eae2ec}html body .shell .main>.topbar .tb-mid>.tb-off>svg{opacity:.5}html body .shell .main>.topbar .tb-mid>.tb-sos{margin-left:8px!important;border-radius:13px!important;min-width:58px!important;padding:0 14px!important;box-shadow:0 3px 8px rgba(214,69,69,.22)!important}}";document.head.appendChild(s);}catch(e){}})();
+
+;(function(){/* შეტყობინებების კატეგორიის გახსნა — სრული სია 2026-12-07 */
+try{
+var ORD=['req','swap','shift','attend','pay','terms','sys'];
+var NM={req:'განცხადები',swap:'ცვლები',shift:'გრაფიკი',attend:'დასწრება',pay:'ხელფასი',terms:'პირობის ცვლილება',sys:'სისტემური'};
+var MON=['იან','თებ','მარ','აპრ','მაი','ივნ','ივლ','აგვ','სექ','ოქტ','ნოე','დეკ'];
+function cat(n){try{if(n.swapId)return 'swap';if(n.appId){var a=byId('applications',n.appId);if(a)return a.type==='swap'?'swap':'req';}return typeof notifCat==='function'?notifCat(n):'sys';}catch(e){return 'sys';}}
+function h(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+function when(at){try{var d=new Date(at);if(isNaN(d))return '';var p=function(x){return (x<10?'0':'')+x;};return d.getDate()+' '+MON[d.getMonth()]+' '+d.getFullYear()+', '+p(d.getHours())+':'+p(d.getMinutes());}catch(e){return '';}}
+if(!document.getElementById('gm-ncs')){var st=document.createElement('style');st.id='gm-ncs';st.textContent=
+'#gm-nc{position:fixed;inset:0;z-index:99990;background:#fbf7f2;display:flex;flex-direction:column;font-family:inherit}'
++'#gm-nc .nc-hd{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid #eae2ec;background:#fff;padding-top:calc(12px + env(safe-area-inset-top,0px))}'
++'#gm-nc .nc-bk{height:40px;padding:0 14px;border-radius:13px;border:0;background:#ede9fe;color:#6d5bd0;font-weight:700;font-size:14px;font-family:inherit}'
++'#gm-nc .nc-tt{font-size:17px;font-weight:800;color:#2e2a3a;flex:1;min-width:0}'
++'#gm-nc .nc-ct{font-size:12.5px;color:#8a8496}'
++'#gm-nc .nc-ls{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;padding:12px 14px calc(24px + env(safe-area-inset-bottom,0px))}'
++'#gm-nc .nc-it{background:#fff;border:1px solid #eae2ec;border-radius:16px;padding:12px 14px;margin-bottom:10px}'
++'#gm-nc .nc-it.un{border-color:#b9acec;box-shadow:0 0 0 2px rgba(124,107,196,.12)}'
++'#gm-nc .nc-tx{font-size:14.5px;line-height:1.45;color:#2e2a3a;white-space:pre-wrap;word-break:break-word}'
++'#gm-nc .nc-ft{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px}'
++'#gm-nc .nc-tm{font-size:12px;color:#8a8496}'
++'#gm-nc .nc-new{font-size:11px;font-weight:700;color:#fff;background:#7c6bc4;border-radius:8px;padding:2px 7px;margin-right:6px}'
++'#gm-nc .nc-go{border:0;background:#7c6bc4;color:#fff;font-weight:700;font-size:13px;border-radius:11px;padding:8px 14px;font-family:inherit}'
++'#gm-nc .nc-em{text-align:center;color:#8a8496;padding:48px 12px;font-size:14px}'
++'@media(min-width:768px){#gm-nc{left:auto;width:460px;box-shadow:-8px 0 30px rgba(0,0,0,.12)}}';
+document.head.appendChild(st);}
+function close(){var e=document.getElementById('gm-nc');if(e)e.remove();}
+window.gmNcClose=function(){close();try{render();}catch(e){}};
+window.gmNcAct=function(id){try{var n=col.notifications.filter(function(x){return x.id===id;})[0];if(!n)return;close();
+ if(n.appId&&typeof appModal==='function')appModal(n.appId);
+ else if(n.swapId&&typeof viewSwap==='function')viewSwap(n.swapId);
+ else if(n.chatC||n.convId||n.chatId){if(typeof tbChatGo==='function')tbChatGo();else go('chat');}
+ else render();}catch(e){}};
+function open(c){
+ var ns=[];try{ns=col.notifications.filter(function(n){return n.employeeId===S.emp.id&&!n.dl&&nSpaceOf(n)==='personal'&&cat(n)===c;}).sort(function(a,b){return String(b.at).localeCompare(String(a.at));});}catch(e){}
+ var unread={};ns.forEach(function(n){if(!n.read)unread[n.id]=1;});
+ var body=ns.length?ns.map(function(n){var act=(n.appId||n.swapId)?'ნახვა':((n.chatC||n.convId||n.chatId)?'ჩატის გახსნა':'');
+  return '<div class="nc-it'+(unread[n.id]?' un':'')+'"><div class="nc-tx">'+h(n.text||'')+'</div><div class="nc-ft"><span class="nc-tm">'+(unread[n.id]?'<span class="nc-new">ახალი</span>':'')+h(when(n.at))+'</span>'+(act?'<button class="nc-go" onclick="gmNcAct(\''+h(n.id)+'\')">'+act+'</button>':'')+'</div></div>';}).join(''):'<div class="nc-em">ამ კატეგორიაში შეტყობინება არ არის</div>';
+ close();var d=document.createElement('div');d.id='gm-nc';
+ d.innerHTML='<div class="nc-hd"><button class="nc-bk" onclick="gmNcClose()">‹ უკან</button><div class="nc-tt">'+h(NM[c]||'შეტყობინებები')+'</div><span class="nc-ct">'+ns.length+'</span></div><div class="nc-ls">'+body+'</div>';
+ document.body.appendChild(d);
+ (async function(){for(var i=0;i<ns.length;i++){var n=ns[i];if(!n.read){try{await dbSet('notifications',n.id,Object.assign({},n,{read:true}));}catch(e){}}}})();
+}
+window.gmNcOpen=open;
+function hook(){if(typeof window.ngCatOpen==='function'&&!window.ngCatOpen.__gm){var f=function(c){open(c);};f.__gm=1;window.ngCatOpen=f;}}
+hook();setInterval(function(){hook();try{if(document.getElementById('gm-nc')&&window.S&&S.view!=='notifications')close();}catch(e){}},700);
+document.addEventListener('click',function(e){var r=e.target&&e.target.closest&&e.target.closest('.nlx-row.nlx-row-empty');if(!r)return;var all=[].slice.call(r.parentNode.querySelectorAll('.nlx-row'));var c=ORD[all.indexOf(r)];if(c)open(c);},false);
+}catch(e){}
+})();
+
+;(function(){/* 6-ზე მეტი ფილა — დანარჩენი გვერდის ბოლოში (ტელეფონი) 2026-12-07 */
+try{
+var MAX=window.__gmOvMax||6;
+if(!document.getElementById('gm-ovs')){var st=document.createElement('style');st.id='gm-ovs';st.textContent='.employee-home .eh-tiles>[data-gm-ov="1"]{display:none!important}.eh-tiles.gm-ovf{margin:14px auto 6px!important}';document.head.appendChild(st);}
+function run(){
+ var home=document.querySelector('.employee-home');if(!home)return;
+ var box=home.querySelector('.eh-tiles:not(.gm-ovf)');if(!box)return;
+ var ov=document.querySelector('.eh-tiles.gm-ovf');
+ var ph=true;
+ var vis=[].filter.call(box.children,function(t){if(!t.classList||!t.classList.contains('eh-tile'))return false;if(t.getAttribute('data-gm-ov')==='1')return true;return t.offsetHeight>0;});
+ var extra=ph?vis.slice(MAX):[];
+ vis.forEach(function(t,i){var want=ph&&i>=MAX;if(want){if(t.getAttribute('data-gm-ov')!=='1')t.setAttribute('data-gm-ov','1');}else if(t.hasAttribute('data-gm-ov'))t.removeAttribute('data-gm-ov');});
+ if(!extra.length){if(ov)ov.remove();return;}
+ var sig=extra.map(function(t){return t.outerHTML;}).join('|');
+ var host=home;/* 2026-12-07: დანარჩენი ფილებიც ფილების ბლოკშია — მართვის სივრცეში დღის მიმოხილვა ყველაფრის ბოლოშია */
+ if(ov&&ov.__sig===sig&&ov.parentNode===host&&!ov.nextElementSibling)return;
+ if(!ov){ov=document.createElement('nav');ov.className='eh-tiles gm-ovf';ov.setAttribute('aria-label','სხვა ღილაკები');}
+ ov.__sig=sig;ov.innerHTML='';
+ extra.forEach(function(t){var c=t.cloneNode(true);c.removeAttribute('data-gm-ov');c.removeAttribute('onclick');c.removeAttribute('id');c.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();t.click();});ov.appendChild(c);});
+ host.appendChild(ov);
+}
+window.__gmOv=run;setInterval(function(){try{run();}catch(e){}},600);
+}catch(e){}
+})();
+
+;(function(){/* ზედა ზოლი ადმინის გვერდებზეც ერთნაირად (ტელეფონი) 2026-12-07 */try{if(document.getElementById('gm-tbx2'))return;var s=document.createElement('style');s.id='gm-tbx2';s.textContent='@media(max-width:767px){html body .shell .main>.topbar .tb-mid{gap:0!important}html body .shell .main>.topbar #gm-bk{margin:0!important}html body .shell .main>.topbar:has(#gm-bk) .tb-mid>.tb-home{display:none!important}}';document.head.appendChild(s);}catch(e){}})();
+;(function(){/* ფილები ყველა როლსა და ინტერფეისზე ერთნაირად 2026-12-07 (გვერდის ბოლოში გადატანილი ფილებიც): ხატულა ზემოთ, წარწერა ქვემოთ, ბარათების, ზოლებისა და ჯგუფების გარეშე; რაოდენობა — წითელი ნიშნით ხატულაზე. ტელეფონზე 3 სვეტი, კომპიუტერზე 6. დასაბრუნებლად წაშალეთ ეს ბლოკი. */
+try{if(!document.getElementById('gm-unify')){var st=document.createElement('style');st.id='gm-unify';st.textContent="#app .main .mgh>.rating-home{display:none!important}#app#app :is(.employee-home .eh-tiles,.eh-tiles.gm-ovf){display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:12px 4px!important;margin:2px 0 14px!important;padding:0!important;background:none!important;border:0!important;box-shadow:none!important;max-width:none!important}#app#app :is(.employee-home .eh-tiles,.eh-tiles.gm-ovf) .gm-gh{display:none!important}#app#app :is(.employee-home .eh-tiles,.eh-tiles.gm-ovf) .eh-tile{order:0!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:flex-start!important;gap:6px!important;grid-template-columns:none!important;position:relative!important;min-width:0!important;min-height:0!important;width:auto!important;height:auto!important;margin:0!important;padding:3px 0!important;border:0!important;border-radius:14px!important;background:transparent!important;box-shadow:none!important;outline-offset:2px;transform:none!important;color:var(--fg,#1f1b2d)!important;font:inherit!important;font-size:13.4px!important;font-weight:400!important;line-height:1.25!important;letter-spacing:-.01em!important;text-align:center!important;cursor:pointer}#app#app :is(.employee-home .eh-tiles,.eh-tiles.gm-ovf) .eh-tile::before,#app#app :is(.employee-home .eh-tiles,.eh-tiles.gm-ovf) .eh-tile::after{content:none!important;display:none!important}#app#app :is(.employee-home .eh-tiles,.eh-tiles.gm-ovf) .eh-tile:hover{background:transparent!important;box-shadow:none!important;transform:none!important}#app#app :is(.employee-home .eh-tiles,.eh-tiles.gm-ovf) .eh-tile .eh-icon{display:grid!important;place-items:center!important;position:relative!important;flex:0 0 auto!important;width:54px!important;height:54px!important;margin:0!important;padding:0!important;border:0!important;border-radius:19px!important;background:var(--accent-soft,#eeebf7)!important;color:var(--accent,#7868ad)!important;box-shadow:none!important;transform:none!important}#app#app :is(.employee-home .eh-tiles,.eh-tiles.gm-ovf) .eh-tile .eh-icon::before{content:none!important}#app#app :is(.employee-home .eh-tiles,.eh-tiles.gm-ovf) .eh-tile .eh-icon svg{width:23px!important;height:23px!important;color:currentColor!important;stroke:currentColor!important}#app#app :is(.employee-home .eh-tiles,.eh-tiles.gm-ovf) .eh-tile>span:not(.eh-icon):not(.gm-need-n){display:block!important;margin:0!important;padding:0!important;border:0!important;background:none!important;color:inherit!important;font-size:inherit!important;font-weight:inherit!important;line-height:inherit!important;text-align:center!important;white-space:normal!important;overflow-wrap:break-word!important;min-width:0!important;max-width:100%!important}#app#app :is(.employee-home .eh-tiles,.eh-tiles.gm-ovf) .eh-tile>span:not(.eh-icon)::before,#app#app :is(.employee-home .eh-tiles,.eh-tiles.gm-ovf) .eh-tile>span:not(.eh-icon)::after{content:none!important}#app#app :is(.employee-home .eh-tiles,.eh-tiles.gm-ovf) .eh-tile .gm-need-n{display:none!important}#app#app :is(.employee-home .eh-tiles,.eh-tiles.gm-ovf) .eh-tile>.gm-pn,#app#app :is(.employee-home .eh-tiles,.eh-tiles.gm-ovf) .eh-tile>.gm-oc{display:block!important;position:static!important;margin:0!important;padding:0!important;background:none!important;border:0!important;font-size:10.5px!important;line-height:1.2!important;font-weight:700!important;white-space:nowrap!important;max-width:100%!important;overflow:hidden!important;text-overflow:ellipsis!important;color:var(--muted,#6b6880)!important}#app#app :is(.employee-home .eh-tiles,.eh-tiles.gm-ovf) .eh-tile>.gm-oc{color:#b91c1c!important}#app#app :is(.employee-home .eh-tiles,.eh-tiles.gm-ovf) .eh-tile[data-st=\"red\"] .eh-icon{background:#fde8e8!important;color:#dc2626!important}#app#app :is(.employee-home .eh-tiles,.eh-tiles.gm-ovf) .eh-tile[data-st=\"red\"]>.gm-pn{color:#b91c1c!important}#app#app :is(.employee-home .eh-tiles,.eh-tiles.gm-ovf) .eh-tile:not([data-st=\"red\"])>.gm-pn{display:none!important}#app#app :is(.employee-home .eh-tiles,.eh-tiles.gm-ovf) .eh-tile[data-gm-n] .eh-icon{background:#fde8e8!important;color:#dc2626!important;box-shadow:0 0 0 2px #f5b5b5!important}#app#app :is(.employee-home .eh-tiles,.eh-tiles.gm-ovf) .eh-tile[data-gm-n] .eh-icon::after{content:attr(data-n)!important;display:block!important;position:absolute!important;top:-7px!important;right:-9px!important;left:auto!important;bottom:auto!important;min-width:22px!important;height:22px!important;padding:0 6px!important;box-sizing:border-box!important;border-radius:11px!important;background:#dc2626!important;color:#fff!important;font:800 12.5px/22px system-ui,sans-serif!important;text-align:center!important;box-shadow:0 0 0 2px #fff!important;transform:none!important}#app#app :is(.employee-home .eh-tiles,.eh-tiles.gm-ovf) .eh-tile[data-gm-n]>span:not(.eh-icon):not(.gm-need-n){color:#b91c1c!important;font-weight:700!important}#app#app :is(.employee-home .eh-tiles,.eh-tiles.gm-ovf) .eh-tile:focus-visible{outline:3px solid var(--accent,#7868ad)!important}@media(min-width:768px){#app#app :is(.employee-home .eh-tiles,.eh-tiles.gm-ovf){grid-template-columns:repeat(6,minmax(0,1fr))!important;gap:18px 10px!important;margin:10px 0 20px!important}#app#app :is(.employee-home .eh-tiles,.eh-tiles.gm-ovf) .eh-tile{gap:8px!important;padding:5px 3px!important;font-size:13px!important;line-height:1.4!important}#app#app :is(.employee-home .eh-tiles,.eh-tiles.gm-ovf) .eh-tile .eh-icon{width:68px!important;height:68px!important;border-radius:23px!important}#app#app :is(.employee-home .eh-tiles,.eh-tiles.gm-ovf) .eh-tile .eh-icon svg{width:26px!important;height:26px!important}}#app#app :is(.employee-home .eh-tiles,.eh-tiles.gm-ovf)>.eh-tile:not(.gm-pin),#app#app :is(.employee-home .eh-tiles,.eh-tiles.gm-ovf)>.eh-tile[data-gm-ov=\"1\"],#app#app :is(.employee-home .eh-tiles,.eh-tiles.gm-ovf).gm-empty{display:none!important}";(document.head||document.documentElement).appendChild(st)}}catch(e){}
+})();
+;(function(){/* წითელი (მოსაგვარებელი) ფილები ყოველთვის სიის თავში 2026-12-07: ჯერ რაოდენობიანი, „დასამტკიცებელი“ და პრობლემის სტატუსის ფილები, შემდეგ ყვითელი, შემდეგ დანარჩენი — ჯგუფების ძველი რიგით. დასაბრუნებლად წაშალეთ ეს ბლოკი. */
+try{
+function pr(b){if(b.hasAttribute('data-gm-n')||b.classList.contains('gm-need')||b.getAttribute('data-st')==='red')return 0;if(b.getAttribute('data-st')==='yellow')return 1;return 2}
+function sort(){try{var box=document.querySelector('.employee-home .eh-tiles:not(.gm-ovf)');if(!box)return;
+var pins=[].filter.call(box.children,function(b){return b.classList&&b.classList.contains('gm-pin')});if(pins.length<2)return;
+pins.forEach(function(b,i){if(b.__gi==null)b.__gi=i});
+var od=function(x){var o=parseInt(x.style.order,10);return isFinite(o)?o:1e6};/* ჯგუფების რიგი (თუ არის) — იგივე, რაც აქამდე ჩანდა */
+var want=pins.slice().sort(function(a,b){return pr(a)-pr(b)||od(a)-od(b)||a.__gi-b.__gi});
+for(var i=0;i<want.length;i++){if(want[i]!==pins[i]){want.forEach(function(b){box.appendChild(b)});break}}
+}catch(e){}}
+function all(){try{if(window.__gmCnt)window.__gmCnt()}catch(e){}sort();try{if(window.__gmOv)window.__gmOv()}catch(e){}}
+/* ფილის დამატება / რაოდენობის ან სტატუსის შეცვლა — დალაგება და ბოლოში გადატანა იმავე წამს, ეკრანის დახატვამდე (აღარ „ხტება“) */
+var mo=null,cur=null,inRun=false;function watch(){try{var box=document.querySelector('.employee-home .eh-tiles:not(.gm-ovf)');if(box===cur)return;if(mo)mo.disconnect();cur=box;if(!box)return;
+mo=new MutationObserver(function(){if(inRun)return;inRun=true;try{all()}finally{inRun=false}});mo.observe(box,{childList:true,subtree:true,attributes:true,attributeFilter:['data-gm-n','data-st','class']});all()}catch(e){}}
+setInterval(function(){watch();sort()},500);watch();sort();
+}catch(e){}
+})();
+;(function(){/* მართვის მთავარი 2026-12-07: „დღეს — თანამშრომლების“ მიმოხილვა მთავარზე აღარ ჩანს (მხოლოდ ფილებია).
+   „კონტროლში“ დაემატა ის, რაც იქ არ იყო: „ახლა სისტემაში“ (პანელში ახლა / შესულია — დირექტორს) და „თანამშრომლის გამოძახება“. დასაბრუნებლად წაშალეთ ეს ბლოკი. */
+try{
+if(!document.getElementById('gm-dash2')){var st=document.createElement('style');st.id='gm-dash2';st.textContent='#app .main>.mgh[data-day]{display:none!important}#app .mgh.mgh-board>.mgh-h.gm-bh{display:none}#app .mgh.mgh-board>.mgh-h.gm-bh:has(+ .gt-onl){display:flex}';(document.head||document.documentElement).appendChild(st)}
+function run(){try{if(typeof S!=='object'||!S||S.view!=='board')return;var b=document.querySelector('.main .mgh.mgh-board');if(!b)return;
+if(!b.querySelector(':scope>.mgh-h')){var h=document.createElement('div');h.className='mgh-h gm-bh';h.innerHTML='<span>ახლა სისტემაში</span>';b.insertBefore(h,b.firstChild)}
+var f=b.querySelector(':scope>.mgh-foot');if(f&&!f.querySelector('.mgh-call')&&typeof callInModal==='function'){var c=document.createElement('button');c.type='button';c.className='mgh-call';c.innerHTML='<span>📣</span> თანამშრომლის გამოძახება';c.addEventListener('click',function(){try{callInModal()}catch(e){}});f.appendChild(c)}
+}catch(e){}}
+setInterval(run,500);run();
+}catch(e){}
+})();
+;(function(){/* სწრაფი ასახვა — დასასრული */
+try{if(window.__gmSI){window.setInterval=window.__gmSI;}
+var st=document.createElement('style');st.id='gm-fastcss';st.textContent='@media(max-width:767px){.employee-home>.eh-greeting{display:none!important}}';document.head.appendChild(st);
+var busy=false;
+function flush(){if(busy)return;busy=true;try{var a=window.__gmFns||[];for(var i=0;i<a.length;i++){try{a[i]();}catch(e){}}}catch(e){}busy=false;}
+window.__gmFlush=flush;
+function wrap(name){var o=window[name];if(typeof o!=='function'||o.__gmW)return;var w=function(){var r=o.apply(this,arguments);if(!busy){try{flush();}catch(e){}}return r;};w.__gmW=1;try{window[name]=w;}catch(e){}}
+wrap('render');
+window.__gmSI.call(window,function(){wrap('render');},1500);
+flush();
+}catch(e){}
+})();
+
+;(function(){/* შეკვეთის ბარათიდან (/admin/orders/3/2 → „მიმდინარე საკითხები“): კონკრეტული საკითხის გახსნა. window.name = gmdo:issue:<id> (2026-12-08) */
+var w='';try{w=String(window.name||'')}catch(e){}
+var m=/^gmdo:issue:(\d+)$/.exec(w);if(!m)return;
+try{window.name=''}catch(e){}
+var n=0,iv=setInterval(function(){try{if(typeof go==='function'&&typeof S!=='undefined'&&S.emp){clearInterval(iv);
+setTimeout(function(){try{go('workchat');setTimeout(function(){try{GWC.issue('issue=t'+m[1])}catch(x){}},500)}catch(x){}},300)}}catch(e){}if(++n>80)clearInterval(iv)},250);
+})();
+
+;(function(){/* კალენდარი („გრაფიკი“), 2026-12-08: დღეზე დაჭერით იხსნება იმ დღის ყველა ინფორმაცია — რას ნიშნავს ნიშანი, დაგეგმილი ცვლა,
+   რომელ საათზე მოხვედი და წახვედი, შესვენება, ნამუშევარი დრო, დაგვიანება, შვებულება ან განცხადება, კოლეგების გაცდენები და ნიშნების განმარტება.
+   მხოლოდ კითხულობს უკვე ჩატვირთულ მონაცემებს (col), არაფერს ცვლის. */
+try{
+var st=document.createElement('style');st.id='gm-day-css';st.textContent=
+'.cal .cal-cell.wk-d{cursor:pointer;-webkit-tap-highlight-color:rgba(109,79,209,.12)}'+
+'.cal .cal-cell.wk-d:active{transform:scale(.97)}'+
+'.gm-day{color:var(--text,#14121f)}.gm-day h2{margin:0 0 2px;font-size:20px;line-height:1.25}'+
+'.gm-day .gd-sub{margin:0 0 14px;font-size:13.5px;color:var(--muted,#6b6480)}'+
+'.gm-day .gd-k{display:flex;align-items:center;gap:12px;padding:12px;border-radius:14px;background:var(--surface2,#f4f1fb);margin-bottom:12px}'+
+'.gm-day .gd-k .sch-ic{flex:none;width:40px!important;height:40px!important;border-radius:12px;display:inline-grid;place-items:center}'+
+'.gm-day .gd-k .sch-ic svg{width:24px!important;height:24px!important}'+
+'.gm-day .gd-k b{display:block;font-size:16px}.gm-day .gd-k span{display:block;margin-top:2px;font-size:13.5px;color:var(--muted,#6b6480)}'+
+'.gm-day h3{margin:16px 0 8px;font-size:14px;text-transform:none;color:var(--muted,#6b6480);font-weight:700}'+
+'.gm-day .gd-r{display:flex;justify-content:space-between;gap:10px;padding:9px 2px;border-bottom:1px solid var(--line,#ebe6f7);font-size:15px}'+
+'.gm-day .gd-r em{font-style:normal;font-weight:700;text-align:right}'+
+'.gm-day .gd-r.w em{color:#b3261e}.gm-day .gd-r.g em{color:#1b6e2d}'+
+'.gm-day .gd-n{margin:6px 2px 0;font-size:12.5px;color:var(--muted,#6b6480)}'+
+'.gm-day .gd-e{padding:8px 2px;font-size:14.5px;color:var(--muted,#6b6480)}'+
+'.gm-day .gd-c{display:flex;align-items:center;gap:8px;width:100%;padding:8px 2px;border:0;border-bottom:1px solid var(--line,#ebe6f7);background:none;color:inherit;font:inherit;font-size:14.5px;text-align:left;cursor:pointer}'+
+'.gm-day .gd-c .sch-ic{flex:none}'+
+'.gm-day .gd-l{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px;margin-top:4px}'+
+'.gm-day .gd-l div{display:flex;align-items:center;gap:8px;font-size:13px}'+
+'.gm-day .gd-l .sch-ic{flex:none;width:26px!important;height:26px!important;border-radius:8px;display:inline-grid;place-items:center}.gm-day .gd-l .sch-ic svg{width:16px!important;height:16px!important}'+
+'.gm-day .gd-l i{flex:none;width:26px;text-align:center;font-style:normal;color:#C98A12}'+
+'.gm-day>.btn{margin-top:16px;width:100%}';
+(document.head||document.documentElement).appendChild(st);
+function has(){try{return typeof S==='object'&&S&&S.emp&&typeof col==='object'&&col&&typeof dayInfo==='function'&&typeof openModal==='function'}catch(e){return false}}
+function e(x){try{if(typeof esc==='function')return esc(x)}catch(y){}return String(x==null?'':x).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+var TB=null;try{TB=new Intl.DateTimeFormat('ka-GE',{timeZone:'Asia/Tbilisi',hour:'2-digit',minute:'2-digit',hour12:false})}catch(x){}
+function tm(v){if(!v)return '';try{var d=new Date(typeof v==='string'&&/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?$/.test(v)?v+'+04:00':v);return isFinite(+d)?(TB?TB.format(d):d.toISOString().slice(11,16)):''}catch(x){return ''}}
+function dur(min){min=Math.round(min);var h=Math.floor(min/60),m=min%60;return (h?h+' სთ':'')+(h&&m?' ':'')+(m||!h?m+' წთ':'')}
+function MN(i){try{return MONTHS[i]}catch(x){return ['იანვარი','თებერვალი','მარტი','აპრილი','მაისი','ივნისი','ივლისი','აგვისტო','სექტემბერი','ოქტომბერი','ნოემბერი','დეკემბერი'][i]}}
+function DW(ds){return ['კვირა','ორშაბათი','სამშაბათი','ოთხშაბათი','ხუთშაბათი','პარასკევი','შაბათი'][new Date(ds+'T00:00:00').getDay()]||''}
+function dt(ds){return +ds.slice(8)+' '+MN(+ds.slice(5,7)-1)}
+function ic(k){try{return schIc(k,'sm')}catch(x){return ''}}
+function tl(t){try{return (APP_TYPES[t]&&APP_TYPES[t].l)||t}catch(x){return t}}
+function today(){try{return todayISO()}catch(x){return new Date(Date.now()+4*36e5).toISOString().slice(0,10)}}
+function row(lbl,val,cls){return '<div class="gd-r'+(cls?' '+cls:'')+'"><span>'+e(lbl)+'</span><em>'+e(val)+'</em></div>'}
+function show(ds){var me=S.emp,di=dayInfo(me.id,ds)||{},td=today(),h='';
+var hol=false;try{hol=typeof isHoliday==='function'&&isHoliday(ds)}catch(x){}
+h+='<div class="gm-day"><h2>'+e(DW(ds)+', '+dt(ds)+' '+ds.slice(0,4))+'</h2><p class="gd-sub">'+(ds===td?'დღეს':ds>td?'მომავალი დღე':'წარსული დღე')+(hol?' · ★ უქმე დღე':'')+'</p>';
+/* რას ნიშნავს */
+var what,sub='';
+if(di.lv){what=tl(di.lv.type);sub=(di.lv.status==='pending'?'მოლოდინშია — ჯერ არ დამტკიცებულა':'დამტკიცებულია')+' · '+dt(di.lv.from)+(di.lv.to&&di.lv.to!==di.lv.from?' – '+dt(di.lv.to):'')}
+else if(di.s){var k=['','ცვლა'];try{k=shiftKind(di.s)}catch(x){}what=k[1]||'ცვლა';sub='დაგეგმილი: '+di.s.start+'–'+di.s.end+(di.s.breakMin?' · შესვენება '+di.s.breakMin+' წთ':'')+(di.s.name?' · '+di.s.name:'')}
+else{what='ისვენებ';sub='ამ დღეს ცვლა არ გაქვს დაგეგმილი'}
+h+='<div class="gd-k">'+ic(di.key||'off')+'<div><b>'+e(what)+'</b><span>'+e(sub)+'</span></div></div>';
+/* მოსვლა და წასვლა */
+var att=(col.attendance||[]).filter(function(a){return a.employeeId===me.id&&a.date===ds&&a.in}).sort(function(a,b){return Date.parse(a.in)-Date.parse(b.in)});
+h+='<h3>მოსვლა და წასვლა</h3>';
+if(!att.length)h+='<div class="gd-e">'+(ds>td?'ეს დღე ჯერ არ დამდგარა.':di.s&&!di.lv?'მოსვლა არ დაფიქსირებულა.':'დასწრების ჩანაწერი არ არის.')+'</div>';
+att.forEach(function(a,i){var x=false;try{x=typeof isExtra==='function'&&isExtra(a)}catch(y){}
+if(att.length>1||x)h+='<div class="gd-n">'+(x?'დამატებითი სამუშაო':'ჩანაწერი '+(i+1))+'</div>';
+h+=row('მოხვედი',tm(a.in));
+h+=row('წახვედი',a.out?tm(a.out):(ds===td?'ჯერ სამსახურში ხარ':'წასვლა არ დაფიქსირებულა'),a.out?'':'w');
+(a.breaks||[]).forEach(function(b){if(b&&b.from)h+=row('შესვენება',tm(b.from)+' – '+(b.to?tm(b.to):'…'))});
+try{var mins=HRWorktime.hours(HRWorktime.recorded(a,a.out?undefined:Date.now()),-Infinity,Infinity)*60;if(mins>0)h+=row('ნამუშევარი',dur(mins),'g')}catch(y){}
+try{if(!x&&di.s&&typeof lateMin==='function'){var l=lateMin(a);if(l>0)h+=row('დაგვიანება',dur(l),'w')}}catch(y){}
+if(a.auto||a.autoOut)h+='<div class="gd-n">წასვლა ავტომატურად დაფიქსირდა.</div>';
+if(a.note)h+='<div class="gd-n">'+e(a.note)+'</div>'});
+/* ჩემი განცხადებები ამ დღეს */
+var mine=(col.applications||[]).filter(function(a){return a.employeeId===me.id&&a!==di.lv&&(a.status==='approved'||a.status==='pending')&&a.from<=ds&&(a.to||a.from)>=ds});
+if(mine.length){h+='<h3>ჩემი განცხადებები</h3>';mine.forEach(function(a){h+='<button type="button" class="gd-c" data-app="'+e(a.id)+'">'+ic(a.status==='pending'?'pend':a.type)+'<span>'+e(tl(a.type)+(a.hours?' · '+a.hours+' სთ':'')+(a.status==='pending'?' · მოლოდინში':''))+'</span></button>'})}
+/* კოლეგები — იგივე წესით, რასაც კალენდარი აჩვენებს */
+try{var scope=isAdmin()?activeEmps():isMgr()?myTeam():activeEmps().filter(function(x){return x.unitId===me.unitId});var u=S.calUnit||'',tf=S.calType||'',ids={};
+scope.forEach(function(x){if(x.id!==me.id&&(!u||x.unitId===u))ids[x.id]=1});
+var ev=(col.applications||[]).filter(function(a){return a.status==='approved'&&APP_TYPES[a.type]&&!APP_TYPES[a.type].hours&&ids[a.employeeId]&&(!tf||a.type===tf)&&a.from<=ds&&(a.to||a.from)>=ds});
+h+='<h3>კოლეგები ამ დღეს</h3>';
+if(!ev.length)h+='<div class="gd-e">გაცდენა არავის აქვს.</div>';
+ev.forEach(function(a){h+='<button type="button" class="gd-c" data-app="'+e(a.id)+'">'+ic(a.type)+'<span>'+e(empName(empOf(a.employeeId))+' — '+tl(a.type))+'</span></button>'})}catch(x){}
+/* ნიშნების მნიშვნელობა */
+var L=[['sun','დილის ცვლა'],['moon','საღამოს ცვლა'],['plus','დამატებითი ცვლა'],['off','ისვენებ — ცვლა არ გაქვს'],['paid','შვებულება'],['sick','ბიულეტენი'],['unpaid','უხელფასო'],['pend','განცხადება მოლოდინში']];
+h+='<h3>ნიშნების მნიშვნელობა</h3><div class="gd-l">'+L.map(function(x){return '<div>'+ic(x[0])+'<span>'+e(x[1])+'</span></div>'}).join('')+'<div><i>★</i><span>უქმე დღე</span></div></div>';
+h+='<button type="button" class="btn gd-x">დახურვა</button></div>';
+openModal(h);
+setTimeout(function(){try{var root=document.querySelector('.gm-day');if(!root)return;
+root.querySelector('.gd-x').addEventListener('click',function(){try{closeModal()}catch(x){}});
+[].forEach.call(root.querySelectorAll('[data-app]'),function(b){b.addEventListener('click',function(){var id=b.getAttribute('data-app');try{closeModal()}catch(x){}setTimeout(function(){try{appModal(id)}catch(x){}},60)})})}catch(x){}},0)}
+document.addEventListener('click',function(ev){try{
+var c=ev.target&&ev.target.closest&&ev.target.closest('.cal .cal-cell.wk-d');if(!c||ev.target.closest('.cal-ev'))return;if(!has())return;
+var sp=c.querySelector('.wk-num span'),d=sp?parseInt(sp.textContent,10):NaN,m=String(S.month||'');if(!d||!/^\d{4}-\d{2}$/.test(m))return;
+ev.preventDefault();ev.stopPropagation();show(m+'-'+(d<10?'0'+d:d))}catch(x){}},true);
+}catch(e){}
+})();

@@ -79,7 +79,12 @@ class AdminTicketController extends Controller
             })
             ->addIndexColumn()
             ->addColumn('user_full_name', function ($data) {
-                $html = $data->users->map(fn ($user) => e($user->full_name))->implode('<br>');
+                // სტრიქონი რომ ძალიან მაღალი არ იყოს: პირველი სამი სახელი, დანარჩენი — მინიშნებაში
+                $names = $data->users->map(fn ($user) => e($user->full_name))->values();
+                $html = $names->take(3)->implode('<br>');
+                if ($names->count() > 3) {
+                    $html .= '<br><span class="text-muted" title="' . $names->slice(3)->implode(', ') . '">+ ' . ($names->count() - 3) . ' სხვა</span>';
+                }
                 return $html;
             })
             ->addColumn('formatted_date', function ($data) {

@@ -1,0 +1,13 @@
+# giftoy.ge (ახალი) + old.giftoy.ge (ძველი, /opt/apps/giftoy) ერთ Caddy-ზე, საერთო ბაზა
+services:
+  caddy:
+    volumes:
+      - ./_docker/caddy/Caddyfile.giftoy:/etc/caddy/Caddyfile:ro
+      - /opt/apps/giftoy:/var/www_old:ro
+    networks: [default, giftoy_shared]
+  db:
+    networks: [default, giftoy_shared]
+
+networks:
+  giftoy_shared:
+    external: true

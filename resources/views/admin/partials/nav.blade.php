@@ -1,6 +1,8 @@
 {{--
     ერთიანი გვერდითი მენიუ (ნავიგაციის რუკა).
-    ერთი სია, ერთი თანმიმდევრობა: მთავარი → ჩემი სამუშაო → მაღაზია → სალარო → მართვა.
+    ერთი სია, ერთი თანმიმდევრობა (მფლობელის განლაგება, 2026-12-07): მთავარი → HR → შეკვეთები →
+    პროდუქცია და საწყობი → სალარო → ინვოისები → აქციები → კომუნიკაცია → ფილიალები → სისტემის პარამეტრები → დირექტორი.
+    ჯგუფები, სათაურები და რიგი: App\Services\GmFunctions::registry().
     როლების წესები გადმოტანილია admin/partials/sidebar.blade.php-დან უცვლელად.
     სტილი: public/gm-nav.css, ქცევა: public/gm-nav.js.
 --}}
@@ -43,6 +45,8 @@
         'case'    => '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M3 13h18"/>',
         'gear'    => '<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>',
         'globe'   => '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>',
+        'tag'     => '<path d="M3 4h8l10 10-7 7L3 10z"/><circle cx="7.2" cy="7.5" r="1.1"/>',
+        'shield'  => '<path d="m12 2 8 3v6.3c0 4.5-4.6 8-8 9.8-3.7-1.8-8-5.3-8-9.8V5z"/><path d="m8 11 2.8 2.8 5.6-5.8"/>',
     ];
 
     // პუნქტი: [სათაური, ხატულა, ბმული ან null, HR-ის ხედი ან null, ახალ ფანჯარაში?]
@@ -50,7 +54,6 @@
     $lnk = fn ($label, $icon, $url, $blank = false) => [$label, $icon, $url, null, $blank];
 
     $groups = [];
-    $groups[] = [null, [$hr('მთავარი', 'home', 'home')]];
 
     // ფუნქციები როლების მიხედვით: ნაგულისხმევი + დირექტორის ჩართვა/გამორთვა (App\Services\GmFunctions)
     $fn = \App\Services\GmFunctions::class;
@@ -59,8 +62,16 @@
     $director = $fn::isDirector($u);
     $hrManage = $hrRole === 'admin' || $hrRole === 'manager';
     $by = [];
+    $names = [];
     foreach ($fn::registry() as [$key, $group, $label, $icon, $kind, $target, $base]) {
+        $names[$key] = $label;
+        if ($kind === 'gt') {
+            continue;   // აქციები — ქვემოთ, GtPromoController::rightsOf()-ით
+        }
         if (!$fn::allowed($u, $key)) {
+            continue;
+        }
+        if ($key === 'm_roles' && !($director && $hrRole === 'admin')) {
             continue;
         }
         if ($kind === 'hr') {
@@ -70,30 +81,27 @@
             $by[$group][] = $hr($label, $icon, $target);
         } else {
             try {
-                $by[$group][] = $lnk($label, $icon, route($target[0], $target[1]));
+                $by[$group][] = $lnk($label, $icon, route($target[0], $target[1]), $key === 'site');
             } catch (\Throwable $e) {
                 // არარსებული მისამართი მენიუს არ უნდა ამტვრევდეს
             }
         }
     }
-    if ($director && $hrRole === 'admin') {
-        $by['HR მართვა'][] = $hr('როლები', 'gear', 'm:roles');
-    }
 
-    $groups[] = ['ჩემი სამუშაო', $by['ჩემი სამუშაო'] ?? []];
-    $groups[] = ['HR მართვა', $by['HR მართვა'] ?? []];
-    $groups[] = ['მაღაზია', $by['მაღაზია'] ?? []];
+    $groups[] = ['', $by['მთავარი'] ?? []];
+    $groups[] = ['HR', $by['HR'] ?? []];
+    $groups[] = ['შეკვეთები', $by['შეკვეთები'] ?? []];
+    $groups[] = ['პროდუქცია და საწყობი', $by['პროდუქცია და საწყობი'] ?? []];
 
+    // სალარო: /cash მენეჯერს სალაროების მართვას უხსნის, თანამშრომელს — ფილიალის სალაროს; /cash/employee — ფილიალის მხარე.
     $cash = [];
-    if ($cashRole) {
-        $cash[] = $lnk('სალარო', 'wallet', route('cash.entry'));
-    }
     if ($cashRole === 'manager') {
-        $cash[] = $lnk('სალარო · თანამშრომლის მხარე', 'wallet', route('cash.employee'));
+        $cash[] = $lnk('ფილიალის სალარო', 'wallet', route('cash.employee'));
+        $cash[] = $lnk('სალაროების მართვა', 'wallet', route('cash.entry'));
+    } elseif ($cashRole) {
+        $cash[] = $lnk('ფილიალის სალარო', 'wallet', route('cash.entry'));
     }
     $groups[] = ['სალარო', $cash];
-
-    $groups[] = ['მართვა', $by['მართვა'] ?? []];
 
     $inv = [];
     if ($admin && $invoices) {
@@ -104,7 +112,26 @@
     }
     $groups[] = ['ინვოისები', $inv];
 
-    $groups[] = ['პარამეტრები', $by['პარამეტრები'] ?? []];
+    // აქციები: იგივე წესი, რაც გვერდს, მის API-ს და gt-admin.js-ს აქვს. data-gt-promo-ს გამო gt-admin.js მეორედ აღარ ამატებს
+    // და მხოლოდ დასადასტურებელთა რაოდენობას აწერს. ვარსკვლავი არ აქვს — მთავარ გვერდზე ამ ღილაკებს gt-admin.js ხატავს.
+    $promo = [];
+    try {
+        $pr = class_exists(\App\Http\Controllers\GtPromoController::class) && method_exists(\App\Http\Controllers\GtPromoController::class, 'rightsOf')
+            ? \App\Http\Controllers\GtPromoController::rightsOf($u) : [false, false];
+        if (!empty($pr[0])) {
+            $promo[] = [$names['promo_plan'] ?? 'აქციების დაგეგმვა', 'tag', '/admin/promotions', null, false, '1'];
+        }
+        if (!empty($pr[1])) {
+            $promo[] = [$names['promo_confirm'] ?? 'აქციების დადასტურება', 'shield', '/admin/promotions?as=reviewer', null, false, '2'];
+        }
+    } catch (\Throwable $e) {
+        $promo = [];
+    }
+    $groups[] = ['აქციები', $promo];
+
+    $groups[] = ['კომუნიკაცია', $by['კომუნიკაცია'] ?? []];
+    $groups[] = ['ფილიალები', $by['ფილიალები'] ?? []];
+    $groups[] = ['სისტემის პარამეტრები', $by['სისტემის პარამეტრები'] ?? []];
 
     if ($director) {
         try {
@@ -113,19 +140,28 @@
         }
     }
 
-    $groups[] = ['სხვა', [$lnk('საიტზე გადასვლა', 'globe', route('index'), true)]];
+    // რეესტრში ახალი ჯგუფი რომ გაჩნდეს და აქ ჯერ არ იყოს ჩამოთვლილი — ბოლოში მაინც გამოჩნდეს
+    foreach ($by as $g => $items) {
+        if (!in_array($g, ['მთავარი', 'HR', 'შეკვეთები', 'პროდუქცია და საწყობი', 'კომუნიკაცია', 'ფილიალები', 'სისტემის პარამეტრები'], true)) {
+            $groups[] = [$g, $items];
+        }
+    }
 @endphp
 <nav id="gm-nav" aria-label="მთავარი მენიუ">
     @foreach($groups as [$title, $items])
         @continue(empty($items))
         @if($title)
-            <div class="gn-t">{{ $title }}</div>
+            <div class="gn-t" @if($title === 'აქციები') data-gt-promo="t" @endif>{{ $title }}</div>
         @endif
-        @foreach($items as [$label, $icon, $url, $view, $blank])
-            <a class="gn-i" href="{{ $url }}" data-ic="{{ $icon }}" @if($view) data-v="{{ $view }}" @endif @if($blank) target="_blank" rel="noopener" data-ext="1" @endif>
-                <svg viewBox="0 0 24 24" aria-hidden="true">{!! $ic[$icon] !!}</svg>
+        @foreach($items as $it)
+            @php([$label, $icon, $url, $view, $blank] = $it)
+            @php($gp = $it[5] ?? null)
+            <a class="gn-i" href="{{ $url }}" data-ic="{{ $icon }}" @if($gp) data-gt-promo="{{ $gp }}" @endif @if($view) data-v="{{ $view }}" @endif @if($blank) target="_blank" rel="noopener" data-ext="1" @endif>
+                <svg viewBox="0 0 24 24" aria-hidden="true">{!! $ic[$icon] ?? $ic['doc'] !!}</svg>
                 <span class="gn-l">{{ $label }}</span>
-                <button type="button" class="gn-p" aria-label="მთავარ გვერდზე გამოტანა">☆</button>
+                @unless($gp)
+                    <button type="button" class="gn-p" aria-label="მთავარ გვერდზე გამოტანა">☆</button>
+                @endunless
             </a>
         @endforeach
     @endforeach

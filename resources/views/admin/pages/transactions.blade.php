@@ -265,7 +265,7 @@
                 processing: true,
                 order: [[0, 'desc']],
                 serverSide: true,
-                iDisplayLength: 100,
+                iDisplayLength: 25,
                 language: {
                     url: "{{ __('table-language') }}"
                 },

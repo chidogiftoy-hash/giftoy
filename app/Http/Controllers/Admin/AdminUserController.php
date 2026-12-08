@@ -32,6 +32,46 @@ class AdminUserController extends Controller
         // $this->middleware('permission:user-delete', ['only' => ['destroy']]);
     }
 
+    /**
+     * დირექტორის როლს მხოლოდ დირექტორი ანიჭებს ან ხსნის, და დირექტორის ანგარიშს
+     * (პაროლი, როლი, გათიშვა, წაშლა) მხოლოდ დირექტორი ცვლის. თორემ მენეჯერს შეეძლო
+     * საკუთარი თავის დირექტორად დანიშვნა ან დირექტორის პაროლის შეცვლა.
+     */
+    private function guardDirector(Request $request, ?User $target = null): void
+    {
+        $director = \App\Services\GmFunctions::DIRECTOR;
+        $me = auth()->user();
+        if ($me && $me->roles->contains('name', $director)) {
+            return;
+        }
+        if ($target && $target->roles->contains('name', $director)) {
+            abort(403, 'დირექტორის ანგარიშს მხოლოდ დირექტორი ცვლის.');
+        }
+        $asked = $this->rolesFrom($request);
+        $directorId = Role::where('name', $director)->value('id');
+        foreach ($asked as $role) {
+            if ((string) $role === $director || ($directorId && ctype_digit((string) $role) && (int) $role === (int) $directorId)) {
+                abort(403, 'დირექტორის როლს მხოლოდ დირექტორი ანიჭებს.');
+            }
+        }
+    }
+
+    /**
+     * ფორმიდან მოსული როლები: მთავარი როლი (roles) და დამატებითი როლები (extra_roles[]) ერთად.
+     * ადრე ფორმა მხოლოდ ერთ როლს ინახავდა და ორმაგი როლის ანგარიშს (მაგ. თანამშრომელი + დირექტორი)
+     * შენახვისას მეორე როლი ეკარგებოდა.
+     */
+    private function rolesFrom(Request $request): array
+    {
+        $all = array_merge(
+            \Illuminate\Support\Arr::flatten((array) $request->input('roles', [])),
+            \Illuminate\Support\Arr::flatten((array) $request->input('extra_roles', []))
+        );
+        $all = array_filter(array_map(fn ($r) => is_scalar($r) ? trim((string) $r) : '', $all), fn ($r) => $r !== '');
+
+        return array_values(array_unique($all));
+    }
+
     public function index(Request $request)
     {
         if (currentUser()->id != 1 && !session()->pull('users_page_verified_once', false)) {
@@ -45,11 +85,19 @@ class AdminUserController extends Controller
 
     public function verifyPage(MessageService $messageService)
     {
+        // გვერდის განახლება ან არასწორი კოდი ახალ SMS-ს აღარ აგზავნის, სანამ წინა კოდი მოქმედია
+        $active = session('users_verification_code');
+        $until = session('users_verification_expires_at');
+        if ($active && $until && now()->lessThan($until)) {
+            return view('admin.pages.users.verify');
+        }
+
         $code = random_int(100, 999);
 
         session([
             'users_verification_code' => $code,
             'users_verification_expires_at' => now()->addMinutes(5),
+            'users_verification_tries' => 0,
         ]);
 
         $messageService->sms('595018749','მომხმარებლების გახსნის ('.currentUser()->full_name.') ვერიფიკაციის კოდი: '.$code);
@@ -85,6 +133,21 @@ class AdminUserController extends Controller
         }
 
         if ((string) $request->code !== (string) $sessionCode) {
+            // 5 არასწორი ცდის შემდეგ კოდი უქმდება (გამოცნობისგან დასაცავად)
+            $tries = (int) session('users_verification_tries', 0) + 1;
+            if ($tries >= 5) {
+                session()->forget([
+                    'users_verification_code',
+                    'users_verification_expires_at',
+                    'users_verification_tries',
+                ]);
+
+                return back()->withErrors([
+                    'code' => 'კოდი 5-ჯერ არასწორად შეიყვანეთ. გამოგზავნილია ახალი კოდი.'
+                ]);
+            }
+            session(['users_verification_tries' => $tries]);
+
             return back()->withErrors([
                 'code' => 'ვერიფიკაციის კოდი არასწორია.'
             ]);
@@ -345,6 +408,7 @@ class AdminUserController extends Controller
             'password' => 'required|same:confirm-password',
             'roles' => 'required'
         ]);
+        $this->guardDirector($request);
 
         $input = $request->all();
         $input['password'] = Hash::make($input['password']);
@@ -416,6 +480,7 @@ class AdminUserController extends Controller
             'password' => 'same:confirm-password',
             'roles' => 'required'
         ]);
+        $this->guardDirector($request, User::findOrFail($id));
 
         $input = $request->all();
     //    return $input;
@@ -429,7 +494,7 @@ class AdminUserController extends Controller
         $user->update($input);
         DB::table('model_has_roles')->where('model_id', $id)->delete();
 
-        $user->assignRole($request->input('roles'));
+        $user->assignRole($this->rolesFrom($request));
         $customerId = $infinatiIntegrationService->getCustomer($user->personal_num)->Result;
         if($customerId){
             $customerData = $user;
@@ -448,6 +513,7 @@ class AdminUserController extends Controller
 
     public function destroy($id)
     {
+        $this->guardDirector(request(), User::findOrFail($id));
         User::find($id)->delete();
         return redirect()->route('users.index')
             ->with('success', 'User deleted successfully');
@@ -456,6 +522,7 @@ class AdminUserController extends Controller
     public function disableUser(Request $request)
     {
         // return $request->all();
+        $this->guardDirector($request, User::find($request->id));
         try {
             $user = User::findOrFail($request->id);
             $cityId = $user->city_id;
@@ -475,6 +542,7 @@ class AdminUserController extends Controller
 
     public function deleteUser(Request $request)
     {
+        $this->guardDirector($request, User::find($request->id));
         try {
             User::findOrFail($request->id)->delete();
             return jsonResponse(['status' => 1]);

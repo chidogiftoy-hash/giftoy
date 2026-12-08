@@ -29,9 +29,17 @@ class IsAdmin
         // დირექტორის მიერ გამორთული ფუნქციის გვერდი პირდაპირი ბმულითაც არ იხსნება
         try {
             $route = $request->route();
+            // currentUser() optional()-ში გახვეულ ობიექტს აბრუნებს, GmFunctions კი ნამდვილ User-ს ითხოვს:
+            // ამის გამო შემოწმება შეცდომით მთავრდებოდა და ყველას ატარებდა. აქ ნამდვილი მომხმარებელი გვჭირდება.
+            $me = auth()->user();
+            // მთელი განყოფილება: შენახვა, რედაქტირება, წაშლა და ajax-იც — არა მხოლოდ მთავარი გვერდი.
+            // ამის გარეშე ნებისმიერ თანამშრომელს პირდაპირი მოთხოვნით შეეძლო სხვისი როლისა და პაროლის შეცვლა.
+            if ($route && !\App\Services\GmFunctions::areaAllowed($me, $route->getName())) {
+                abort(403, 'ეს ფუნქცია თქვენი როლისთვის გამორთულია.');
+            }
             if ($route && $request->isMethod('GET') && !$request->ajax()) {
                 $key = \App\Services\GmFunctions::keyForRoute($route->getName(), $route->parameters());
-                if ($key && !\App\Services\GmFunctions::allowed(currentUser(), $key)) {
+                if ($key && !\App\Services\GmFunctions::allowed($me, $key)) {
                     abort(403, 'ეს ფუნქცია თქვენი როლისთვის გამორთულია.');
                 }
             }

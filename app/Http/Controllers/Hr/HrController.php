@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Hr;
 use App\Http\Controllers\Controller;
 use App\Services\Hr\HrDirectory;
 use App\Services\Hr\HrEngine;
+use App\Services\Hr\HrMedia;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Throwable;
@@ -66,26 +67,57 @@ class HrController extends Controller
             $request->session()->save();
         }
 
-        $directory = \Illuminate\Support\Facades\Cache::remember("hr.directory", 300, fn () => HrDirectory::build());
+        $directory = HrDirectory::cached();
         if (!$directory['directorId']) {
             return $this->refuse(503, 'HR-ს ჯერ ადმინისტრატორი არ ჰყავს. მიანიჭეთ მომხმარებელს ადმინისტრატორის როლი.');
         }
 
+        $call = fn (string $m, string $p, string $query, array $hdrs, string $body) => $engine->handle([
+            'method' => $m,
+            'path' => $p,
+            'query' => $query,
+            'headers' => $hdrs,
+            'bodyBase64' => $body === '' ? '' : base64_encode($body),
+            'origin' => $origin,
+            'actor' => ['employeeId' => HrDirectory::employeeId($user), 'role' => $role],
+            'directory' => $directory,
+            'session' => $session,
+            'samples' => (bool) config('hr.samples'),
+            'exitUrl' => (string) config('hr.exit_url'),
+        ]);
+        // სერვერზე შენახული მონაცემი, ამ მომხმარებლის თვალით (ფოტოების აღსადგენად).
+        $fresh = function () use ($call): string {
+            $r = $call('GET', '/api/simulation/workspace', '', ['accept' => 'application/json'], '');
+
+            return $r['status'] === 200 ? $r['body'] : '';
+        };
+        $workspace = $path === '/api/simulation/workspace';
+
+        // შეტყობინების ფოტო: იტვირთება მხოლოდ მაშინ, როცა ეკრანზე ჩანს (იხ. App\Services\Hr\HrMedia).
+        if ($read && preg_match('#^/media/([a-z]+)/([^/]{1,120})$#', $path, $mm)) {
+            try {
+                $pic = HrMedia::picture($mm[1], rawurldecode($mm[2]), (string) $request->query('h', ''), $fresh);
+            } catch (Throwable $e) {
+                report($e);
+                $pic = null;
+            }
+            if (!$pic) {
+                return $this->refuse(404, 'ფოტო ვერ მოიძებნა.');
+            }
+
+            return response($pic[1], 200, ['Content-Type' => $pic[0], 'Cache-Control' => 'private, max-age=31536000, immutable', 'X-Content-Type-Options' => 'nosniff']);
+        }
+
         $hrT1 = microtime(true);
         try {
-            $result = $engine->handle([
-                'method' => $method,
-                'path' => $path,
-                'query' => (string) $request->getQueryString(),
-                'headers' => $headers,
-                'bodyBase64' => $read ? '' : base64_encode($request->getContent()),
-                'origin' => $origin,
-                'actor' => ['employeeId' => HrDirectory::employeeId($user), 'role' => $role],
-                'directory' => $directory,
-                'session' => $session,
-                'samples' => (bool) config('hr.samples'),
-                'exitUrl' => (string) config('hr.exit_url'),
-            ]);
+            $body = $read ? '' : $request->getContent();
+            if (!$read && $workspace) {
+                $body = HrMedia::restore($body, $fresh);
+            }
+            $result = $call($method, $path, (string) $request->getQueryString(), $headers, $body);
+            if ($read && $workspace && $result['status'] === 200) {
+                $result['body'] = HrMedia::shrink($result['body']);
+            }
         } catch (Throwable $e) {
             report($e);
             return $this->refuse(500, 'HR-ის მონაცემების ჩატვირთვა ან შენახვა ვერ მოხერხდა. სცადეთ ხელახლა.');
@@ -105,7 +137,18 @@ class HrController extends Controller
                 $reply[$name] = $value;
             }
         }
-if (is_string($result["body"])) { $result["body"] = preg_replace_callback("#([A-Za-z0-9_.-]+[.](?:js|css))[?]v=[0-9a-f]+#", function ($m) { $p = public_path("hr-app/" . $m[1]); return is_file($p) ? $m[1] . "?v=" . filemtime($p) : $m[0]; }, $result["body"]); }
+if (is_string($result["body"])) { $result["body"] = preg_replace_callback("#([A-Za-z0-9_.-]+[.](?:js|css))[?]v=[0-9a-f]+#", function ($m) {
+            $p = public_path("hr-app/" . $m[1]);
+            if (!is_file($p)) { return $m[0]; }
+            $v = filemtime($p);
+            // original-07.js თვითონ ტვირთავს /gm-hr.js-ს და /gm-hr.css-ს თავისივე ?v= ნომრით. სერვერი სტატიკურ ფაილებს
+            // ბრაუზერს 7 დღით ამახსოვრებინებს, ამიტომ ამ ორი ფაილის ცვლილებამაც ეს ნომერი უნდა შეცვალოს —
+            // თორემ ბრაუზერი ერთი კვირა ძველ gm-hr.js-ს იყენებს.
+            if ($m[1] === "original-07.js") {
+                foreach (["gm-hr.js", "gm-hr.css"] as $x) { $t = @filemtime(public_path($x)); if ($t && $t > $v) { $v = $t; } }
+            }
+            return $m[1] . "?v=" . $v;
+        }, $result["body"]); }
         return response($result['body'], $result['status'], $reply);
     }
 

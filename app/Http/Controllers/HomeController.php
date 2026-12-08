@@ -88,7 +88,10 @@ class HomeController extends Controller
                 break;
         }
 
-        $orders = $orders->get();
+        // gt: without a search or filter only the latest order is loaded (the page used to render every order at once);
+        // with a search/filter the result is capped so the page stays fast
+        $gtFiltered = $request->filled('search') || $request->filled('status') || $request->filled('period') || $request->filled('sort');
+        $orders = $orders->limit($gtFiltered ? 30 : 1)->get();
 
         $counts = [
             'all' => Order::where('user_id', $userId)->count(),

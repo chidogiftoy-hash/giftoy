@@ -2,6 +2,8 @@
 <html lang="ka_GE">
 
 <head>
+    <link rel="preload" href="/assets/fonts/FiraGO-Regular.woff2?v=2" as="font" type="font/woff2" crossorigin>
+    <meta name="csrf-token" content="{{ csrf_token() }}">
 
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -18,10 +20,19 @@
 
     @yield('metatags')
 
+    {{-- გვერდიდან გვერდზე გადასვლისას თეთრი ეკრანის ნაცვლად ძველი რჩება, სანამ ახალი არ დაიხატება --}}
+    <style>@view-transition{navigation:auto}::view-transition-old(root),::view-transition-new(root){animation-duration:.12s}</style>
+    <script type="speculationrules">{"prefetch":[{"where":{"and":[{"href_matches":"/*"},{"not":{"href_matches":["/logout*","/admin*","/hr*","/cart*","/checkout*","/pay*","/*/pay/*","/user/*"]}},{"not":{"selector_matches":"[data-no-prefetch],[target=_blank]"}}]},"eagerness":"moderate"}]}</script>
 
 
+
+    <link rel="stylesheet" href="/assets/css/bootstrap.min.css?v={{ @filemtime(public_path('assets/css/bootstrap.min.css')) ?: 1 }}" />
+    <link rel="stylesheet" href="/assets/css/normalize.css?v={{ @filemtime(public_path('assets/css/normalize.css')) ?: 1 }}" />
     <link rel="stylesheet" href="{{ asset('assets/css/app.min.css') }}?v={{ filemtime(public_path('assets/css/app.min.css')) }}" />
-      <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+    <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+    <link rel="preconnect" href="https://giftoy-admin.nebulahub.ai" crossorigin>
+      <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet" media="print" onload="this.media='all'">
+      <noscript><link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet"></noscript>
 
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.css" />
 
@@ -36,6 +47,63 @@
 
   gtag('config', 'G-NMDSY6E7Z2');
 </script>
+<style>
+@media (max-width: 991.98px) {
+    #siteHeader .hids-mob {
+        display: none !important;
+    }
+    #siteHeader > .container > .row {
+        flex-wrap: nowrap;
+    }
+    #siteHeader .col-4 {
+        flex: 1 1 auto;
+        min-width: 0;
+    }
+    #siteHeader .logo img {
+        max-width: 100%;
+        height: auto;
+    }
+    #siteHeader .col-8 {
+        flex: 0 0 auto;
+        width: auto;
+    }
+    #siteHeader .menu-tootgle-icon {
+        display: inline-flex;
+        justify-content: center;
+        align-items: center;
+    }
+}
+@media (min-width: 992px) {
+    #siteHeader > .container > .row {
+        display: grid;
+        grid-template-columns: auto auto minmax(0, 1fr) auto auto;
+        align-items: center;
+        column-gap: clamp(8px, 1vw, 18px);
+        margin-inline: 0;
+    }
+    #siteHeader > .container > .row > div {
+        width: auto;
+        min-width: 0;
+        padding-inline: 0;
+    }
+    #siteHeader .category-btn,
+    #siteHeader .phone-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        white-space: nowrap;
+        padding-inline: clamp(10px, 1vw, 20px);
+    }
+    #siteHeader .catalog-input-box,
+    #siteHeader .catalog-input-box input {
+        min-width: 0;
+    }
+    #siteHeader .icon-btn {
+        flex-shrink: 0;
+    }
+}
+</style>
 </head>
 
 <body>
@@ -128,11 +196,9 @@
       <path fill-rule="evenodd" d="M8 3.293l-6.646 6.647.708.707L8 4.707l5.938 5.94.708-.708z" />
     </svg>
   </button>
-  <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+  
   <script src="{{ asset('assets/js/bootstrap.bundle.min.js') }}?v={{ filemtime(public_path('assets/js/bootstrap.bundle.min.js')) }}"></script>
   <script src="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
   <script src="{{ asset('assets/js/apps.min.js') }}?v={{ filemtime(public_path('assets/js/apps.min.js')) }}"></script>
 
 @stack('js')
@@ -384,480 +450,6 @@ document.querySelectorAll(".mobile-category-toggle").forEach(function(btn){
 
 </script>
 
-<div class="giftoy-search-overlay"></div>
-
-<div class="giftoy-search-sheet">
-
-    <div class="giftoy-sheet-handle"></div>
-
-    <div class="giftoy-search-header">
-
-        <div>
-
-            <h4>
-
-                პროდუქტის ძიება
-
-            </h4>
-
-            <small>
-
-                მოძებნეთ სასურველი პროდუქტი
-
-            </small>
-
-        </div>
-
-        <button
-            id="closeGiftoySearch">
-
-            <i class="bi bi-x-lg"></i>
-
-        </button>
-
-    </div>
-
-    <div class="giftoy-search-body">
-
-        <!-- search input -->
-
-        <div class="giftoy-search-box">
-
-            <i class="bi bi-search"></i>
-
-            <input
-                id="mobileSearchInput"
-                type="text"
-                placeholder="პროდუქტის სახელი...">
-
-        </div>
-
-        <!-- category -->
-
-        <div class="giftoy-field">
-
-            <label>
-
-                კატეგორია
-
-            </label>
-
-            <select
-                id="mobileCategory"
-                class="form-select">
-
-                <option value="">
-
-                    ყველა კატეგორია
-
-                </option>
-
-                @foreach($categories as $category)
-
-                    <option
-                        value="{{ $category->infinati_category_id }}">
-
-                        {{ $category->title }}
-
-                    </option>
-
-                    @foreach($category->subCategories as $sub)
-
-                        <option
-                            value="{{ $sub->infinati_category_id }}">
-
-                            └ {{ $sub->title }}
-
-                        </option>
-
-                    @endforeach
-
-                @endforeach
-
-            </select>
-
-        </div>
-
-        <!-- price -->
-
-        <div class="giftoy-field">
-
-            <label>
-
-                ფასი
-
-            </label>
-
-            <div class="giftoy-price">
-
-                <input
-                    id="mobilePriceMin"
-                    class="form-control"
-                    type="number"
-                    placeholder="მინ">
-
-                <span>
-
-                    —
-
-                </span>
-
-                <input
-                    id="mobilePriceMax"
-                    class="form-control"
-                    type="number"
-                    placeholder="მაქს">
-
-            </div>
-
-        </div>
-
-        <!-- buttons -->
-
-        <div class="giftoy-buttons">
-
-            <button
-                id="mobileSearchButton"
-                class="btn btn-warning">
-
-                <i class="bi bi-search"></i>
-
-                ძიება
-
-            </button>
-
-            <button
-                id="mobileSearchReset"
-                class="btn btn-light">
-
-                გასუფთავება
-
-            </button>
-
-        </div>
-
-        <div id="mobileSearchResults">
-
-            <div class="giftoy-empty">
-
-                <i class="bi bi-search-heart"></i>
-
-                <h5>
-
-                    დაიწყეთ ძიება
-
-                </h5>
-
-                <p>
-
-                    შეიყვანეთ პროდუქტის სახელი
-
-                </p>
-
-            </div>
-
-        </div>
-
-    </div>
-
-</div>
-
-<script>
-
-$(function(){
-
-const sheet = $(".giftoy-search-sheet");
-
-const overlay = $(".giftoy-search-overlay");
-
-$(document).on("click",".mobile-search-btn",function(e){
-
-
-    e.preventDefault();
-
-    sheet.addClass("active");
-
-    overlay.addClass("active");
-
-    $("body").css({
-
-        overflow:"hidden"
-
-    });
-
-    setTimeout(function(){
-
-        $("#mobileSearchInput").focus();
-
-    },350);
-
-});
-
-function closeSearch(){
-
-    sheet.removeClass("active");
-
-    overlay.removeClass("active");
-
-    $("body").css({
-
-        overflow:""
-
-    });
-
-}
-
-$("#closeGiftoySearch").click(closeSearch);
-
-overlay.click(closeSearch);
-
-});
-$("#mobileSearchReset").click(function(){
-
-$("#mobileSearchInput").val("");
-
-$("#mobileCategory").val("");
-
-$("#mobilePriceMin").val("");
-
-$("#mobilePriceMax").val("");
-
-$("#mobileSearchResults").html(`
-
-    <div class="giftoy-empty">
-
-        <i class="bi bi-search-heart"></i>
-
-        <h5>
-
-            დაიწყეთ ძიება
-
-        </h5>
-
-        <p>
-
-            შეიყვანეთ პროდუქტის სახელი
-
-        </p>
-
-    </div>
-
-`);
-
-});
-function mobileLoading(){
-
-$("#mobileSearchResults").html(`
-
-    <div class="text-center py-5">
-
-        <div class="spinner-border text-warning"></div>
-
-        <h6 class="mt-3">
-
-            მიმდინარეობს ძიება...
-
-        </h6>
-
-    </div>
-
-`);
-
-}
-$("#mobileSearchButton").click(function(){
-
-mobileLoading();
-
-$.ajax({
-
-    url:"/products_ajax",
-
-    method:"GET",
-
-    data:{
-
-        category_id:$("#mobileCategory").val(),
-
-        title:$("#mobileSearchInput").val(),
-
-        price_min:$("#mobilePriceMin").val(),
-
-        price_max:$("#mobilePriceMax").val(),
-
-        sort_by:""
-
-    },
-
-    success:function(response){
-
-        renderMobileProducts(response.data);
-
-    }
-
-});
-
-});
-
-function renderMobileProducts(products){
-
-let html = "";
-
-// CURRENT SEARCH VALUES
-let title = $("#mobileSearchInput").val().trim();
-let category = $("#mobileCategory").val();
-let priceMin = $("#mobilePriceMin").val();
-let priceMax = $("#mobilePriceMax").val();
-
-
-// FULL PRODUCTS PAGE URL
-let params = new URLSearchParams();
-
-if(title){
-    params.append("title", title);
-}
-
-if(category){
-    params.append("category_id", category);
-}
-
-if(priceMin){
-    params.append("price_min", priceMin);
-}
-
-if(priceMax){
-    params.append("price_max", priceMax);
-}
-
-let showAllUrl = "{{ route('products') }}";
-
-if(params.toString()){
-    showAllUrl += "?" + params.toString();
-}
-
-
-// SHOW ALL BUTTON
-if(products.length > 0){
-
-    html += `
-
-        <div class="mobile-show-all">
-
-            <a href="${showAllUrl}"
-               class="mobile-show-all-btn">
-
-                <span>
-                    ყველა შედეგის ნახვა
-                </span>
-
-                <i class="bi bi-arrow-right"></i>
-
-            </a>
-
-        </div>
-
-    `;
-
-}
-
-
-// PRODUCTS
-products.forEach(function(product){
-
-    let route = "{{ route('product.detail',[':id',':slug']) }}";
-
-    route = route.replace(":id", product.id);
-    route = route.replace(":slug", product.slug);
-
-    html += `
-
-        <div class="giftoy-product">
-
-            <div class="giftoy-product-image">
-
-                <a href="${route}">
-
-                    <img src="${product.get_thumb_image}">
-
-                </a>
-
-            </div>
-
-
-            <div class="giftoy-product-info">
-
-                <small>
-                    კოდი ${product.barcode}
-                </small>
-
-                <h5>
-                    ${product.title}
-                </h5>
-
-
-                <div class="giftoy-product-bottom">
-
-                    <div>
-
-                        <div class="price">
-                            ${product.sale_price}₾
-                        </div>
-
-                        ${
-                            product.sale_price < product.price
-                            ?
-                            `<del>${Number(product.price).toFixed(2)}₾</del>`
-                            :
-                            ""
-                        }
-
-                    </div>
-
-
-                    <button
-                        class="giftoy-cart add-to-cart"
-                        data-id="${product.id}">
-
-                        <i class="bi bi-cart"></i>
-
-                    </button>
-
-                </div>
-
-            </div>
-
-        </div>
-
-    `;
-
-});
-
-
-// EMPTY
-if(products.length === 0){
-
-    html = `
-
-        <div class="giftoy-empty">
-
-            <i class="bi bi-search"></i>
-
-            <h5>
-                პროდუქტი ვერ მოიძებნა
-            </h5>
-
-        </div>
-
-    `;
-
-}
-
-
-$("#mobileSearchResults").html(html);
-
-}
-
-</script>
-
 @auth
 
 <div class="giftoy-account-overlay"></div>
@@ -1070,7 +662,7 @@ $(".giftoy-account-overlay").click(closeAccount);
 
 
 <script>window.GIFTOY_CHAT_API = "https://giftoy-admin.nebulahub.ai";</script>
-<script src="https://giftoy-admin.nebulahub.ai/widget.js"></script>
+<script defer src="https://giftoy-admin.nebulahub.ai/widget.js"></script>
 <style>
     #giftoy-chat-bubble {
         bottom:100px!important;
@@ -1090,6 +682,9 @@ $(".giftoy-account-overlay").click(closeAccount);
 </style>
 
 
+@include('website.layouts.catalog-hints')
+@include('website.layouts.gt-fix')
+@include('website.layouts.gt-fresh')
 </body>
 
 </html>

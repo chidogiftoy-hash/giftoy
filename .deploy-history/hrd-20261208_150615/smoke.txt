@@ -1,0 +1,3 @@
+cli ok
+daemon ok
+SMOKE_OK

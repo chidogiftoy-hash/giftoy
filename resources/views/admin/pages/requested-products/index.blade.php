@@ -13,6 +13,9 @@
 @endpush
 
 @section('content')
+@if($isRequestAdmin)
+@include('admin.pages.requested-products.search-demand')
+@endif
 <style>
 
     :root {
@@ -1015,6 +1018,13 @@
                                 <span id="descriptionCounter">0/50</span>
 
                             </div>
+                            @include('admin.pages.requested-products.pick-catalog')
+                            <label class="form-label mt-2" for="request-outcome">მიიღო მომხმარებელმა პროდუქტი?</label>
+                            <select class="form-select mb-2" name="outcome" id="request-outcome">
+                                <option value="">არ არის მითითებული</option>
+                                <option value="supplied" @selected(old('outcome') === 'supplied')>მივაწოდე</option>
+                                <option value="not_supplied" @selected(old('outcome') === 'not_supplied')>ვერ მივაწოდე</option>
+                            </select>
 
                             <div
 
@@ -1186,6 +1196,7 @@
                     </div>
 
                     <div class="card-body p-0" id="topProductsBody">
+
 
                         @forelse($topRequestedProducts as $index => $topItem)
 
@@ -1649,6 +1660,10 @@
                                 <tbody>
 
                                 @forelse($requestedProducts as $item)
+                                    @if($item->from_web)
+                                    <tr><td data-label="#">—</td><td data-label="წყარო">საიტის ძიება</td><td data-label="საწყობი">—</td><td data-label="აღწერა">{{ $item->description }}</td><td data-label="თარიღი">{{ $item->created_at->format('d.m.Y H:i') }}</td><td></td></tr>
+                                    @continue
+                                    @endif
 
                                     <tr>
 

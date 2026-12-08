@@ -2,7 +2,7 @@
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
 <head>
     <meta charset="utf-8"/>
-    <title>@yield('title', config('hr.company', 'CHIDO'))</title>
+    <title>@hasSection('title')@yield('title') · {{ config('hr.company', 'CHIDO') }}@else{{ config('hr.company', 'CHIDO') }}@endif</title>
     <meta name="viewport"
 content="width=device-width,
 initial-scale=1,
@@ -22,6 +22,8 @@ user-scalable=no">
     <script src="https://code.jquery.com/jquery-3.6.1.min.js"></script>
     @stack('css')
 <script src="/gm-shell.js?v={{ @filemtime(public_path('gm-shell.js')) ?: 1 }}"></script>
+<link rel="stylesheet" href="/gm-fix.css?v={{ @filemtime(public_path('gm-fix.css')) ?: 1 }}">
+<script src="/gm-fix.js?v={{ @filemtime(public_path('gm-fix.js')) ?: 1 }}"></script>
 </head>
 
 <body data-sidebar="dark" data-layout-mode="light">

@@ -5,7 +5,7 @@
 @endpush
 @section('content')
 <div class="page-content"><div class="container-fluid">
-<h4 class="mb-4">საკითხის ტიპები</h4>
+
 @if($message = Session::get('success'))<div class="alert alert-success">{{ $message }}</div>@endif
 <div class="card"><div class="card-body"><div class="table-responsive">
 <table id="ticket-subjects" class="table table-bordered w-100">

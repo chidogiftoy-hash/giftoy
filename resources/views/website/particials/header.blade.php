@@ -153,19 +153,11 @@
 
         </div>
 
-        <div class="col-lg-5 hids-mob">
+        <div class="col-lg-5 d-none d-lg-block">
 
-          <div class="search-wrapper">
-
-            <input type="text" class="form-control product_name" placeholder="ჩაწერეთ სიტყვა ან კოდი...">
-
-            <button class="search-btn">
-              <i class="bi bi-search"></i>
-            </button>
-
-          </div>
-
-            <div class="productList"></div>
+          <button type="button" class="catalog-launch-wide" data-open-catalog aria-haspopup="dialog" aria-controls="catalogDialog">
+            <i class="bi bi-search" aria-hidden="true"></i> პროდუქტის ძიება
+          </button>
 
         </div>
 
@@ -183,6 +175,7 @@
 
         <div class="col-lg-1 col-8 d-flex justify-content-end gap-2">
 
+          <button type="button" class="catalog-launch-small icon-btn" data-open-catalog aria-label="პროდუქტის ძიება" aria-haspopup="dialog" aria-controls="catalogDialog"><i class="bi bi-search" aria-hidden="true"></i></button>
           <a href="javascript:0;" class="icon-btn" id="gtOpenCart">
 
             <span class="cart-count" id="cart_count">{{ $carts->count() }}</span>
@@ -678,15 +671,7 @@ document.addEventListener('DOMContentLoaded', function () {
         <span>აქციები</span>
 
     </a>
-    <a href="javascript:void(0)"
-   class="nav-item mobile-search-btn"
-  >
 
-<i class="bi bi-search"></i>
-
-<span>ძიება</span>
-
-</a>
 
 @guest
 <a href="{{ route('login') }}" class="nav-item">
@@ -706,167 +691,3 @@ document.addEventListener('DOMContentLoaded', function () {
 
 </nav>
   <script src="https://code.jquery.com/jquery-3.7.1.min.js" ></script>
-  <script>
-let debounceTimer;
-
-function fetchProducts() {
-
-    clearTimeout(debounceTimer);
-
-    debounceTimer = setTimeout(function () {
-
-        let query = $('.product_name').val().trim();
-        let category_id = $('.category_filter').val() || '';
-
-        if (query.length < 2 && category_id === '') {
-
-            $('.productList').fadeOut(200,function(){
-
-                $(this).html('');
-
-            });
-
-            return;
-        }
-
-        $.ajax({
-
-            url: "{{ route('fetch.products') }}",
-
-            method: "POST",
-
-            data: {
-
-                query: query,
-
-                category_id: category_id,
-
-                _token: "{{ csrf_token() }}"
-
-            },
-
-            beforeSend: function () {
-
-                $('.productList').html(`
-
-                    <div class="search-loading">
-
-                        <div class="spinner-border text-warning"></div>
-
-                        <p>ვეძებთ პროდუქტებს...</p>
-
-                    </div>
-
-                `).fadeIn(150);
-
-            },
-
-            success: function (data) {
-
-let query = $('.product_name').val().trim();
-let category_id = $('.category_filter').val() || '';
-
-if($.trim(data) === ''){
-
-    $('.productList').html(`
-
-        <div class="search-empty">
-
-            <i class="bi bi-search"></i>
-
-            <h5>პროდუქტი ვერ მოიძებნა</h5>
-
-            <p>სცადეთ სხვა სიტყვა</p>
-
-        </div>
-
-    `);
-
-}else{
-
-    let showAllUrl = "{{ route('products') }}"
-        + "?title=" + encodeURIComponent(query);
-
-    if(category_id !== ''){
-        showAllUrl += "&category_id=" + encodeURIComponent(category_id);
-    }
-
-    let showAllButton = `
-
-        <div class="search-show-all">
-
-            <a href="${showAllUrl}" class="search-show-all-btn">
-
-                <span>
-                    ყველა შედეგის ნახვა
-                </span>
-
-                <i class="bi bi-arrow-right"></i>
-
-            </a>
-
-        </div>
-
-    `;
-
-    $('.productList')
-        .hide()
-        .html(showAllButton + data)
-        .fadeIn(200);
-}
-},
-
-            error: function () {
-
-                $('.productList').html(`
-
-                    <div class="search-empty">
-
-                        <i class="bi bi-exclamation-circle"></i>
-
-                        <h5>შეცდომა</h5>
-
-                        <p>გთხოვთ სცადოთ თავიდან.</p>
-
-                    </div>
-
-                `);
-
-            }
-
-        });
-
-    },300);
-
-}
-
-$('.product_name').on('keyup',fetchProducts);
-
-$(document).on('change','.category_filter',fetchProducts);
-
-
-// Hide dropdown when clicking outside
-
-$(document).on('click',function(e){
-
-    if(!$(e.target).closest('.search-wrapper,.productList').length){
-
-        $('.productList').fadeOut(150);
-
-    }
-
-});
-
-
-// Show again if input already has text
-
-$('.product_name').on('focus',function(){
-
-    if($(this).val().length>=2){
-
-        $('.productList').fadeIn(150);
-
-    }
-
-});
-  </script>

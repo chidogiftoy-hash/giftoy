@@ -1,0 +1,2 @@
+cli ok
+SMOKE_OK

@@ -671,13 +671,8 @@ class AdminOrderController extends Controller
 
         $userTel = $order->user->tel;
         $orderId = $order->order_number;
-        $order->update(['status' => $request->select,'tracking_code' => $tracking]);
-        $order->order_logs()->create([
-            'status' => $request->select,
-            'user_id' => currentUser()->id,
-            'comment' => $comment
-        ]);
-        if($request->select == 3){
+        $code = $this->saveOrderStatus($order, (int)$request->select, ['tracking_code'=>$tracking], $comment, $messageService);
+        if($request->select == 3 && $code === null && (int)$order->order_type !== 2){
             $messageService->sms($userTel,'თქვენი შეკვეთა ('.$orderId.') გამზადებულია');
         }
         if($err == 1){
@@ -689,10 +684,62 @@ class AdminOrderController extends Controller
         return jsonResponse(['status' => 0,'msg' => $msg]);
     }
 
+    /**
+     * სტატუსის შენახვა (2026-12-08): „ადგილიდან გატანის“ შეკვეთა „გამზადებულზე“ (3) გადასვლისას იღებს 4-ნიშნა კოდს (ფილიალში უნიკალური,
+     * ბაზაში მხოლოდ ჰეში) და მომხმარებელს SMS მიდის. „დასრულებული“ (4) ასეთ შეკვეთაზე მხოლოდ კოდით (/gm-pickup/release).
+     * აბრუნებს გაგზავნილ კოდს ან null-ს.
+     */
+    private function saveOrderStatus(Order $order, int $next, array $changes, ?string $comment, MessageService $messageService): ?string
+    {
+        $code = DB::transaction(function () use ($order,$changes,$next,$comment) {
+            $locked = Order::whereKey($order->id)->lockForUpdate()->firstOrFail();
+            $customerOrder = (int)$locked->order_type === 2; // კოდი მხოლოდ „ადგილიდან გატანას“ (მიწოდება და შიდა გადატანა ძველებურად)
+            $sameStatus = (int)$locked->status === $next;
+            $stock = (int)($locked->admin_stock_id ?: $locked->stock_id);
+            $table = DB::table('order_pickups');
+            $row = $customerOrder ? (clone $table)->where('order_id',$locked->id)->first() : null;
+            // კოდიანი შეკვეთა სრულდება მხოლოდ კოდით; კოდამდე (ატვირთვამდე) გამზადებული ან SMS-ჩავარდნილი — ძველებურად
+            abort_if($customerOrder && $next === 4 && !$sameStatus && $row && $row->code_hash, 422, 'გაცემისთვის შეიყვანეთ კოდი');
+            $code = null;
+            if ($customerOrder && $next === 3 && (!$sameStatus || !$row || !$row->code_hash)) {
+                abort_unless($stock > 0,422,'ფილიალი ვერ მოიძებნა');
+                for ($attempt=0; $attempt<20; $attempt++) {
+                    $code = str_pad((string)random_int(0,9999),4,'0',STR_PAD_LEFT);
+                    $digest = hash_hmac('sha256',$stock.':'.$code,config('app.key'));
+                    try {
+                        $table->updateOrInsert(['order_id'=>$locked->id],['code_hash'=>$digest,'issued_stock_id'=>$stock,'released_at'=>null,'released_by'=>null]);
+                        break;
+                    } catch (\Illuminate\Database\QueryException $e) {
+                        if (($e->errorInfo[1] ?? null) != 1062 || $attempt === 19) {throw $e;}
+                    }
+                }
+            } elseif ($next !== 3 && $row && $row->code_hash) {
+                $table->where('order_id',$locked->id)->update(['code_hash'=>null]);
+            }
+            $locked->update(['status'=>$next] + $changes);
+            if (!$sameStatus) {
+                $locked->order_logs()->create(['status'=>$next,'user_id'=>currentUser()->id,'comment'=>$comment]);
+            }
+            return $code;
+        });
+        if ($code !== null) {
+            try {
+                $messageService->sms($order->user->tel,'თქვენი შეკვეთა №'.$order->order_number.' მზადაა. გაცემის კოდი: '.$code.'.');
+            } catch (\Throwable $error) {
+                $stock = (int)($order->admin_stock_id ?: $order->stock_id);
+                DB::table('order_pickups')->where('order_id',$order->id)
+                    ->where('code_hash',hash_hmac('sha256',$stock.':'.$code,config('app.key')))
+                    ->update(['code_hash'=>null]);
+                throw $error;
+            }
+        }
+        return $code;
+    }
+
     public function update(Request $request,MessageService $messageService,$id)
     {
 //        return $request->all();
-        $data = $request->except('city','address','type');
+        $data = $request->except('city','address','type','status');
         $order = Order::findOrFail($id);
 		// return $order;
         $shipping_address = json_decode($order->shipping_address);
@@ -706,7 +753,12 @@ class AdminOrderController extends Controller
         ];
         $data['shipping_address'] = json_encode($shipping_address);
 		// return $data;
-        $order->update($data);
+        if ($request->filled('status')) {
+            $request->validate(['status'=>'integer']);
+            $this->saveOrderStatus($order,(int)$request->status,$data,$request->input('comment'),$messageService);
+        } else {
+            $order->update($data);
+        }
         if($order->order_type == 3){
 			return redirect(route('admin.orders.index',[3,$request->type]))->with('success','შეკვეთა წარმატებით განახლდა!');
 		}

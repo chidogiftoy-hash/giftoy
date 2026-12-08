@@ -1,16 +1,4 @@
 
-<script>
-
-    document.querySelector(".search-btn").addEventListener("click", function () {
-
-      let value = document.querySelector(".search-wrapper input").value;
-
-      console.log(value);
-
-    });
-
-  </script>
-
   <script>
 document.addEventListener("DOMContentLoaded",function(){
 

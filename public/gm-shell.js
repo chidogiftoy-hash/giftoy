@@ -227,6 +227,24 @@
       t.innerHTML = '<main class="main">' + topHtml + '</main>';
       [].forEach.call(t.querySelectorAll('*'), function (e) { e.setAttribute('data-gthb', '1'); });
       [].forEach.call(t.querySelectorAll('.tb-nb.on'), function (e) { e.classList.remove('on'); });   // მართვის გვერდზე HR-ის პუნქტი მონიშნული არ უნდა იყოს
+      // „უკან“ ღილაკი ყველა მართვის გვერდზე: HR-იდან გადმოღებულ ზოლში ის ან არ იყო, ან დაჭერაზე არაფერს აკეთებდა.
+      [].forEach.call(t.querySelectorAll('.tb-back,#gm-bk'), function (e) { e.remove(); });
+      [].forEach.call(t.querySelectorAll('[data-gm-hid]'), function (e) { e.style.display = ''; e.removeAttribute('data-gm-hid'); });
+      var gbar = t.querySelector('.topbar') || t.querySelector('.dtop');
+      if (gbar) {
+        var gbk = d.createElement('button');
+        gbk.type = 'button'; gbk.id = 'gm-bk'; gbk.setAttribute('aria-label', 'უკან'); gbk.setAttribute('data-gthb', '1');
+        gbk.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg><span>უკან</span>';
+        gbk.style.cssText = 'display:inline-flex;align-items:center;justify-content:center;gap:3px;flex:0 0 auto;min-width:42px;height:42px;padding:0 10px 0 8px;margin:0 4px;border:0;border-radius:12px;background:var(--accent-soft,#efeaf9);color:var(--accent,#6d4fd1);font:inherit;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap';
+        gbk.firstChild.style.cssText = 'width:18px;height:18px';
+        if (window.innerWidth <= 430) gbk.lastChild.style.display = 'none';
+        gbk.addEventListener('click', function (e) { e.preventDefault(); goBack(); });
+        // ვიწრო ეკრანზე ლოგოს ადგილს იკავებს (მთავარი ქვედა ზოლშიც არის), თორემ ზოლი ეკრანში არ ეტევა
+        var ghm = gbar.querySelector('.tb-home');
+        if (ghm && window.innerWidth <= 430) ghm.style.setProperty('display', 'none', 'important');
+        var gbg = gbar.querySelector('.burger');
+        gbar.insertBefore(gbk, gbg ? gbg.nextSibling : gbar.firstChild);
+      }
       wire(t);
       d.body.insertBefore(t, d.body.firstChild);
     }

@@ -1,0 +1,40 @@
+// Smoke test on made-up data only (never the real HR folder):
+// node smoke.mjs <codeDir with hr-engine/*> <empty dataDir> [cli-only]
+import { spawn, spawnSync } from 'node:child_process';
+import net from 'node:net';
+import fs from 'node:fs';
+import path from 'node:path';
+const [code, data, mode] = process.argv.slice(2);
+const eng = path.join(code, 'hr-engine');
+fs.mkdirSync(data, { recursive: true });
+const people = [['t1', 'admin'], ['t2', 'manager'], ['t3', 'employee']].map(([id, role], i) => ({ id, firstName: 'ტესტ' + i, lastName: 'პირი', role, unitId: 'b1', phone: '', email: '', pid: '', hireDate: '2026-01-01' }));
+const input = (p, extra = {}) => ({ method: 'GET', path: p, query: '', headers: { accept: '*/*', ...(extra.headers || {}) }, bodyBase64: '', origin: 'https://smoke.test', actor: { employeeId: extra.actor || 't1', role: 'admin' }, directory: { company: 'SMOKE', directorId: 't1', branches: [{ id: 'b1', name: 'ტესტ', code: 'B1' }], employees: people }, session: 'smoke-' + (extra.actor || 't1'), samples: false, exitUrl: '/', dataDir: data, prefix: '/hr', assetPrefix: '/hr-app' });
+let d = null;
+const fail = m => { try { d?.kill('SIGKILL'); } catch { } console.log('SMOKE_FAIL ' + m); process.exit(1); };
+const cli = inp => { const r = spawnSync(process.execPath, [path.join(eng, 'run.mjs')], { input: JSON.stringify(inp), maxBuffer: 1 << 27 }); if (r.status !== 0) fail('cli exit ' + r.status + ' ' + String(r.stderr).slice(0, 300)); return JSON.parse(r.stdout); };
+const body = o => Buffer.from(o.bodyBase64 || '', 'base64').toString('utf8');
+let w = cli(input('/api/simulation/workspace'));
+if (w.status !== 200 || JSON.parse(body(w)).employees.length !== 3) fail('cli workspace ' + w.status);
+const h = cli(input('/training'));
+if (h.status !== 200 || !/^text\/html/.test(h.headers['content-type'] || '')) fail('cli page ' + h.status);
+if (cli(input('/')).status !== 302) fail('cli redirect');
+console.log('cli ok');
+if (mode === 'cli-only') { console.log('SMOKE_OK'); process.exit(0); }
+const sock = path.join(data, 'engine.sock');
+d = spawn(process.execPath, [path.join(eng, 'daemon.mjs'), sock], { stdio: 'ignore' });
+for (let i = 0; i < 100 && !fs.existsSync(sock); i++) await new Promise(r => setTimeout(r, 100));
+if (!fs.existsSync(sock)) fail('daemon did not start');
+const ask = inp => new Promise((res, rej) => { const c = net.connect(sock); const p = []; c.on('data', x => p.push(x)); c.on('end', () => { try { res(JSON.parse(Buffer.concat(p))); } catch (e) { rej(e); } }); c.on('error', rej); c.end(JSON.stringify(inp)); });
+const a = await ask(input('/api/simulation/workspace'));
+if (a.status !== 200 || body(a) !== body(cli(input('/api/simulation/workspace')))) fail('daemon workspace differs from cli');
+const n = await ask(input('/api/simulation/workspace', { headers: { 'if-none-match': a.headers.etag } }));
+if (n.status !== 304) fail('daemon 304 ' + n.status);
+const e = await ask(input('/api/simulation/workspace', { actor: 't3' }));
+if (e.status !== 200) fail('daemon employee ' + e.status);
+const g = await ask(input('/training'));
+if (g.status !== 200 || body(g) !== body(h)) fail('daemon page');
+console.log('daemon ok');
+d.kill('SIGTERM');
+await new Promise(r => d.once('exit', r));
+if (fs.existsSync(sock)) fail('socket left after stop');
+console.log('SMOKE_OK');

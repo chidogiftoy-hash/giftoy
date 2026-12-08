@@ -1,0 +1,2 @@
+table=yes cols=order_id,code_hash,issued_stock_id,released_by,released_at method=saveOrderStatus
+PICKUP_SMOKE_OK
