@@ -1,4 +1,4 @@
-window.__gmHr=45;/* ვერსიის ნიშანი: მენიუ (gm-nav.js) ამით ცნობს, რომ ბრაუზერში ძველი ასლია და ერთხელ განაახლებს */
+window.__gmHr=46;/* ვერსიის ნიშანი: მენიუ (gm-nav.js) ამით ცნობს, რომ ბრაუზერში ძველი ასლია და ერთხელ განაახლებს */
 ;(function(){/* V42 (Claude, 2026-12-08): სისწრაფე.
    1) სამუშაო სივრცის ჩამოტვირთვა იწყება gm-hr.js-ის ჩატვირთვისთანავე (DOMContentLoaded-ის ლოდინის გარეშე) — ~0.2 წმ.
    2) სერვერზე ზედმეტი შემოწმებები აღარ მიდის: დამალულ ჩანართში და როცა /hr-pulse.txt არ შეცვლილა (ბოლო რეალური
@@ -763,6 +763,7 @@ function load(path){if(busy[path]||(T[path]&&Date.now()-T[path]<60000))return;bu
 var parts=path.split('/'),u='/admin/orders/ajax/'+parts[3]+'/'+parts[4];
 token(path).then(function(tk){var b=new URLSearchParams();b.append('_token',tk);b.append('draw','1');b.append('start','0');b.append('length','1');
 [1,2].forEach(function(x){b.append('order_type[]',x)});[2,3].forEach(function(x){b.append('status[]',x)});[1,2,3].forEach(function(x){b.append('payment_status[]',x)});
+/* 2026-12-08: „შეკვეთის გაგზავნის“ სია ნაგულისხმევად მხოლოდ გაუწერავს აჩვენებს („გაწერილი: კი“) — ფილაც იგივეს ითვლის */if(parts[4]==='2')b.append('is_completed','1');
 return fetch(u,{method:'POST',credentials:'same-origin',headers:{'X-CSRF-TOKEN':tk,'X-Requested-With':'XMLHttpRequest',Accept:'application/json','Content-Type':'application/x-www-form-urlencoded;charset=UTF-8'},body:b.toString()})})
 .then(function(r){if(r.status===419){tok=null}if(!r.ok)throw 0;return r.json()}).then(function(j){var n=+(j&&(j.recordsFiltered!=null?j.recordsFiltered:j.recordsTotal));C[path]=isFinite(n)?n:null;try{sessionStorage.setItem('gm_lstcnt',JSON.stringify(C))}catch(e){}busy[path]=false;paint()})
 .catch(function(){busy[path]=false;C[path]=null})}
