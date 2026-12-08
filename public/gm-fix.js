@@ -128,12 +128,12 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 }catch(e){}
 })();
 
-;(function(){/* ტელეფონი · „შეკვეთის აგროვება“ (/admin/orders/3/2), 2026-12-08: ბარათი — ნომერი და სტატუსი, ვინ შეუკვეთა (სახელი + ტელეფონი),
+;(function(){/* ტელეფონი და კომპიუტერი · „შეკვეთის აგროვება“ (/admin/orders/3/2), 2026-12-08: ბარათი — ნომერი და სტატუსი, ვინ შეუკვეთა (სახელი + ტელეფონი),
    მარშრუტი (გამგზავნი → მიმღები საწყობი), „ჩატი“ მიმღებ საწყობთან, „მიმდინარე საკითხები“ (ღია საკითხები, სადაც შეკვეთის ნომერი წერია),
    „შეკვეთის აგროვება“ და „•••“ — ქვემოდან ამომავალი სია ყველა არსებული მოქმედებით. მონაცემები და ბმულები იგივეა. */
 try{
 if(!/^\/admin\/orders\/3\/2\/?$/.test(location.pathname))return;
-if(!window.matchMedia||!window.matchMedia('(max-width: 767px)').matches)return;
+var PH=!!(window.matchMedia&&window.matchMedia('(max-width: 767px)').matches); /* კომპიუტერზეც იგივე ბარათი — ერთ ხაზად (2026-12-08) */
 var P='#6d4fd1',H='html.gm-snd ',T=H+'#blogs.o-cards ';
 var css=
 H+'.page-title-box{display:flex!important;align-items:baseline;justify-content:space-between;gap:10px;padding:6px 2px 10px!important}'+
@@ -201,8 +201,56 @@ T+'td:nth-child(7)>.o-acts{display:none!important}'+
 '#gm-sheet .sh-i.grn{color:#2e7d32}#gm-sheet .sh-i.grn svg{color:#2e7d32}'+
 '#gm-sheet .sh-i small{display:block;margin-top:2px;font-size:13px;font-weight:500;color:#5a5470}'+
 '#gm-sheet .sh-e{padding:10px 2px 16px;font-size:15px;color:#5a5470}';
+if(!PH){var D='html.gm-snd-d ',B=D+'#blogs ',L='1px solid #eeeaf4';css+=
+D+'#blogs{display:block!important;width:100%!important;border:0!important;margin:0!important;white-space:normal!important}'+
+B+'thead{display:none!important}'+
+B+'tbody{display:block!important;border:0!important}'+
+B+'tbody tr{display:grid!important;grid-template-columns:150px minmax(150px,220px) minmax(230px,1fr) auto;grid-template-areas:"num user stock status" "act act act act";align-items:center;padding:16px 10px!important;border:1px solid #e6e1f0!important;border-radius:20px!important;background:#fff!important;box-shadow:0 1px 2px rgba(30,20,60,.04)!important;margin-bottom:14px!important;cursor:default!important}'+
+B+'tbody tr.o-done{background:#f1faef!important;border-color:#bfe3c6!important}'+
+B+'tbody tr.child{display:none!important}'+
+B+'tbody td{display:block!important;width:auto!important;min-width:0!important;padding:6px 18px!important;border:0!important;background:transparent!important;background-image:none!important;box-shadow:none!important;white-space:normal!important;vertical-align:middle}'+
+B+'tbody td:nth-child(1),'+B+'tbody td:nth-child(6){display:none!important}'+
+B+'tbody td:nth-child(2){grid-area:num;padding-left:14px!important}'+
+B+'tbody td:nth-child(4){grid-area:user;border-left:'+L+'!important}'+
+B+'tbody td:nth-child(3){grid-area:stock;border-left:'+L+'!important;font-size:14px}'+
+B+'tbody td:nth-child(5){grid-area:status;border-left:'+L+'!important;text-align:center}'+
+B+'tbody td:nth-child(7){grid-area:act;display:flex!important;align-items:center;justify-content:flex-end;gap:10px;margin-top:12px;padding-top:14px!important;border-top:'+L+'!important}'+
+B+'tbody td.dataTables_empty{display:block!important;grid-column:1/-1;text-align:center;color:#7a7386}'+
+B+'td:nth-child(5)>.badge,'+B+'td:nth-child(7)>.o-acts,'+B+'td:nth-child(4)>.o-addr,'+B+'td:nth-child(4)>.o-type{display:none!important}'+
+B+'.o-num{font-size:22px!important;font-weight:800!important;line-height:1.15;color:#14121f}'+
+B+'.o-num::before{content:"#"}'+
+B+'.o-dt{display:block;margin-top:4px;font-size:13.5px!important;color:#5a5470}'+
+B+'td:nth-child(4)>.o-name{display:block!important;font-size:17px!important;font-weight:800!important;color:#14121f!important;line-height:1.25;overflow-wrap:anywhere}'+
+B+'td:nth-child(4)>.o-tel{display:inline-block!important;margin-top:4px;font-size:16px!important;font-weight:700!important;color:'+P+'!important;text-decoration:none!important}'+
+D+'.rc-rt b{font-size:15.5px}'+
+D+'.sn-row{margin:0;flex:none}'+
+D+'.sn-b{height:50px}'+
+D+'.sn-iss{flex:none;flex-direction:row-reverse}'+
+D+'.rc-bar{flex:none}'+
+D+'.rc-go{flex:none;height:50px;padding:0 20px;font-size:15.5px;white-space:nowrap}'+
+D+'.rc-more{width:52px;height:50px}'+
+'@media(min-width:1500px){'+
+B+'tbody tr{grid-template-columns:150px minmax(150px,210px) minmax(230px,1fr) auto auto;grid-template-areas:"num user stock status act"}'+
+B+'tbody td:nth-child(7){margin-top:0;padding-top:6px!important;border-top:0!important;border-left:'+L+'!important}'+
+D+'.sn-iss span:last-child{white-space:normal;max-width:108px;line-height:1.2;text-align:center}'+
+'}'+
+/* ძებნა და „ფილტრი“ ერთ ხაზზე; ფილტრები იხსნება ღილაკით */
+D+'#blogs_wrapper>.row:first-child>div{flex:0 0 100%!important;max-width:100%!important;width:100%!important}'+
+D+'#blogs_filter{display:flex!important;align-items:center;gap:14px;margin:0 0 18px!important}'+
+D+'#blogs_filter label{flex:1 1 auto;width:auto!important}'+
+D+'.sn-flt{flex:none;display:inline-flex;align-items:center;gap:10px;height:52px;padding:0 18px;border:1px solid #e3def0;border-radius:16px;background:#fff;color:#1f1a33;font-size:16px;font-weight:600;font-family:inherit;cursor:pointer}'+
+D+'.sn-flt svg{width:22px;height:22px;flex:none}'+
+D+'.sn-flt svg:last-child{width:18px;height:18px;margin-left:26px;transition:transform .15s}'+
+'html.gm-snd-d.gm-snd-fo .sn-flt{border-color:'+P+'}html.gm-snd-d.gm-snd-fo .sn-flt svg:last-child{transform:rotate(180deg)}'+
+'html.gm-snd-d:not(.gm-snd-fo) .gm-snd-frow{display:none!important}'+
+D+'.gm-snd-frow{background:#fff;border:1px solid #e6e1f0;border-radius:16px;padding:14px 8px;margin:0 0 14px!important}'+
+D+'.gm-snd-frow .select2-container{width:100%!important}'+
+/* მოქმედებების სია კომპიუტერზე — ფანჯარა შუაში */
+D+'#gm-sheet{justify-content:center;align-items:center}'+
+D+'#gm-sheet .sh-p{width:480px;max-width:92vw;max-height:84vh;border-radius:24px;padding:22px 22px 14px}'+
+D+'#gm-sheet .sh-h{display:none}'}
 var st=document.createElement('style');st.id='gm-snd-css';st.textContent=css;(document.head||document.documentElement).appendChild(st);
-document.documentElement.classList.add('gm-snd');
+document.documentElement.classList.add('gm-snd');if(!PH)document.documentElement.classList.add('gm-snd-d');
 function esc(x){return String(x==null?'':x).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 function sv(p,w){return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="'+(w||2)+'" stroke-linecap="round" stroke-linejoin="round">'+p+'</svg>'}
 var I={ok:sv('<path d="m5 12.5 4.5 4.5L19 7.5"/>',3),
@@ -278,7 +326,8 @@ if(line.children.length)td[6].insertBefore(line,td[6].firstChild);
 td[6].insertBefore(bar,line.parentNode?line.nextSibling:td[6].firstChild);
 }catch(e){}}
 function head(){try{var h=document.querySelector('.page-title-box h4');if(h&&h.firstChild&&h.firstChild.nodeType===3&&h.firstChild.nodeValue!=='შეკვეთის აგროვება')h.firstChild.nodeValue='შეკვეთის აგროვება';
-var inp=document.querySelector('#blogs_filter input');if(inp&&inp.placeholder!=='ნომერი ან საწყობი')inp.placeholder='ნომერი ან საწყობი'}catch(e){}}
+var inp=document.querySelector('#blogs_filter input');if(inp&&inp.placeholder!=='ნომერი ან საწყობი')inp.placeholder='ნომერი ან საწყობი';
+if(!PH){var f=document.getElementById('blogs_filter'),tb=document.getElementById('blogs'),cb=tb&&tb.closest?tb.closest('.card-body'):null,fr=null;if(cb)[].forEach.call(cb.children,function(c){if(!fr&&c.classList&&c.classList.contains('row')&&c.classList.contains('mb-3'))fr=c});if(fr&&!fr.classList.contains('gm-snd-frow'))fr.classList.add('gm-snd-frow');if(f&&fr&&!f.querySelector('.sn-flt')){var fb=document.createElement('button');fb.type='button';fb.className='sn-flt';fb.setAttribute('aria-expanded','false');fb.innerHTML=sv('<path d="M4 5h16l-6 7.5V19l-4-2v-4.5z"/>')+'<span>ფილტრი</span>'+sv('<path d="m6 9 6 6 6-6"/>',2.4);fb.addEventListener('click',function(e){e.preventDefault();var on=document.documentElement.classList.toggle('gm-snd-fo');fb.setAttribute('aria-expanded',on?'true':'false')});f.insertBefore(fb,f.firstChild)}}}catch(e){}}
 function all(){try{head();[].forEach.call(document.querySelectorAll('#blogs tbody tr'),row)}catch(e){}}
 function boot(){all();try{window.jQuery('#blogs').on('draw.dt',function(){setTimeout(all,0)})}catch(e){}setInterval(all,1200)}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',function(){setTimeout(boot,0)});else setTimeout(boot,0);
