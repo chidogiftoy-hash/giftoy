@@ -575,6 +575,24 @@
 })();
 </script>
 @endif
+@if(request()->type == 2)
+<script>
+/* 2026-12-08: მხოლოდ ამ გვერდზე (შეკვეთის გაგზავნა/აგროვება): „შეცვლის“ ფანჯარაში „დაამატეთ რაოდენობა“ დამალულია,
+   „რაოდენობა“ კი ფანჯრის გახსნისთანავე მონიშნულია. საერთო ფანჯარა (ინვენტარიზაცია და სხვა) არ შეცვლილა. */
+(function(){
+    var seen=null;
+    function fix(){
+        var a=document.getElementById('additional_quantity');
+        if(!a||a===seen)return;seen=a;
+        var g=a.closest('.form-group');(g||a).style.setProperty('display','none','important');
+        var q=document.getElementById('quantity');if(!q)return;
+        var f=function(){try{q.focus();q.select()}catch(e){}};setTimeout(f,60);setTimeout(f,450);
+    }
+    try{new MutationObserver(fix).observe(document.body,{childList:true,subtree:true})}catch(e){}
+    try{window.jQuery&&jQuery(document).on('shown.bs.modal',function(){seen=null;fix()})}catch(e){}
+})();
+</script>
+@endif
                                     <div id="mobileFilter" class="d-flex align-items-center">
 
 <a class="btn btn-sm btn-primary shadow btn-xs sharp mr-1 edit-order-detail"
