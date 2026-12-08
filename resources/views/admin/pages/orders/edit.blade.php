@@ -548,6 +548,10 @@
     html body #gm-cats button.gm-cat[aria-pressed="true"]{background:#4b34c9!important;background-image:none!important;border-color:#4b34c9!important;color:#fff!important;box-shadow:0 2px 8px rgba(75,52,201,.35)!important}
     @media (min-width:768px){#gm-cats .gm-cat{flex:0 1 auto;padding:8px 16px}}
     .order-card-new.gm-cat-off,#orderTable tbody tr.gm-cat-off{display:none!important}
+    .order-card-new.gm-l-off,#orderTable tbody tr.gm-l-off{display:none!important}
+    #gm-lst{display:flex;flex-wrap:wrap;gap:10px;width:100%;margin:0 0 12px}
+    #gm-lst button{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:8px 16px;border-radius:14px;border:1.5px solid;font-size:15px;font-weight:700;cursor:pointer}
+    #gm-lst button b{font-size:15px}
     html.gm-oed.oe-pop #gm-cats{display:none!important}
 </style>
 <script>
@@ -564,14 +568,36 @@
             b.style.setProperty('background',p?'#4b34c9':'#fff','important');b.style.setProperty('background-image','none','important');
             b.style.setProperty('color',p?'#fff':'#2a2345','important');b.style.setProperty('border-color',p?'#4b34c9':'#d9d0f5','important');
             b.style.setProperty('-webkit-text-fill-color',p?'#fff':'#2a2345','important')});
-        /* რაოდენობები მონიშნული კატეგორიების მიხედვით: შესაგროვებელი / შეგროვებული */
+        /* რაოდენობები მონიშნული კატეგორიების მიხედვით + „შესაგროვებელი / შეგროვებული“ ღილაკები (ტელეფონი და კომპიუტერი) */
         var nT=0,nD=0;[].forEach.call(document.querySelectorAll('.order-card-new[data-gm-l]'),function(el){if(any&&!on[el.getAttribute('data-cat')])return;if(el.getAttribute('data-gm-l')==='done')nD++;else nT++});
-        var cT=document.getElementById('gm-cnt-todo'),cD=document.getElementById('gm-cnt-done');if(cT)cT.textContent=String(nT);if(cD)cD.textContent=String(nD);
+        var cT=document.getElementById('gm-cnt-todo');if(cT)cT.textContent=String(nT);
+        lst();var bt=document.getElementById('gm-l-todo'),bd=document.getElementById('gm-l-done');
+        if(bt)bt.querySelector('b').textContent=String(nT);if(bd)bd.querySelector('b').textContent=String(nD);
+        paintL();
+        [].forEach.call(document.querySelectorAll('.order-card-new[data-gm-l],#orderTable tbody tr[data-gm-l]'),function(el){el.classList.toggle('gm-l-off',!!mode&&el.getAttribute('data-gm-l')!==mode)});
         [].forEach.call(document.querySelectorAll('.order-card-new[data-cat],#orderTable tbody tr[data-cat]'),function(el){el.classList.toggle('gm-cat-off',any&&!on[el.getAttribute('data-cat')])});
+    }
+    var mode='';
+    function lst(){
+        if(document.getElementById('gm-lst'))return;
+        var host=document.getElementById('mobileFilter');if(!host||!host.parentNode)return;
+        var w=document.createElement('div');w.id='gm-lst';w.setAttribute('role','group');w.setAttribute('aria-label','სია');
+        w.innerHTML='<button type="button" id="gm-l-todo" data-m="todo" aria-pressed="false"><span>შესაგროვებელი</span><b>0</b></button><button type="button" id="gm-l-done" data-m="done" aria-pressed="false"><span>შეგროვებული</span><b>0</b></button>';
+        host.parentNode.insertBefore(w,host.nextSibling);
+        w.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;e.preventDefault();var m=b.getAttribute('data-m');mode=mode===m?'':m;apply()});
+        var fi=document.getElementById('filterInput');if(fi)fi.addEventListener('focus',function(){if(mode){mode='';apply()}});
+    }
+    function paintL(){
+        [['gm-l-todo','todo','#4b34c9','#efedf9'],['gm-l-done','done','#1b7a3a','#e3f4e8']].forEach(function(x){var b=document.getElementById(x[0]);if(!b)return;var p=mode===x[1];
+            b.setAttribute('aria-pressed',String(p));
+            b.style.setProperty('background',p?x[2]:x[3],'important');b.style.setProperty('background-image','none','important');
+            b.style.setProperty('border-color',x[2],'important');b.style.setProperty('color',p?'#fff':x[2],'important');b.style.setProperty('-webkit-text-fill-color',p?'#fff':x[2],'important')});
     }
     bar.addEventListener('click',function(e){var b=e.target.closest('.gm-cat');if(!b)return;e.preventDefault();var id=b.getAttribute('data-cat');if(on[id])delete on[id];else on[id]=1;save();apply()});
     if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',apply);else apply();
     window.addEventListener('load',apply);
+    /* სია შენახვის შემდეგ თავიდან იხატება — ფილტრი და რაოდენობები ხელახლა ედება */
+    var tm=0;try{new MutationObserver(function(ms){if(ms.some(function(m){return m.addedNodes.length&&m.target.closest&&m.target.closest('.mobile-orders,#orderTable')})){clearTimeout(tm);tm=setTimeout(apply,30)}}).observe(document.body,{childList:true,subtree:true})}catch(e){}
 })();
 </script>
 @endif
@@ -658,7 +684,7 @@
 										@endphp
     <tbody>
         @foreach($orderProducts as $orderDetail)
-        <tr data-cat="{{ isset($gmTopOf) ? $gmTopOf($orderDetail->product->category_id ?? 0) : '' }}" class="{{ $orderDetail->status == 'removed' ? 'removed' : '' }} {{ $orderDetail->finished_at && \request()->type == 2 ? 'green' : '' }} {{ $orderDetail->user_finished_at && \request()->type == 1 ? 'green' : '' }}">
+        <tr data-cat="{{ isset($gmTopOf) ? $gmTopOf($orderDetail->product->category_id ?? 0) : '' }}" data-gm-l="{{ (\request()->type == 2 ? $orderDetail->finished_at : $orderDetail->user_finished_at) ? 'done' : 'todo' }}" class="{{ $orderDetail->status == 'removed' ? 'removed' : '' }} {{ $orderDetail->finished_at && \request()->type == 2 ? 'green' : '' }} {{ $orderDetail->user_finished_at && \request()->type == 1 ? 'green' : '' }}">
         <td >
     <div class="product-box">
     <div class="product-img">
@@ -740,7 +766,7 @@
 	        ნაშთის განახლება
 	    </a>
 		@elseif($orderDetail->finished_at)
-		<p>{{ $orderDetail->order_detail_user_attempts()->latest()->first()->user->full_name ?? '-' }}</p>
+		<p>{{ $orderDetail->admin->full_name ?? ($orderDetail->order_detail_user_attempts()->latest()->first()->user->full_name ?? '-') }}</p>
 				<p>{{ Carbon\Carbon::parse($orderDetail->finished_at)->format('d.m.Y H:i') }}</p>
 		@endif
 
@@ -815,10 +841,7 @@ $notCollected = $orderProducts->filter(function($item) use ($type){
 <span id="gm-cnt-todo" style="background: #e7f1ee; font-size: 10px; padding: 5px; border-radius: 5px;">
 {{ $notCollected->count() }}
 </span>
-<span class="gm-cnt-sep" aria-hidden="true" style="margin:0 6px;color:#8a84a3;">/</span>
-<span id="gm-cnt-done" title="შეგროვებული" style="background: #e3f4e8; color: #0c8a3d; font-weight: 700; font-size: 10px; padding: 5px; border-radius: 5px;">
-{{ $collected->count() }}
-</span>
+
 
 </div>
 
