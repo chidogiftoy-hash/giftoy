@@ -528,6 +528,42 @@
 									<div class="col-xs-12 col-sm-12 col-md-12 mt-3">
                                         <button type="submit" class="btn btn-primary mb-2">განახლება</button>
                                     </div>
+@php
+    // 2026-12-08: მთავარი კატეგორიების ღილაკები საძიებო ველის თავზე. პროდუქტის კატეგორია → მისი მთავარი კატეგორია (GtSeoController::tree()).
+    try { $gmTree = \App\Http\Controllers\GtSeoController::tree(); } catch (\Throwable $e) { $gmTree = []; }
+    $gmCats = [];
+    foreach (($gmTree['tops'] ?? []) as $gmTop) { if (isset($gmTree['c'][$gmTop])) { $gmCats[(int) $gmTop] = $gmTree['c'][$gmTop]['title']; } }
+    $gmTopOf = function ($cat) use ($gmTree) { $cat = (int) $cat; $row = $gmTree['c'][$cat] ?? null; return $row ? (int) ($row['top'] ?: $cat) : 0; };
+@endphp
+@if(count($gmCats))
+<div id="gm-cats" role="group" aria-label="კატეგორიები">
+    @foreach($gmCats as $gmId => $gmTitle)
+        <button type="button" class="gm-cat" data-cat="{{ $gmId }}" aria-pressed="false">{{ $gmTitle }}</button>
+    @endforeach
+</div>
+<style>
+    #gm-cats{display:flex;flex-wrap:wrap;gap:8px;width:100%;margin:0 0 10px}
+    #gm-cats .gm-cat{flex:1 1 calc(33.33% - 8px);min-height:44px;padding:8px 10px;border:1.5px solid #d9d0f5;border-radius:14px;background:#fff;color:#2a2345;font-size:14px;font-weight:700;line-height:1.2;cursor:pointer;transition:background .15s,color .15s,border-color .15s}
+    #gm-cats .gm-cat[aria-pressed="true"]{background:#4b34c9;border-color:#4b34c9;color:#fff}
+    @media (min-width:768px){#gm-cats .gm-cat{flex:0 1 auto;padding:8px 16px}}
+    .order-card-new.gm-cat-off,#orderTable tbody tr.gm-cat-off{display:none!important}
+    html.gm-oed.oe-pop #gm-cats{display:none!important}
+</style>
+<script>
+(function(){
+    var K='gm_order_cat',bar=document.getElementById('gm-cats');if(!bar)return;
+    var cur='';try{cur=localStorage.getItem(K)||''}catch(e){}
+    function apply(){
+        [].forEach.call(bar.querySelectorAll('.gm-cat'),function(b){b.setAttribute('aria-pressed',String(b.getAttribute('data-cat')===cur))});
+        [].forEach.call(document.querySelectorAll('.order-card-new[data-cat],#orderTable tbody tr[data-cat]'),function(el){el.classList.toggle('gm-cat-off',!!cur&&el.getAttribute('data-cat')!==cur)});
+    }
+    if(cur&&!bar.querySelector('.gm-cat[data-cat="'+cur+'"]'))cur='';
+    bar.addEventListener('click',function(e){var b=e.target.closest('.gm-cat');if(!b)return;e.preventDefault();var id=b.getAttribute('data-cat');cur=cur===id?'':id;try{if(cur)localStorage.setItem(K,cur);else localStorage.removeItem(K)}catch(x){}apply()});
+    if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',apply);else apply();
+    window.addEventListener('load',apply);
+})();
+</script>
+@endif
                                     <div id="mobileFilter" class="d-flex align-items-center">
 
 <a class="btn btn-sm btn-primary shadow btn-xs sharp mr-1 edit-order-detail"
@@ -611,7 +647,7 @@
 										@endphp
     <tbody>
         @foreach($orderProducts as $orderDetail)
-        <tr class="{{ $orderDetail->status == 'removed' ? 'removed' : '' }} {{ $orderDetail->finished_at && \request()->type == 2 ? 'green' : '' }} {{ $orderDetail->user_finished_at && \request()->type == 1 ? 'green' : '' }}">
+        <tr data-cat="{{ isset($gmTopOf) ? $gmTopOf($orderDetail->product->category_id ?? 0) : '' }}" class="{{ $orderDetail->status == 'removed' ? 'removed' : '' }} {{ $orderDetail->finished_at && \request()->type == 2 ? 'green' : '' }} {{ $orderDetail->user_finished_at && \request()->type == 1 ? 'green' : '' }}">
         <td >
     <div class="product-box">
     <div class="product-img">
@@ -774,7 +810,7 @@ $notCollected = $orderProducts->filter(function($item) use ($type){
         @foreach($notCollected as $orderDetail)
 
 
-            <div class="order-card-new {{ ($orderDetail->finished_at && \request()->type == 2) ? 'finished' : '' }} {{ ($orderDetail->user_finished_at && \request()->type == 1) ? 'finished' : '' }} "
+            <div data-cat="{{ isset($gmTopOf) ? $gmTopOf($orderDetail->product->category_id ?? 0) : '' }}" class="order-card-new {{ ($orderDetail->finished_at && \request()->type == 2) ? 'finished' : '' }} {{ ($orderDetail->user_finished_at && \request()->type == 1) ? 'finished' : '' }} "
                  data-search="
         {{ strtolower($orderDetail->product->title) }}
         {{ $orderDetail->product->barcode }}
@@ -1683,7 +1719,7 @@ bootstrap.Modal.getOrCreateInstance(modalElement).show();
         opacity: 1 !important;
     }
 </style>
-<div class="order-card-new {{ $orderDetail->finished_at && !$discrepancySent ? 'finished' : '' }} {{ $discrepancySent ? 'discrepancy-sented_red' : '' }}"
+<div data-cat="{{ isset($gmTopOf) ? $gmTopOf($orderDetail->product->category_id ?? 0) : '' }}" class="order-card-new {{ $orderDetail->finished_at && !$discrepancySent ? 'finished' : '' }} {{ $discrepancySent ? 'discrepancy-sented_red' : '' }}"
      data-search="
         {{ strtolower($orderDetail->product->title) }}
         {{ $orderDetail->product->barcode }}
