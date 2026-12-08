@@ -187,6 +187,8 @@ H+'.sn-n.z{display:none}'+
 H+'.rc-bar{display:flex;gap:10px}'+
 H+'.rc-go{flex:1 1 auto;display:flex;align-items:center;justify-content:center;gap:10px;height:56px;border-radius:16px;background-image:linear-gradient('+P+','+P+');color:#fff!important;font-size:16.5px;font-weight:800;text-decoration:none!important}'+
 H+'.rc-go svg{width:24px;height:24px}'+
+'html.gm-snd.gm-snd .page-content a.rc-go.rc-go.rc-go.rc-go,html.gm-snd.gm-snd .page-content a.rc-go.rc-go.rc-go.rc-go span{color:#fff!important;-webkit-text-fill-color:#fff!important;opacity:1!important}'+
+'html.gm-snd.gm-snd .page-content a.sn-chat.sn-chat.sn-chat.sn-chat{color:'+P+'!important}'+
 H+'.rc-more{flex:none;width:58px;height:56px;border-radius:16px;border:1px solid #d9d0f5;background-image:linear-gradient(#fff,#fff);color:'+P+';font-size:22px;font-weight:800;letter-spacing:1px;line-height:1;cursor:pointer}'+
 T+'td:nth-child(7)>.o-acts{display:none!important}'+
 /* ქვემოდან ამომავალი სია */
@@ -288,6 +290,12 @@ var ISS={},q=[],run=0;
 function issues(num,cb){var c=ISS[num];if(c&&Date.now()-c.at<120000){cb(c.rows);return}q.push([num,cb]);pump()}
 function pump(){while(run<2&&q.length){(function(x){run++;fetch('/gm-tickets?q='+encodeURIComponent(x[0]),{credentials:'same-origin',cache:'no-store',headers:{Accept:'application/json'}}).then(function(r){return r.ok?r.json():{rows:[]}}).catch(function(){return null}).then(function(j){run--;
 var rows=j&&j.rows?j.rows.filter(function(t){return !(String(t.id)===x[0]&&(String(t.title||'')+String(t.last||'')).indexOf(x[0])<0)}):null;if(rows)ISS[x[0]]={at:Date.now(),rows:rows};x[1](rows);pump()})})(q.shift())}}
+/* მიმღები საწყობის ღია საკითხები: ყველა ღია საკითხი ერთხელ იტვირთება და საწყობის მისამართით იფილტრება (2026-12-08) */
+var ALL=null,ALLat=0,ALLq=[],ALLb=0;
+function allOpen(cb){if(ALL&&Date.now()-ALLat<120000){cb(ALL);return}ALLq.push(cb);if(ALLb)return;ALLb=1;
+fetch('/gm-tickets',{credentials:'same-origin',cache:'no-store',headers:{Accept:'application/json'}}).then(function(r){return r.ok?r.json():null}).catch(function(){return null}).then(function(j){ALLb=0;var rows=j&&j.rows?j.rows:null;if(rows){ALL=rows;ALLat=Date.now()}var l=ALLq;ALLq=[];l.forEach(function(f){try{f(rows)}catch(e){}})})}
+function nk(x){return String(x==null?'':x).toLowerCase().replace(/[^0-9a-z\u10d0-\u10ff]+/g,'')}
+function same(p,w){p=nk(p);w=nk(w);return !!p&&!!w&&(p===w||(Math.min(p.length,w.length)>=8&&(p.indexOf(w)>=0||w.indexOf(p)>=0)))}
 function hr(name){try{window.name=name}catch(e){}location.href='/hr'}
 function row(tr){try{
 if(tr.getAttribute('data-sn')||tr.children.length<7)return;tr.setAttribute('data-sn','1');
@@ -306,10 +314,11 @@ var line=document.createElement('div');line.className='sn-row';
 var peer=b||a;if(peer){var ch=document.createElement('a');ch.className='sn-b sn-chat';ch.href='/hr';ch.setAttribute('aria-label','ჩატი — '+peer);ch.innerHTML=I.sms+'<span>ჩატი</span>';
 ch.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();hr('gmdo:chatto:'+encodeURIComponent(peer))});line.appendChild(ch)}
 if(num){var is=document.createElement('button');is.type='button';is.className='sn-b sn-iss';is.innerHTML='<span class="sn-n z">0</span><span>მიმდინარე საკითხები</span>';line.appendChild(is);
-var got=null;issues(num,function(rows){got=rows;var n=rows?rows.length:0,c=is.querySelector('.sn-n');c.textContent=n>99?'99+':String(n);c.classList.toggle('z',!n)});
+var got=null,gA=null,gB=null;function mix(){var m={},l=[];(gB||[]).concat(gA||[]).forEach(function(t){if(t&&!m[t.id]){m[t.id]=1;l.push(t)}});got=(gA||gB)?l:null;var n=l.length,c=is.querySelector('.sn-n');c.textContent=n>99?'99+':String(n);c.classList.toggle('z',!n)}
+issues(num,function(rows){gA=rows;mix()});if(b)allOpen(function(rows){gB=rows?rows.filter(function(t){return same(t.place,b)}):null;mix()});
 is.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();var list=(got||[]).map(function(t){return {icon:I.iss,label:'#'+t.id+' · '+(t.title||'საკითხი'),note:[t.statusLabel,t.last].filter(Boolean).join(' · '),run:function(){hr('gmdo:issue:'+t.id)}}});
 list.push({icon:I.plus,label:'ახალი საკითხი',cls:'grn',run:function(){hr('gmdo:issue-new')}});
-sheet('#'+num+' · საკითხები',got==null?'იტვირთება ან ვერ ჩაიტვირთა — სცადეთ ხელახლა.':(got.length?'ღია საკითხები, სადაც ეს შეკვეთაა ნახსენები':''),list,'')})}
+sheet('#'+num+' · საკითხები',got==null?'იტვირთება ან ვერ ჩაიტვირთა — სცადეთ ხელახლა.':(got.length?(b?'მიმღები საწყობის ღია საკითხები და ისინი, სადაც ეს შეკვეთაა ნახსენები':'ღია საკითხები, სადაც ეს შეკვეთაა ნახსენები'):''),list,'')})}
 /* მოქმედებები */
 var acts=td[6].querySelector('.o-acts'),links=acts?[].slice.call(acts.querySelectorAll('a,button')):[];
 var main=links.filter(function(x){return /\/orders\/edit\/\d+/.test(x.getAttribute('href')||'')})[0];
