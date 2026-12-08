@@ -1,4 +1,4 @@
-window.__gmHr=44;/* ვერსიის ნიშანი: მენიუ (gm-nav.js) ამით ცნობს, რომ ბრაუზერში ძველი ასლია და ერთხელ განაახლებს */
+window.__gmHr=45;/* ვერსიის ნიშანი: მენიუ (gm-nav.js) ამით ცნობს, რომ ბრაუზერში ძველი ასლია და ერთხელ განაახლებს */
 ;(function(){/* V42 (Claude, 2026-12-08): სისწრაფე.
    1) სამუშაო სივრცის ჩამოტვირთვა იწყება gm-hr.js-ის ჩატვირთვისთანავე (DOMContentLoaded-ის ლოდინის გარეშე) — ~0.2 წმ.
    2) სერვერზე ზედმეტი შემოწმებები აღარ მიდის: დამალულ ჩანართში და როცა /hr-pulse.txt არ შეცვლილა (ბოლო რეალური
@@ -6,19 +6,38 @@ window.__gmHr=44;/* ვერსიის ნიშანი: მენიუ (g
       ყოველი ასეთი მოთხოვნა სერვერზე Node-ს უშვებს და 7.5 მბ-ს კითხულობს — ეს ყველას ანელებდა.
    3) მძიმე გამოთვლები (tsRow, bdPresence, attDay) ინახება, სანამ მონაცემები (IDX_VER) ან წუთი არ შეიცვლება. */
 var EP='/hr/api/simulation/workspace',PF=null,PFH=null,LR={pulse:null,at:0};
+/* V44 (2026-12-08): სისწრაფე — სრული ფაილის ნაცვლად „მსუბუქი“ ვერსია (?gm=lite): დასწრება, გრაფიკი და ჟურნალი მხოლოდ წინა თვის 1-დან.
+   უფრო ძველი თვე იტვირთება მხოლოდ მაშინ, როცა გვერდზე ის თვე აირჩევა (?gm_from=&gm_to=), და ემატება არსებულ მონაცემებს. */
+var LITE=EP+'?gm=lite',WIN=null,XT={},XD={},XB={};
+function gmTok(){var t='';try{[window.sessionStorage,window.localStorage].some(function(st){try{var r=JSON.parse(st.getItem('ghr-assigned-simulation/session')||'null');if(r&&r.token&&r.expires>Date.now()){t=r.token;return true}}catch(e){}return false})}catch(e){}return t}
+function addRows(dst,rows){var ids={};dst.forEach(function(r){if(r&&r.id)ids[r.id]=1});rows.forEach(function(r){if(r&&r.id&&!ids[r.id]){dst.push(r);ids[r.id]=1}})}
+function withExtra(r){try{if(!r||r.status!==200)return r;var w=r.headers.get('X-GM-Window');if(w)WIN=w;if(!Object.keys(XT).length)return r;
+ return r.text().then(function(t){var d;try{d=JSON.parse(t)}catch(e){return new Response(t,{status:200,headers:r.headers})}
+  for(var k in XT){if(!Array.isArray(d[k]))d[k]=[];addRows(d[k],XT[k])}
+  return new Response(JSON.stringify(d),{status:200,headers:r.headers})})}catch(e){return r}}
+function gmLoad(m){if(XD[m]||XB[m])return;XB[m]=1;var y=+m.slice(0,4),mo=+m.slice(5,7),last=new Date(Date.UTC(y,mo,0)).getUTCDate();
+ var tok=gmTok();nf(EP+'?gm_from='+m+'-01&gm_to='+m+'-'+(last<10?'0':'')+last,{headers:tok?{Authorization:'Bearer '+tok}:{},cache:'no-store',credentials:'same-origin'})
+ .then(function(r){return r.ok?r.json():null}).then(function(j){XB[m]=0;if(!j)return;XD[m]=1;var ch=false;
+  for(var k in j){if(!Array.isArray(j[k]))continue;var rows=j[k].filter(function(x){var d=x&&(x.date||String(x.at||'').slice(0,10));return !WIN||!d||d<WIN});if(!rows.length)continue;
+   addRows(XT[k]=XT[k]||[],rows);try{if(typeof col==='object'&&col&&Array.isArray(col[k])){var n=col[k].length;addRows(col[k],rows);if(col[k].length!==n)ch=true}}catch(e){}}
+  if(ch){try{IDX_VER++}catch(e){}try{render()}catch(e){}}}).catch(function(){XB[m]=0})}
+function gmNeed(){try{if(!WIN||typeof S!=='object'||!S)return;var w=WIN.slice(0,7);[S.month,S._ngMonth,S.mgMonth].forEach(function(m){if(typeof m==='string'&&/^\d{4}-\d{2}$/.test(m)&&m<w)gmLoad(m)})}catch(e){}}
+function gmHook(){try{if(typeof render==='function'&&!render.__gmLite){var r0=render;render=function(){var x=r0.apply(this,arguments);gmNeed();return x};render.__gmLite=1}}catch(e){}}
+(function(){var n=0,iv=setInterval(function(){gmHook();if(++n>60)clearInterval(iv)},500)})();
 try{if(location.pathname==='/hr/training'){var key='ghr-assigned-simulation/session',tok='';
  [window.sessionStorage,window.localStorage].some(function(st){try{var r=JSON.parse(st.getItem(key)||'null');if(r&&r.token&&r.expires>Date.now()){tok=r.token;return true}}catch(e){}return false});
  PFH=tok?'Bearer '+tok:'';
- PF=window.fetch(EP,{headers:tok?{Authorization:PFH}:{},cache:'no-store',credentials:'same-origin'}).then(function(r){return r&&r.ok?r:null},function(){return null});
+ PF=window.fetch(LITE,{headers:tok?{Authorization:PFH}:{},cache:'no-store',credentials:'same-origin'}).then(function(r){return r&&r.ok?r:null},function(){return null});
  setTimeout(function(){PF=null},20000)}}catch(e){PF=null}
 function hdr(h,k){try{if(!h)return '';if(typeof h.get==='function')return h.get(k)||'';k=k.toLowerCase();for(var x in h)if(x.toLowerCase()===k)return String(h[x]);}catch(e){}return ''}
 var nf=window.fetch;
 window.fetch=function(u,o){try{if(u===EP&&(!o||!o.method||String(o.method).toUpperCase()==='GET')){var inm=hdr(o&&o.headers,'If-None-Match');
   if(!inm){LR={pulse:window.__gmPulse==null?null:window.__gmPulse,at:Date.now()};
-   if(PF&&hdr(o&&o.headers,'Authorization')===PFH){var p=PF;PF=null;var self=this,args=arguments;return p.then(function(r){return r||nf.apply(self,args)})}}
+   if(PF&&hdr(o&&o.headers,'Authorization')===PFH){var p=PF;PF=null;var self=this;return p.then(function(r){return r?withExtra(r):nf.call(self,LITE,o).then(withExtra)})}}
   else{var pl=window.__gmPulse;
    if(document.hidden||(pl!=null&&LR.pulse===pl&&Date.now()-LR.at<120000))return Promise.resolve(new Response(null,{status:304}));
    LR={pulse:pl==null?null:pl,at:Date.now()}}}}catch(e){}
+ try{if(u===EP&&(!o||!o.method||String(o.method).toUpperCase()==='GET'))return nf.call(this,LITE,o).then(withExtra)}catch(e){}
  return nf.apply(this,arguments)};
 /* 3) გამოთვლების შენახვა */
 function cl(o){if(!o||typeof o!=='object')return o;var c=Array.isArray(o)?o.slice():Object.assign({},o);if(!Array.isArray(c))for(var k in c)if(Array.isArray(c[k]))c[k]=c[k].slice();return c}

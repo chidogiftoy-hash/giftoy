@@ -20,7 +20,7 @@ class HrController extends Controller
     private const FORWARD = ['accept', 'content-type', 'if-match', 'if-none-match', 'origin', 'sec-fetch-site', 'user-agent', 'x-hr-simulation-session'];
     // ძრავის პასუხიდან ბრაუზერს უბრუნდება მხოლოდ ეს სათაურები.
     private const RETURN = ['content-type', 'cache-control', 'etag', 'location', 'vary', 'content-security-policy', 'referrer-policy',
-        'x-content-type-options', 'x-frame-options', 'x-robots-tag', 'x-hr-simulation-user', 'x-hr-simulation-session', 'x-simulation-session', 'content-disposition'];
+        'x-content-type-options', 'x-frame-options', 'x-robots-tag', 'x-gm-window', 'x-hr-simulation-user', 'x-hr-simulation-session', 'x-simulation-session', 'content-disposition'];
 
     public function handle(Request $request, HrEngine $engine, string $path = ''): Response
     {
@@ -92,6 +92,13 @@ class HrController extends Controller
             return $r['status'] === 200 ? $r['body'] : '';
         };
         $workspace = $path === '/api/simulation/workspace';
+        // 2026-12-08 სისწრაფე: ?gm=lite — დასწრება/გრაფიკი/ჟურნალი მხოლოდ წინა თვის 1-დან; ?gm_from=&gm_to= — მხოლოდ ამ პერიოდის ჩანაწერები.
+        $gmLite = $workspace && $read && $request->query('gm') === 'lite';
+        $gmFrom = $workspace && $read ? (string) $request->query('gm_from', '') : '';
+        $gmTo = $workspace && $read ? (string) $request->query('gm_to', '') : '';
+        $gmPeriod = preg_match('/^\d{4}-\d{2}-\d{2}$/', $gmFrom) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $gmTo);
+        $forwardQuery = ($gmLite || $gmPeriod) ? '' : (string) $request->getQueryString();
+        if ($gmPeriod) { unset($headers['if-none-match']); }
 
         // შეტყობინების ფოტო: იტვირთება მხოლოდ მაშინ, როცა ეკრანზე ჩანს (იხ. App\Services\Hr\HrMedia).
         if ($read && preg_match('#^/media/([a-z]+)/([^/]{1,120})$#', $path, $mm)) {
@@ -114,9 +121,12 @@ class HrController extends Controller
             if (!$read && $workspace) {
                 $body = HrMedia::restore($body, $fresh);
             }
-            $result = $call($method, $path, (string) $request->getQueryString(), $headers, $body);
+            $result = $call($method, $path, $forwardQuery, $headers, $body);
             if ($read && $workspace && $result['status'] === 200) {
                 $result['body'] = HrMedia::shrink($result['body']);
+                if ($gmLite || $gmPeriod) {
+                    $result = $this->gmSlice($result, $gmLite ? now('Asia/Tbilisi')->subMonthNoOverflow()->startOfMonth()->toDateString() : $gmFrom, $gmPeriod ? $gmTo : null);
+                }
             }
         } catch (Throwable $e) {
             report($e);
@@ -150,6 +160,37 @@ if (is_string($result["body"])) { $result["body"] = preg_replace_callback("#([A-
             return $m[1] . "?v=" . $v;
         }, $result["body"]); }
         return response($result['body'], $result['status'], $reply);
+    }
+
+    // დიდი, თარიღიანი ცხრილები: lite-ში ძველი ჩანაწერები არ მიდის, პერიოდის მოთხოვნაზე — მხოლოდ ესენი.
+    private const GM_DATED = ['attendance', 'shifts', 'shiftev', 'avail', 'chkdone', 'audit'];
+
+    private function gmSlice(array $result, string $from, ?string $to): array
+    {
+        $data = json_decode((string) $result['body'], true);
+        if (!is_array($data)) {
+            return $result;
+        }
+        $day = function ($r) {
+            if (!is_array($r)) { return ''; }
+            $d = $r['date'] ?? ($r['at'] ?? '');
+            return is_string($d) ? substr($d, 0, 10) : '';
+        };
+        if ($to === null) {
+            foreach (self::GM_DATED as $t) {
+                if (!isset($data[$t]) || !is_array($data[$t])) { continue; }
+                $data[$t] = array_values(array_filter($data[$t], function ($r) use ($day, $from) { $d = $day($r); return $d === '' || $d >= $from; }));
+            }
+            $out = $data;
+        } else {
+            $out = [];
+            foreach (self::GM_DATED as $t) {
+                $out[$t] = array_values(array_filter(is_array($data[$t] ?? null) ? $data[$t] : [], function ($r) use ($day, $from, $to) { $d = $day($r); return $d !== '' && $d >= $from && $d <= $to; }));
+            }
+        }
+        $result['body'] = json_encode($out, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        $result['headers']['X-GM-Window'] = $from;
+        return $result;
     }
 
     private function refuse(int $status, string $message): Response
