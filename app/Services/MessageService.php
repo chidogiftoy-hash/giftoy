@@ -101,8 +101,8 @@ class MessageService
 
     public function verificationSms($tel)
     {
-        // 6-ნიშნა კოდი კრიპტოგრაფიული შემთხვევითობით (2026-12-08; ადრე 4-ნიშნა rand())
-        $verificationCode = random_int(100000, 999999);
+        // 4-ნიშნა კოდი კრიპტოგრაფიული შემთხვევითობით (2026-12-08; ადრე rand())
+        $verificationCode = random_int(1000, 9999);
         session()->put('verification_tel',$tel);
         session()->put('verification_code',$verificationCode);
         $text = "თქვენი კოდია: ".$verificationCode."\n\n@giftoy.ge #".$verificationCode;
