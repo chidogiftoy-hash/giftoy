@@ -1,4 +1,4 @@
-window.__gmHr=43;/* ვერსიის ნიშანი: მენიუ (gm-nav.js) ამით ცნობს, რომ ბრაუზერში ძველი ასლია და ერთხელ განაახლებს */
+window.__gmHr=44;/* ვერსიის ნიშანი: მენიუ (gm-nav.js) ამით ცნობს, რომ ბრაუზერში ძველი ასლია და ერთხელ განაახლებს */
 ;(function(){/* V42 (Claude, 2026-12-08): სისწრაფე.
    1) სამუშაო სივრცის ჩამოტვირთვა იწყება gm-hr.js-ის ჩატვირთვისთანავე (DOMContentLoaded-ის ლოდინის გარეშე) — ~0.2 წმ.
    2) სერვერზე ზედმეტი შემოწმებები აღარ მიდის: დამალულ ჩანართში და როცა /hr-pulse.txt არ შეცვლილა (ბოლო რეალური
@@ -750,10 +750,9 @@ return fetch(u,{method:'POST',credentials:'same-origin',headers:{'X-CSRF-TOKEN':
 /* „შეკვეთები“ ფილა: ასაღები (აღების ღილაკიანი) და შესაგროვებელი (აღებული, ჯერ „მზადდება“) — იგივე ფილტრით, რასაც სია იყენებს */
 var O=null,oBusy=false,oAt=0;try{O=JSON.parse(sessionStorage.getItem('gm_ordcnt')||'null')}catch(e){}
 function loadOrd(){if(oBusy||Date.now()-oAt<60000)return;oBusy=true;oAt=Date.now();
-token('/admin/orders').then(function(tk){var b=new URLSearchParams();b.append('_token',tk);b.append('draw','1');b.append('start','0');b.append('length','300');
-[1,2].forEach(function(x){b.append('order_type[]',x)});[2,3].forEach(function(x){b.append('status[]',x)});[1,2,3].forEach(function(x){b.append('payment_status[]',x)});
-return fetch('/admin/orders/ajax',{method:'POST',credentials:'same-origin',headers:{'X-CSRF-TOKEN':tk,'X-Requested-With':'XMLHttpRequest',Accept:'application/json','Content-Type':'application/x-www-form-urlencoded;charset=UTF-8'},body:b.toString()})})
-.then(function(r){if(r.status===419){tok=null}if(!r.ok)throw 0;return r.json()}).then(function(j){var d=(j&&j.data)||[],t=0,c=0;d.forEach(function(x){if(/confirmDeliveryOrder/.test(String(x.action||'')))t++;else if(x.admin_id)c++});O={t:t,c:c};try{sessionStorage.setItem('gm_ordcnt',JSON.stringify(O))}catch(e){}oBusy=false;paint()})
+/* 2026-12-08: სერვერი მხოლოდ ორ რიცხვს აბრუნებს (/gm-order-counts) — ადრე აქ 300 შეკვეთის სრული სია იტვირთებოდა წუთში ერთხელ */
+fetch('/gm-order-counts',{credentials:'same-origin',cache:'no-store',headers:{Accept:'application/json'}})
+.then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(j){O={t:+j.t||0,c:+j.c||0};try{sessionStorage.setItem('gm_ordcnt',JSON.stringify(O))}catch(e){}oBusy=false;paint()})
 .catch(function(){oBusy=false})}
 /* „რეიტინგი“ ფილა: განსახილველი განცხადებების რაოდენობა (იგივე, რაც ყოფილ დიდ ბარათზე ეწერა) */
 function lbl(b){var s=b.querySelector('span:not(.eh-icon)');return s?s.textContent.trim():''}

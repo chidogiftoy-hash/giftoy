@@ -206,7 +206,12 @@ T+'td:nth-child(7)>.o-acts{display:none!important}'+
 '#gm-sheet .sh-i>span{flex:1;min-width:0;text-align:left}#gm-sheet .sh-i .sh-eye{flex:none;display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:10px;background:#f3effd;color:#4b34c9}#gm-sheet .sh-i .sh-eye svg{color:#4b34c9}'+
 '#gm-sheet .sh-m{margin:0 0 9px;padding:10px 14px;border-radius:12px;background:#f6f3fd;font-size:15px;line-height:1.45;color:#14121f;white-space:pre-wrap;word-break:break-word}'+
 '#gm-sheet .sh-m b{display:block;margin-bottom:3px;font-size:13px;font-weight:600;color:#5a5470;white-space:normal}#gm-sheet .sh-m.me{background:#eaf6ec}'+
-'#gm-sheet .sh-m img{display:block;max-width:100%;max-height:320px;margin-top:8px;border-radius:10px}';
+'#gm-sheet .sh-m img{display:block;max-width:100%;max-height:320px;margin-top:8px;border-radius:10px}'+
+'#gm-sheet .sh-f{margin:4px 0 6px}#gm-sheet .sh-f textarea{display:block;width:100%;min-height:74px;box-sizing:border-box;padding:10px 12px;border:1.5px solid #d9d0f5;border-radius:12px;background:#fff;color:#14121f;font:inherit;font-size:16px;resize:vertical}'+
+'#gm-sheet .sh-f textarea:focus{outline:2px solid #6d55e0;outline-offset:1px}'+
+'#gm-sheet .sh-r{display:flex;flex-wrap:wrap;gap:8px;margin:9px 0 4px}#gm-sheet .sh-r button{flex:1 1 auto;min-height:44px;padding:8px 14px;border:1.5px solid #d9d0f5;border-radius:12px;background:#fff;color:#14121f;font:inherit;font-size:15px;font-weight:700;cursor:pointer}'+
+'#gm-sheet .sh-r button.go{flex:2 1 100%;border-color:#4b34c9;background:#4b34c9;color:#fff}#gm-sheet .sh-r button.on{border-color:#2e7d32;background:#eaf6ec;color:#1b5e20}#gm-sheet .sh-r button:disabled{opacity:.55;cursor:default}'+
+'#gm-sheet .sh-k{margin:10px 2px 2px;font-size:13px;font-weight:700;color:#5a5470}#gm-sheet .sh-w{margin:6px 2px 0;font-size:14px;color:#b3261e}';
 if(!PH){var D='html.gm-snd-d ',B=D+'#blogs ',L='1px solid #eeeaf4';css+=
 D+'#blogs{display:block!important;width:100%!important;border:0!important;margin:0!important;white-space:normal!important}'+
 B+'thead{display:none!important}'+
@@ -315,7 +320,18 @@ var me=j.me&&j.me.id,sb=p.querySelector('.sh-s');if(sb){sb.textContent=[STL[it.s
 var ms=it.messages||[];if(!ms.length){ld.textContent='შეტყობინება არ არის.';return}
 ms.forEach(function(m){var d=document.createElement('div');d.className='sh-m'+(m.uid===me?' me':'');
 d.innerHTML='<b>'+esc([m.name,m.place,when(m.at)].filter(Boolean).join(' · '))+'</b>'+esc(String(m.text||'').replace(/<[^>]*>/g,' ').replace(/&nbsp;/g,' ').trim())+(m.img?'<img alt="" loading="lazy" src="'+esc(m.img)+'">':'');p.insertBefore(d,first)});
-ld.remove()})}
+ld.remove();form(it,j.csrf||'')});
+function form(it,csrf){if(first)first.remove();var f=document.createElement('div');f.className='sh-f';
+var ta=document.createElement('textarea');ta.setAttribute('aria-label','პასუხი');ta.placeholder='დაწერეთ პასუხი…';ta.maxLength=5000;
+var r1=document.createElement('div');r1.className='sh-r';var go=document.createElement('button');go.type='button';go.className='go';go.textContent='პასუხის გაგზავნა';r1.appendChild(go);
+var k=document.createElement('div');k.className='sh-k';k.textContent='სტატუსი';var r2=document.createElement('div');r2.className='sh-r';var w=document.createElement('div');w.className='sh-w';w.setAttribute('role','alert');
+function send(path,body,btn){var all=[].slice.call(f.querySelectorAll('button'));all.forEach(function(b){b.disabled=true});w.textContent='';var h={'Content-Type':'application/json',Accept:'application/json','X-Requested-With':'XMLHttpRequest'};if(csrf)h['X-CSRF-TOKEN']=csrf;
+fetch('/gm-tickets/'+it.id+'/'+path,{method:'POST',credentials:'same-origin',headers:h,body:JSON.stringify(body)}).then(function(r){if(!r.ok)throw r.status;return r.json()}).then(function(){try{ISS={};ALLat=0}catch(e){}view(t)})
+.catch(function(c){all.forEach(function(b){b.disabled=false});w.textContent=c===403?'ამ საკითხზე მოქმედების უფლება არ გაქვთ.':'ვერ შესრულდა — სცადეთ ხელახლა.'})}
+go.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();var m=ta.value.trim();if(!m){w.textContent='ჯერ დაწერეთ პასუხი.';ta.focus();return}send('message',{message:m},go)});
+[['pending','მიმდინარე'],['done','შესრულებული'],['completed','დასრულებული'],['cancel','გაუქმებული']].forEach(function(x){var b=document.createElement('button');b.type='button';b.textContent=x[1];if(it.status===x[0]){b.className='on';b.setAttribute('aria-pressed','true')}
+b.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();if(it.status===x[0])return;send('status',{status:x[0]},b)});r2.appendChild(b)});
+f.appendChild(ta);f.appendChild(r1);f.appendChild(k);f.appendChild(r2);f.appendChild(w);p.appendChild(f);try{p.scrollTop=p.scrollHeight}catch(e){}}}
 function row(tr){try{
 if(tr.getAttribute('data-sn')||tr.children.length<7)return;tr.setAttribute('data-sn','1');
 var td=tr.children,nb=td[1].querySelector('.o-num'),num=nb?(nb.textContent||'').trim():'';

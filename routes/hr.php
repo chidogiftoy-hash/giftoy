@@ -459,3 +459,26 @@ Route::any('/hr/{path?}', [HrController::class, 'handle'])
         return response()->json(['ok'=>true]);
     });
 });
+
+// „შეკვეთები“ ფილის რიცხვები მთავარ გვერდზე (2026-12-08): მხოლოდ ორი რიცხვი, სიის ჩატვირთვის გარეშე.
+// ხილვადობა და ფილტრი იგივეა, რაც შეკვეთების სიაში (AdminOrderController::getOrdersForAjax, ტიპი 1-2, სტატუსი 2-3).
+\Illuminate\Support\Facades\Route::get('/gm-order-counts', function (\Illuminate\Http\Request $request) {
+    $me = $request->user();
+    $q = \App\Models\Order::query()->whereIn('order_type', [1, 2])->whereIn('status', [2, 3])->whereIn('payment_status', [1, 2, 3]);
+    if (!$me->hasRole('ადმინისტრატორი')) {
+        $stockId = $me->stock_id;
+        $q->where(function ($w) use ($stockId) {
+            $w->where(function ($a) use ($stockId) {
+                if ($stockId) { $a->where('admin_stock_id', $stockId)->orWhere('stock_id', $stockId); }
+            });
+            $w->orWhere(function ($b) { $b->whereNull('admin_stock_id')->whereNull('stock_id'); });
+        });
+    }
+    // ასაღები: სიაში „შეკვეთის აღების“ ღილაკი აქვს
+    $take = (clone $q)->where('payment_status', '!=', 1)->where('order_type', 1)
+        ->where(fn ($w) => $w->whereNull('admin_id')->orWhere('admin_id', 0))
+        ->where(fn ($w) => $w->whereNull('admin_stock_id')->orWhere('admin_stock_id', 0))->count();
+    // შესაგროვებელი: უკვე აღებული
+    $collect = (clone $q)->whereNotNull('admin_id')->where('admin_id', '!=', 0)->count();
+    return response()->json(['t' => $take, 'c' => $collect])->header('Cache-Control', 'private, no-store');
+})->middleware(['auth', 'throttle:120,1'])->name('gm.order.counts');
