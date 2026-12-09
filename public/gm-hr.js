@@ -2474,3 +2474,13 @@ install();
   var _rc=rqSwapCard,rc=function(w){var h=_rc.apply(this,arguments);try{if(w&&w.status==='awaiting_mate'&&isMgr()&&w.fromId!==S.emp.id&&w.toId!==S.emp.id&&h.indexOf("decideSwap('"+w.id+"','approved')")<0){var i=h.lastIndexOf('</article>');if(i>=0)h=h.slice(0,i)+'<div class="rq-a" onclick="event.stopPropagation()"><button class="btn rq-ok" onclick="decideSwap(\''+w.id+'\',\'approved\')">'+RQ_IC.chk+'<span>დადასტურება</span></button><button class="btn rq-wait" disabled title="კოლეგის თანხმობა">👥 0/1</button><button class="btn rq-no" onclick="decideSwap(\''+w.id+'\',\'rejected\')">'+RQ_IC.x+'<span>უარყოფა</span></button></div>'+h.slice(i)}}catch(e){}return h};rc.__gm=1;window.rqSwapCard=rc;try{rqSwapCard=rc}catch(e){}}
  install();
 })();
+
+;(function(){/* V82 (2026-12-10): აპი ყოველთვის თავისი ფერებით ჩანს. ტელეფონის ან ბრაუზერის მუქი რეჟიმი (Chrome-ის „მუქი თემა საიტებისთვის“ და მსგავსი)
+   ნათელ გვერდს თვითონ აშავებდა: ღილაკები და წარწერები ფონს ერწყმოდა. გვერდი ბრაუზერს ეუბნება, რომ ფერები არ შეცვალოს.
+   მუქი ინტერფეისი ისევ არჩევადია „ინტერფეისში“ — ის აპის საკუთარი თემაა და ამ წესით არ იცვლება. */
+ try{var h=document.head||document.documentElement;
+  var m=document.querySelector('meta[name="color-scheme"]');if(!m){m=document.createElement('meta');m.setAttribute('name','color-scheme');h.appendChild(m)}
+  m.setAttribute('content','only light');
+  if(!document.getElementById('gm-light-only')){var st=document.createElement('style');st.id='gm-light-only';st.textContent='html:root{color-scheme:only light!important}';h.appendChild(st)}
+ }catch(e){}
+})();
