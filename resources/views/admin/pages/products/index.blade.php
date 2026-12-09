@@ -189,8 +189,8 @@
         <details class="label-size">
             <summary><i class="fa fa-cog" aria-hidden="true"></i> პარამეტრები <span class="label-size-now"></span></summary>
             <div class="label-fields">
-                <label>სიგანე (მმ)<input class="form-control" name="width" type="number" min="10" max="300" step="0.1" value="50" required></label>
-                <label>სიმაღლე (მმ)<input class="form-control" name="height" type="number" min="10" max="500" step="0.1" value="30" required></label>
+                <label>სიგანე (მმ)<input class="form-control" name="width" type="number" min="10" max="300" step="0.1" value="30" required></label>
+                <label>სიმაღლე (მმ)<input class="form-control" name="height" type="number" min="10" max="500" step="0.1" value="20" required></label>
             </div>
             <div class="label-presets" aria-label="ეტიკეტის მზა ზომები">
                 <button type="button" data-w="30" data-h="20">30×20</button>
@@ -651,7 +651,7 @@ let save_method;
             const nameLine = label.querySelector('.label-name');
             const codeLine = label.querySelector('.label-code');
             const priceLine = label.querySelector('.label-price');
-            const labelPreferences = 'giftoy.productLabel.v1';
+            const labelPreferences = 'giftoy.productLabel.v2'; // 2026-12-09: ნაგულისხმევი ზომა 30×20 (v1-ში შენახული 50×30 აღარ იკითხება)
             try {
                 const saved = JSON.parse(localStorage.getItem(labelPreferences)) || {};
                 for (const key of ['width', 'height']) {
