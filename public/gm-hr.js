@@ -1920,8 +1920,9 @@ function paint(html){
    var g='',cl='',t='',hx='',k2='';
    if(d<=td){
     if(a&&a.in){var l=0;try{l=lateMin(a)}catch(x){}
-     var wk=sc?kind(sc):null,on=!a.out&&(d===td||(d===yd&&sc&&String(sc.end||'')<String(sc.start||'')&&nowHM<String(sc.end||'')));
-     t=empName(e)+' · '+fmt(d)+(sc?' · '+(sc.name||(wk==='moon'?'საღამოს ცვლა':'დილის ცვლა'))+' '+(sc.start||'')+'–'+(sc.end||''):'')+': შემოვიდა '+hm(a.inReal||a.in)+(a.out?', გავიდა '+hm(a.out):(on?', ახლა სამსახურშია':''))+(l>0?' · დააგვიანა '+l+' წთ':'')+(sc?'':' · დამატებითი დღე');
+     var wk=sc?kind(sc):null,ih=hm(a.in);if(sc&&/^\d\d:\d\d$/.test(ih)){if(ih<'11:00')wk='sun';else if(ih>='15:00')wk='moon'}
+     var sn=sc?String(sc.name||''):'',on=!a.out&&(d===td||(d===yd&&sc&&String(sc.end||'')<String(sc.start||'')&&nowHM<String(sc.end||'')));
+     t=empName(e)+' · '+fmt(d)+(sc?' · გრაფიკით '+(sn.indexOf(String(sc.start||'~'))>=0?sn:(sn?sn+' ':'')+(sc.start||'')+'–'+(sc.end||'')):'')+': შემოვიდა '+hm(a.inReal||a.in)+(a.out?', გავიდა '+hm(a.out):(on?', ახლა სამსახურშია':''))+(l>0?' · დააგვიანა '+l+' წთ':'')+(sc?'':' · დამატებითი დღე');
      if(!sc){g='+';cl=on?'gh-now':'gh-x';if(on)hx='<i>+</i><small>ახლა</small>'}
      else{cl=on?'gh-now':l>0?'gh-l':'gh-w';k2=wk==='moon'?'gh-km':wk==='plus'?'gh-kp':'gh-ks';
       hx='<i>'+(wk==='moon'?'\u263E':wk==='plus'?'+':'\u2600\uFE0E')+'</i><small>'+(on?'ახლა':l>0?'დაგვ.':'✓')+'</small>'}}
