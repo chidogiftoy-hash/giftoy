@@ -2267,3 +2267,38 @@ install();
   ds.__gm=1;window.decideSwap=ds;try{decideSwap=ds}catch(e){}}
  install();
 })();
+/* V77 (Claude, 2026-12-09): ცვლის გაცვლის განმეორებითი განაცხადი. თუ იმავე კოლეგასთან გაცვლა უკვე გაგზავნილია და პასუხს ელოდება,
+   ფანჯარა ამას პირდაპირ წერს (ვის ელოდება) და მეორედ გაგზავნას არ უშვებს — ორი ერთნაირი მუდმივი გაცვლა ერთმანეთს გააბათილებდა. */
+(function(){
+ var st=document.createElement('style');st.id='gm-dup-css';st.textContent=
+ '.gm-dup{background:#E8F1FB;color:#143A6B;border:1px solid #B9D3F3;border-radius:10px;padding:10px 12px;margin:8px 0;font-size:13.5px;line-height:1.45;text-align:left}.gm-dup b{color:#0E2C54}'+
+ '#na-send.gm-dup-off,.sw-send.gm-dup-off{opacity:.55;filter:grayscale(.4)}';
+ (document.head||document.documentElement).appendChild(st);
+ function E(s){try{return esc(s)}catch(e){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}}
+ function nm(id){try{return empName(empOf(id))}catch(e){return ''}}
+ function open(w){return w&&(w.status==='awaiting_mate'||w.status==='pending')}
+ function findPerm(me,to){return (col.swaps||[]).filter(function(w){return open(w)&&w.permanent&&((w.fromId===me&&w.toId===to)||(w.fromId===to&&w.toId===me))}).sort(function(a,b){return String(a.createdAt||'').localeCompare(String(b.createdAt||''))})[0]||null}
+ function findTemp(me,to,d,dB){return (col.swaps||[]).filter(function(w){return open(w)&&!w.permanent&&((w.fromId===me&&w.toId===to&&w.dateA===d&&(w.dateB||w.dateA)===dB)||(w.fromId===to&&w.toId===me&&w.dateA===dB&&(w.dateB||w.dateA)===d))})[0]||null}
+ window.gmSwapDup=function(me,to,perm,d,dB){try{return perm?findPerm(me,to):findTemp(me,to,d,dB||d)}catch(e){return null}};
+ function text(w,me){var mine=w.fromId===me,other=nm(mine?w.toId:w.fromId),what=w.permanent?'მუდმივი გაცვლის განაცხადი ('+fmt(w.dateA)+'-დან)':'ცვლის გაცვლის მოთხოვნა ('+fmt(w.dateA)+(w.dateB&&w.dateB!==w.dateA?' / '+fmt(w.dateB):'')+')';
+  if(!mine)return {h:'კოლეგამ (<b>'+E(other)+'</b>) უკვე გამოგიგზავნა '+what+' — ის შენს პასუხს ელოდება. უპასუხე შეტყობინებებში; ახლის გაგზავნა საჭირო არ არის.',t:'კოლეგამ უკვე გამოგიგზავნა ეს მოთხოვნა — უპასუხე შეტყობინებებში',b:'ელოდება შენს პასუხს'};
+  if(w.status==='pending')return {h:what+' <b>უკვე გაგზავნილია</b>: '+E(other)+' დათანხმდა, ახლა ელოდება მენეჯერის დადასტურებას. ხელახლა გაგზავნა საჭირო არ არის.',t:'უკვე გაგზავნილია — ელოდება მენეჯერის დადასტურებას',b:'უკვე გაგზავნილია · ელოდება მენეჯერს'};
+  return {h:what+' <b>უკვე გაგზავნილია</b> და ელოდება კოლეგის ('+E(other)+') თანხმობას. ხელახლა გაგზავნა საჭირო არ არის.',t:'უკვე გაგზავნილია — ელოდება კოლეგის თანხმობას',b:'უკვე გაგზავნილია · ელოდება თანხმობას'}}
+ function btn(on,label){var b=document.getElementById('na-send')||document.querySelector('.modal button[onclick="sendSwap()"],button.sw-send[onclick="sendSwap()"]');if(!b)return;var l=document.getElementById('na-sendl');
+  if(on){if(!b.classList.contains('gm-dup-off')){b.classList.add('gm-dup-off');if(l){b.setAttribute('data-gm-l',l.textContent)}}if(l)l.textContent=label}
+  else if(b.classList.contains('gm-dup-off')){b.classList.remove('gm-dup-off');var o=b.getAttribute('data-gm-l');if(l&&o)l.textContent=o;b.removeAttribute('data-gm-l')}}
+ function cur(){try{if(!S.emp)return null;var me=S.emp.id,at=val('at');
+   if(at==='permswap'){var to=val('pm1');return to?findPerm(me,to):null}
+   var sp=document.getElementById('sw-prev');if(!sp||(at&&at!=='swap'))return null;var d,to2,s3=document.getElementById('sw3');if(S._sw){d=S._sw.d;to2=S._sw.to}else{d=val('sw1');to2=val('sw2')}if(!d||!to2)return null;return findTemp(me,to2,d,(s3&&s3.value)||d)}catch(e){return null}}
+ function note(){var host=val('at')==='permswap'?document.getElementById('app-check'):document.getElementById('sw-prev');
+  document.querySelectorAll('.gm-dup').forEach(function(x){x.remove()});var w=cur();
+  if(!w||!host){btn(false);return}var t=text(w,S.emp.id);host.insertAdjacentHTML('afterbegin','<div class="gm-dup">ℹ '+t.h+'</div>');btn(true,t.b)}
+ function ready(){try{return typeof submitApp==='function'&&typeof sendSwap==='function'&&typeof appCheck==='function'&&typeof swapCheck==='function'&&typeof col==='object'&&col&&document.readyState!=='loading'}catch(e){return false}}
+ var t0=Date.now();
+ function install(){if(!ready()||(document.readyState!=='complete'&&Date.now()-t0<8000)){setTimeout(install,300);return}if(window.__gmDupInst)return;window.__gmDupInst=1;
+  var _ac=appCheck,ac=function(){var r=_ac.apply(this,arguments);try{note()}catch(e){}return r};ac.__gm=1;ac.__gmDup=1;window.appCheck=ac;try{appCheck=ac}catch(e){}
+  var _sc=swapCheck,sc=function(){var r=_sc.apply(this,arguments);try{note()}catch(e){}return r};sc.__gm=1;sc.__gmDup=1;window.swapCheck=sc;try{swapCheck=sc}catch(e){}
+  var _sa=submitApp,sa=function(){try{if(val('at')==='permswap'){var w=cur();if(w){toast(text(w,S.emp.id).t);return Promise.resolve()}}}catch(e){}return _sa.apply(this,arguments)};sa.__gmDup=1;window.submitApp=sa;try{submitApp=sa}catch(e){}
+  var _ss=sendSwap,ss=function(){try{var w=cur();if(w&&!w.permanent){toast(text(w,S.emp.id).t);return Promise.resolve()}}catch(e){}return _ss.apply(this,arguments)};ss.__gmDup=1;window.sendSwap=ss;try{sendSwap=ss}catch(e){}}
+ install();
+})();
