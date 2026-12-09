@@ -2302,7 +2302,7 @@ install();
   var _ss=sendSwap,ss=function(){try{var w=cur();if(w&&!w.permanent){toast(text(w,S.emp.id).t);return Promise.resolve()}}catch(e){}return _ss.apply(this,arguments)};ss.__gmDup=1;window.sendSwap=ss;try{sendSwap=ss}catch(e){}}
  install();
 })();
-/* V78 (Claude, 2026-12-09): 1) შვებულების განაცხადში თანამშრომელი თვითონ უთითებს, ვინ იმუშავებს მის ნაცვლად დილით და ვინ საღამოს —
+/* V78–V79 (Claude, 2026-12-09): 1) შვებულების განაცხადში თანამშრომელი თვითონ უთითებს, ვინ იმუშავებს მის ნაცვლად დილით და ვინ საღამოს —
    ჩანაცვლების გეგმა ამ არჩევანით დგება და თანხმობის მოთხოვნა სწორედ ამ კოლეგებს მიუვათ.
    2) მენეჯერს შეუძლია ნებისმიერ დროს დაადასტუროს — შვებულებაც და ცვლის გაცვლაც — მაშინაც, როცა კოლეგა ჯერ არ დათანხმებულა ან უარი თქვა:
    სისტემა ეუბნება, ვინ არ დათანხმებულა, სთხოვს მიზეზს და ატარებს. */
@@ -2326,7 +2326,11 @@ install();
  function kindS(sid){try{var s=sid&&byId('schedules',sid);if(!s)return '';return s.start>='15:00'?'e':s.start<'12:00'?'m':'x'}catch(e){return ''}}
  function curOf(id,d){try{var s=shiftAt(id,d);return s?s.scheduleId:null}catch(e){return null}}
  /* ---------- 1. who works instead of me ---------- */
- function ctx(){try{var t=val('at');if(!PL[t])return null;var e=S.modalEmp||S.emp;if(!e)return null;e=empOf(e.id)||e;var u=byId('units',e.unitId);if(!u||u.type!=='branch')return null;
+ var LONG=14;
+ function spanDays(f,t){try{return f&&t&&t>=f?dayRange(f,t).length:0}catch(e){return 0}}
+ function longPlan(a,n){var e=empOf(a.employeeId);if(!e)return null;var plan=[];dayRange(a.from,a.to).forEach(function(d){var own=shiftAt(e.id,d);if(own)plan.push({e:e.id,d:d,s:null,prev:own.scheduleId,prevUnitId:own.unitId||null})});
+  return {required:[],answers:{},plan:plan,applied:false,long:true,note:'ხანგრძლივი არყოფნა ('+n+' დღე): კოლეგების გრაფიკი ავტომატურად არ იცვლება. შემცვლელი გრაფიკში ჩაწერეთ ხელით ან თვის გრაფიკთან ერთად.'}}
+ function ctx(){try{var t=val('at');if(!PL[t])return null;if(spanDays(val('af'),val('at2')||val('af'))>LONG)return null;var e=S.modalEmp||S.emp;if(!e)return null;e=empOf(e.id)||e;var u=byId('units',e.unitId);if(!u||u.type!=='branch')return null;
    var mates=(col.employees||[]).filter(function(x){return x.status==='active'&&x.unitId===e.unitId&&x.id!==e.id}).sort(function(a,b){return nm(a.id).localeCompare(nm(b.id),'ka')});
    if(!mates.length)return null;return {t:t,e:e,from:val('af'),to:val('at2')||val('af'),mates:mates}}catch(x){return null}}
  function draft(){return (S._na&&S._na.v)||(window.__gmPkV=window.__gmPkV||{})}
@@ -2410,7 +2414,8 @@ install();
  var t0=Date.now();
  function install(){if(!ready()||(document.readyState!=='complete'&&Date.now()-t0<8000)||(!window.__gmCovInst&&Date.now()-t0<12000)||(!window.__gmRwInst&&Date.now()-t0<12000)||(!window.__gmDupInst&&Date.now()-t0<12000)){setTimeout(install,300);return}if(window.__gmFcInst)return;window.__gmFcInst=1;
   /* employee's choice builds the plan */
-  var _cp=coverPlan,cp=function(a){try{if(a&&PL[a.type]&&a.from){var pk=(a.coverage&&a.coverage.pick)||null,g=window.__gmPick;if(!pk&&!a.coverage&&g&&g.emp===a.employeeId&&Date.now()-g.at<60000)pk={m:g.m,e:g.e};if(pk){var r=planFromPick(a,pk,pk.by);if(r)return r}}}catch(e){}return _cp.apply(this,arguments)};cp.__gm=1;window.coverPlan=cp;try{coverPlan=cp}catch(e){}
+  var _cp=coverPlan,cp=function(a){try{if(a&&a.from&&a.to&&!((APP_TYPES[a.type]||{}).hours)){var n=spanDays(a.from,a.to);if(n>LONG){var lp=longPlan(a,n);if(lp)return lp}}}catch(e){}
+   try{if(a&&PL[a.type]&&a.from){var pk=(a.coverage&&a.coverage.pick)||null,g=window.__gmPick;if(!pk&&!a.coverage&&g&&g.emp===a.employeeId&&Date.now()-g.at<60000)pk={m:g.m,e:g.e};if(pk){var r=planFromPick(a,pk,pk.by);if(r)return r}}}catch(e){}return _cp.apply(this,arguments)};cp.__gm=1;window.coverPlan=cp;try{coverPlan=cp}catch(e){}
   var _ac=appCheck,ac=function(){var r=_ac.apply(this,arguments);try{pickBox()}catch(e){}return r};ac.__gm=1;ac.__gmFc=1;window.appCheck=ac;try{appCheck=ac}catch(e){}
   var _sa=submitApp,sa=function(){var c=null;try{c=ctx()}catch(e){}if(!c)return _sa.apply(this,arguments);var pk=readPick(c);
    if(!pk.m||!pk.e){try{toast('აირჩიე, ვინ იმუშავებს დილით და ვინ საღამოს')}catch(e){}var el=document.getElementById(!pk.m?'gm-cm':'gm-ce');if(el){try{el.scrollIntoView({block:'center',behavior:'smooth'})}catch(e){}}return Promise.resolve()}
@@ -2428,6 +2433,17 @@ install();
    return res};d.__gm=1;d.__gmFc=1;window.decide=d;try{decide=d}catch(e){}
   var _ds=decideSwap,ds=async function(id,stt,auto){try{if(stt==='approved'&&!auto){var w=byId('swaps',id);if(w&&w.status==='awaiting_mate'&&isMgr()&&w.fromId!==S.emp.id&&w.toId!==S.emp.id){askSwap(id,w);return}}}catch(e){}
    return _ds.apply(this,arguments)};ds.__gm=1;ds.__gmFc=1;window.decideSwap=ds;try{decideSwap=ds}catch(e){}
+  if(typeof viewSwap==='function'){var _vs=viewSwap,vs=function(id){var r=_vs.apply(this,arguments);try{var w=byId('swaps',id);if(!w||!S.modal)return r;var me=S.emp&&S.emp.id,open=w.status==='pending'||w.status==='awaiting_mate',b='';
+    if(w.status==='awaiting_mate'&&w.toId===me){var ws=[];try{ws=window.gmSwapWarn?window.gmSwapWarn(w):[]}catch(e){}
+     b='<div class="gm-vs"><p><b>'+E(nm(w.fromId))+'</b> გთხოვს თანხმობას.'+(w.permanent?' თუ დაეთანხმები, '+E(fmt(w.dateA))+'-დან შენ იმუშავებ მისი გრაფიკით, ის — შენით.':'')+'</p>'+
+      (ws.length?'<div class="gm-rw">⚠ <b>დასვენების წესი</b> (შრ. კოდ. მუხ. 24): '+ws.slice(0,3).map(E).join('; ')+(ws.length>3?' … და კიდევ '+(ws.length-3):'')+'</div>':'')+
+      '<div class="gm-fc-b"><button class="btn primary" id="gm-vs-y" onclick="gmVsYes(\''+id+'\')">✓ ვეთანხმები</button><button class="btn danger" onclick="mateAnswer(\''+id+'\',false)">✕ არ ვეთანხმები</button></div></div>'}
+    else if(open&&isMgr()&&w.fromId!==me&&w.toId!==me)b='<div class="gm-fc-b"><button class="btn primary" onclick="gmVsDo(\''+id+'\',\'approved\')">✓ დადასტურება</button><button class="btn danger" onclick="gmVsDo(\''+id+'\',\'rejected\')">✕ უარყოფა</button></div>';
+    else if(open&&w.fromId===me)b='<div class="gm-fc-b"><button class="btn danger" onclick="gmVsDo(\''+id+'\',\'cancelled\')">განაცხადის გაუქმება</button></div>';
+    if(b){var k='<div class="row" style="margin-top:12px"><button class="btn" onclick="closeModal()">დახურვა</button></div>',i=S.modal.lastIndexOf(k);S.modal=i>=0?S.modal.slice(0,i)+b+S.modal.slice(i):S.modal+b;render()}}catch(e){}return r};
+   vs.__gm=1;window.viewSwap=vs;try{viewSwap=vs}catch(e){}}
+  window.gmVsYes=async function(id){var b=document.getElementById('gm-vs-y');if(b){if(b.disabled)return;b.disabled=true;b.textContent='ინახება…'}try{await mateAnswer(id,true)}finally{try{var w=byId('swaps',id);if(w&&w.status!=='awaiting_mate')closeModal();else if(b){b.disabled=false;b.textContent='✓ ვეთანხმები'}}catch(e){}}};
+  window.gmVsDo=async function(id,st){var m0=S.modal;await decideSwap(id,st);try{var w=byId('swaps',id);if(S.modal===m0&&w&&w.status!=='pending'&&w.status!=='awaiting_mate')closeModal()}catch(e){}};
   var _rc=rqSwapCard,rc=function(w){var h=_rc.apply(this,arguments);try{if(w&&w.status==='awaiting_mate'&&isMgr()&&w.fromId!==S.emp.id&&w.toId!==S.emp.id&&h.indexOf("decideSwap('"+w.id+"','approved')")<0){var i=h.lastIndexOf('</article>');if(i>=0)h=h.slice(0,i)+'<div class="rq-a" onclick="event.stopPropagation()"><button class="btn rq-ok" onclick="decideSwap(\''+w.id+'\',\'approved\')">'+RQ_IC.chk+'<span>დადასტურება</span></button><button class="btn rq-wait" disabled title="კოლეგის თანხმობა">👥 0/1</button><button class="btn rq-no" onclick="decideSwap(\''+w.id+'\',\'rejected\')">'+RQ_IC.x+'<span>უარყოფა</span></button></div>'+h.slice(i)}}catch(e){}return h};rc.__gm=1;window.rqSwapCard=rc;try{rqSwapCard=rc}catch(e){}}
  install();
 })();
