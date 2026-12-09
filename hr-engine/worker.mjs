@@ -1196,7 +1196,7 @@ globalThis.assessmentExamples = {
   }
   function validLateReason(text) { return typeof text === 'string' && text.trim().length >= 5; }
   // Only a new, open punch enters this workflow. Closing, resuming or reviewing an old record keeps its history.
-  function startIssue(data, before, row) {
+  function startIssue(data, before, row, now) {
     if (!row?.in || row.out || before?.in) return '';
     if (data.attendance?.some(other => other.id !== row.id && other.employeeId === row.employeeId && other.in && !other.out)) return 'open';
     if (row.kind === 'extra') return '';
@@ -1208,6 +1208,11 @@ globalThis.assessmentExamples = {
     });
     const grace = data.settings?.find(item => item.id === 'main')?.lateGrace;
     if (row.date !== plan.day) return 'day';
+    // 2026-12-09: once the shift has ended, an arrival can no longer be recorded for it (the shift counts as missed).
+    // `now` is the server clock for a person's own punch (2 minutes of slack for a slow connection), so a page
+    // opened earlier or a wrong phone clock cannot get around the rule. A night shift ends on the next day (span()).
+    const clock = Number.isFinite(now) ? Math.max(at, now - 120000) : at;
+    if (plan.schedule && Number.isFinite(plan.end) && clock >= plan.end) return 'ended';
     return needsLateReason(plan, grace) && !validLateReason(row.comment) ? 'reason' : '';
   }
   function union(intervals) {
@@ -2118,7 +2123,7 @@ async function simWorkspace(request,env,practice=false){
          (table==='settings'&&id==='main'&&(!after||after.directorId!==practiceEmployee||!after.demoWorkspace||!after.assignedSimulation))))return reply(null,403);
       if(!simulationCanEdit(table,actual,after,scope,data,edits))return reply(null,403);
       if(table==='attendance'){
-        const issue=globalThis.HRWorktime.startIssue(data,actual,after);
+        const issue=globalThis.HRWorktime.startIssue(data,actual,after,after&&after.employeeId===scope.emp.id?Date.now():undefined);
         if(issue)return simJson({code:'attendance_'+issue},issue==='open'?409:422);
       }
       if(table==='testruns'&&after){

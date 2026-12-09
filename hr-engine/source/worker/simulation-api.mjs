@@ -230,7 +230,7 @@ async function simWorkspace(request,env,practice=false){
          (table==='settings'&&id==='main'&&(!after||after.directorId!==practiceEmployee||!after.demoWorkspace||!after.assignedSimulation))))return reply(null,403);
       if(!simulationCanEdit(table,actual,after,scope,data,edits))return reply(null,403);
       if(table==='attendance'){
-        const issue=globalThis.HRWorktime.startIssue(data,actual,after);
+        const issue=globalThis.HRWorktime.startIssue(data,actual,after,after&&after.employeeId===scope.emp.id?Date.now():undefined);
         if(issue)return simJson({code:'attendance_'+issue},issue==='open'?409:422);
       }
       if(table==='testruns'&&after){
