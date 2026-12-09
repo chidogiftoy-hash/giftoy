@@ -1667,3 +1667,36 @@ window.__gtCats=function(){ if(window.__gtCatMap) return window.__gtCatMap; var 
   try{ new MutationObserver(later).observe(document.documentElement,{childList:true,subtree:true}); }catch(e){}
   later();
 })();
+
+/* GM-OTP-FIX (Claude, 2026-12-09): ტელეფონით შესვლა — შეცდომა აღარ იმალება.
+   ძველი (ვადაგასული) გვერდიდან SMS-ის მოთხოვნა 419-ს იღებდა და არაფერი ჩანდა: ახლა გამოჩნდება შეტყობინება და გვერდი განახლდება. */
+(function(){
+  function hook(){
+    if(!window.jQuery){ setTimeout(hook,300); return; }
+    jQuery(document).ajaxError(function(ev,xhr,s){
+      try{
+        if(!s||!/login_phone_number/.test(s.url||'')) return;
+        var st=xhr&&xhr.status;
+        var msg=st===419?'გვერდს ვადა გაუვიდა. გვერდი ახლა განახლდება — შემდეგ თავიდან დააჭირეთ „SMS-ის გაგზავნა“.':
+                st===429?'ძალიან ბევრი ცდა. სცადეთ რამდენიმე წუთში.':
+                'კავშირის შეცდომა ('+(st||'ქსელი')+'). სცადეთ თავიდან.';
+        if(window.Swal) Swal.fire('შეცდომა!',msg,'error').then(function(){ if(st===419) location.reload(); });
+        else { alert(msg); if(st===419) location.reload(); }
+      }catch(e){}
+    });
+    jQuery(document).ajaxSuccess(function(ev,xhr,s){
+      try{
+        if(!s||!/login_phone_number$/.test(s.url||'')) return;
+        var j=xhr.responseJSON||JSON.parse(xhr.responseText||'{}');
+        if(j&&j.status==0&&j.message&&window.Swal) setTimeout(function(){ Swal.fire('შეცდომა!',j.message,'error'); },60);
+      }catch(e){}
+    });
+  }
+  hook();
+  try{
+    if(/^\/login/.test(location.pathname)){
+      var t0=Date.now();
+      document.addEventListener('visibilitychange',function(){ if(!document.hidden&&Date.now()-t0>60*60*1000) location.reload(); });
+    }
+  }catch(e){}
+})();
