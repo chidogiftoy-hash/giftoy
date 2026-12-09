@@ -99,18 +99,48 @@ class MessageService
         curl_close($ch);
     }
 
-    public function verificationSms($tel)
+    /**
+     * შესვლის SMS-ის ტექსტი. $auto=true — ტექსტში ინგლისური „code“-იც წერია: ამ სიტყვით iPhone-ისა და Android-ის
+     * კლავიატურა კოდს ცნობს და ნებისმიერ ბრაუზერში თვითონ გთავაზობს ჩასმას. $auto=false — აქამდე მოქმედი ტექსტი.
+     * ორხაზიანი „…\n\n@giftoy.ge #კოდი“ აღარ გამოიყენება: 09.12-ს და 10.12-ს ასეთი SMS არ მიდიოდა.
+     */
+    public function verificationText($code, $auto = false)
+    {
+        return $auto
+            ? "giftoy.ge შესვლის კოდი / code: ".$code
+            : "giftoy.ge შესვლის ვერიფიკაციის კოდი: ".$code;
+    }
+
+    /** ახალი ტექსტი თუ პროვაიდერმა არ მიიღო — იმავე კოდით მაშინვე მიდის ძველი, მიმსვლელი ტექსტი: შესვლა არ უნდა გაჩერდეს. */
+    private function smsOrPlain($tel, $text, $code)
+    {
+        $why = null;
+        try {
+            $response = $this->sms($tel, $text);
+            $answer = json_decode((string) $response, true);
+            if (is_array($answer) && (int) ($answer['code'] ?? -1) === 0) {
+                return $response;
+            }
+            $why = is_array($answer) ? ($answer['code'] ?? 'no code') : 'no json';
+        } catch (\Throwable $e) {
+            $why = 'error';
+        }
+        try { \Illuminate\Support\Facades\Log::warning('login sms: new text was not accepted, plain text sent instead', ['why' => $why]); } catch (\Throwable $e) {}
+        return $this->sms($tel, $this->verificationText($code, false));
+    }
+
+    public function verificationSms($tel, $auto = false)
     {
         // 4-ნიშნა კოდი კრიპტოგრაფიული შემთხვევითობით (2026-12-08; ადრე rand())
         $verificationCode = random_int(1000, 9999);
         session()->put('verification_tel',$tel);
         session()->put('verification_code',$verificationCode);
         // 2026-12-09: ძველი ფორმატი („…\n\n@giftoy.ge #კოდი“) ოპერატორთან აღარ დადიოდა — იგივე სტილი, რაც მიღწევად SMS-ებს აქვს
-        $text = "giftoy.ge შესვლის ვერიფიკაციის კოდი: ".$verificationCode;
+        $text = $this->verificationText($verificationCode, $auto);
         try {
             $reference = 'verify-'.time();
 
-           $response = $this->sms($tel,$text);
+           $response = $auto ? $this->smsOrPlain($tel, $text, $verificationCode) : $this->sms($tel,$text);
             // $response = ['status' => 0,'code' => $verificationCode];
             /* if (g($response,'ErrorCode') == 0){
                  preg_match_all('!\d+!', $user->tel, $matches);

@@ -524,7 +524,7 @@ font-size:28px;
                         $('#stage').val('verify');
                         $('.phone-verify').show();
                         $('#send_otp_btn').hide();
-                        Swal.fire('წარმატებული', 'ვერიფიკაციის კოდი გამოგზავნილია', 'success');
+                        Swal.fire('წარმატებული', 'ვერიფიკაციის კოდი გამოგზავნილია', 'success').then(function () { var o = document.getElementById('otp'); if (o) { o.focus(); } });
                     } else {
                         Swal.fire('შეცდომა!', 'მითითებული მობილურის ნომერი ვერ მოიძებნა!', 'error');
                     }
@@ -557,7 +557,11 @@ if ('OTPCredential' in window) {
 </script>
 <script>
 document.getElementById('otp').addEventListener('input', function() {
-    if (this.value.length === 6) {
+    /* 2026-12-10: კოდი 4-ნიშნაა — ჩაწერისთანავე (ხელით, ჩასმით ან ტელეფონის შეთავაზებით) ფორმა თვითონ იგზავნება; ციფრების გარდა ყველაფერი იშლება */
+    var gmDigits = this.value.replace(/\D+/g, '');
+    if (gmDigits !== this.value) { this.value = gmDigits; }
+    if (/^\d{4}$/.test(this.value) && !this.form.dataset.gmSent) {
+        this.form.dataset.gmSent = '1';
         this.form.submit();
     }
 });
