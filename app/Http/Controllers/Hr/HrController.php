@@ -167,28 +167,35 @@ if (is_string($result["body"])) { $result["body"] = preg_replace_callback("#([A-
 
     private function gmSlice(array $result, string $from, ?string $to): array
     {
-        $data = json_decode((string) $result['body'], true);
-        if (!is_array($data)) {
+        // ობიექტებად წაკითხვა (არა მასივებად): ასე ცარიელი {} ისევ {}-ად ბრუნდება. მასივებად წაკითხვისას ის []-ად იქცეოდა,
+        // ბრაუზერი ჩანაწერს სერვერისგან განსხვავებული სახით ინახავდა და მისი შენახვა 409-ით ვარდებოდა
+        // („ჩანაწერი სხვა ჩანართში შეიცვალა") — მაგ. შვებულების განაცხადი, რომელზეც კოლეგას ჯერ არ უპასუხია.
+        $data = json_decode((string) $result['body'], false);
+        if (!is_object($data)) {
             return $result;
         }
         $day = function ($r) {
-            if (!is_array($r)) { return ''; }
-            $d = $r['date'] ?? ($r['at'] ?? '');
+            if (!is_object($r)) { return ''; }
+            $d = $r->date ?? ($r->at ?? '');
             return is_string($d) ? substr($d, 0, 10) : '';
         };
         if ($to === null) {
             foreach (self::GM_DATED as $t) {
-                if (!isset($data[$t]) || !is_array($data[$t])) { continue; }
-                $data[$t] = array_values(array_filter($data[$t], function ($r) use ($day, $from) { $d = $day($r); return $d === '' || $d >= $from; }));
+                if (!isset($data->$t) || !is_array($data->$t)) { continue; }
+                $data->$t = array_values(array_filter($data->$t, function ($r) use ($day, $from) { $d = $day($r); return $d === '' || $d >= $from; }));
             }
             $out = $data;
         } else {
-            $out = [];
+            $out = new \stdClass();
             foreach (self::GM_DATED as $t) {
-                $out[$t] = array_values(array_filter(is_array($data[$t] ?? null) ? $data[$t] : [], function ($r) use ($day, $from, $to) { $d = $day($r); return $d !== '' && $d >= $from && $d <= $to; }));
+                $out->$t = array_values(array_filter(is_array($data->$t ?? null) ? $data->$t : [], function ($r) use ($day, $from, $to) { $d = $day($r); return $d !== '' && $d >= $from && $d <= $to; }));
             }
         }
-        $result['body'] = json_encode($out, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        $encoded = json_encode($out, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRESERVE_ZERO_FRACTION);
+        if (!is_string($encoded)) {
+            return $result;
+        }
+        $result['body'] = $encoded;
         $result['headers']['X-GM-Window'] = $from;
         return $result;
     }
