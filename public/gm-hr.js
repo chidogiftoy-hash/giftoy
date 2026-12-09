@@ -1994,3 +1994,13 @@ install();
   return true}
  if(!install()){var n=0,iv=setInterval(function(){if(install()||++n>120)clearInterval(iv)},500)}
 })();
+
+/* V66 (Claude, 2026-12-09): „დასამტკიცებელი განაცხადები“ — მკვეთრი ჩარჩო მხოლოდ იმ ფილას აქვს, რომელზეც დააჭირეს.
+   აქამდე წითელი ჩარჩო ყველა არანულოვან ფილას ჰქონდა და არჩეული ვერ გამოირჩეოდა; ახლა არანულოვანს მხოლოდ ღია ფონი და წითელი რიცხვი აქვს. */
+(function(){try{if(document.getElementById('gm-sel-css'))return;var s=document.createElement('style');s.id='gm-sel-css';
+ s.textContent='.lv-stats .lv-st.rq-ty.gm-need{box-shadow:none!important}'
+ +'.lv-stats .lv-st.rq-ty.on,.lv-stats .lv-st.rq-ty.gm-need.on{box-shadow:0 0 0 3px var(--c,#6d4fd1) inset,0 8px 18px -10px var(--c,#6d4fd1)!important;border-color:var(--c,#6d4fd1)!important;background:#fff!important}'
+ +'.lv-stats .lv-st.rq-ty.on .lv-st-l{color:var(--c,#6d4fd1)!important}'
+ +'.rq-tiles .rq-t.on{box-shadow:0 0 0 3px currentColor inset,0 8px 18px -10px currentColor!important;border-color:currentColor!important}'
+ +'.rq-tiles .rq-t:not(.on){opacity:.82}';
+ (document.head||document.documentElement).appendChild(s)}catch(e){}})();
