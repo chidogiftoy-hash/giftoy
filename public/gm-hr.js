@@ -1830,15 +1830,18 @@ function install(){if(!ready()){setTimeout(install,300);return}if(window.__gmHis
  try{lvcalView=window.lvcalView}catch(e){}
  window.gmShiftPick=function(id,d){try{if(window.__gmSelEmp!==id)gmSelRow(id);if(!(isAdmin()||isMgr())||d<gmEditFrom()){gmHistTap(id,d);return}
   var e=empOf(id),td=todayISO(),cur='';try{cur=(shiftAt(id,d)||{}).scheduleId||''}catch(x){}
-  var seen={},opts=(col.schedules||[]).filter(function(o){var k=(o.start||'')+'-'+(o.end||'');if(!o.start||seen[k])return false;seen[k]=1;return true}).sort(function(a,b){return (a.start||'').localeCompare(b.start||'')});
-  if(cur&&!opts.some(function(o){return o.id===cur})){var co=(col.schedules||[]).find(function(o){return o.id===cur});if(co)opts.unshift(co)}
-  var lab=function(o){var k=kind(o);return k==='moon'?['e','\u263E','საღამოს ცვლა']:k==='plus'?['x','+','დამატებითი ცვლა']:['m','\u2600\uFE0E','დილის ცვლა']};
+  /* V81: სია მოკლეა — დილა 09:00–18:00, დამატებითი 12:00–21:00, საღამო 16:30–01:30, შვებულება, დასვენება; დანარჩენი ცვლები სიიდან ამოღებულია */
+  var all=col.schedules||[],pick=function(sid,st,en){return all.find(function(o){return o.id===sid})||all.find(function(o){return o.start===st&&o.end===en})||null};
+  var curSc=cur?all.find(function(o){return o.id===cur}):null;
+  var opts=[[pick('s_m','09:00','18:00'),'m','\u2600\uFE0E','დილის ცვლა'],[pick('s_n','12:00','21:00'),'x','+','დამატებითი ცვლა'],[pick('s_e','16:30','01:30'),'e','\u263E','საღამოს ცვლა']].filter(function(x){return x[0]});
+  var isOn=function(o){return !!curSc&&(curSc.id===o.id||curSc.start===o.start&&curSc.end===o.end)};
+  var odd=curSc&&!opts.some(function(x){return isOn(x[0])});
   var info=window.__gmHistTip&&window.__gmHistTip[id+'|'+d];
   var h='<div class="gh-pk"><h2>'+esc(empName(e))+'</h2><p class="small muted">'+(typeof DOWS!=='undefined'?DOWS[dow(d)]+' ':'')+fmt(d)+'</p>'+
-   (d<=td&&info?'<div class="gh-in">'+esc(info.replace(/^[^·]*·\s*/,''))+'</div>':'')+(d<=td?gmAttBox(id,d):'')+'<div class="gh-ops">'+
-   opts.map(function(o){var L=lab(o);return '<button class="gh-op '+L[0]+(cur===o.id?' on':'')+'" onclick="gmAskShift(\''+id+'\',\''+d+'\',\''+o.id+'\')"><i>'+L[1]+'</i>'+L[2]+'<small>'+esc(o.start||'')+'–'+esc(o.end||'')+'</small></button>'}).join('')+
+   (d<=td&&info?'<div class="gh-in">'+esc(info.replace(/^[^·]*·\s*/,''))+'</div>':'')+(d<=td?gmAttBox(id,d):'')+(odd?'<p class="small muted">ახლა უწერია: '+esc((curSc.start||'')+'–'+(curSc.end||''))+'</p>':'')+'<div class="gh-ops">'+
+   opts.map(function(x){var o=x[0];return '<button class="gh-op '+x[1]+(isOn(o)?' on':'')+'" onclick="gmAskShift(\''+id+'\',\''+d+'\',\''+o.id+'\')"><i>'+x[2]+'</i>'+x[3]+'<small>'+esc(o.start||'')+'–'+esc(o.end||'')+'</small></button>'}).join('')+
+   (d>td&&typeof lvPropose==='function'?'<button class="gh-op v" onclick="closeModal();S._lp=null;lvPropose(\''+id+'\',\''+d+'\')"><i>შ</i>შვებულება</button>':'')+
    '<button class="gh-op r'+(!cur?' on':'')+'" onclick="gmAskShift(\''+id+'\',\''+d+'\',\'\')"><i>–</i>დასვენება</button>'+
-   (d>td&&typeof lvPropose==='function'?'<button class="gh-op v" onclick="closeModal();S._lp=null;lvPropose(\''+id+'\',\''+d+'\')"><i>შ</i>შვებულების შეთავაზება</button>':'')+
    '</div></div>';
   openModal(h)}catch(err){try{console.warn('gm-pick',err)}catch(x){}}};
  /* ყველა ცვლილებას ჯერ კითხვა: დიახ / არა */
