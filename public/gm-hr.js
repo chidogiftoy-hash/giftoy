@@ -2013,3 +2013,25 @@ install();
   if(distance<=radius)return accuracy<=100?'inside':'uncertain';
   return distance-accuracy>radius?'outside':'uncertain'};
  var n={};Object.keys(W).forEach(function(k){n[k]=W[k]});n.geofence=gf;n.__gmGeo=1;window.HRWorktime=Object.freeze(n)}catch(e){}})();
+
+/* V68 (Claude, 2026-12-09): ცვლის გაცვლის მოთხოვნის გაუქმება ადმინისტრატორის/მენეჯერის მიერ.
+   სანამ მოთხოვნა „ელოდება კოლეგას“ ან „მენეჯერთან“ სტატუსშია, ბარათზე ჩანს ღილაკი „✕ მოთხოვნის გაუქმება“ (დიახ/არა კითხვით).
+   ცვლები არ იცვლება; ორივე თანამშრომელს შეტყობინება მისდის. */
+(function(){
+ function can(w){try{return !!w&&(w.status==='awaiting_mate'||w.status==='pending')&&(isAdmin()||(isMgr()&&[w.fromId,w.toId].some(function(id){return subordinateOf(empOf(id)||{})})))}catch(e){return false}}
+ window.gmSwapCancelAsk=function(id){try{var w=byId('swaps',id);if(!can(w)){toast('მოთხოვნა უკვე შეიცვალა');return}
+   window.__gmYes=function(){gmSwapCancel(id)};
+   openModal('<div class="ci-m"><h2>გავაუქმო ცვლის გაცვლის მოთხოვნა?</h2><p>'+esc(empName(empOf(w.fromId)))+' ↔ '+esc(empName(empOf(w.toId)))+' · '+fmt(w.dateA)+'</p><p class="small muted">ცვლები არ შეიცვლება. ორივე თანამშრომელს შეტყობინება მიუვა.</p><div class="ci-b"><button class="btn" onclick="window.__gmYes=null;closeModal()">არა</button><button class="btn primary" onclick="var f=window.__gmYes;window.__gmYes=null;if(f)f()">დიახ, გაუქმდეს</button></div></div>')}catch(e){}};
+ window.gmSwapCancel=async function(id){if(window.__gmSwBusy)return;window.__gmSwBusy=1;
+  try{var w=byId('swaps',id);if(!can(w)){try{if(S.modal)closeModal()}catch(e){}toast('მოთხოვნა უკვე შეიცვალა');return}
+   await dbSet('swaps',id,Object.assign({},w,{status:'cancelled',history:(w.history||[]).concat([H('გაუქმდა — '+(isAdmin()?'ადმინისტრატორი':'მენეჯერი'))])}));
+   var txt='ცვლის გაცვლის მოთხოვნა ('+fmt(w.dateA)+') გაუქმდა — '+empName(S.emp);
+   try{await notify(w.fromId,txt,'info');if(w.toId&&w.toId!==w.fromId)await notify(w.toId,txt,'info');await audit('swap.cancel',empName(empOf(w.fromId))+' ↔ '+empName(empOf(w.toId))+' '+w.dateA)}catch(e){}
+   try{if(S.modal)closeModal()}catch(e){}toast('მოთხოვნა გაუქმდა')}
+  catch(e){try{toast('ვერ გაუქმდა — სცადეთ თავიდან')}catch(_){}}
+  finally{window.__gmSwBusy=0}};
+ function install(){if(typeof rqSwapCard!=='function')return false;if(rqSwapCard.__gmCx)return true;var _c=rqSwapCard;
+  var c2=function(w){var h=_c.apply(this,arguments);try{if(can(w)&&h.indexOf('gmSwapCancelAsk')<0){var b='<div class="rq-a" onclick="event.stopPropagation()"><button class="btn sm danger" onclick="gmSwapCancelAsk(\''+w.id+'\')">✕ მოთხოვნის გაუქმება</button></div>';var i=h.lastIndexOf('</article>');h=i>=0?h.slice(0,i)+b+h.slice(i):h+b}}catch(e){}return h};
+  c2.__gmCx=1;try{rqSwapCard=c2}catch(e){window.rqSwapCard=c2}return true}
+ if(!install()){var n=0,iv=setInterval(function(){if(install()||++n>120)clearInterval(iv)},500)}
+})();
