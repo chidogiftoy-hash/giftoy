@@ -99,25 +99,14 @@ class MessageService
         curl_close($ch);
     }
 
-    /**
-     * შესვლის SMS-ის ტექსტი. $bound=true — ბოლო ხაზზეა „@giftoy.ge #კოდი“: ამ ხაზით iPhone და Android კოდს
-     * giftoy.ge-ს ველში თვითონ სვამენ. $bound=false — ერთხაზიანი ტექსტი (09.12-დან; მაშინ ორხაზიანი ოპერატორთან არ დადიოდა).
-     */
-    public function verificationText($code, $bound = false)
-    {
-        return $bound
-            ? "თქვენი კოდია: ".$code."\n\n@giftoy.ge #".$code
-            : "giftoy.ge შესვლის ვერიფიკაციის კოდი: ".$code;
-    }
-
-    public function verificationSms($tel, $bound = false)
+    public function verificationSms($tel)
     {
         // 4-ნიშნა კოდი კრიპტოგრაფიული შემთხვევითობით (2026-12-08; ადრე rand())
         $verificationCode = random_int(1000, 9999);
         session()->put('verification_tel',$tel);
         session()->put('verification_code',$verificationCode);
         // 2026-12-09: ძველი ფორმატი („…\n\n@giftoy.ge #კოდი“) ოპერატორთან აღარ დადიოდა — იგივე სტილი, რაც მიღწევად SMS-ებს აქვს
-        $text = $this->verificationText($verificationCode, $bound);
+        $text = "giftoy.ge შესვლის ვერიფიკაციის კოდი: ".$verificationCode;
         try {
             $reference = 'verify-'.time();
 
