@@ -490,6 +490,10 @@ class AdminOrderController extends Controller
                 'inventory_date' => $inventory ? $inventory->created_at->format('d.m.Y H:i') : null,
                 'inventory_user' => $inventory->user->full_name ?? null,
             ];
+            // 2026-12-09: დამმატებელი თანამშრომლის საწყობის ნაშთი — შეკვეთაში პროდუქტის დამატების ფანჯრისთვის (ნაშთი + დამატებული = ჯამი)
+            $gmUserStock = currentUser()->stock;
+            $result['user_stock_quantity'] = $gmUserStock ? (float) $product->product_stocks()->where('stock_id', $gmUserStock->infinati_stock_id)->sum('quantity') : null;
+            $result['user_stock_name'] = $gmUserStock->address ?? null;
             if($inventory){
                 $inventoryDate = Carbon::parse($inventory->date)->startOfDay();
 

@@ -3,6 +3,10 @@
     <input type="hidden" name="order_id" value="{{ $order->id ?? '' }}">
     <input type="hidden" name="main_order_id" value="{{ $orderId }}">
     <input type="hidden" name="product_id" id="product_id" value="{{ $order->product->id ?? '' }}">
+    @php
+        // 2026-12-09: აგროვების გვერდზე (type 2) „+ დამატება“: ფასი და ჯამური ფასი არ ჩანს, ჩანს დამმატებლის საწყობის ნაშთი; ჯამი = ნაშთი + დამატებული
+        $gmAdd = !empty($orderId) && !is_object($order) && $type == 2;
+    @endphp
     <div class="row g-3">
         <div class="col-md-12">
             <label for="prod_barcode">პროდუქცია — სახელი ან კოდი</label>
@@ -194,6 +198,12 @@
                 </div>
                 @endif
             </div>
+            @if($gmAdd)
+            <div id="gm_user_stock" style="display:none;margin:0 0 14px;padding:12px 14px;border:1px solid #dceee3;background:#f5fbf7;border-radius:12px">
+                <div style="font-size:13px;color:#64748b">საწყობის ნაშთი <span id="gm_user_stock_name"></span></div>
+                <div style="font-size:28px;font-weight:700;color:#198754;line-height:1.3" id="gm_user_stock_qty">0</div>
+            </div>
+            @endif
             <div class="form-group" >
                 <label>დაამატეთ რაოდენობა</label>
                 <input type="number"
@@ -205,17 +215,17 @@
             </div>
         </div>
         @if($orderId)
-            <div class="col-md-12" @if($type == 1) style="display:none" @endif>
+            <div class="col-md-12" @if($type == 1 || $gmAdd) style="display:none" @endif>
                 <label>ფასი</label>
                 <input type="text" name="base_price" id="base_price" value="{{ $order->base_price ?? '' }}" class="form-control">
             </div>
         @endif
         <div class="col-md-12">
-            <label>რაოდენობა</label>
+            <label>{{ $gmAdd ? 'ჯამური რაოდენობა (ნაშთი + დამატებული)' : 'რაოდენობა' }}</label>
             <input type="number" name="quantity" id="quantity" value="{{ $order->quantity ?? '' }}" class="form-control">
         </div>
         @if($orderId)
-            <div class="col-md-12" @if($type == 1) style="display:none" @endif>
+            <div class="col-md-12" @if($type == 1 || $gmAdd) style="display:none" @endif>
                 <label>ჯამური ფასი</label>
                 <input type="text" name="total_price" id="total_price" value="{{ $order->total_price ?? '' }}" class="form-control">
             </div>
@@ -475,7 +485,14 @@
 
 
                     // if (movements.length > 0) {
-                        const calculatedQuantity = parseFloat(response.calculated_quantity) || 0;
+                        const gmAddMode = @json($gmAdd);
+                        const gmHasStock = gmAddMode && response.user_stock_quantity !== null && response.user_stock_quantity !== undefined;
+                        const calculatedQuantity = gmHasStock ? (parseFloat(response.user_stock_quantity) || 0) : (parseFloat(response.calculated_quantity) || 0);
+                        if (gmAddMode) {
+                            $form.find('#gm_user_stock_qty').text(gmHasStock ? calculatedQuantity : '—');
+                            $form.find('#gm_user_stock_name').text(response.user_stock_name ? '(' + response.user_stock_name + ')' : '');
+                            $form.find('#gm_user_stock').show();
+                        }
 
                         $form.find('#quantity')
                             .val(calculatedQuantity)
@@ -504,6 +521,7 @@
                     $form.find('#product_id').val('');
                     // $form.find('#product_id').val('');
                     $form.find('#inventory_info').hide();
+                    $form.find('#gm_user_stock').hide();
                     Swal.fire('შეცდომა', 'პროდუქცია არ მოიძებნა!', 'warning');
                 }
             },
