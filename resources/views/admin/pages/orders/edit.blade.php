@@ -2258,6 +2258,10 @@ C33.095,23.681,33.095,24.315,32.704,24.706z"/>
         var q=document.getElementById('quantity');if(!q||q===seen)return;
         var form=q.closest('form');if(!form||!form.querySelector('.save-order-product'))return;seen=q;
         var save=form.querySelector('.save-order-product'),id=save.getAttribute('data-id'),it=D[id]||{};
+        /* 2026-12-09: ახალი სახე მხოლოდ არსებული პროდუქტის „შეცვლაზე“. „+ დამატებაზე“ (id ცარიელია) რჩება ჩვეულებრივი ფორმა პროდუქტის ძებნით. */
+        var ttl=document.getElementById('modal_title');
+        if(!id){if(ttl)ttl.textContent='პროდუქტის დამატება';return}
+        if(ttl)ttl.textContent='პროდუქტის რედაქტირება';
         var im=form.querySelector('#product_image');
         var title=it.title||((form.querySelector('#product_title')||{}).textContent||'').replace(/\s+-\s+\S*$/,'').trim();
         var img=it.img||(im&&im.getAttribute('src'))||'',code=it.barcode||'',extra=it.extra||[];
