@@ -1789,6 +1789,9 @@ var st=document.createElement('style');st.textContent=
 /* ზედა რიცხვები და სახელების სვეტი ადგილზე რჩება სქროლისას: ცხრილი საკუთარ ჩარჩოში სქროლავს */
 '.lc-w .lc-sc{max-height:calc(100vh - 150px);overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}'+
 '@media (max-width:760px){.lc-w .lc-sc{max-height:calc(100dvh - 230px)}}'+
+'.lc-w.gh-fit .lc-sc{max-height:none!important;overflow:visible!important}'+
+'.lc-w.gh-fit{overflow:visible!important}'+
+'.lc-w.gh-fit .lc-t thead th{top:var(--gh-top,0px)}'+
 '.lc-t thead th{position:sticky!important;top:0;z-index:4;background-color:#F4F2FA!important;box-shadow:0 1px 0 #E6E3F0}'+
 '.lc-t thead th.lc-n{left:0;z-index:6}'+
 '.lc-t tbody th.lc-n{position:sticky;left:0;z-index:2}'+
@@ -1805,7 +1808,8 @@ var st=document.createElement('style');st.textContent=
 function ready(){try{return typeof lvcalView==='function'&&typeof col==='object'&&col&&Array.isArray(col.shifts)&&typeof S==='object'}catch(e){return false}}
 function install(){if(!ready()){setTimeout(install,300);return}if(window.__gmHist)return;window.__gmHist=1;
  var orig=lvcalView;
- window.lvcalView=function(){var html=orig.apply(this,arguments);try{return paint(html)}catch(e){try{console.warn('gm-hist',e)}catch(x){}return html}};
+ window.lvcalView=function(){var html=orig.apply(this,arguments);var st=save();try{html=paint(html)}catch(e){try{console.warn('gm-hist',e)}catch(x){}}
+  setTimeout(function(){restore(st)},0);return html};
  try{lvcalView=window.lvcalView}catch(e){}
  window.gmShiftPick=function(id,d){try{if(window.__gmSelEmp!==id)gmSelRow(id);if(!(isAdmin()||isMgr())||d<todayISO()){gmHistTap(id,d);return}
   var e=empOf(id),td=todayISO(),cur='';try{cur=(shiftAt(id,d)||{}).scheduleId||''}catch(x){}
@@ -1835,6 +1839,18 @@ function install(){if(!ready()){setTimeout(install,300);return}if(window.__gmHis
   window.regSave.__gm=1;try{regSave=window.regSave}catch(x){}}
  window.gmHistTap=function(id,d){try{if(window.__gmSelEmp!==id)gmSelRow(id);var t=window.__gmHistTip&&window.__gmHistTip[id+'|'+d];if(t&&typeof toast==='function')toast(t)}catch(e){}};
 }
+/* ცხრილი ეკრანზე ეტევა → ერთი (გვერდის) სქროლი; არ ეტევა → შიდა ჩარჩო. განახლებისას სქროლის ადგილი რჩება */
+function scrollParent(el){while(el&&el!==document.body&&el!==document.documentElement){var cs=getComputedStyle(el);if(/(auto|scroll)/.test(cs.overflowY)&&el.scrollHeight>el.clientHeight+1)return el;el=el.parentElement}return null}
+function save(){var o=document.querySelector('.lc-w .lc-sc');if(!o)return null;var p=scrollParent(o.parentElement);return {l:o.scrollLeft,t:o.scrollTop,p:p,pt:p?p.scrollTop:0,wy:window.scrollY}}
+function fit(){var w=document.querySelector('.lc-w'),n=w&&w.querySelector('.lc-sc'),t=n&&n.querySelector('table');if(!n||!t)return;
+ var ok=t.scrollWidth<=w.clientWidth+2;w.classList.toggle('gh-fit',ok);if(!ok)return;
+ var el=w.parentElement,p=null;while(el&&el!==document.body&&el!==document.documentElement){var cs=getComputedStyle(el);if(/(auto|scroll)/.test(cs.overflowY)){p=el;break}if(cs.overflowX==='hidden'||cs.overflowY==='hidden')el.style.overflow='clip';el=el.parentElement}
+ var top=0;if(p){top=0}else{try{var bot=0;[innerWidth/2,innerWidth*0.9,40].forEach(function(xp){(document.elementsFromPoint(xp,2)||[]).forEach(function(x){for(var y=x;y&&y!==document.body;y=y.parentElement){var cs=getComputedStyle(y);if(cs.position==='fixed'||cs.position==='sticky'){var r=y.getBoundingClientRect();if(r.top<=1&&r.height<220&&!y.closest('.lc-w'))bot=Math.max(bot,r.bottom);break}}})});top=Math.round(bot)}catch(x){}}
+ w.style.setProperty('--gh-top',top+'px')}
+function restore(st){try{fit();if(!st)return;var n=document.querySelector('.lc-w .lc-sc');if(n){n.scrollLeft=st.l;n.scrollTop=st.t}
+ if(st.p&&document.contains(st.p)){if(Math.abs(st.p.scrollTop-st.pt)>2)st.p.scrollTop=st.pt}else{var p=n&&scrollParent(n.parentElement);if(p&&st.pt)p.scrollTop=st.pt}
+ if(Math.abs(window.scrollY-st.wy)>2)window.scrollTo(0,st.wy)}catch(x){}}
+var _rt;addEventListener('resize',function(){clearTimeout(_rt);_rt=setTimeout(fit,200)});
 function hm(v){try{return typeof hhmm==='function'?hhmm(v):String(v||'').slice(11,16)}catch(e){return ''}}
 function kind(sc){if(!sc)return null;try{return shiftKind(sc)[0]}catch(e){return 'sun'}}
 function paint(html){
