@@ -1769,6 +1769,10 @@ var st=document.createElement('style');st.textContent=
 '.lc-t td.gh-pm{background:#EEEFFB!important;color:#5A5FB8!important}'+
 '.lc-t td.gh i{display:block;font-style:normal;font-size:14px;line-height:1.1}'+
 '.lc-t td.gh small{display:block;font-size:9px;font-weight:600;opacity:.85;margin-top:1px;letter-spacing:-.2px}'+
+'.gh-att{background:#F3F9F5;border:1px solid #D8EEDF;border-radius:12px;padding:10px;margin:8px 0}'+
+'.gh-att .gh-tm{display:flex;gap:10px;margin:8px 0}.gh-att label{flex:1;font-size:13px;color:#555}.gh-att input{display:block;width:100%;margin-top:3px;padding:8px;border:1px solid #D9D6E6;border-radius:9px;font-size:15px}'+
+'.gh-att .gh-ab,.gh-yn .gh-ab{display:flex;gap:8px;flex-wrap:wrap}'+
+'.gh-yn .gh-ab{margin-top:12px}.gh-yn .gh-ab .btn{flex:1;min-height:44px;font-size:16px}.gh-yn .gh-in{font-size:15px}'+
 '.gh-pk h2{margin:0 0 2px}.gh-pk .gh-in{font-size:13px;background:#F6F5FA;border-radius:10px;padding:8px 10px;margin:8px 0}'+
 '.gh-pk .gh-ops{display:grid;gap:8px;margin-top:10px}'+
 '.gh-pk .gh-op{display:flex;align-items:center;gap:10px;width:100%;padding:11px 12px;border-radius:12px;border:1.5px solid #E6E3F0;background:#fff;font-size:15px;text-align:left;cursor:pointer}'+
@@ -1782,6 +1786,7 @@ var st=document.createElement('style');st.textContent=
 '.lc-t td.lc-x.pending,.lc-t td.lc-x.proposed{box-shadow:inset 0 0 0 1.5px #B7ADEB}'+
 '.lc-t tr.gh-grp th{background:#F4F2FA!important;text-align:left;padding:10px 0 6px;border:0}'+
 '.lc-t tr.gh-grp th span{position:sticky;left:0;display:inline-block;padding:3px 12px;border-radius:999px;background:#E9E5F8;color:#4A3F99;font-size:13px;font-weight:700;white-space:nowrap}'+
+'.lc-t tr.gh-grp{cursor:pointer}.lc-t tr.gh-grp .gh-car{display:inline-block;font-style:normal;margin-right:6px;transition:transform .15s}.lc-t tr.gh-grp.gh-shut .gh-car{transform:rotate(-90deg)}'+
 '.lc-t tr.gh-grp th small{font-weight:500;color:#7A72B8;margin-left:6px}'+
 '.lc-lg .gh-k{display:inline-flex;align-items:center;gap:4px;margin-right:10px;white-space:nowrap}'+
 '.lc-lg .gh-k b{display:inline-block;min-width:20px;height:20px;line-height:20px;border-radius:5px;text-align:center;font-size:12px}'+
@@ -1811,20 +1816,55 @@ function install(){if(!ready()){setTimeout(install,300);return}if(window.__gmHis
  window.lvcalView=function(){var html=orig.apply(this,arguments);var st=save();try{html=paint(html)}catch(e){try{console.warn('gm-hist',e)}catch(x){}}
   setTimeout(function(){restore(st)},0);return html};
  try{lvcalView=window.lvcalView}catch(e){}
- window.gmShiftPick=function(id,d){try{if(window.__gmSelEmp!==id)gmSelRow(id);if(!(isAdmin()||isMgr())||d<todayISO()){gmHistTap(id,d);return}
+ window.gmShiftPick=function(id,d){try{if(window.__gmSelEmp!==id)gmSelRow(id);if(!(isAdmin()||isMgr())||d<gmEditFrom()){gmHistTap(id,d);return}
   var e=empOf(id),td=todayISO(),cur='';try{cur=(shiftAt(id,d)||{}).scheduleId||''}catch(x){}
   var seen={},opts=(col.schedules||[]).filter(function(o){var k=(o.start||'')+'-'+(o.end||'');if(!o.start||seen[k])return false;seen[k]=1;return true}).sort(function(a,b){return (a.start||'').localeCompare(b.start||'')});
   if(cur&&!opts.some(function(o){return o.id===cur})){var co=(col.schedules||[]).find(function(o){return o.id===cur});if(co)opts.unshift(co)}
   var lab=function(o){var k=kind(o);return k==='moon'?['e','\u263E','საღამოს ცვლა']:k==='plus'?['x','+','დამატებითი ცვლა']:['m','\u2600\uFE0E','დილის ცვლა']};
   var info=window.__gmHistTip&&window.__gmHistTip[id+'|'+d];
   var h='<div class="gh-pk"><h2>'+esc(empName(e))+'</h2><p class="small muted">'+(typeof DOWS!=='undefined'?DOWS[dow(d)]+' ':'')+fmt(d)+'</p>'+
-   (d<=td&&info?'<div class="gh-in">'+esc(info.replace(/^[^·]*·\s*/,''))+'</div>':'')+'<div class="gh-ops">'+
-   opts.map(function(o){var L=lab(o);return '<button class="gh-op '+L[0]+(cur===o.id?' on':'')+'" onclick="gmSetShift(\''+id+'\',\''+d+'\',\''+o.id+'\')"><i>'+L[1]+'</i>'+L[2]+'<small>'+esc(o.start||'')+'–'+esc(o.end||'')+'</small></button>'}).join('')+
-   '<button class="gh-op r'+(!cur?' on':'')+'" onclick="gmSetShift(\''+id+'\',\''+d+'\',\'\')"><i>–</i>დასვენება</button>'+
+   (d<=td&&info?'<div class="gh-in">'+esc(info.replace(/^[^·]*·\s*/,''))+'</div>':'')+(d<=td?gmAttBox(id,d):'')+'<div class="gh-ops">'+
+   opts.map(function(o){var L=lab(o);return '<button class="gh-op '+L[0]+(cur===o.id?' on':'')+'" onclick="gmAskShift(\''+id+'\',\''+d+'\',\''+o.id+'\')"><i>'+L[1]+'</i>'+L[2]+'<small>'+esc(o.start||'')+'–'+esc(o.end||'')+'</small></button>'}).join('')+
+   '<button class="gh-op r'+(!cur?' on':'')+'" onclick="gmAskShift(\''+id+'\',\''+d+'\',\'\')"><i>–</i>დასვენება</button>'+
    (d>td&&typeof lvPropose==='function'?'<button class="gh-op v" onclick="closeModal();S._lp=null;lvPropose(\''+id+'\',\''+d+'\')"><i>შ</i>შვებულების შეთავაზება</button>':'')+
    '</div></div>';
   openModal(h)}catch(err){try{console.warn('gm-pick',err)}catch(x){}}};
- window.gmSetShift=async function(id,d,sid){try{if(d<todayISO()){closeModal();toast('გასული დღე არ იცვლება');return}closeModal();await setShift(id,d,sid);toast(sid?'ცვლა შეინახა':'დასვენება მიეთითა');render()}catch(e){}};
+ /* ყველა ცვლილებას ჯერ კითხვა: დიახ / არა */
+ window.gmYesNo=function(who,html,fn){window.__gmYes=fn;openModal('<div class="gh-pk gh-yn"><h2>შევინახო ცვლილება?</h2><p class="small muted">'+who+'</p><div class="gh-in">'+html+'</div><div class="gh-ab"><button class="btn primary" onclick="var f=window.__gmYes;window.__gmYes=null;if(f)f()">დიახ</button><button class="btn" onclick="window.__gmYes=null;closeModal()">არა</button></div></div>')};
+ function schT(sc){return sc?esc((sc.start||'')+'–'+(sc.end||'')):'დასვენება'}
+ window.gmAskShift=function(id,d,sid){try{var cur=null;try{cur=todayShift(id,d)}catch(x){}var nx=sid?(col.schedules||[]).find(function(x){return x.id===sid}):null;
+  gmYesNo(esc(empName(empOf(id)))+' · '+fmt(d),'ცვლა: '+schT(cur)+' → <b>'+schT(nx)+'</b>',function(){gmSetShift(id,d,sid)})}catch(e){gmSetShift(id,d,sid)}};
+ window.gmAskAtt=function(id,d){var i=(document.getElementById('gh_in')||{}).value,o=(document.getElementById('gh_out')||{}).value;
+  gmYesNo(esc(empName(empOf(id)))+' · '+fmt(d),'ნამუშევარი: <b>'+esc(i||'')+'–'+esc(o||'')+'</b>',function(){gmSaveAtt(id,d,i,o)})};
+ window.gmAskDelAtt=function(id,d){gmYesNo(esc(empName(empOf(id)))+' · '+fmt(d),'ნამუშევრის ჩანაწერი მოიხსნება: <b>არ უმუშავია</b>',function(){gmDelAtt(id,d)})};
+ window.gmEditFrom=function(){return todayISO().slice(0,7)+'-01'};
+ function attOf(id,d){return (col.attendance||[]).find(function(a){return a.employeeId===id&&a.date===d})}
+ function tbl(iso){try{return new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Tbilisi',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date(iso))}catch(x){return String(iso||'').slice(11,16)}}
+ window.gmAttBox=function(id,d){var a=attOf(id,d),sc=null;try{sc=todayShift(id,d)}catch(x){}
+  var i=a&&a.in?tbl(a.inReal||a.in):(sc&&sc.start||'09:00'),o=a&&a.out?tbl(a.out):(sc&&sc.end||'18:00');
+  return '<div class="gh-att"><b>ნამუშევარი ამ დღეს</b><div class="gh-tm"><label>შემოსვლა<input type="time" id="gh_in" value="'+i+'"></label><label>გასვლა<input type="time" id="gh_out" value="'+o+'"></label></div>'+
+   '<div class="gh-ab"><button class="btn primary sm" onclick="gmAskAtt(\''+id+'\',\''+d+'\')">✓ იმუშავა — შენახვა</button>'+(a?'<button class="btn sm" onclick="gmAskDelAtt(\''+id+'\',\''+d+'\')">✕ არ უმუშავია</button>':'')+'</div></div>'};
+ window.gmSaveAtt=async function(id,d,i,o){try{if(d<gmEditFrom()||d>todayISO()){toast('ამ დღეს ვერ შეცვლით');return}
+  if(!/^\d\d:\d\d$/.test(i)||!/^\d\d:\d\d$/.test(o)){toast('მიუთითეთ დრო');return}
+  var ti=new Date(d+'T'+i+':00+04:00'),to=new Date(d+'T'+o+':00+04:00');if(to<=ti)to=new Date(to.getTime()+86400000);
+  var e=empOf(id),a=attOf(id,d),now=new Date().toISOString();
+  var row=a?Object.assign({},a,{in:ti.toISOString(),out:to.toISOString(),manual:true,editedBy:S.emp.id,editedAt:now}):{id:uid(),employeeId:id,unitId:e&&e.unitId||null,kind:'shift',date:d,in:ti.toISOString(),out:to.toISOString(),breaks:[],manual:true,editedBy:S.emp.id,editedAt:now,note:'ხელით შეიტანა '+empName(S.emp)};
+  if(row.inReal)delete row.inReal;if(row.lateMin!=null)delete row.lateMin;
+  closeModal();await dbSet('attendance',row.id,row);try{await audit('att.manual',empName(e)+' '+d+' '+i+'–'+o)}catch(x){}
+  toast('ნამუშევარი შეინახა');render()}catch(err){toast('ვერ შეინახა')}};
+ window.gmDelAtt=async function(id,d){try{if(d<gmEditFrom()||d>todayISO())return;var a=attOf(id,d);if(!a)return;closeModal();await dbDel('attendance',a.id);try{col.attendance=col.attendance.filter(function(x){return x.id!==a.id})}catch(x){}try{await audit('att.manual.del',empName(empOf(id))+' '+d)}catch(x){}toast('ჩანაწერი მოიხსნა');render()}catch(err){toast('ვერ შეინახა')}};
+ window.gmSetShift=async function(id,d,sid){try{if(d<gmEditFrom()){closeModal();toast('წინა თვე არ იცვლება');return}closeModal();await setShift(id,d,sid);
+  /* ერთ დღეზე რამდენიმე ერთნაირი ჩანაწერი (დუბლიკატი) თუა — ამ დღისთვის მხოლოდ არჩეული რჩება */
+  var same=function(){return (col.shifts||[]).filter(function(x){return x.employeeId===id&&x.date===d})};
+  var keep=sid?shiftAt(id,d):null,extra=same().filter(function(x){return !keep||x.id!==keep.id});
+  for(var qi=0;qi<extra.length;qi++){try{await dbDel('shifts',extra[qi].id)}catch(x){}}
+  var left=same(),ok=sid?(left.length===1&&left[0].scheduleId===sid):left.length===0;
+  if(!ok){toast('ცვლა ვერ შეინახა — სცადეთ თავიდან');return}toast(sid?'ცვლა შეინახა':'დასვენება მიეთითა');render()}catch(e){}};
+ /* ობიექტის სათაურზე დაჭერით ჯგუფი იკეცება / იშლება (ბრაუზერი იმახსოვრებს) */
+ window.gmGrpState=function(){if(!window.__gmGrpShut){var o={};try{o=JSON.parse(localStorage.getItem('gm.lvplan.shut')||'{}')||{}}catch(e){}window.__gmGrpShut=o}return window.__gmGrpShut};
+ window.gmGrp=function(u){try{var st=gmGrpState();if(st[u])delete st[u];else st[u]=1;try{localStorage.setItem('gm.lvplan.shut',JSON.stringify(st))}catch(e){}
+  document.querySelectorAll('.lc-t tbody tr.gh-grp').forEach(function(h){if(h.getAttribute('data-u')===u)h.classList.toggle('gh-shut',!!st[u])});
+  document.querySelectorAll('.lc-t tbody tr[data-grp]').forEach(function(tr){if(tr.getAttribute('data-grp')===u)tr.style.display=st[u]?'none':''})}catch(e){}};
  window.gmSelRow=function(id){try{window.__gmSelEmp=window.__gmSelEmp===id?null:id;
   document.querySelectorAll('.lc-t tbody tr[data-emp]').forEach(function(tr){tr.classList.toggle('gh-sel',tr.getAttribute('data-emp')===window.__gmSelEmp)})}catch(e){}};
  /* დეკრეტის რეგისტრაცია (2026-12-09): შეცდომისას (მაგ. SMS) ფანჯარა აღარ რჩება ღია, სტატუსი მაინც ენიჭება, ორჯერ ვერ ინახება */
@@ -1843,10 +1883,10 @@ function install(){if(!ready()){setTimeout(install,300);return}if(window.__gmHis
 function scrollParent(el){while(el&&el!==document.body&&el!==document.documentElement){var cs=getComputedStyle(el);if(/(auto|scroll)/.test(cs.overflowY)&&el.scrollHeight>el.clientHeight+1)return el;el=el.parentElement}return null}
 function save(){var o=document.querySelector('.lc-w .lc-sc');if(!o)return null;var p=scrollParent(o.parentElement);return {l:o.scrollLeft,t:o.scrollTop,p:p,pt:p?p.scrollTop:0,wy:window.scrollY}}
 function fit(){var w=document.querySelector('.lc-w'),n=w&&w.querySelector('.lc-sc'),t=n&&n.querySelector('table');if(!n||!t)return;
- var ok=t.scrollWidth<=w.clientWidth+2;w.classList.toggle('gh-fit',ok);if(!ok)return;
+ var was=w.classList.contains('gh-fit');var ok=was?t.scrollWidth<=w.clientWidth+2:t.scrollWidth<=w.clientWidth+2;window.__gmFit=ok;if(was!==ok)w.classList.toggle('gh-fit',ok);if(!ok)return;
  var el=w.parentElement,p=null;while(el&&el!==document.body&&el!==document.documentElement){var cs=getComputedStyle(el);if(/(auto|scroll)/.test(cs.overflowY)){p=el;break}if(cs.overflowX==='hidden'||cs.overflowY==='hidden')el.style.overflow='clip';el=el.parentElement}
  var top=0;if(p){top=0}else{try{var bot=0;[innerWidth/2,innerWidth*0.9,40].forEach(function(xp){(document.elementsFromPoint(xp,2)||[]).forEach(function(x){for(var y=x;y&&y!==document.body;y=y.parentElement){var cs=getComputedStyle(y);if(cs.position==='fixed'||cs.position==='sticky'){var r=y.getBoundingClientRect();if(r.top<=1&&r.height<220&&!y.closest('.lc-w'))bot=Math.max(bot,r.bottom);break}}})});top=Math.round(bot)}catch(x){}}
- w.style.setProperty('--gh-top',top+'px')}
+ window.__gmTop=top;w.style.setProperty('--gh-top',top+'px')}
 function restore(st){try{fit();if(!st)return;var n=document.querySelector('.lc-w .lc-sc');if(n){n.scrollLeft=st.l;n.scrollTop=st.t}
  if(st.p&&document.contains(st.p)){if(Math.abs(st.p.scrollTop-st.pt)>2)st.p.scrollTop=st.pt}else{var p=n&&scrollParent(n.parentElement);if(p&&st.pt)p.scrollTop=st.pt}
  if(Math.abs(window.scrollY-st.wy)>2)window.scrollTo(0,st.wy)}catch(x){}}
@@ -1858,7 +1898,7 @@ function paint(html){
  var sch={};(col.schedules||[]).forEach(function(s){sch[s.id]=s});
  var sh={};col.shifts.forEach(function(s){if(s&&s.date&&s.date.slice(0,7)===m){var k=s.employeeId+'|'+s.date;if(!sh[k])sh[k]=s}});
  var at={};(col.attendance||[]).forEach(function(a){if(a&&a.date&&a.date.slice(0,7)===m){var k=a.employeeId+'|'+a.date;if(!at[k])at[k]=a}});
- var tip=window.__gmHistTip={};var mgr=false;try{mgr=!!(isAdmin()||isMgr())}catch(x){}
+ var tip=window.__gmHistTip={};var editFrom=gmEditFrom();var mgr=false;try{mgr=!!(isAdmin()||isMgr())}catch(x){}
  var div=document.createElement('div');div.innerHTML=html;
  var rows=div.querySelectorAll('.lc-t tbody tr');if(!rows.length)return html;
  var dim=new Date(+m.slice(0,4),+m.slice(5,7),0).getDate();
@@ -1881,25 +1921,26 @@ function paint(html){
    c.classList.add('gh');if(cl)c.classList.add(cl);
    if(sc&&(cl==='gh-ps'||cl==='gh-pm'||cl==='gh-pp')){c.innerHTML='<i>'+g+'</i><small>'+String(sc.start||'').slice(0,5)+'</small>'}else c.textContent=g;
    c.setAttribute('title',t);tip[k]=t;
-   if(mgr&&d>=td)c.setAttribute('onclick',"gmShiftPick('"+e.id+"','"+d+"')");else if(d<=td)c.setAttribute('onclick',"gmHistTap('"+e.id+"','"+d+"')");else c.removeAttribute('onclick')})});
+   if(mgr&&d>=editFrom)c.setAttribute('onclick',"gmShiftPick('"+e.id+"','"+d+"')");else if(d<=td)c.setAttribute('onclick',"gmHistTap('"+e.id+"','"+d+"')");else c.removeAttribute('onclick')})});
  try{var tb=div.querySelector('.lc-t tbody'),groups={},order=[];
   Array.prototype.forEach.call(rows,function(tr,i){var u=emps[i].unitId||'';if(!groups[u]){groups[u]=[];order.push(u)}groups[u].push(tr)});
   var un=function(u){try{return u?unitName(u):'ობიექტის გარეშე'}catch(x){return u||'ობიექტის გარეშე'}};
   order.sort(function(a,b){return un(a).localeCompare(un(b),'ka',{numeric:true})});
-  if(order.length>1||!S._lcU){var cols=rows[0].children.length;order.forEach(function(u){var h=document.createElement('tr');h.className='gh-grp';
-   h.innerHTML='<th colspan="'+cols+'"><span>'+(typeof esc==='function'?esc(un(u)):un(u))+'<small>'+groups[u].length+' თან.</small></span></th>';
-   tb.appendChild(h);groups[u].forEach(function(tr){tb.appendChild(tr)})})}}catch(x){}
+  if(order.length>1||!S._lcU){var cols=rows[0].children.length;var shut=gmGrpState();order.forEach(function(u){var h=document.createElement('tr');h.className='gh-grp'+(shut[u]?' gh-shut':'');h.setAttribute('data-u',u);h.setAttribute('onclick',"gmGrp('"+u+"')");
+   h.innerHTML='<th colspan="'+cols+'"><span><i class="gh-car">\u25BE</i>'+(typeof esc==='function'?esc(un(u)):un(u))+'<small>'+groups[u].length+' თან.</small></span></th>';
+   tb.appendChild(h);groups[u].forEach(function(tr){tr.setAttribute('data-grp',u);if(shut[u])tr.style.display='none';tb.appendChild(tr)})})}}catch(x){}
  try{var DW=['კვ','ორ','სა','ოთ','ხუ','პა','შა'],mon={},wd={};
   for(var q=1;q<=dim;q++){var dd=m+'-'+(q<10?'0':'')+q,w=new Date(dd+'T00:00:00').getDay();wd[q]=w;if(w===1&&q>1)mon[q]=1}
   var hth=div.querySelectorAll('.lc-t thead tr th');var hs=Array.prototype.slice.call(hth,hth.length-dim);
   hs.forEach(function(th,j){var q=j+1;if(mon[q])th.classList.add('gh-wk');if(wd[q]===0||wd[q]===6)th.classList.add('gh-we');if(!th.querySelector('.gh-dw')){var sm=document.createElement('small');sm.className='gh-dw';sm.textContent=DW[wd[q]];th.appendChild(sm)}});
   Array.prototype.forEach.call(div.querySelectorAll('.lc-t tbody tr:not(.gh-grp)'),function(tr){var tds=tr.querySelectorAll('td');var cs=Array.prototype.slice.call(tds,tds.length-dim);cs.forEach(function(c,j){if(mon[j+1])c.classList.add('gh-wk')})});
  }catch(x){}
+ try{var lw=div.querySelector('.lc-w');if(lw&&window.__gmFit){lw.classList.add('gh-fit');lw.style.setProperty('--gh-top',(window.__gmTop||0)+'px')}}catch(x){}
  var lg=div.querySelector('.lc-lg');
  if(lg)lg.innerHTML='<span class="gh-k"><b style="background:#E3F4E8;color:#3E8E5E">✓</b>იმუშავა</span><span class="gh-k"><b style="background:#E3F4E8;color:#3E8E5E">+</b>დამატებით იმუშავა</span><span class="gh-k"><b style="background:#FFF6DF;color:#C8922A">\u2600\uFE0E</b>დილის ცვლა</span><span class="gh-k"><b style="background:#EEEFFB;color:#5A5FB8">\u263E</b>საღამოს ცვლა</span>'+
   '<span class="gh-k"><b style="background:#FBE4E4;color:#C2565A">✕</b>გააცდინა</span><span class="gh-k"><b style="background:#FBE4E4;color:#C2565A">დ</b>დააგვიანა</span>'+
   '<span class="gh-k"><b style="background:#ECE8FB;color:#6B5FC4">შ</b>შვებულება (ბ — ბიულეტენი, უ — უხელფასო)</span><span class="gh-k"><b style="background:#FAFAFC;color:#B9B6C8">–</b>დასვენება</span>';
- var w=div.querySelector('.lc-w');if(w){var n=document.createElement('div');n.className='gh-note';n.textContent='გასულ დღეებზე ჩანს რა მოხდა, მომავალზე — რა აქვს დაგეგმილი. დღევანდელ და მომავალ დღეზე დაჭერით შეგიძლიათ ცვლის მითითება ან შეცვლა. გასული დღეები არ იცვლება.';w.insertBefore(n,w.firstChild)}
+ var w=div.querySelector('.lc-w');if(w){var n=document.createElement('div');n.className='gh-note';n.textContent='გასულ დღეებზე ჩანს რა მოხდა, მომავალზე — რა აქვს დაგეგმილი. ამ თვის ნებისმიერ დღეზე დაჭერით შეგიძლიათ ცვლის და ნამუშევრის (შემოსვლა/გასვლა) მითითება ან შეცვლა. წინა თვეები არ იცვლება.';w.insertBefore(n,w.firstChild)}
  return div.innerHTML}
 install();
 })();
