@@ -2068,3 +2068,35 @@ install();
  var t=0;try{new MutationObserver(function(){if(t)return;t=setTimeout(function(){t=0;paint()},250)}).observe(document.documentElement,{childList:true,subtree:true})}catch(e){}
  setInterval(paint,15000);
 })();
+
+/* V72 (Claude, 2026-12-09): ხელფასიანი შვებულების ნაშთის ხელით ჩაწერა. თუ თანამშრომლის ბარათში წერია
+   paidLeft={n,asOf} — ამ თარიღის მდგომარეობით დარჩენილი დღეები — ნაშთი ითვლება ასე: n + ამ თარიღის შემდეგ დაგროვილი − ამ თარიღის
+   შემდეგ გამოყენებული (დამტკიცებული ხელფასიანი შვებულება). მოქმედებს იმავე სამუშაო წლის ბოლომდე; ახალ სამუშაო წელს ჩვეულებრივი დათვლა ბრუნდება. */
+(function(){
+ var t0=Date.now();
+ function p2(n){return (n<10?'0':'')+n}
+ function addDay(d,n){var x=new Date(d+'T12:00:00');x.setDate(x.getDate()+n);return x.getFullYear()+'-'+p2(x.getMonth()+1)+'-'+p2(x.getDate())}
+ function ready(){try{return typeof paidBal==='function'&&typeof col==='object'&&col&&Array.isArray(col.applications)&&document.readyState!=='loading'&&(/originalPaidBal/.test(String(paidBal))||Date.now()-t0>6000)}catch(e){return false}}
+ function install(){if(!ready()){setTimeout(install,300);return}if(window.__gmPaidLeft)return;window.__gmPaidLeft=1;
+  var orig=paidBal;
+  var w=function(e,d){var r=orig.apply(this,arguments);
+   try{var o=e&&e.paidLeft,dd=d||todayISO();
+    if(o&&typeof o.n==='number'&&o.n>=0&&o.asOf&&r&&r.wy&&o.asOf>=r.wy.start&&o.asOf<=r.wy.end&&dd>=o.asOf){
+     var b0=orig.call(this,e,o.asOf),acc=Math.max(0,(r.accrued||0)-(b0.accrued||0)),from=addDay(o.asOf,1),used=0;
+     (col.applications||[]).forEach(function(a){if(!a||a.employeeId!==e.id||a.type!=='paid'||a.status!=='approved')return;var t=a.to||a.from;if(t<from||a.from>r.wy.end)return;
+      if(a.from>=from&&t<=r.wy.end)used+=(a.days||0);else{try{used+=appDays('paid',a.from>from?a.from:from,t<r.wy.end?t:r.wy.end)||0}catch(x){used+=(a.days||0)}}});
+     r.engineLeft=r.left;r.manual={n:o.n,asOf:o.asOf,added:acc,usedAfter:used};
+     r.left=Math.max(0,o.n+acc-used);r.avail=r.left+(r.used||0);r.accrued=Math.max(0,r.avail-(r.carry||0))}
+   }catch(x){}
+   return r};
+  w.__gm=1;window.paidBal=w;try{paidBal=w}catch(x){}
+  if(typeof lvBalCard==='function'){var oc=lvBalCard;
+   var wc=function(e){var h=oc.apply(this,arguments);
+    try{var b=paidBal(e);if(b&&b.manual&&typeof h==='string'){var f=function(d){try{return fmt(d)}catch(x){return d}};
+     var note='<div class="small muted" style="margin-top:6px">ნაშთი ჩაწერილია ხელით: '+f(b.manual.asOf)+'-ის მდგომარეობით '+b.manual.n+' დღე'+(b.manual.added?' · მას შემდეგ დაემატა '+b.manual.added:'')+(b.manual.usedAfter?' · მას შემდეგ გამოყენებულია '+b.manual.usedAfter:'')+'</div>';
+     var i=h.lastIndexOf('</div>');if(i>=0)h=h.slice(0,i)+note+h.slice(i)}}catch(x){}
+    return h};
+   wc.__gm=1;window.lvBalCard=wc;try{lvBalCard=wc}catch(x){}}
+ }
+ install();
+})();
