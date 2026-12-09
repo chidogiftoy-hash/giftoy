@@ -1792,7 +1792,11 @@ var st=document.createElement('style');st.textContent=
 '.lc-t thead th{position:sticky!important;top:0;z-index:4;background-color:#F4F2FA!important;box-shadow:0 1px 0 #E6E3F0}'+
 '.lc-t thead th.lc-n{left:0;z-index:6}'+
 '.lc-t tbody th.lc-n{position:sticky;left:0;z-index:2}'+
-'.lc-t tr.gh-grp th{position:static}';
+'.lc-t tr.gh-grp th{position:static}'+
+/* კვირების გამყოფი: ორშაბათიდან ახალი კვირა იწყება */
+'.lc-t td.gh-wk,.lc-t th.gh-wk{border-left:3px solid #B9AEE6!important}'+
+'.lc-t thead th small.gh-dw{display:block;font-size:9px;font-weight:600;color:#8E88B0;margin-top:1px}'+
+'.lc-t thead th.gh-we small.gh-dw{color:#C2565A}';
 (document.head||document.documentElement).appendChild(st);
 function ready(){try{return typeof lvcalView==='function'&&typeof col==='object'&&col&&Array.isArray(col.shifts)&&typeof S==='object'}catch(e){return false}}
 function install(){if(!ready()){setTimeout(install,300);return}if(window.__gmHist)return;window.__gmHist=1;
@@ -1852,6 +1856,12 @@ function paint(html){
   if(order.length>1||!S._lcU){var cols=rows[0].children.length;order.forEach(function(u){var h=document.createElement('tr');h.className='gh-grp';
    h.innerHTML='<th colspan="'+cols+'"><span>'+(typeof esc==='function'?esc(un(u)):un(u))+'<small>'+groups[u].length+' თან.</small></span></th>';
    tb.appendChild(h);groups[u].forEach(function(tr){tb.appendChild(tr)})})}}catch(x){}
+ try{var DW=['კვ','ორ','სა','ოთ','ხუ','პა','შა'],mon={},wd={};
+  for(var q=1;q<=dim;q++){var dd=m+'-'+(q<10?'0':'')+q,w=new Date(dd+'T00:00:00').getDay();wd[q]=w;if(w===1&&q>1)mon[q]=1}
+  var hth=div.querySelectorAll('.lc-t thead tr th');var hs=Array.prototype.slice.call(hth,hth.length-dim);
+  hs.forEach(function(th,j){var q=j+1;if(mon[q])th.classList.add('gh-wk');if(wd[q]===0||wd[q]===6)th.classList.add('gh-we');if(!th.querySelector('.gh-dw')){var sm=document.createElement('small');sm.className='gh-dw';sm.textContent=DW[wd[q]];th.appendChild(sm)}});
+  Array.prototype.forEach.call(div.querySelectorAll('.lc-t tbody tr:not(.gh-grp)'),function(tr){var tds=tr.querySelectorAll('td');var cs=Array.prototype.slice.call(tds,tds.length-dim);cs.forEach(function(c,j){if(mon[j+1])c.classList.add('gh-wk')})});
+ }catch(x){}
  var lg=div.querySelector('.lc-lg');
  if(lg)lg.innerHTML='<span class="gh-k"><b style="background:#E3F4E8;color:#3E8E5E">✓</b>იმუშავა</span><span class="gh-k"><b style="background:#E3F4E8;color:#3E8E5E">+</b>დამატებით იმუშავა</span><span class="gh-k"><b style="background:#FFF6DF;color:#C8922A">\u2600\uFE0E</b>დილის ცვლა</span><span class="gh-k"><b style="background:#EEEFFB;color:#5A5FB8">\u263E</b>საღამოს ცვლა</span>'+
   '<span class="gh-k"><b style="background:#FBE4E4;color:#C2565A">✕</b>გააცდინა</span><span class="gh-k"><b style="background:#FBE4E4;color:#C2565A">დ</b>დააგვიანა</span>'+
