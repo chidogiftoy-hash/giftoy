@@ -2004,3 +2004,12 @@ install();
  +'.rq-tiles .rq-t.on{box-shadow:0 0 0 3px currentColor inset,0 8px 18px -10px currentColor!important;border-color:currentColor!important}'
  +'.rq-tiles .rq-t:not(.on){opacity:.82}';
  (document.head||document.documentElement).appendChild(s)}catch(e){}})();
+
+/* V67 (Claude, 2026-12-09): მოსვლის დაფიქსირება ობიექტის რადიუსში (50 მ). ძრავის წესი „მანძილი + GPS-ის ცდომილება ≤ რადიუსი“
+   50 მეტრზე შენობაში მდგომ თანამშრომელსაც ხშირად დაბლოკავდა (ტელეფონის ცდომილება შენობაში 20–60 მ-ია), ამიტომ:
+   რადიუსშია — თუ გაზომილი მანძილი ≤ რადიუსი და ცდომილება ≤ 100 მ; რადიუსის გარეთ — თუ მანძილი − ცდომილება > რადიუსი; სხვა შემთხვევაში „ვერ დადასტურდა“. */
+(function(){try{var W=window.HRWorktime;if(!W||W.__gmGeo)return;
+ var gf=function(distance,accuracy,radius){if(![distance,accuracy,radius].every(Number.isFinite)||distance<0||accuracy<0||radius<=0)return 'unknown';
+  if(distance<=radius)return accuracy<=100?'inside':'uncertain';
+  return distance-accuracy>radius?'outside':'uncertain'};
+ var n={};Object.keys(W).forEach(function(k){n[k]=W[k]});n.geofence=gf;n.__gmGeo=1;window.HRWorktime=Object.freeze(n)}catch(e){}})();
