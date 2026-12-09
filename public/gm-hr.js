@@ -1796,14 +1796,18 @@ var st=document.createElement('style');st.textContent=
 /* კვირების გამყოფი: ორშაბათიდან ახალი კვირა იწყება */
 '.lc-t td.gh-wk,.lc-t th.gh-wk{border-left:3px solid #B9AEE6!important}'+
 '.lc-t thead th small.gh-dw{display:block;font-size:9px;font-weight:600;color:#8E88B0;margin-top:1px}'+
-'.lc-t thead th.gh-we small.gh-dw{color:#C2565A}';
+'.lc-t thead th.gh-we small.gh-dw{color:#C2565A}'+
+'.lc-t tbody tr[data-emp] th.lc-n{cursor:pointer}'+
+'@media (hover:hover){.lc-t tbody tr[data-emp]:hover>*{box-shadow:inset 0 0 0 999px rgba(123,111,208,.08)}}'+
+'.lc-t tbody tr.gh-sel>*{box-shadow:inset 0 0 0 999px rgba(123,111,208,.16),inset 0 2px 0 #7B6FD0,inset 0 -2px 0 #7B6FD0!important}'+
+'.lc-t tbody tr.gh-sel th.lc-n{color:#3F3590;font-weight:700}';
 (document.head||document.documentElement).appendChild(st);
 function ready(){try{return typeof lvcalView==='function'&&typeof col==='object'&&col&&Array.isArray(col.shifts)&&typeof S==='object'}catch(e){return false}}
 function install(){if(!ready()){setTimeout(install,300);return}if(window.__gmHist)return;window.__gmHist=1;
  var orig=lvcalView;
  window.lvcalView=function(){var html=orig.apply(this,arguments);try{return paint(html)}catch(e){try{console.warn('gm-hist',e)}catch(x){}return html}};
  try{lvcalView=window.lvcalView}catch(e){}
- window.gmShiftPick=function(id,d){try{if(!(isAdmin()||isMgr())||d<todayISO()){gmHistTap(id,d);return}
+ window.gmShiftPick=function(id,d){try{if(window.__gmSelEmp!==id)gmSelRow(id);if(!(isAdmin()||isMgr())||d<todayISO()){gmHistTap(id,d);return}
   var e=empOf(id),td=todayISO(),cur='';try{cur=(shiftAt(id,d)||{}).scheduleId||''}catch(x){}
   var seen={},opts=(col.schedules||[]).filter(function(o){var k=(o.start||'')+'-'+(o.end||'');if(!o.start||seen[k])return false;seen[k]=1;return true}).sort(function(a,b){return (a.start||'').localeCompare(b.start||'')});
   if(cur&&!opts.some(function(o){return o.id===cur})){var co=(col.schedules||[]).find(function(o){return o.id===cur});if(co)opts.unshift(co)}
@@ -1817,7 +1821,9 @@ function install(){if(!ready()){setTimeout(install,300);return}if(window.__gmHis
    '</div></div>';
   openModal(h)}catch(err){try{console.warn('gm-pick',err)}catch(x){}}};
  window.gmSetShift=async function(id,d,sid){try{if(d<todayISO()){closeModal();toast('გასული დღე არ იცვლება');return}closeModal();await setShift(id,d,sid);toast(sid?'ცვლა შეინახა':'დასვენება მიეთითა');render()}catch(e){}};
- window.gmHistTap=function(id,d){try{var t=window.__gmHistTip&&window.__gmHistTip[id+'|'+d];if(t&&typeof toast==='function')toast(t)}catch(e){}};
+ window.gmSelRow=function(id){try{window.__gmSelEmp=window.__gmSelEmp===id?null:id;
+  document.querySelectorAll('.lc-t tbody tr[data-emp]').forEach(function(tr){tr.classList.toggle('gh-sel',tr.getAttribute('data-emp')===window.__gmSelEmp)})}catch(e){}};
+ window.gmHistTap=function(id,d){try{if(window.__gmSelEmp!==id)gmSelRow(id);var t=window.__gmHistTip&&window.__gmHistTip[id+'|'+d];if(t&&typeof toast==='function')toast(t)}catch(e){}};
 }
 function hm(v){try{return typeof hhmm==='function'?hhmm(v):String(v||'').slice(11,16)}catch(e){return ''}}
 function kind(sc){if(!sc)return null;try{return shiftKind(sc)[0]}catch(e){return 'sun'}}
@@ -1832,7 +1838,8 @@ function paint(html){
  var dim=new Date(+m.slice(0,4),+m.slice(5,7),0).getDate();
  var emps=(isAdmin()?activeEmps():myTeam()).filter(function(e){return !S._lcU||e.unitId===S._lcU}).sort(function(a,b){return empName(a).localeCompare(empName(b))});
  if(emps.length!==rows.length)return html;
- rows.forEach(function(tr,i){var e=emps[i],tds=tr.querySelectorAll('td');var cells=Array.prototype.slice.call(tds,tds.length-dim);
+ rows.forEach(function(tr,i){var e=emps[i],tds=tr.querySelectorAll('td');tr.setAttribute('data-emp',e.id);if(window.__gmSelEmp===e.id)tr.classList.add('gh-sel');
+   var nth=tr.querySelector('th');if(nth)nth.setAttribute('onclick',"gmSelRow('"+e.id+"')");var cells=Array.prototype.slice.call(tds,tds.length-dim);
   cells.forEach(function(c,j){var d=m+'-'+(j<9?'0':'')+(j+1),k=e.id+'|'+d,s=sh[k],sc=s?sch[s.scheduleId]:null,a=at[k];
    if(c.classList.contains('lc-x')){var t=(c.getAttribute('title')||'');c.textContent=/ბიულეტენ/.test(t)?'ბ':/უხელფასო/.test(t)?'უ':'შ';return}
    var g='',cl='',t='';
