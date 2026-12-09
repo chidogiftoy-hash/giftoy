@@ -1869,13 +1869,17 @@ function install(){if(!ready()){setTimeout(install,300);return}if(window.__gmHis
   document.querySelectorAll('.lc-t tbody tr[data-emp]').forEach(function(tr){tr.classList.toggle('gh-sel',tr.getAttribute('data-emp')===window.__gmSelEmp)})}catch(e){}};
  /* დეკრეტის რეგისტრაცია (2026-12-09): შეცდომისას (მაგ. SMS) ფანჯარა აღარ რჩება ღია, სტატუსი მაინც ენიჭება, ორჯერ ვერ ინახება */
  if(typeof regSave==='function'&&!regSave.__gm){var _rg=regSave;window.regSave=async function(type){
-  if(window.__gmRegBusy)return;window.__gmRegBusy=1;var t0=new Date(Date.now()-5000).toISOString(),eid='';
+  if(window.__gmRegBusy){try{window.__gmSaveNote&&window.__gmSaveNote('⏳ ინახება… გთხოვთ დაელოდოთ, მეორედ დაჭერა საჭირო არ არის')}catch(x){}return}
+  window.__gmRegBusy=1;var t0=new Date(Date.now()-5000).toISOString(),eid='',btn=null,failed=null;
   try{eid=isMgr()?val('rg0'):S.emp.id}catch(x){}
-  try{await _rg(type)}catch(err){try{console.warn('regSave',err)}catch(x){}}
+  try{btn=[].filter.call(document.querySelectorAll('button[onclick]'),function(b){return /^regSave\(/.test(b.getAttribute('onclick')||'')})[0];if(btn){btn.disabled=true;if(!btn.getAttribute('data-t'))btn.setAttribute('data-t',btn.textContent);btn.textContent='ინახება…'}}catch(x){}
+  try{await _rg(type)}catch(err){failed=err;try{console.warn('regSave',err)}catch(x){}}
   finally{window.__gmRegBusy=0}
   try{var a=(col.applications||[]).filter(function(x){return x.type===type&&x.employeeId===eid&&(x.createdAt||'')>=t0}).sort(function(x,y){return y.createdAt.localeCompare(x.createdAt)})[0];
    if(a){if(type==='decret'&&a.status==='approved'&&a.from<=todayISO()&&a.to>=todayISO()){var e=empOf(eid);if(e&&(e.status!=='decret'||e.decretAppId!==a.id)){try{await setDecret(eid,a.from,a.to,a.id)}catch(x){}}}
-    if(S.modal)closeModal();toast('დარეგისტრირდა')}}catch(x){}};
+    if(S.modal)closeModal();toast('დარეგისტრირდა')}
+   else{try{if(btn&&btn.isConnected){btn.disabled=false;btn.textContent=btn.getAttribute('data-t')||'შენახვა'}}catch(x){}
+    if(failed){try{window.__gmSaveNote&&window.__gmSaveNote('✗ ვერ შეინახა — სცადეთ თავიდან','#b91c1c',7000)}catch(x){}}}}catch(x){}};
   window.regSave.__gm=1;try{regSave=window.regSave}catch(x){}}
  window.gmHistTap=function(id,d){try{if(window.__gmSelEmp!==id)gmSelRow(id);var t=window.__gmHistTip&&window.__gmHistTip[id+'|'+d];if(t&&typeof toast==='function')toast(t)}catch(e){}};
 }
@@ -1943,4 +1947,22 @@ function paint(html){
  var w=div.querySelector('.lc-w');if(w){var n=document.createElement('div');n.className='gh-note';n.textContent='გასულ დღეებზე ჩანს რა მოხდა, მომავალზე — რა აქვს დაგეგმილი. ამ თვის ნებისმიერ დღეზე დაჭერით შეგიძლიათ ცვლის და ნამუშევრის (შემოსვლა/გასვლა) მითითება ან შეცვლა. წინა თვეები არ იცვლება.';w.insertBefore(n,w.firstChild)}
  return div.innerHTML}
 install();
+})();
+
+/* V63 (Claude, 2026-12-09): შენახვის ინდიკატორი — თუ სერვერზე შენახვა 1.5 წამზე მეტხანს გრძელდება, ზემოთ ჩანს „ინახება…“,
+   დასრულებისას „შეინახა“, შეცდომისას წითელი შეტყობინება. აქამდე ნელი კავშირის დროს ღილაკზე დაჭერა უპასუხოდ რჩებოდა. */
+(function(){
+ var n=0,tm=0,ht=0,shown=false,el=null;
+ function box(){if(!el||!el.isConnected){el=document.createElement('div');el.id='gm-saving';el.style.cssText='position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:2147483000;background:#1f2937;color:#fff;padding:9px 16px;border-radius:999px;font:600 14px/1.3 system-ui,sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.25);display:none;max-width:92vw;text-align:center;pointer-events:none';(document.body||document.documentElement).appendChild(el)}return el}
+ function show(t,bg,ms){try{var b=box();b.textContent=t;b.style.background=bg||'#1f2937';b.style.display='block';clearTimeout(ht);if(ms)ht=setTimeout(hide,ms)}catch(e){}}
+ function hide(){try{if(el)el.style.display='none'}catch(e){}}
+ function start(){n++;if(n===1){clearTimeout(tm);tm=setTimeout(function(){if(n>0){shown=true;show('⏳ ინახება… კავშირი ნელია, არ დახუროთ გვერდი')}},1500)}}
+ function end(ok){n=Math.max(0,n-1);if(n>0)return;clearTimeout(tm);
+  if(!ok){shown=false;show('✗ სერვერზე ვერ შეინახა — განაახლეთ გვერდი და სცადეთ თავიდან','#b91c1c',8000)}
+  else if(shown){shown=false;show('✓ შეინახა','#15803d',1800)}}
+ function hook(){var H=window.HRSimulation||window.HROwner;if(!H||typeof H.commit!=='function')return false;if(H.commit.__gm)return true;var c=H.commit;
+  H.commit=function(){start();var p;try{p=c.apply(this,arguments)}catch(e){end(false);throw e}
+   return Promise.resolve(p).then(function(v){end(true);return v},function(e){end(false);throw e})};H.commit.__gm=1;return true}
+ window.__gmSaveNote=function(t,bg,ms){if(n>0&&!ms)shown=true;show(t,bg,ms||(n>0?0:4000))};window.__gmSaving=function(){return n};
+ if(!hook()){var k=0,iv=setInterval(function(){if(hook()||++k>120)clearInterval(iv)},500)}
 })();
