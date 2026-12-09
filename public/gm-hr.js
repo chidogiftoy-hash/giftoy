@@ -1966,3 +1966,42 @@ install();
  window.__gmSaveNote=function(t,bg,ms){if(n>0&&!ms)shown=true;show(t,bg,ms||(n>0?0:4000))};window.__gmSaving=function(){return n};
  if(!hook()){var k=0,iv=setInterval(function(){if(hook()||++k>120)clearInterval(iv)},500)}
 })();
+
+/* V64 (Claude, 2026-12-09): „დასამტკიცებელი განაცხადები“
+   1) ქვედა მთვლელები (მოლოდინში / დადასტურებული / უარყოფილი / ყველა) ყოველთვის სრულ რაოდენობას აჩვენებს. აქამდე ზედა ტიპის
+      ფილტრი (მაგ. „სამსახ. გასვლა“) შეუმჩნევლად რჩებოდა ჩართული და „მოლოდინში 0“ ეწერა. მთვლელზე დაჭერა ფილტრს ხსნის.
+   2) ნაგულისხმევად ჩანს მხოლოდ მოლოდინში მყოფი და დღევანდელი (დღეს შექმნილი ან დღეს გადაწყვეტილი) ჩანაწერები;
+      ძველი ისტორია არ იშლება — „ძველის ჩვენება“ ღილაკით ჩანს. */
+(function(){
+ var L={paid:'ხელფასიანი',unpaid:'უხელფასო',admin:'ადმინისტრაციული',alt:'ალტერნატიული',sick:'ბიულეტენი',overtime:'ზეგანაკვეთური',swap:'ცვლის გაცვლა',permswap:'მუდმივი გაცვლა',training:'ტრენინგი/შეხვედრა',leave:'სამსახ. გასვლა',trip:'მივლინება',resign:'გათავისუფლება',late:'დაგვიანება',absence:'გაცდენა'};
+ function loc(iso){if(!iso)return '';var d=new Date(iso);if(isNaN(d))return String(iso).slice(0,10);var p=function(n){return (n<10?'0':'')+n};return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())}
+ function onlyToday(){try{return localStorage.getItem('gm.rq.allPeriods')!=='1'}catch(e){return true}}
+ function keep(x){var t=todayISO();return x.status==='pending'||x.status==='awaiting_mate'||loc(x.createdAt)===t||loc(x.decidedAt)===t||loc(x.resolvedAt)===t}
+ window.gmRqPeriod=function(all){try{localStorage.setItem('gm.rq.allPeriods',all?'1':'0')}catch(e){}try{S._rqMore=0;render()}catch(e){}};
+ function totals(){var apps=rqScope();
+  var sw=(col.swaps||[]).filter(function(x){return isAdmin()||[x.fromId,x.toId].some(function(id){return subordinateOf(empOf(id)||{})})});
+  var tr=(col.trainings||[]).filter(function(t){return t.status==='pending'&&(isAdmin()||subordinateOf(empOf(t.byEmp)||{}))});
+  var Q=(S._rqQ||'').trim().toLowerCase();
+  var grp=function(x){return (x.status==='pending'||x.status==='awaiting_mate')?'pending':x.status==='approved'?'approved':(x.status==='rejected'||x.status==='declined')?'rejected':'other'};
+  var it=apps.map(function(a){return {g:grp(a),nm:empName(empOf(a.employeeId))||''}})
+   .concat(sw.map(function(x){return {g:grp(x),nm:(empName(empOf(x.fromId))||'')+' '+(empName(empOf(x.toId))||'')}}),tr.map(function(t){return {g:'pending',nm:empName(empOf(t.byEmp))||''}}))
+   .filter(function(x){return !Q||x.nm.toLowerCase().indexOf(Q)>=0});
+  var tot={pending:0,approved:0,rejected:0,all:it.length};it.forEach(function(x){if(x.g!=='all'&&tot[x.g]!=null)tot[x.g]++});return tot}
+ function patch(html,on){try{var tot=totals();
+   html=html.replace(/onclick="S\.tab\.rq='(pending|approved|rejected|all)';S\._rqMore=0;render\(\)"([^>]*>[\s\S]*?<b class="num">)(\d+)(<\/b>)/g,function(m,k,mid,n,end){
+    return 'onclick="S._rqType=\'\';S.tab.rq=\''+k+'\';S._rqMore=0;render()"'+mid+tot[k]+end});
+   var box='display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 10px;padding:9px 12px;border:1px dashed var(--line,#ccc);border-radius:12px;font-size:14px';
+   if(html.indexOf('gm-rq-p')<0){var per='<div class="gm-rq-p" style="'+box+'">📅 ნაჩვენებია: <b>'+(on?'მოლოდინში + დღევანდელი':'ყველა პერიოდი')+'</b><button class="btn sm" onclick="gmRqPeriod('+(on?1:0)+')">'+(on?'ძველის ჩვენება':'მხოლოდ დღევანდელი')+'</button></div>';
+    if(html.indexOf('<div class="rq-emp-wrap">')>=0)html=html.replace('<div class="rq-emp-wrap">',per+'<div class="rq-emp-wrap">');else html=per+html}
+   var k=S._rqType;if(k&&html.indexOf('gm-rq-f')<0){var chip='<div class="gm-rq-f" style="'+box+'">ჩართულია ფილტრი: <b>'+(L[k]||k)+'</b><button class="btn sm" onclick="rqPickType(\''+k+'\')">✕ ყველას ჩვენება</button></div>';
+    html=html.replace('<div class="rq-list">',chip+'<div class="rq-list">')}
+  }catch(e){}return html}
+ function install(){if(typeof inboxView!=='function'||typeof rqScope!=='function')return false;
+  if(!rqScope.__gmT){var _rs=rqScope;var r2=function(){var r=_rs.apply(this,arguments);try{return window.__gmRqT?r.filter(keep):r}catch(e){return r}};r2.__gmT=1;try{rqScope=r2}catch(e){}}
+  if(!inboxView.__gmTot){var _iv=inboxView;var w=function(){var on=onlyToday(),sv=col.swaps,html;
+    try{window.__gmRqT=on?1:0;if(on&&Array.isArray(sv))col.swaps=sv.filter(keep);html=patch(_iv.apply(this,arguments),on)}finally{window.__gmRqT=0;col.swaps=sv}
+    return html};w.__gmTot=1;try{inboxView=w}catch(e){window.inboxView=w}}
+  try{if(typeof go==='function'&&!go.__gmRq){var _g=go;var g2=function(v){try{if(v==='inbox'&&S.view!=='inbox')S._rqType=''}catch(e){}return _g.apply(this,arguments)};g2.__gmRq=1;go=g2}}catch(e){}
+  return true}
+ if(!install()){var n=0,iv=setInterval(function(){if(install()||++n>120)clearInterval(iv)},500)}
+})();
