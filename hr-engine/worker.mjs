@@ -1529,6 +1529,15 @@ async function initialSimulation(source,roster,key,date) {
 
 const simTables=new Set(('settings users employees units positions schedules shifts applications attendance documents acks notifications audit chats chatconv chatmsg chatread sos igmsg sms templates gendocs payroll rs swaps imports hrmsgs callins dmsgs dpics certs news newsr payconf shiftev openshift avail chktpl chkdone feedback surveys survresp survdone tests testruns trainings advances violations registrations ratingCases ratingRules ratingChanges ratingAppeals').split(' '));
 const simSame=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+// A colleague named as a replacement in a planned-leave request may see that request and record their own answer.
+const coverMate=(r,id)=>!!r&&['paid','unpaid','admin','alt'].includes(r.type)&&['pending','approved'].includes(r.status)&&Array.isArray(r.coverage?.required)&&r.coverage.required.includes(id);
+const coverAnswerOnly=(old,r,id)=>{
+  if(!coverMate(old,id)||old.status!=='pending'||!r||r.status!=='pending'||!r.coverage)return false;
+  const rest=x=>{const a={...(x.coverage.answers||{})};delete a[id];const c={...x,coverage:{...x.coverage,answers:a}};delete c.history;delete c.comments;return c};
+  const grew=(a,b)=>{a=a||[];b=b||[];return Array.isArray(b)&&b.length>=a.length&&simSame(b.slice(0,a.length),a)&&b.slice(a.length).every(h=>h&&h.by===id)};
+  const mine=r.coverage.answers?.[id];
+  return simSame(rest(old),rest(r))&&grew(old.history,r.history)&&grew(old.comments,r.comments)&&(mine===undefined||typeof mine?.ok==='boolean');
+};
 const subjectOf=r=>r.employeeId||r.eid||r.empId;
 function simScope(data,employeeId){
   const emp=data.employees.find(e=>e.id===employeeId);
@@ -1580,7 +1589,7 @@ function simulationVisible(table,r,s,data){
     case 'ratingRules':return !r.employeeId||about(r.employeeId,'reports','people','inbox');
     case 'ratingChanges':return (r.table==='ratingRules'&&!r.after?.employeeId)||about(r.after?.employeeId,'reports','people','inbox');
     case 'notifications':return r.employeeId===emp.id;
-    case 'applications':return r.employeeId===emp.id||r.approverId===emp.id||s.can('inbox')&&team.has(r.employeeId);
+    case 'applications':return r.employeeId===emp.id||r.approverId===emp.id||s.can('inbox')&&team.has(r.employeeId)||coverMate(r,emp.id);
     case 'swaps':return about(r.fromId,'work','inbox')||about(r.toId,'work','inbox');
     case 'openshift':return !r.unitId||branch(r.unitId,'work');
     case 'documents':return !r.unitId||branch(r.unitId,'docs');
@@ -1775,6 +1784,7 @@ function simulationCanEdit(table,old,r,s,data,edits){
       return old&&r&&old.id===emp&&Object.keys({...old,...r}).every(k=>['phone','email','photo'].includes(k)||simSame(old[k],r[k]));
     case 'applications':
       if(s.can('inbox')&&member&&!own)return true;
+      if(!own&&old&&r&&coverAnswerOnly(old,r,emp))return true;
       if(!own||!r)return false;
       if(!old)return r.status==='pending'&&(!r.byId||r.byId===emp)&&r.type!=='remark';
       return ['pending','cancelled'].includes(r.status)&&['pending','cancelled','proposed'].includes(old.status)||
