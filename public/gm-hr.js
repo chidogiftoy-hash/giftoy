@@ -2162,7 +2162,8 @@ install();
  function kindOfSch(id){try{var s=byId('schedules',id);return s?shiftKind(s)[0]:null}catch(e){return null}}
  function schName(id){try{var s=byId('schedules',id);return s?(s.name||((s.start||'')+'–'+(s.end||''))):'დასვენება'}catch(e){return ''}}
  function shOf(id,d){try{var s=shiftAt(id,d);if(s)return s}catch(e){}return (col.shifts||[]).find(function(x){return x.employeeId===id&&x.date===d})||null}
- function works(e,d){return !!e&&(e.status!=='terminated'||(!!e.terminatedAt&&e.terminatedAt>d))}
+ function monthSh(id,d){var m=d.slice(0,7);return (col.shifts||[]).some(function(x){return x.employeeId===id&&x.date&&x.date.slice(0,7)===m})}
+ function works(e,d){if(!e)return false;if(e.status==='active')return true;return e.status==='terminated'&&!!e.terminatedAt&&e.terminatedAt>d&&monthSh(e.id,d)}
  function away(id,d,skip){return (col.applications||[]).some(function(x){return x.id!==skip&&x.employeeId===id&&x.status==='approved'&&LV[x.type]&&x.from<=d&&(x.to||x.from)>=d})}
  function days(a){var out=[],d=a.from,to=a.to||a.from,g=0;while(d<=to&&g++<120){out.push(d);d=addDays(d,1)}return out}
  function nm(e){try{return empName(e)}catch(x){return (e.firstName||'')+' '+(e.lastName||'')}}
@@ -2177,8 +2178,8 @@ install();
    var rows=mates.filter(function(m){return works(m,d)&&!away(m.id,d,a.id)}).map(function(m){var s=shOf(m.id,d),sid=s?s.scheduleId:null,p=plan[m.id+'|'+d];if(p)sid=p.s||null;return {m:m,sid:sid,k:sid?kindOfSch(sid):null}});
    if(rows.some(function(r){return r.k===k}))return;
    var other=k==='sun'?'moon':'sun',nOther=rows.filter(function(r){return r.k===other}).length,cand=[];
-   rows.forEach(function(r){var rank=r.k==='plus'?1:!r.sid?2:(r.k===other&&nOther>1)?3:0;if(!rank)return;var warn='';
-    try{var ov={};ov[d]=ownS;var ri=restIssues(r.m.id,d,ownS,ov);if(ri&&ri.length)warn=String(ri[0])}catch(x){}
+   rows.forEach(function(r){var rank=r.k==='plus'?1:!r.sid?(monthSh(r.m.id,d)?2:4):(r.k===other&&nOther>1)?3:0;if(!rank)return;var warn=rank===4?'ამ თვეში გრაფიკში ცვლა არ აქვს':'';
+    if(!warn){try{var ov={};ov[d]=ownS;var ri=restIssues(r.m.id,d,ownS,ov);if(ri&&ri.length)warn=String(ri[0])}catch(x){}}
     cand.push({id:r.m.id,name:nm(r.m),cur:r.sid,rank:rank,warn:warn})});
    cand.sort(function(x,y){return (x.warn?1:0)-(y.warn?1:0)||x.rank-y.rank||x.name.localeCompare(y.name)});
    out.push({d:d,k:k,sid:ownS,cand:cand,rows:rows.map(function(r){return [nm(r.m),r.sid]})})});
