@@ -1785,7 +1785,14 @@ var st=document.createElement('style');st.textContent=
 '.lc-t tr.gh-grp th small{font-weight:500;color:#7A72B8;margin-left:6px}'+
 '.lc-lg .gh-k{display:inline-flex;align-items:center;gap:4px;margin-right:10px;white-space:nowrap}'+
 '.lc-lg .gh-k b{display:inline-block;min-width:20px;height:20px;line-height:20px;border-radius:5px;text-align:center;font-size:12px}'+
-'.gh-note{font-size:13px;color:#6B6880;margin:4px 0 8px}';
+'.gh-note{font-size:13px;color:#6B6880;margin:4px 0 8px}'+
+/* ზედა რიცხვები და სახელების სვეტი ადგილზე რჩება სქროლისას: ცხრილი საკუთარ ჩარჩოში სქროლავს */
+'.lc-w .lc-sc{max-height:calc(100vh - 150px);overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}'+
+'@media (max-width:760px){.lc-w .lc-sc{max-height:calc(100dvh - 230px)}}'+
+'.lc-t thead th{position:sticky!important;top:0;z-index:4;background-color:#F4F2FA!important;box-shadow:0 1px 0 #E6E3F0}'+
+'.lc-t thead th.lc-n{left:0;z-index:6}'+
+'.lc-t tbody th.lc-n{position:sticky;left:0;z-index:2}'+
+'.lc-t tr.gh-grp th{position:static}';
 (document.head||document.documentElement).appendChild(st);
 function ready(){try{return typeof lvcalView==='function'&&typeof col==='object'&&col&&Array.isArray(col.shifts)&&typeof S==='object'}catch(e){return false}}
 function install(){if(!ready()){setTimeout(install,300);return}if(window.__gmHist)return;window.__gmHist=1;
