@@ -1968,8 +1968,8 @@ install();
 })();
 
 /* V64 (Claude, 2026-12-09): „დასამტკიცებელი განაცხადები“
-   1) ქვედა მთვლელები (მოლოდინში / დადასტურებული / უარყოფილი / ყველა) ყოველთვის სრულ რაოდენობას აჩვენებს. აქამდე ზედა ტიპის
-      ფილტრი (მაგ. „სამსახ. გასვლა“) შეუმჩნევლად რჩებოდა ჩართული და „მოლოდინში 0“ ეწერა. მთვლელზე დაჭერა ფილტრს ხსნის.
+   1) ზედა ტიპზე დაჭერისას ქვედა მთვლელები (მოლოდინში / დადასტურებული / უარყოფილი / ყველა) იმ ტიპის რაოდენობას აჩვენებს;
+      ჩართული ფილტრი სიის თავზე წერია და გვერდზე ხელახლა შესვლისას იხსნება (აქამდე შეუმჩნევლად რჩებოდა და „მოლოდინში 0“ ეწერა).
    2) ნაგულისხმევად ჩანს მხოლოდ მოლოდინში მყოფი და დღევანდელი (დღეს შექმნილი ან დღეს გადაწყვეტილი) ჩანაწერები;
       ძველი ისტორია არ იშლება — „ძველის ჩვენება“ ღილაკით ჩანს. */
 (function(){
@@ -1978,18 +1978,7 @@ install();
  function onlyToday(){try{return localStorage.getItem('gm.rq.allPeriods')!=='1'}catch(e){return true}}
  function keep(x){var t=todayISO();return x.status==='pending'||x.status==='awaiting_mate'||loc(x.createdAt)===t||loc(x.decidedAt)===t||loc(x.resolvedAt)===t}
  window.gmRqPeriod=function(all){try{localStorage.setItem('gm.rq.allPeriods',all?'1':'0')}catch(e){}try{S._rqMore=0;render()}catch(e){}};
- function totals(){var apps=rqScope();
-  var sw=(col.swaps||[]).filter(function(x){return isAdmin()||[x.fromId,x.toId].some(function(id){return subordinateOf(empOf(id)||{})})});
-  var tr=(col.trainings||[]).filter(function(t){return t.status==='pending'&&(isAdmin()||subordinateOf(empOf(t.byEmp)||{}))});
-  var Q=(S._rqQ||'').trim().toLowerCase();
-  var grp=function(x){return (x.status==='pending'||x.status==='awaiting_mate')?'pending':x.status==='approved'?'approved':(x.status==='rejected'||x.status==='declined')?'rejected':'other'};
-  var it=apps.map(function(a){return {g:grp(a),nm:empName(empOf(a.employeeId))||''}})
-   .concat(sw.map(function(x){return {g:grp(x),nm:(empName(empOf(x.fromId))||'')+' '+(empName(empOf(x.toId))||'')}}),tr.map(function(t){return {g:'pending',nm:empName(empOf(t.byEmp))||''}}))
-   .filter(function(x){return !Q||x.nm.toLowerCase().indexOf(Q)>=0});
-  var tot={pending:0,approved:0,rejected:0,all:it.length};it.forEach(function(x){if(x.g!=='all'&&tot[x.g]!=null)tot[x.g]++});return tot}
- function patch(html,on){try{var tot=totals();
-   html=html.replace(/onclick="S\.tab\.rq='(pending|approved|rejected|all)';S\._rqMore=0;render\(\)"([^>]*>[\s\S]*?<b class="num">)(\d+)(<\/b>)/g,function(m,k,mid,n,end){
-    return 'onclick="S._rqType=\'\';S.tab.rq=\''+k+'\';S._rqMore=0;render()"'+mid+tot[k]+end});
+ function patch(html,on){try{
    var box='display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 10px;padding:9px 12px;border:1px dashed var(--line,#ccc);border-radius:12px;font-size:14px';
    if(html.indexOf('gm-rq-p')<0){var per='<div class="gm-rq-p" style="'+box+'">📅 ნაჩვენებია: <b>'+(on?'მოლოდინში + დღევანდელი':'ყველა პერიოდი')+'</b><button class="btn sm" onclick="gmRqPeriod('+(on?1:0)+')">'+(on?'ძველის ჩვენება':'მხოლოდ დღევანდელი')+'</button></div>';
     if(html.indexOf('<div class="rq-emp-wrap">')>=0)html=html.replace('<div class="rq-emp-wrap">',per+'<div class="rq-emp-wrap">');else html=per+html}
