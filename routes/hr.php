@@ -234,7 +234,30 @@ Route::any('/hr/{path?}', [HrController::class, 'handle'])
         $bug = $request->input('type') === \App\Models\Ticket::GM_BUG;
         app(\App\Http\Controllers\Admin\AdminTicketController::class)->store($inner, $bug ? \App\Models\Ticket::gmSilentSms() : app(\App\Services\MessageService::class));
         $ticket = \App\Models\Ticket::where('id', '>', (int) $before)->whereHas('ticket_messages', fn ($m) => $m->where('user_id', $me->id))->latest('id')->first();
-        return response()->json(['ok' => (bool) $ticket, 'id' => $ticket?->id]);
+        // 2026-12-09: ?branch=<მიმღები ფილიალის მისამართი> (შეკვეთის ფანჯრიდან) — ამ ფილიალის თანამშრომლებიც ემატება საკითხს
+        $added = 0;
+        $branch = trim((string) $request->input('branch', ''));
+        if ($ticket && $branch !== '') {
+            try {
+                $nk = fn ($x) => preg_replace('/[^\p{L}\p{N}]+/u', '', mb_strtolower((string) $x));
+                $want = $nk($branch);
+                $rel = (new \App\Models\User)->stock(); $stockModel = $rel->getRelated(); $fk = $rel instanceof \Illuminate\Database\Eloquent\Relations\BelongsTo ? $rel->getForeignKeyName() : 'stock_id';
+                $sids = $stockModel->newQuery()->get()->filter(fn ($st) => $want !== '' && $nk($st->address) === $want)->pluck('id');
+                if ($sids->count()) {
+                    $have = $ticket->users()->pluck('users.id')->all();
+                    $ctl = app(\App\Http\Controllers\Admin\AdminTicketController::class);
+                    $staff = \App\Models\User::role(['თანამშრომელი', 'საწყობის თანამშრომელი'])->whereIn($fk, $sids)->get();
+                    foreach ($staff as $u) {
+                        if (in_array($u->id, $have)) { continue; }
+                        $inner = \Illuminate\Http\Request::create('/', 'POST', ['user_id' => $u->id]);
+                        $inner->setUserResolver(fn () => $me);
+                        $ctl->userStore($inner, $ticket, app(\App\Services\MessageService::class));
+                        $added++;
+                    }
+                }
+            } catch (\Throwable $e) { \Illuminate\Support\Facades\Log::warning('gm-tickets branch staff: ' . $e->getMessage()); }
+        }
+        return response()->json(['ok' => (bool) $ticket, 'id' => $ticket?->id, 'added' => $added]);
     });
 
     \Illuminate\Support\Facades\Route::post('/{ticket}/message', function (\Illuminate\Http\Request $request, \App\Models\Ticket $ticket) use ($guard, $upload) {
