@@ -690,7 +690,7 @@
         <td >
     <div class="product-box">
     <div class="product-img">
-    <img src="{{ $orderDetail->product->get_image }}" data-src="{{ $orderDetail->product->get_image }}"
+    <img src="{{ $orderDetail->product->get_image }}" data-src="{{ $orderDetail->product->get_image }}" loading="lazy" decoding="async" width="70" height="70"
      class="preview-img lazy"
      style="cursor:pointer;">
 </div>
@@ -860,7 +860,7 @@ $notCollected = $orderProducts->filter(function($item) use ($type){
                 <div class="order-row">
 
                     @if($orderDetail->product->get_image)
-                        <img data-src="{{ $orderDetail->product->get_image }}" src="{{ $orderDetail->product->get_image }}" class="product-img-new preview-img lazy">
+                        <img data-src="{{ $orderDetail->product->get_image }}" src="{{ $orderDetail->product->get_image }}" loading="lazy" decoding="async" width="100" height="100" class="product-img-new preview-img lazy">
                         @if(\request()->type == 2)
 
                             <div style="position: absolute; margin-top: 85px; text-align: center; background: #eef2fd; padding: 1px; font-size: 11px; border-radius: 5px; width: 85px;">
@@ -2305,29 +2305,33 @@ C33.095,23.681,33.095,24.315,32.704,24.706z"/>
 
 	$(document).ready(function(){
 
+        /* 2026-12-09: სკანერით აკრეფისას აღარ ჭედავს — ფილტრი ეშვება ერთხელ, აკრეფის დასრულებისას
+           (ადრე ყოველ სიმბოლოზე ორჯერ გადიოდა ყველა სტრიქონს), სტრიქონების ტექსტი ერთხელ იკითხება. */
+        var gmRows = null, gmCards = null, gmFilterTimer = null;
+        function gmIndex() {
+            var r = document.querySelectorAll('#orderTable tbody tr'), c = document.querySelectorAll('.order-card-new');
+            if (gmRows && gmRows.length === r.length && gmCards.length === c.length) return;
+            gmRows = [].map.call(r, function (el) { return {el: el, t: (el.textContent || '').toLowerCase()}; });
+            gmCards = [].map.call(c, function (el) { var t = el.getAttribute('data-search'); return {el: el, t: t ? t.toLowerCase() : null}; });
+        }
         function applyFilter(raw) {
             let value = (raw || '').toLowerCase().trim();
 
             // ორივე ინფუთში ერთი და იგივე მნიშვნელობა
-            $('.filter, #filterInput').val(raw);
-            localStorage.setItem('filterInputValue', raw || '');
-
-            // DESKTOP TABLE
-            $('#orderTable tbody tr').each(function () {
-                let text = $(this).text().toLowerCase();
-                $(this).toggle(text.indexOf(value) !== -1);
-            });
-
-            // MOBILE CARDS
-            $('.order-card-new').each(function () {
-                let text = $(this).attr('data-search');
-                if (!text) return;
-                $(this).toggle(text.toLowerCase().indexOf(value) !== -1);
-            });
+            $('.filter, #filterInput').each(function () { if (this.value !== raw) this.value = raw; });
+            try { localStorage.setItem('filterInputValue', raw || ''); } catch (e) {}
+            gmIndex();
+            var i, x, on;
+            for (i = 0; i < gmRows.length; i++) { x = gmRows[i]; on = x.t.indexOf(value) !== -1; if ((x.el.style.display === 'none') === on) x.el.style.display = on ? '' : 'none'; }
+            for (i = 0; i < gmCards.length; i++) { x = gmCards[i]; if (x.t === null) continue; on = x.t.indexOf(value) !== -1; if ((x.el.style.display === 'none') === on) x.el.style.display = on ? '' : 'none'; }
         }
 
-        $('.filter, #filterInput').on('input keyup', function () {
-            applyFilter($(this).val());
+        $('.filter, #filterInput').on('input', function () {
+            var el = this;
+            clearTimeout(gmFilterTimer);
+            gmFilterTimer = setTimeout(function () { applyFilter(el.value); }, 90);
+        }).on('keyup', function (e) {
+            if (e.key === 'Enter') { clearTimeout(gmFilterTimer); applyFilter(this.value); }
         });
 
         // შენახული მნიშვნელობის აღდგენა
@@ -2348,8 +2352,7 @@ let savedValue = localStorage.getItem('filterInputValue');
 if (savedValue) {
     input.val(savedValue);
 
-    // 🔥 trigger YOUR filter
-    input.trigger('keyup');
+    // (ფილტრი ზემოთ უკვე გაეშვა შენახული მნიშვნელობით)
 }
 
 // ✅ 2. SAVE + FILTER (use SAME event!)
@@ -2407,6 +2410,7 @@ $(window).on('load', function () {
             // სურვილის შემთხვევაში დააბრუნე focus
             if (window.innerWidth > 768) {
                 input.focus();
+                try { input[0].select(); } catch (e) {} // შემდეგი სკანირება ძველ კოდს ჩაანაცვლებს
             }
 
             localStorage.removeItem('orderScroll');
@@ -2473,7 +2477,7 @@ $(document).on('click', '.save-qty', function(){
 							icon: 'success',
 							showCancelButton: false,
 							showConfirmButton: false,
-                        timer: 2000
+                        timer: 700
 						}).then((result) => {
     if (result.dismiss === Swal.DismissReason.timer) {
         location.reload();
