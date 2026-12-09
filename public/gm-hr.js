@@ -2143,3 +2143,75 @@ install();
  function start(){paint();try{new MutationObserver(kick).observe(document.body,{childList:true,subtree:true})}catch(x){}setInterval(paint,3000)}
  if(document.body)start();else document.addEventListener('DOMContentLoaded',start);
 })();
+
+/* V74 (Claude, 2026-12-09): შვებულების დამტკიცებისას ობიექტის დაფარვის შემოწმება. თუ თანამშრომლის დილის ან საღამოს ცვლა
+   მისი არყოფნის დღეს სხვას არ ფარავს, დამტკიცებამდე იხსნება ფანჯარა: რომელი დღე და რომელი ცვლაა დაუფარავი და ვინ შეიძლება გამოვიდეს
+   (ჯერ ის, ვისაც შუადღის ცვლა აქვს, მერე ვინც ისვენებს, მერე ვინც იმავე დროს მეორეა). არჩეული ცვლა ჩაიწერება, კოლეგას შეტყობინება მიუვა
+   და მხოლოდ ამის შემდეგ მტკიცდება განაცხადი. */
+(function(){
+ var LV={paid:1,unpaid:1,admin:1,alt:1,sick:1,trip:1,decret:1};
+ var st=document.createElement('style');st.id='gm-cov-css';st.textContent=
+ '.gm-cov h2{margin:0 0 6px}.gm-cov-d{border:1px solid #E4E1EE;border-radius:12px;padding:10px 12px;margin:10px 0;background:#FBFAFE}'+
+ '.gm-cov-h{font-size:15px;margin-bottom:2px;color:#B42318}.gm-cov-h b{color:#1F1D2B}'+
+ '.gm-cov-o{display:flex;gap:10px;align-items:flex-start;padding:9px 10px;margin-top:6px;border:1.5px solid #E4E1EE;border-radius:10px;background:#fff;cursor:pointer}'+
+ '.gm-cov-o input{margin-top:3px;flex:none;width:18px;height:18px}.gm-cov-o span{display:flex;flex-direction:column;min-width:0}.gm-cov-o small{color:#5E5A6E;font-size:12.5px}'+
+ '.gm-cov-o.on{border-color:#6D4AE0;background:#F5F3FD}.gm-cov-no{margin-top:6px;font-size:13px;color:#7A4F00;background:#FFF4D1;border-radius:8px;padding:7px 9px}'+
+ '.gm-cov-b{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.gm-cov-b .btn{flex:1;min-height:46px}';
+ (document.head||document.documentElement).appendChild(st);
+ function E(s){try{return esc(s)}catch(e){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}}
+ function kindOfSch(id){try{var s=byId('schedules',id);return s?shiftKind(s)[0]:null}catch(e){return null}}
+ function schName(id){try{var s=byId('schedules',id);return s?(s.name||((s.start||'')+'–'+(s.end||''))):'დასვენება'}catch(e){return ''}}
+ function shOf(id,d){try{var s=shiftAt(id,d);if(s)return s}catch(e){}return (col.shifts||[]).find(function(x){return x.employeeId===id&&x.date===d})||null}
+ function works(e,d){return !!e&&(e.status!=='terminated'||(!!e.terminatedAt&&e.terminatedAt>d))}
+ function away(id,d,skip){return (col.applications||[]).some(function(x){return x.id!==skip&&x.employeeId===id&&x.status==='approved'&&LV[x.type]&&x.from<=d&&(x.to||x.from)>=d})}
+ function days(a){var out=[],d=a.from,to=a.to||a.from,g=0;while(d<=to&&g++<120){out.push(d);d=addDays(d,1)}return out}
+ function nm(e){try{return empName(e)}catch(x){return (e.firstName||'')+' '+(e.lastName||'')}}
+ window.gmLeaveGaps=function(a){try{
+  var e=a&&empOf(a.employeeId);if(!e||!LV[a.type]||!a.from)return [];
+  var u=byId('units',e.unitId);if(!u||u.type!=='branch')return [];
+  var plan={};((a.coverage&&a.coverage.plan)||[]).forEach(function(p){plan[p.e+'|'+p.d]=p});
+  var mates=(col.employees||[]).filter(function(x){return x.unitId===e.unitId&&x.id!==e.id}),td=todayISO(),out=[];
+  days(a).forEach(function(d){if(d<td)return;
+   var own=shOf(e.id,d),po=plan[e.id+'|'+d],ownS=own?own.scheduleId:(po&&po.prev)||null;if(!ownS)return;
+   var k=kindOfSch(ownS);if(k!=='sun'&&k!=='moon')return;
+   var rows=mates.filter(function(m){return works(m,d)&&!away(m.id,d,a.id)}).map(function(m){var s=shOf(m.id,d),sid=s?s.scheduleId:null,p=plan[m.id+'|'+d];if(p)sid=p.s||null;return {m:m,sid:sid,k:sid?kindOfSch(sid):null}});
+   if(rows.some(function(r){return r.k===k}))return;
+   var other=k==='sun'?'moon':'sun',nOther=rows.filter(function(r){return r.k===other}).length,cand=[];
+   rows.forEach(function(r){var rank=r.k==='plus'?1:!r.sid?2:(r.k===other&&nOther>1)?3:0;if(!rank)return;var warn='';
+    try{var ov={};ov[d]=ownS;var ri=restIssues(r.m.id,d,ownS,ov);if(ri&&ri.length)warn=String(ri[0])}catch(x){}
+    cand.push({id:r.m.id,name:nm(r.m),cur:r.sid,rank:rank,warn:warn})});
+   cand.sort(function(x,y){return (x.warn?1:0)-(y.warn?1:0)||x.rank-y.rank||x.name.localeCompare(y.name)});
+   out.push({d:d,k:k,sid:ownS,cand:cand,rows:rows.map(function(r){return [nm(r.m),r.sid]})})});
+  return out}catch(x){return []}};
+ function build(s){var a=byId('applications',s.id),tl='';try{tl=APP_TYPES[a.type].l}catch(x){}
+  var h='<div class="gm-cov"><h2>ჩანაცვლება საჭიროა</h2><p class="small">'+E(nm(empOf(a.employeeId)))+' — '+E(tl)+', '+E(fmt(a.from))+(a.to&&a.to!==a.from?' – '+E(fmt(a.to)):'')+'. ამ დღეებში ობიექტზე ცვლა დაუფარავი რჩება. აირჩიეთ, ვინ გამოვა, და განაცხადი ამის შემდეგ დამტკიცდება.</p>';
+  s.g.forEach(function(x,i){
+   h+='<div class="gm-cov-d"><div class="gm-cov-h"><b>'+E(fmt(x.d))+'</b> · '+(x.k==='sun'?'დილის':'საღამოს')+' ცვლა დაუფარავია ('+E(schName(x.sid))+')</div><div class="small muted">ობიექტზე ამ დღეს: '+(x.rows.map(function(r){return E(r[0])+' — '+E(r[1]?schName(r[1]):'ისვენებს')}).join('; ')||'არავინ')+'</div>';
+   if(!x.cand.length)h+='<div class="gm-cov-no">ამ ობიექტზე თავისუფალი თანამშრომელი არ არის — ცვლა დაუფარავი დარჩება, სანამ გრაფიკში სხვა ობიექტიდან არ ჩაწერთ.</div>';
+   x.cand.forEach(function(c,j){var on=s.pick[i]===j;h+='<label class="gm-cov-o'+(on?' on':'')+'"><input type="radio" name="gmcov'+i+'"'+(on?' checked':'')+' onchange="gmCovPick('+i+','+j+')"><span><b>'+E(c.name)+'</b><small>'+E(c.cur?schName(c.cur):'დასვენების დღე')+' → '+E(schName(x.sid))+(c.warn?' · ⚠ '+E(c.warn):'')+'</small></span></label>'});
+   if(x.cand.length){var off=s.pick[i]===-1;h+='<label class="gm-cov-o'+(off?' on':'')+'"><input type="radio" name="gmcov'+i+'"'+(off?' checked':'')+' onchange="gmCovPick('+i+',-1)"><span><b>დაუფარავი დარჩეს</b><small>ამ დღეს ეს ცვლა ცარიელი იქნება</small></span></label>'}
+   h+='</div>'});
+  h+='<div class="gm-cov-b"><button class="btn primary" id="gm-cov-go" onclick="gmCovGo()">გრაფიკის გასწორება და დამტკიცება</button><button class="btn" onclick="closeModal()">გაუქმება</button></div></div>';return h}
+ function open(id,g){var s=window.__gmCov={id:id,g:g,pick:{},busy:0};g.forEach(function(x,i){s.pick[i]=x.cand.length?0:-1});openModal(build(s))}
+ window.gmCovPick=function(i,j){var s=window.__gmCov;if(!s||s.busy)return;s.pick[i]=j;try{S.modal=build(s);render()}catch(e){}};
+ window.gmCovGo=async function(){var s=window.__gmCov;if(!s||s.busy)return;s.busy=1;var b=document.getElementById('gm-cov-go');if(b){b.disabled=true;b.textContent='ინახება…'}
+  var a=byId('applications',s.id),left=0,done=[];
+  try{for(var i=0;i<s.g.length;i++){var x=s.g[i],j=s.pick[i],c=j>=0?x.cand[j]:null;if(!c){left++;continue}
+    await setShift(c.id,x.d,x.sid);var r=shOf(c.id,x.d);if(!r||r.scheduleId!==x.sid)throw new Error('shift');
+    done.push(c.name+' — '+fmt(x.d)+' '+schName(x.sid));
+    try{await notify(c.id,'გრაფიკი შეიცვალა ('+nm(empOf(a.employeeId))+' — '+APP_TYPES[a.type].l+'): '+fmt(x.d)+' — '+schName(x.sid),'warn',{appId:a.id})}catch(e){}}
+  }catch(e){s.busy=0;try{closeModal()}catch(x){}try{toast('ცვლა ვერ შეინახა — განაცხადი არ დამტკიცებულა')}catch(x){}return}
+  try{if(done.length)await audit('leave.cover',nm(empOf(a.employeeId))+' — ჩანაცვლება: '+done.join('; ')+(left?' · დაუფარავი დარჩა '+left+' ცვლა':''))}catch(e){}
+  window.__gmCovOk=s.id;try{closeModal()}catch(e){}
+  try{await decide(s.id,'approved')}finally{window.__gmCovOk=null}
+  try{if(left)toast('დამტკიცდა · დაუფარავი დარჩა '+left+' ცვლა')}catch(e){}};
+ function ready(){try{return typeof decide==='function'&&typeof col==='object'&&col&&Array.isArray(col.applications)&&typeof shiftKind==='function'&&document.readyState!=='loading'}catch(e){return false}}
+ var t0=Date.now();
+ function install(){if(!ready()||(document.readyState!=='complete'&&Date.now()-t0<8000)){setTimeout(install,300);return}if(window.__gmCovInst)return;window.__gmCovInst=1;
+  var orig=decide;
+  var w=async function(id,stt){try{if(stt==='approved'&&window.__gmCovOk!==id){var a=byId('applications',id);
+    if(a&&(a.status==='pending'||a.status==='proposed')&&LV[a.type]&&(typeof canApprove!=='function'||canApprove(a))){var g=window.gmLeaveGaps(a);if(g.length){open(id,g);return}}}}catch(e){}
+   return orig.apply(this,arguments)};
+  w.__gm=1;window.decide=w;try{decide=w}catch(e){}}
+ install();
+})();
