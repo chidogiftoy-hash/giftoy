@@ -315,7 +315,11 @@
                                         @endforeach
                                     </select>
                                 </div>
-                            </div><div hidden id="product-settings">
+                                <div class="product-page-search-box" style="flex:1 1 240px;min-width:200px">
+                                    <label for="product-search" class="fw-bold">ძებნა</label>
+                                    <input type="search" id="product-search" class="form-control" placeholder="დასახელება, კოდი ან შტრიხკოდი" autocomplete="off" aria-label="პროდუქტის ძებნა">
+                                </div>
+                            </div><div id="product-search-hint" class="alert alert-warning my-2" role="status" hidden></div><div hidden id="product-settings">
     <label class="d-inline-flex align-items-center gap-2 my-2 me-3">
         <input type="checkbox" id="show-product-levels" aria-controls="users">
         კატეგორიის, მინიმალური რაოდენობისა და დონეების ჩვენება ცხრილში
@@ -813,6 +817,30 @@ let save_method;
                     const api = this.api();
                     $('#product-page-size').val(api.page.len()).on('change', function () {
                         api.page.len(Number(this.value)).draw();
+                    });
+                    // 2026-12-09: ძებნის ველი გვერდზე (დასახელება, კოდი, შტრიხკოდი)
+                    const searchBox = document.getElementById('product-search');
+                    let searchTimer;
+                    searchBox.addEventListener('input', () => { clearTimeout(searchTimer); searchTimer = setTimeout(() => api.search(searchBox.value.trim()).draw(), 250); });
+                    searchBox.addEventListener('keydown', event => { if (event.key === 'Enter') { event.preventDefault(); clearTimeout(searchTimer); api.search(searchBox.value.trim()).draw(); } });
+                    // ძებნისას ფილტრი თუ ყველაფერს მალავს — მინიშნება და ფილტრების მოხსნის ღილაკი
+                    const hint = document.getElementById('product-search-hint');
+                    const filterIds = ['stock_id', 'from_stock_id', 'level_id', 'is_photo', 'is_seo', 'is_min_qty', 'quantity_from', 'quantity_to'];
+                    const activeFilters = () => filterIds.filter(id => { const el = document.getElementById(id); return el && el.value; }).length + (categoryIds && categoryIds.length ? 1 : 0);
+                    api.on('draw', () => {
+                        const term = api.search(), info = api.page.info();
+                        if (searchBox.value.trim() !== term) searchBox.value = term;
+                        if (term && info.recordsDisplay === 0 && activeFilters()) {
+                            hint.innerHTML = 'ამ ფილტრებით „' + $('<span>').text(term).html() + '" ვერ მოიძებნა. <button type="button" class="btn btn-sm btn-primary ms-2">ყველა პროდუქტში ძებნა</button>';
+                            hint.hidden = false;
+                            hint.querySelector('button').onclick = () => {
+                                filterIds.forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+                                categoryIds = [];
+                                try { $('#category_id').val(null).trigger('change.select2'); } catch (e) {}
+                                hint.hidden = true;
+                                api.draw();
+                            };
+                        } else { hint.hidden = true; }
                     });
                 },
                 order: [[0, 'desc']],
