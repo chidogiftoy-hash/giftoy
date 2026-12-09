@@ -346,7 +346,7 @@ var ld=document.createElement('div');ld.className='sh-e';ld.textContent='იტ�
 fetch('/gm-tickets/full?id='+encodeURIComponent(t.id),{credentials:'same-origin',cache:'no-store',headers:{Accept:'application/json'}}).then(function(r){return r.ok?r.json():null}).catch(function(){return null}).then(function(j){
 if(!ld.parentNode)return;var it=null;((j&&j.issues)||[]).forEach(function(x){if(String(x.id)===String(t.id))it=x});
 if(!it){ld.textContent='საკითხი ვერ ჩაიტვირთა — სცადეთ ხელახლა.';return}
-var me=j.me&&j.me.id,sb=p.querySelector('.sh-s');if(sb){sb.textContent=[STL[it.status]||it.status,(it.users||[]).map(function(u){return u.name}).filter(Boolean).slice(0,4).join(', ')].filter(Boolean).join(' · ')}
+var me=j.me&&j.me.id,sb=p.querySelector('.sh-s');if(sb){sb.textContent=[STL[it.status]||it.status,(function(){var n=(it.users||[]).map(function(u){return u.name}).filter(Boolean);return n.length?('მონაწილეები ('+n.length+'): '+n.join(', ')):''})()].filter(Boolean).join(' · ')}
 var ms=it.messages||[];if(!ms.length){ld.textContent='შეტყობინება არ არის.';return}
 ms.forEach(function(m){var d=document.createElement('div');d.className='sh-m'+(m.uid===me?' me':'');
 d.innerHTML='<b>'+esc([m.name,m.place,when(m.at)].filter(Boolean).join(' · '))+'</b>'+esc(String(m.text||'').replace(/<[^>]*>/g,' ').replace(/&nbsp;/g,' ').trim())+(m.img?'<img alt="" loading="lazy" src="'+esc(m.img)+'">':'');p.insertBefore(d,first)});
