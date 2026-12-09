@@ -2100,3 +2100,46 @@ install();
  }
  install();
 })();
+
+/* V73 (Claude, 2026-12-09): მთავარი გვერდის სამუშაო ბარათში „დამატებითი“ ღილაკის გვერდით — „ჩემი ობიექტი“ პატარა რუკით
+   (ობიექტის წერტილი და მოსვლის დაფიქსირების რადიუსი), დაჭერით იხსნება Google Maps. ძველი წარწერა „ცვლის გარეთ · მიზეზით ·
+   მენეჯერის დასტურით“ ამოღებულია; „ჩემი სამუშაო დღე“ სტრიქონი ცოტა ქვემოთ ჩამოვიდა. რუკის ფილები: OpenStreetMap. */
+(function(){
+ var st=document.createElement('style');st.id='gm-um-css';st.textContent=
+ '.wd-v2>.wd-cell .wd-cap.gm-um-cap{padding:0!important;border:0!important;text-align:left!important;flex:1 1 auto;min-width:0;align-self:stretch;display:flex;align-items:center}'+
+ '.gm-um{position:relative;display:flex;flex-direction:column;justify-content:center;gap:1px;box-sizing:border-box;width:100%;height:46px;padding:0 54px 0 12px;border-radius:14px;overflow:hidden;background:#fff;border:1px solid rgba(124,107,196,.3);text-decoration:none!important;color:#1F1D2B!important;box-shadow:0 8px 16px -14px rgba(60,40,120,.55);-webkit-tap-highlight-color:transparent;cursor:pointer}'+
+ '.gm-um:active{transform:scale(.985)}'+
+ '.gm-um .gm-um-map{position:absolute;right:0;top:0;width:118px;height:100%;overflow:hidden;pointer-events:none;background:#EEF0F4}'+
+ '.gm-um .gm-um-map img{position:absolute;max-width:none!important;display:block;border:0;margin:0;padding:0;border-radius:0}'+
+ '.gm-um .gm-um-fade{position:absolute;right:0;top:0;width:118px;height:100%;background:linear-gradient(90deg,#fff 0,rgba(255,255,255,.92) 22%,rgba(255,255,255,0) 56%);pointer-events:none}'+
+ '.gm-um .gm-um-c{position:absolute;border-radius:50%;background:rgba(109,74,224,.2);border:1.5px solid #6D4AE0;box-sizing:border-box;pointer-events:none}'+
+ '.gm-um .gm-um-p{position:absolute;width:7px;height:7px;margin:-5.5px 0 0 -5.5px;border-radius:50%;background:#6D4AE0;border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.4);pointer-events:none}'+
+ '.gm-um .gm-um-at{position:absolute;right:2px;bottom:0;font:500 6px/1.4 system-ui,sans-serif;color:rgba(30,30,50,.75);background:rgba(255,255,255,.65);padding:0 2px;border-radius:2px;pointer-events:none;font-style:normal}'+
+ '.gm-um .gm-um-r{position:absolute;width:40px;text-align:center;font:800 7px/1 system-ui,sans-serif;color:#4B2FB8;font-style:normal;pointer-events:none;text-shadow:0 0 2px #fff,0 0 2px #fff}'+
+ '.gm-um b{position:relative;display:block;font-size:12.5px;font-weight:700;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'+
+ '.gm-um small{position:relative;display:block;font-size:10px;font-weight:600;line-height:1.25;color:#77708A;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'+
+ '.gm-um.gm-um-no{padding-right:12px;cursor:default}'+
+ '.wd .wd-ctl.wd-v2+.wd-r1{margin-top:12px}';
+ (document.head||document.documentElement).appendChild(st);
+ function h(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+ function mapHtml(lat,lng,rad){var W=118,H=46,RX=27,ax=W-RX,ay=H/2,rp=18,mpp=rad/rp,z=16,T=183;
+  for(var zz=18;zz>=8;zz--){var t=256*(156543.03392*Math.cos(lat*Math.PI/180)/Math.pow(2,zz))/mpp;if(t>=128){z=zz;T=t;break}}
+  var n=Math.pow(2,z),x=(lng+180)/360*n,r=lat*Math.PI/180,y=(1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*n,ox=x*T-ax,oy=y*T-ay,o='';
+  for(var tx=Math.floor(ox/T);tx<=Math.floor((ox+W)/T);tx++)for(var ty=Math.floor(oy/T);ty<=Math.floor((oy+H)/T);ty++)
+   o+='<img alt="" src="https://tile.openstreetmap.org/'+z+'/'+tx+'/'+ty+'.png" style="left:'+(tx*T-ox).toFixed(1)+'px;top:'+(ty*T-oy).toFixed(1)+'px;width:'+T.toFixed(1)+'px;height:'+T.toFixed(1)+'px">';
+  return '<span class="gm-um-map">'+o+'</span><span class="gm-um-fade"></span><i class="gm-um-c" style="right:'+(RX-rp)+'px;top:'+(ay-rp)+'px;width:'+(2*rp)+'px;height:'+(2*rp)+'px"></i><i class="gm-um-p" style="right:'+(RX-5.5)+'px;top:'+ay+'px;margin-left:0"></i><em class="gm-um-r" style="right:'+(RX-20)+'px;top:'+(ay+7)+'px">'+rad+' მ</em><em class="gm-um-at">© OpenStreetMap</em>'}
+ function paint(){try{
+  var ot=document.querySelector('.wd-v2>.wd-cell .wd-c-ot');if(!ot)return;var cell=ot.closest('.wd-cell'),cap=cell&&cell.querySelector('.wd-cap');if(!cap)return;
+  var e=(typeof S==='object'&&S)?S.emp:null,u=null;try{u=e&&(col.units||[]).find(function(x){return x.id===e.unitId})}catch(x){}
+  var lat=u?Number(u.lat):NaN,lng=u?Number(u.lng):NaN,ok=!!u&&isFinite(lat)&&isFinite(lng)&&Math.abs(lat)<=85&&Math.abs(lng)<=180&&(lat!==0||lng!==0),rad=50;
+  try{var g=Number(geoRadius(u));if(g>0)rad=g}catch(x){if(u&&Number(u.radius)>0)rad=Number(u.radius)}
+  var sig=u?[u.id,u.name,lat,lng,rad].join('|'):'none';if(cap.getAttribute('data-gm-um')===sig&&cap.firstChild)return;
+  cap.setAttribute('data-gm-um',sig);cap.classList.add('gm-um-cap');
+  if(!u){cap.innerHTML='<span></span>';return}
+  var txt='<small>ჩემი ობიექტი</small><b>'+h(u.name)+'</b>';
+  cap.innerHTML=ok?'<a class="gm-um" href="https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(lat+','+lng)+'" target="_blank" rel="noopener" title="რუკაზე გახსნა" aria-label="ჩემი ობიექტი რუკაზე">'+mapHtml(lat,lng,rad)+txt+'</a>':'<div class="gm-um gm-um-no">'+txt+'</div>';
+ }catch(x){}}
+ var tm=0;function kick(){clearTimeout(tm);tm=setTimeout(paint,60)}
+ function start(){paint();try{new MutationObserver(kick).observe(document.body,{childList:true,subtree:true})}catch(x){}setInterval(paint,3000)}
+ if(document.body)start();else document.addEventListener('DOMContentLoaded',start);
+})();
