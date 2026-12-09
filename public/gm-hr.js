@@ -2216,3 +2216,54 @@ install();
   w.__gm=1;window.decide=w;try{decide=w}catch(e){}}
  install();
 })();
+/* V76 (Claude, 2026-12-09): ცვლის გაცვლა (მუდმივიც და დროებითიც) დასვენების წესის გამო აღარ იბლოკება.
+   შრომის კოდექსის 24-ე მუხლის შემოწმება რჩება, მაგრამ მხოლოდ გაფრთხილებაა: თანამშრომელი ხედავს მას განაცხადის ფანჯარაში,
+   მენეჯერი — დადასტურებისას („მაინც დადასტურება“). ავტომატური დადასტურებისას მენეჯერს შეტყობინება მიუვა. */
+(function(){
+ var st=document.createElement('style');st.id='gm-rw-css';st.textContent=
+ '.gm-rw{background:#FFF4D1!important;color:#7A4F00!important;border:1px solid #F1D48A!important;border-radius:10px;padding:10px 12px;margin:8px 0;font-size:13.5px;line-height:1.45;text-align:left}'+
+ '.gm-rw b{color:#5C3A00}.gm-rw small{display:block;margin-top:5px;color:#7A4F00;font-size:12.5px}';
+ (document.head||document.documentElement).appendChild(st);
+ function E(s){try{return esc(s)}catch(e){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}}
+ var _pp=null,_sr=null;
+ function warnOf(w){try{if(!w||!w.fromId||!w.toId)return [];var r=w.permanent?(_pp(w).iss||[]):(_sr(w)||[]);var seen={},out=[];r.forEach(function(x){x=String(x);if(!seen[x]){seen[x]=1;out.push(x)}});return out}catch(e){return []}}
+ window.gmSwapWarn=warnOf;
+ function box(iss,tail){var n=iss.length,sh=iss.slice(0,4);return '<div class="gm-rw">⚠ <b>ყურადღება — დასვენების წესი ირღვევა</b> (შრ. კოდ. მუხ. 24):<br>'+sh.map(E).join('<br>')+(n>sh.length?'<br>… და კიდევ '+(n-sh.length):'')+'<small>'+tail+'</small></div>'}
+ function permNote(){if(val('at')!=='permswap')return;var b=document.getElementById('app-check');if(!b)return;var o=b.querySelector('.gm-rw');if(o)o.remove();
+  var to=val('pm1'),from=val('af');if(!to||!from||!S.emp)return;var iss=warnOf({permanent:true,fromId:S.emp.id,toId:to,dateA:from});if(!iss.length)return;
+  var r=b.querySelector('.lv-rule');var h=box(iss,'ეს მხოლოდ გაფრთხილებაა — განაცხადის გაგზავნა შეგიძლია. დაადასტურებს კოლეგა, შემდეგ მენეჯერი.');
+  if(r)r.insertAdjacentHTML('beforebegin',h);else b.insertAdjacentHTML('beforeend',h)}
+ function tempNote(){var el=document.getElementById('sw-prev');if(!el)return;var o=el.querySelector('.gm-rw');if(o)o.remove();if(!S.emp)return;
+  var d,to,dB,s3=document.getElementById('sw3');if(S._sw){d=S._sw.d;to=S._sw.to}else{d=val('sw1');to=val('sw2')}dB=(s3&&s3.value)||d;if(!d||!to)return;
+  var iss=warnOf({fromId:S.emp.id,toId:to,dateA:d,dateB:dB});if(!iss.length)return;
+  var h=box(iss,'ეს მხოლოდ გაფრთხილებაა — მოთხოვნის გაგზავნა შეგიძლია.');var a=el.querySelector('.sw-after')||el;a.insertAdjacentHTML('beforeend',h)}
+ function mgrs(w){var out=[];try{var m=(empOf(w.fromId)||{}).managerId;if(m)out=[m];else out=(col.users||[]).filter(function(u){return u.role==='admin'&&u.employeeId}).map(function(u){return u.employeeId})}catch(e){}return out}
+ function nm(id){try{return empName(empOf(id))}catch(e){return ''}}
+ function ask(id,w,iss){var n=iss.length,sh=iss.slice(0,8);window.__gmRw={id:id};
+  openModal('<div class="ci-m"><h2>დასვენების წესი ირღვევა</h2><p>'+E(nm(w.fromId))+' ↔ '+E(nm(w.toId))+(w.permanent?' · მუდმივი გაცვლა '+E(fmt(w.dateA))+'-დან':' · '+E(fmt(w.dateA))+(w.dateB&&w.dateB!==w.dateA?' ↔ '+E(fmt(w.dateB)):''))+'</p>'+
+   '<div class="gm-rw">⚠ გაცვლის შემდეგ (შრ. კოდ. მუხ. 24):<br>'+sh.map(E).join('<br>')+(n>sh.length?'<br>… და კიდევ '+(n-sh.length):'')+'</div>'+
+   '<p class="small muted">ეს მხოლოდ გაფრთხილებაა — გაცვლის დადასტურება მაინც შეგიძლიათ.</p>'+
+   '<div class="ci-b"><button class="btn" onclick="closeModal()">გაუქმება</button><button class="btn primary" id="gm-rw-go" onclick="gmRwGo()">მაინც დადასტურება</button></div></div>')}
+ window.gmRwGo=async function(){var s=window.__gmRw;if(!s||s.busy)return;s.busy=1;var b=document.getElementById('gm-rw-go');if(b){b.disabled=true;b.textContent='ინახება…'}
+  window.__gmRwOk=s.id;try{closeModal()}catch(e){}
+  try{await decideSwap(s.id,'approved')}finally{window.__gmRwOk=null;window.__gmRw=null}};
+ function ready(){try{return typeof permPlan==='function'&&typeof swapRestIssues==='function'&&typeof decideSwap==='function'&&typeof appCheck==='function'&&typeof swapCheck==='function'&&typeof col==='object'&&col&&document.readyState!=='loading'}catch(e){return false}}
+ var t0=Date.now();
+ function install(){if(!ready()||(document.readyState!=='complete'&&Date.now()-t0<8000)){setTimeout(install,300);return}if(window.__gmRwInst)return;window.__gmRwInst=1;
+  _pp=permPlan;_sr=swapRestIssues;
+  var pp=function(w){var r=_pp.apply(this,arguments);try{r.warn=r.iss;r.iss=[]}catch(e){}return r};pp.__gm=1;window.permPlan=pp;try{permPlan=pp}catch(e){}
+  var sr=function(){return []};sr.__gm=1;window.swapRestIssues=sr;try{swapRestIssues=sr}catch(e){}
+  var _ac=appCheck,ac=function(){var r=_ac.apply(this,arguments);try{permNote()}catch(e){}return r};ac.__gm=1;window.appCheck=ac;try{appCheck=ac}catch(e){}
+  var _sc=swapCheck,sc=function(){var r=_sc.apply(this,arguments);try{tempNote()}catch(e){}return r};sc.__gm=1;window.swapCheck=sc;try{swapCheck=sc}catch(e){}
+  var _ds=decideSwap;
+  var ds=async function(id,stt,auto){var w=null,iss=[];
+   try{w=byId('swaps',id);if(w&&stt==='approved'&&w.status==='pending')iss=warnOf(w)}catch(e){iss=[]}
+   if(iss.length&&!auto&&window.__gmRwOk!==id){try{ask(id,w,iss);return}catch(e){}}
+   var res=await _ds.apply(this,arguments);
+   try{if(iss.length){var n=byId('swaps',id);if(n&&n.status==='approved'){var who=nm(w.fromId)+' ↔ '+nm(w.toId),txt=iss.slice(0,3).join('; ');
+     if(auto){var ms=mgrs(w);for(var i=0;i<ms.length;i++){try{await notify(ms[i],'⚠ ცვლის გაცვლა ავტომატურად დადასტურდა, დასვენების წესი ირღვევა ('+who+'): '+txt,'warn',{swapId:id})}catch(e){}}}
+     try{await audit('swap.rest-warning',who+(auto?' · ავტომატურად':'')+' · '+txt)}catch(e){}}}}catch(e){}
+   return res};
+  ds.__gm=1;window.decideSwap=ds;try{decideSwap=ds}catch(e){}}
+ install();
+})();
