@@ -15,7 +15,8 @@ function simScope(data,employeeId){
   // A management title alone does not grant the personal data behind a section.
   const about=(id,...sections)=>id===emp.id||team.has(id)&&sections.some(can);
   const branch=(id,section)=>id===emp.unitId||branches.has(id)&&can(section);
-  return {emp,user,admin,manager,team,branches,contacts,can,about,branch};
+  const mates=new Set(data.employees.filter(e=>emp.unitId&&e.unitId===emp.unitId).map(e=>e.id));
+  return {emp,user,admin,manager,team,branches,contacts,can,about,branch,mates};
 }
 function intendedTest(t,emp,data){
   const author=data.users.find(u=>u.employeeId===t.by);
@@ -40,7 +41,7 @@ function simulationVisible(table,r,s,data){
     case 'users':return contacts.has(r.employeeId);
     case 'units':case 'positions':case 'schedules':case 'chktpl':return true;
     case 'settings':return r.id==='main'||/^ts_\d{4}-\d{2}$/.test(r.id)&&(s.can('work')||s.can('reports'));
-    case 'shifts':return about(r.employeeId,'work','reports')||branch(r.unitId,'work');
+    case 'shifts':return about(r.employeeId,'work','reports')||branch(r.unitId,'work')||!!s.mates?.has(r.employeeId);
     case 'tests':return r.by===emp.id||data.employees.some(e=>about(e.id,'surveys')&&intendedTest(r,e,data))&&r.status==='active';
     case 'surveys':return r.by===emp.id||r.status==='active'&&(!r.unit||r.unit==='all'||branch(r.unit,'surveys'));
     case 'survresp':return about(r.employeeId,'surveys')||r.anon===true&&s.can('surveys')&&data.surveys.some(v=>v.id===r.surveyId&&v.by===emp.id);
