@@ -2035,3 +2035,26 @@ install();
   c2.__gmCx=1;try{rqSwapCard=c2}catch(e){window.rqSwapCard=c2}return true}
  if(!install()){var n=0,iv=setInterval(function(){if(install()||++n>120)clearInterval(iv)},500)}
 })();
+
+/* V69 (Claude, 2026-12-09): ცვლის დასრულების შემდეგ მოსვლა აღარ ფიქსირდება — ცვლა გაცდენილია.
+   ღილაკი „სამუშაოს დაწყება“ ითიშება დასრულების დროის დადგომისთანავე (წინასწარ გახსნილ გვერდზეც: მოწმდება ყოველ 15 წამში და დაჭერისას),
+   ღამის ცვლა (16:30–01:30) მომდევნო დღის 01:30-მდე ითვლება. იგივე წესი სერვერზეცაა (worktime.js → startIssue: 'ended'). */
+(function(){
+ function ended(){try{if(typeof S==='undefined'||!S.emp||S.viewAs)return false;if(S._startKind==='extra')return false;
+   if(typeof attOpen==='function'&&attOpen())return false;
+   var p=checkInPlan(Date.now());return !!(p&&p.schedule&&isFinite(p.end)&&Date.now()>=p.end)}catch(e){return false}}
+ window.gmShiftEnded=ended;
+ function stop(){try{openModal('<div class="ci-m"><h2>ცვლა დასრულდა</h2><p>ცვლის დასრულების შემდეგ მოსვლა აღარ ფიქსირდება — ეს ცვლა გაცდენილად ითვლება.</p><p class="small muted">თუ მუშაობდით და მოსვლა ვერ დააფიქსირეთ, მიმართეთ მენეჯერს — ის ჩაგიწერთ ნამუშევარ დროს.</p><div class="ci-b"><button class="btn primary" onclick="closeModal()">გასაგებია</button></div></div>')}
+  catch(e){try{toast('ცვლა დასრულდა — მოსვლა აღარ ფიქსირდება')}catch(_){}}}
+ function paint(){try{if(!ended())return;
+   [].forEach.call(document.querySelectorAll('button[onclick="checkIn()"]'),function(b){if(b.getAttribute('data-gm-end'))return;b.setAttribute('data-gm-end','1');
+     b.disabled=true;b.setAttribute('aria-disabled','true');b.style.opacity='.55';b.style.filter='grayscale(1)';b.style.pointerEvents='none';b.textContent='ცვლა დასრულდა — გაცდენილია'});
+   [].forEach.call(document.querySelectorAll('.wd-pill.wait'),function(p){p.classList.remove('wait');p.classList.add('bad');p.textContent='✕ გაცდენილია'})}catch(e){}}
+ function install(){if(typeof checkIn!=='function'||typeof checkInPlan!=='function')return false;
+   if(!checkIn.__gmEnd){var _c=checkIn;var c2=function(){if(ended()){stop();paint();return}return _c.apply(this,arguments)};c2.__gmEnd=1;try{checkIn=c2}catch(e){window.checkIn=c2}}
+   if(typeof window._ciReal==='function'&&!window._ciReal.__gmEnd){var _r=window._ciReal;var r2=function(){if(ended()){stop();paint();return Promise.resolve()}return _r.apply(this,arguments)};r2.__gmEnd=1;window._ciReal=r2}
+   return true}
+ if(!install()){var n=0,iv=setInterval(function(){if(install()||++n>120)clearInterval(iv)},500)}
+ var t=0;try{new MutationObserver(function(){if(t)return;t=setTimeout(function(){t=0;paint()},250)}).observe(document.documentElement,{childList:true,subtree:true})}catch(e){}
+ setInterval(paint,15000);
+})();
