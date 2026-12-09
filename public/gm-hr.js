@@ -1823,6 +1823,16 @@ function install(){if(!ready()){setTimeout(install,300);return}if(window.__gmHis
  window.gmSetShift=async function(id,d,sid){try{if(d<todayISO()){closeModal();toast('გასული დღე არ იცვლება');return}closeModal();await setShift(id,d,sid);toast(sid?'ცვლა შეინახა':'დასვენება მიეთითა');render()}catch(e){}};
  window.gmSelRow=function(id){try{window.__gmSelEmp=window.__gmSelEmp===id?null:id;
   document.querySelectorAll('.lc-t tbody tr[data-emp]').forEach(function(tr){tr.classList.toggle('gh-sel',tr.getAttribute('data-emp')===window.__gmSelEmp)})}catch(e){}};
+ /* დეკრეტის რეგისტრაცია (2026-12-09): შეცდომისას (მაგ. SMS) ფანჯარა აღარ რჩება ღია, სტატუსი მაინც ენიჭება, ორჯერ ვერ ინახება */
+ if(typeof regSave==='function'&&!regSave.__gm){var _rg=regSave;window.regSave=async function(type){
+  if(window.__gmRegBusy)return;window.__gmRegBusy=1;var t0=new Date(Date.now()-5000).toISOString(),eid='';
+  try{eid=isMgr()?val('rg0'):S.emp.id}catch(x){}
+  try{await _rg(type)}catch(err){try{console.warn('regSave',err)}catch(x){}}
+  finally{window.__gmRegBusy=0}
+  try{var a=(col.applications||[]).filter(function(x){return x.type===type&&x.employeeId===eid&&(x.createdAt||'')>=t0}).sort(function(x,y){return y.createdAt.localeCompare(x.createdAt)})[0];
+   if(a){if(type==='decret'&&a.status==='approved'&&a.from<=todayISO()&&a.to>=todayISO()){var e=empOf(eid);if(e&&(e.status!=='decret'||e.decretAppId!==a.id)){try{await setDecret(eid,a.from,a.to,a.id)}catch(x){}}}
+    if(S.modal)closeModal();toast('დარეგისტრირდა')}}catch(x){}};
+  window.regSave.__gm=1;try{regSave=window.regSave}catch(x){}}
  window.gmHistTap=function(id,d){try{if(window.__gmSelEmp!==id)gmSelRow(id);var t=window.__gmHistTip&&window.__gmHistTip[id+'|'+d];if(t&&typeof toast==='function')toast(t)}catch(e){}};
 }
 function hm(v){try{return typeof hhmm==='function'?hhmm(v):String(v||'').slice(11,16)}catch(e){return ''}}
