@@ -1,4 +1,4 @@
-window.__gmHr=48;/* ვერსიის ნიშანი: მენიუ (gm-nav.js) ამით ცნობს, რომ ბრაუზერში ძველი ასლია და ერთხელ განაახლებს */
+window.__gmHr=49;/* ვერსიის ნიშანი: მენიუ (gm-nav.js) ამით ცნობს, რომ ბრაუზერში ძველი ასლია და ერთხელ განაახლებს */
 ;(function(){/* V42 (Claude, 2026-12-08): სისწრაფე.
    1) სამუშაო სივრცის ჩამოტვირთვა იწყება gm-hr.js-ის ჩატვირთვისთანავე (DOMContentLoaded-ის ლოდინის გარეშე) — ~0.2 წმ.
    2) სერვერზე ზედმეტი შემოწმებები აღარ მიდის: დამალულ ჩანართში და როცა /hr-pulse.txt არ შეცვლილა (ბოლო რეალური
@@ -1390,7 +1390,7 @@ function view(){
  ['@decret','@term'].forEach(function(k){if(g[k])order.push(k)});
  if(!order.length)return h+'<div class="card empty">ამ ფილტრით თანამშრომელი ვერ მოიძებნა</div></div>';
  S._gaOpen=S._gaOpen||{};
- order.forEach(function(uid){var es=g[uid],shut=S._gaOpen[uid]===false,sp=uid.charAt(0)==='@',title,meta,btns='',body;
+ order.forEach(function(uid){var es=g[uid],shut=(S._gaQ?S._gaOpen[uid]===false:S._gaOpen[uid]!==true),/* 2026-12-09: ობიექტები ნაგულისხმევად აკეცილია; ძებნისას — გაშლილი */sp=uid.charAt(0)==='@',title,meta,btns='',body;
   if(uid==='@decret'){es.sort(function(a,b){return String(a.decretTo||'9').localeCompare(String(b.decretTo||'9'))});title='დეკრეტში';meta='კოდექსი: სულ 730 დღე, ანაზღაურებადი 183 (200)';
    if(mgr)btns='<span class="gm-ag-e" onclick="event.stopPropagation();regModal(\'decret\')">+ რეგისტრაცია</span><span class="gm-ag-e" onclick="event.stopPropagation();S.tab.rep=\'decret\';go(\'reports\')">რეესტრი</span>'}
   else if(uid==='@term'){es.sort(function(a,b){return String(b.terminatedAt||'').localeCompare(String(a.terminatedAt||''))});title='გათავისუფლებული';meta='ისტორია ინახება · ხელახლა დანიშვნისას პირადი ნომრით გაერთიანდება'}
