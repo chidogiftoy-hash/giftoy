@@ -2326,12 +2326,14 @@ C33.095,23.681,33.095,24.315,32.704,24.706z"/>
             for (i = 0; i < gmCards.length; i++) { x = gmCards[i]; if (x.t === null) continue; on = x.t.indexOf(value) !== -1; if ((x.el.style.display === 'none') === on) x.el.style.display = on ? '' : 'none'; }
         }
 
-        $('.filter, #filterInput').on('input', function () {
+        /* 2026-12-09 (2): კამერით სკანირება ველს პროგრამულად ავსებს და მხოლოდ „keyup“-ს აგზავნის — ფილტრი ამაზეც უნდა გაეშვას
+           (დილის ცვლილების შემდეგ კამერით დასკანერებული კოდი ველში ჩანდა, მაგრამ სია არ იფილტრებოდა). */
+        function gmRunFilter(el) { applyFilter(el.value); }
+        $('.filter, #filterInput').on('input keyup change', function (e) {
             var el = this;
             clearTimeout(gmFilterTimer);
-            gmFilterTimer = setTimeout(function () { applyFilter(el.value); }, 90);
-        }).on('keyup', function (e) {
-            if (e.key === 'Enter') { clearTimeout(gmFilterTimer); applyFilter(this.value); }
+            if (e.type === 'keyup' && e.key === 'Enter') { gmRunFilter(el); return; }
+            gmFilterTimer = setTimeout(function () { gmRunFilter(el); }, 90);
         });
 
         // შენახული მნიშვნელობის აღდგენა
