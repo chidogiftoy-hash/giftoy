@@ -198,7 +198,10 @@ class OriginalExactCareerController extends BladeCareerController
         abort_unless(DB::table('career_states')->where('id',1)->exists(),409,'career_states #1 ჩანაწერი არ არსებობს');
         [$state,$revision]=$this->stored();
         return response()->json(['database'=>'connected','storage'=>'career_states','revision'=>$revision,
-            'counts'=>['vacancies'=>count($state['vacancies']),'templates'=>count($state['templates']),'candidates'=>count($state['cands']),'branches'=>count($this->liveBranches())]]);
+            'counts'=>['vacancies'=>count($state['vacancies']),'templates'=>count($state['templates']),'candidates'=>count($state['cands']),'branches'=>count($this->liveBranches()),
+            /* 2026-12-10: მთავარი გვერდის ფილისთვის — ახალი (განუხილავი) განაცხადები, იმავე ხილვადობით, რასაც სია აჩვენებს */
+            'new_cands'=>(function()use($state,$request){$u=$request->user();$all=$u->hasRole('ადმინისტრატორი')||$u->hasRole('დირექტორი');
+                return count(array_filter($state['cands']??[],fn($c)=>is_array($c)&&($c['status']??'')==='new'&&($all||($c['share']??'director')==='managers')));})()]]);
     }
 
     /** Public, opaque token links: interview confirmation / reserve response / decision notice. */
