@@ -713,7 +713,7 @@
     // 2026-12-10: განახლებისას ჯერ მხოლოდ ის ბარათები, სადაც თანამშრომელი დგას (ქუქი gm_pos); სრული სია — ფონზე (X-Gm-Soft)
     $gmFullR = request()->hasHeader('X-Gm-Soft') || request()->has('gmfull') || $orderProducts->count() <= 16;
     $gmI = 0; $gmJ = 0; $gmFrom = 1; $gmTo = 16;
-    if (!$gmFullR && preg_match('/^(\d+)\.(\d+)$/', (string) ($_COOKIE['gm_pos'] ?? ''), $gmM) && (int) $gmM[1] === (int) request()->segment(4)) { $gmFrom = max(1, (int) $gmM[2] - 3); $gmTo = $gmFrom + 15; }
+    if (!$gmFullR && preg_match('/^(\d+)\.(\d+)$/', (string) ($_COOKIE['gm_pos'] ?? ''), $gmM) && (int) $gmM[1] === (int) request()->segment(4) && preg_match('/max-age=0|no-cache/i', (string) request()->header('Cache-Control'))) { $gmFrom = max(1, (int) $gmM[2] - 3); $gmTo = $gmFrom + 15; }
 @endphp
 @if(($gmOv = ($_COOKIE['gm_ov'] ?? '')) !== 'm')
         @foreach($orderProducts as $orderDetail)
@@ -2183,7 +2183,7 @@ width="12px" height="12px" viewBox="0 0 64 64" enable-background="new 0 0 64 64"
 @endsection
 
 @push('js')
-<script src="/gm-order-live.js?v=4"></script>
+<script src="/gm-order-live.js?v=5"></script>
 
 {{-- 2026-12-10: html5-qrcode აქ არ გამოიყენებოდა (სკანერი BarcodeDetector / ZXing / giftoy-scanner-ია) — აღარ იტვირთება --}}
 

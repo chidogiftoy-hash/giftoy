@@ -51,7 +51,7 @@
   }
   function savePos() {
     var a = anchor(), i = a ? a.i : 1;
-    d.cookie = 'gm_pos=' + ID + '.' + i + '; path=/admin/orders; max-age=60; SameSite=Lax';
+    d.cookie = 'gm_pos=' + ID + '.' + i + '; path=/admin/orders; max-age=43200; SameSite=Lax';
     try { sessionStorage.setItem('gm_pos_' + ID, JSON.stringify(a ? { i: a.i, top: a.top } : null)); } catch (e) {}
   }
   function swap(sel, doc) {
@@ -149,8 +149,10 @@
   function start() {
     try { history.scrollRestoration = 'manual'; } catch (e) {}
     try { var p0 = JSON.parse(sessionStorage.getItem('gm_pos_' + ID) || 'null'); if (p0 && performance.getEntriesByType('navigation')[0].type === 'reload') toAnchor(p0); } catch (e) {}
-    // ადგილი იწერება მხოლოდ გვერდის დატოვებისას (განახლება) და 60 წამით — ახლიდან შესვლისას სია თავიდან იწყება
-    d.cookie = 'gm_pos=' + ID + '.1; path=/admin/orders; max-age=60; SameSite=Lax';
+    // ახალი გახსნისას ადგილი თავიდან იწყება
+    d.cookie = 'gm_pos=' + ID + '.1; path=/admin/orders; max-age=43200; SameSite=Lax';
+    // ქუქი იწერება სქროლისას: განახლების მოთხოვნა იგზავნება გვერდის დატოვებამდე. სერვერი მას იყენებს მხოლოდ განახლებისას (Cache-Control)
+    var pt = 0; window.addEventListener('scroll', function () { clearTimeout(pt); pt = setTimeout(savePos, 250); }, { passive: true });
     window.addEventListener('pagehide', savePos);
     if (window.__gmPart) requestAnimationFrame(function () { setTimeout(function () { fill(0); }, 0); });
     if (fixMode()) return;
