@@ -679,10 +679,34 @@
     };
     $orderProducts = [];
                                             if(\request()->type == 2){
-                                            $orderProducts = $order->order_details()->orderBy('finished_at')->get();
+                                            $orderProducts = $order->order_details()->with(['product','admin'])->orderBy('finished_at')->get();
                                             }else{
-                                            $orderProducts = $order->order_details()->where('quantity','>',0)->whereNotNull('finished_at')->orderBy('finished_at')->get();
+                                            $orderProducts = $order->order_details()->with(['product','admin'])->where('quantity','>',0)->whereNotNull('finished_at')->orderBy('finished_at')->get();
                                             }
+    // 2026-12-10 (სისწრაფე): თითო პროდუქტზე ცალკე მოთხოვნების ნაცვლად — ერთი მოთხოვნა მთელ შეკვეთაზე.
+    // შედეგი იგივეა, რაც აქამდე: ცდების რაოდენობა, გაგზავნილი უზუსტობა და საწყობის ნაშთი (Product::product_stocks()-ის წესებით).
+    $gmIds = $orderProducts->pluck('id')->all();
+    $gmPids = $orderProducts->pluck('product_id')->filter()->unique()->values()->all();
+    $gmAttemptsAll = \App\Models\OrderDetailUserAttempt::whereIn('order_detail_id', $gmIds)->selectRaw('order_detail_id, COUNT(*) as c')->groupBy('order_detail_id')->pluck('c', 'order_detail_id');
+    $gmAttemptsWrong = \App\Models\OrderDetailUserAttempt::whereIn('order_detail_id', $gmIds)->whereColumn('entered_quantity', '!=', 'expected_quantity')->selectRaw('order_detail_id, COUNT(*) as c')->groupBy('order_detail_id')->pluck('c', 'order_detail_id');
+    $gmDiscSent = \App\Models\OrderDiscrepancy::whereIn('order_detail_id', $gmIds)->pluck('order_detail_id')->flip();
+    $gmStockCache = [];
+    $gmStock = function ($product, $stockKey) use (&$gmStockCache, $gmPids) {
+        $k = (string) $stockKey;
+        if (!array_key_exists($k, $gmStockCache)) {
+            $me = currentUser();
+            $q = \App\Models\ProductStock::query()->whereIn('product_id', $gmPids)->where('quantity', '>', 0)->where('stock_id', $stockKey);
+            if ($me->hasRole('საბითუმო')) {
+                $q->where('stock_id', 693079)->whereHas('stock', function ($st) { return $st->where('is_published', 1); });
+            } elseif (!($me->hasRole('ადმინისტრატორი') || $me->hasRole('თანამშრომელი'))) {
+                $q->whereHas('stock', function ($st) { return $st->where('is_published', 1); });
+            }
+            $gmStockCache[$k] = $q->selectRaw('product_id, SUM(quantity) as s')->groupBy('product_id')->pluck('s', 'product_id');
+        }
+        return $gmStockCache[$k][$product->id] ?? 0;
+    };
+    // სიაში პატარა ფოტო (250 პიქსელი, ~27 კბ) დიდის (1200×1500, ~230 კბ) ნაცვლად; დიდი იხსნება მხოლოდ ფოტოზე დაჭერისას.
+    $gmThumb = function ($product) { return ($product && $product->img) ? '/storage/images/thumbnail/' . $product->img : ($product ? $product->get_image : ''); };
 										@endphp
     <tbody>
         @foreach($orderProducts as $orderDetail)
@@ -690,7 +714,7 @@
         <td >
     <div class="product-box">
     <div class="product-img">
-    <img src="{{ $orderDetail->product->get_image }}" data-src="{{ $orderDetail->product->get_image }}" loading="lazy" decoding="async" width="70" height="70"
+    <img src="{{ $gmThumb($orderDetail->product) }}" data-full="{{ $orderDetail->product->get_image }}" onerror="this.onerror=null;this.src=this.getAttribute('data-full')" loading="lazy" decoding="async" width="70" height="70"
      class="preview-img lazy"
      style="cursor:pointer;">
 </div>
@@ -711,16 +735,15 @@
 </td>
             <td data-label="რ-ბა">
 				@if($order->stock_id && \request()->type == 2)
-				{{ $orderDetail->product->product_stocks()->where('stock_id',$order->stock->infinati_stock_id)->sum('quantity') }}
+				{{ $gmStock($orderDetail->product, $order->stock->infinati_stock_id) }}
 				@elseif(\request()->type == 1)
-				{{ $orderDetail->product->product_stocks()->where('stock_id',currentUser()->stock->infinati_stock_id)->sum('quantity') }}
+				{{ $gmStock($orderDetail->product, currentUser()->stock->infinati_stock_id) }}
 				@endif
 			</td>
             <td data-label="ფასი">{{ number_format($orderDetail->base_price,2) }}</td>
             <td data-label="რაოდენობა" class="old-qty">@if(\request()->type == 2) {{ $orderDetail->quantity }} @endif @if(currentUser()->hasRole('ადმინისტრატორი'))
                     <a href="javascript:void(0)" class="btn btn-outline-info mb-2 show-quantity-attempts" data-id="{{ $orderDetail->id }}" data-title="{{ $orderDetail->product->title }}" title="ლოგების ნახვა" style="font-size: 11px; margin-left: 5px;">
-                        {{ \App\Models\OrderDetailUserAttempt::with('user')
-            ->where('order_detail_id', $orderDetail->id)->count() }}
+                        {{ $gmAttemptsAll[$orderDetail->id] ?? 0 }}
                         <i class="fa fa-eye"></i>
                     </a>
                 @endif</td>
@@ -860,7 +883,7 @@ $notCollected = $orderProducts->filter(function($item) use ($type){
                 <div class="order-row">
 
                     @if($orderDetail->product->get_image)
-                        <img data-src="{{ $orderDetail->product->get_image }}" src="{{ $orderDetail->product->get_image }}" loading="lazy" decoding="async" width="100" height="100" class="product-img-new preview-img lazy">
+                        <img src="{{ $gmThumb($orderDetail->product) }}" data-full="{{ $orderDetail->product->get_image }}" onerror="this.onerror=null;this.src=this.getAttribute('data-full')" loading="lazy" decoding="async" width="100" height="100" class="product-img-new preview-img lazy">
                         @if(\request()->type == 2)
 
                             <div style="position: absolute; margin-top: 85px; text-align: center; background: #eef2fd; padding: 1px; font-size: 11px; border-radius: 5px; width: 85px;">
@@ -977,7 +1000,7 @@ $notCollected = $orderProducts->filter(function($item) use ($type){
     margin-left: 5px;">
                                         საწყობის რაო:
                                         @if($order->stock_id && \request()->type == 2)
-                                            {{ $orderDetail->product->product_stocks()->where('stock_id',$order->stock->infinati_stock_id)->sum('quantity') }}
+                                            {{ $gmStock($orderDetail->product, $order->stock->infinati_stock_id) }}
                                         @endif
                                     </div>
                                 @endif
@@ -1010,7 +1033,7 @@ $notCollected = $orderProducts->filter(function($item) use ($type){
                                         value="{{ $orderDetail->quantity }}"
                                         data-id="{{ $orderDetail->id }}"
                                 >
-                                <img data-src="{{ $orderDetail->product->get_image }}" src="{{ $orderDetail->product->get_image }}" class="product-img-new lazy" style="display:none">
+                                <img data-src="{{ $gmThumb($orderDetail->product) }}" data-full="{{ $orderDetail->product->get_image }}" class="product-img-new lazy" style="display:none">
 
 
                                 <a class="btn btn-primary edit-order-detail" data-id="{{ $orderDetail->id }}" style="height:35px;margin-right: 8px;">
@@ -1077,7 +1100,7 @@ $notCollected = $orderProducts->filter(function($item) use ($type){
                                     data-id="{{ $orderDetail->id }}"
                             >
 
-                            <img src="{{ $orderDetail->product->get_image }}" data-src="{{ $orderDetail->product->get_image }}" class="product-img-new lazy" style="display:none">
+                            <img data-src="{{ $gmThumb($orderDetail->product) }}" data-full="{{ $orderDetail->product->get_image }}" class="product-img-new lazy" style="display:none">
 
                             <button class="plus btn-increment">+</button>
 
@@ -1101,17 +1124,11 @@ $notCollected = $orderProducts->filter(function($item) use ($type){
                         </div>
 
                             @php
-                                $attemptCount = \App\Models\OrderDetailUserAttempt::where('order_detail_id', $orderDetail->id)
-
-                                    ->whereColumn('entered_quantity', '!=', 'expected_quantity')
-                                    ->count();
+                                $attemptCount = $gmAttemptsWrong[$orderDetail->id] ?? 0;
 
                                 $product = $orderDetail->product;
 
-                                $discrepancySent = \App\Models\OrderDiscrepancy::where(
-                                    'order_detail_id',
-                                    $orderDetail->id
-                                )->exists();
+                                $discrepancySent = isset($gmDiscSent[$orderDetail->id]);
 
                                 $showButton = $type == 1 && (
                                     $attemptCount > 2 || $discrepancySent
@@ -1138,6 +1155,7 @@ $notCollected = $orderProducts->filter(function($item) use ($type){
                                 @endif
                             </button>
 
+                            @if($showButton && !$discrepancySent)
                             <div
                                     class="modal fade discrepancy-modal"
                                     id="discrepancyModal-{{ $orderDetail->id }}"
@@ -1178,7 +1196,8 @@ $notCollected = $orderProducts->filter(function($item) use ($type){
                                                 <div class="discrepancy-product">
                                                     <img
                                                             class="discrepancy-product-image"
-                                                            src="{{ $orderDetail->product->get_image }}"
+                                                            loading="lazy" decoding="async"
+                                                            src="{{ $gmThumb($orderDetail->product) }}"
                                                             alt="პროდუქტი"
                                                     >
 
@@ -1283,6 +1302,8 @@ $notCollected = $orderProducts->filter(function($item) use ($type){
                                     </div>
                                 </div>
                             </div>
+                            @endif
+                            @once
                             <script>
                                 $(function () {
                                     $(document).on('input change', '.discrepancy-actual-qty', function () {
@@ -1708,6 +1729,7 @@ bootstrap.Modal.getOrCreateInstance(modalElement).show();
                                     font-size: 12px;
                                 }
                             </style>
+                            @endonce
                     @endif
 
 
@@ -1745,11 +1767,9 @@ bootstrap.Modal.getOrCreateInstance(modalElement).show();
 @foreach($collected as $orderDetail)
 
     @php
-        $discrepancySent = \App\Models\OrderDiscrepancy::where(
-                                        'order_detail_id',
-                                        $orderDetail->id
-                                    )->exists();
+        $discrepancySent = isset($gmDiscSent[$orderDetail->id]);
     @endphp
+@once
 <style>
     .discrepancy-sented_red {
         background: #ffb3b3 !important;
@@ -1759,6 +1779,7 @@ bootstrap.Modal.getOrCreateInstance(modalElement).show();
         opacity: 1 !important;
     }
 </style>
+@endonce
 <div data-cat="{{ isset($gmTopOf) ? $gmTopOf($orderDetail->product->category_id ?? 0) : '' }}" data-gm-l="done" class="order-card-new {{ $orderDetail->finished_at && !$discrepancySent ? 'finished' : '' }} {{ $discrepancySent ? 'discrepancy-sented_red' : '' }}"
      data-search="
         {{ strtolower($orderDetail->product->title) }}
@@ -1769,7 +1790,7 @@ bootstrap.Modal.getOrCreateInstance(modalElement).show();
     <div class="order-row">
 
     @if($orderDetail->product->get_image)
-    <img src="{{ $orderDetail->product->get_image }}" data-src="{{ $orderDetail->product->get_image }}" class="product-img-new lazy">
+    <img src="{{ $gmThumb($orderDetail->product) }}" data-full="{{ $orderDetail->product->get_image }}" onerror="this.onerror=null;this.src=this.getAttribute('data-full')" loading="lazy" decoding="async" class="product-img-new lazy">
 
     @if(\request()->type == 2)
 
@@ -1947,9 +1968,9 @@ C33.095,23.681,33.095,24.315,32.704,24.706z"/>
     margin-left: 5px;">
                 საწყობის რაო:
                 @if($order->stock_id && \request()->type == 2)
-				{{ $orderDetail->product->product_stocks()->where('stock_id',$order->stock->infinati_stock_id)->sum('quantity') }}
+				{{ $gmStock($orderDetail->product, $order->stock->infinati_stock_id) }}
 				@elseif(\request()->type == 1)
-				{{ $orderDetail->product->product_stocks()->where('stock_id',currentUser()->stock->infinati_stock_id)->sum('quantity') }}
+				{{ $gmStock($orderDetail->product, currentUser()->stock->infinati_stock_id) }}
 				@endif
         @if(currentUser()->hasRole('ადმინისტრატორი') || currentUser()->hasRole('საწყობის თანამშრომელი'))
         <a class="btn btn-primary edit-order-detail" data-id="{{ $orderDetail->id }}">
@@ -2026,9 +2047,9 @@ C33.095,23.681,33.095,24.315,32.704,24.706z"/>
     margin-left: 5px;">
                 საწყობის რაო:
                 @if($order->stock_id && \request()->type == 2)
-				{{ $orderDetail->product->product_stocks()->where('stock_id',$order->stock->infinati_stock_id)->sum('quantity') }}
+				{{ $gmStock($orderDetail->product, $order->stock->infinati_stock_id) }}
 				@elseif(\request()->type == 1)
-				{{ $orderDetail->product->product_stocks()->where('stock_id',currentUser()->stock->infinati_stock_id)->sum('quantity') }}
+				{{ $gmStock($orderDetail->product, currentUser()->stock->infinati_stock_id) }}
 				@endif
                 </div>
 </div>
@@ -2226,7 +2247,7 @@ C33.095,23.681,33.095,24.315,32.704,24.706z"/>
             if (is_string($gmRaw)) { $gmDec = json_decode($gmRaw, true); $gmRaw = is_array($gmDec) ? $gmDec : preg_split('/[\s,;|]+/', $gmRaw); }
             $gmList = collect((array) $gmRaw)->flatten()->map(fn ($x) => trim((string) $x))->filter()->reject(fn ($x) => $x === (string) $gmP->barcode)->unique()->values()->all();
         }
-        $gmItems[$gmD->id] = ['img' => $gmP->get_image ?: '', 'title' => (string) $gmP->title, 'barcode' => (string) $gmP->barcode, 'extra' => $gmList];
+        $gmItems[$gmD->id] = ['img' => ($gmP->img ? '/storage/images/thumbnail/' . $gmP->img : ($gmP->get_image ?: '')), 'title' => (string) $gmP->title, 'barcode' => (string) $gmP->barcode, 'extra' => $gmList];
     }
 @endphp
 <style>
@@ -2289,7 +2310,7 @@ C33.095,23.681,33.095,24.315,32.704,24.706z"/>
 
 @push('js')
 
-<script src="https://unpkg.com/html5-qrcode"></script>
+{{-- 2026-12-10: html5-qrcode აქ არ გამოიყენებოდა (სკანერი BarcodeDetector / ZXing / giftoy-scanner-ია) — აღარ იტვირთება --}}
 
 <script>
     $(document).ready(function() {
@@ -2447,7 +2468,10 @@ $(document).on('click', '.save-qty', function(){
     let maxQty = parseInt(input.attr('max'));
 
     localStorage.setItem('orderScroll', window.scrollY);
-	let img = row.find('img').attr('src');
+	let imgEl = row.find('img').first();
+	let img = imgEl.attr('src') || imgEl.attr('data-src');
+	let imgFull = imgEl.attr('data-full') || '';
+	setTimeout(function () { var si = document.querySelector('.swal2-image'); if (si && imgFull) { si.onerror = function () { this.onerror = null; this.src = imgFull; }; if (si.complete && !si.naturalWidth) { si.src = imgFull; } } }, 60);
 	console.log(newQty,$(this).data('sum'))
     // ✅ CONFIRM DIALOG
     Swal.fire({
@@ -2723,7 +2747,7 @@ window.addEventListener('scroll', function () {
 
 
 $(document).on('click', '.preview-img', function () {
-    let src = $(this).attr('src');
+    let src = $(this).attr('data-full') || $(this).attr('src');
 
     $('#modalImg').attr('src', src);
 
@@ -2744,7 +2768,22 @@ $('#imgModal').on('click', function (e) {
 });
 </script>
 
-<script src="https://unpkg.com/@zxing/library@0.19.1/umd/index.min.js"></script>
+<script>
+/* 2026-12-10: ZXing (დიდი ბიბლიოთეკა) აღარ იტვირთება გვერდის ყოველ გახსნაზე — მხოლოდ მაშინ, როცა სკანერს ნამდვილად სჭირდება */
+window.gmLoadZxing = function () {
+    if (typeof ZXing !== 'undefined') return Promise.resolve();
+    if (!window.__gmZx) {
+        window.__gmZx = new Promise(function (resolve, reject) {
+            var s = document.createElement('script');
+            s.src = 'https://unpkg.com/@zxing/library@0.19.1/umd/index.min.js';
+            s.onload = function () { resolve(); };
+            s.onerror = function () { window.__gmZx = null; reject(new Error('zxing')); };
+            document.head.appendChild(s);
+        });
+    }
+    return window.__gmZx;
+};
+</script>
 <script>
 
 function scannerNotify(status, message) {
@@ -2761,6 +2800,7 @@ let zxReader = null;
 let scanGeneration = 0;
 async function startBarcodeScanner() {
     stopScanner();
+    if (typeof BarcodeDetector === 'undefined' && window.gmLoadZxing) { window.gmLoadZxing().catch(function () {}); }
     const generation = scanGeneration;
     $('#scannerModal').css('display', 'flex');
     const video = document.getElementById('scannerVideo');
@@ -2822,8 +2862,7 @@ function startDecoding(video) {
     function startZxing() {
     // ZXing fallback (older iOS Safari, Firefox)
     if (typeof ZXing === 'undefined') {
-        alert('სკანერი ვერ ჩაიტვირთა. განაახლეთ გვერდი.');
-        stopScanner();
+        window.gmLoadZxing().then(function () { if (alive()) startZxing(); }, function () { if (!alive()) return; alert('სკანერი ვერ ჩაიტვირთა. განაახლეთ გვერდი.'); stopScanner(); });
         return;
     }
 
@@ -2932,12 +2971,8 @@ document.addEventListener('keydown', function (event) { if (event.key === 'Escap
             }, 500);
         });
     </script>
-<script src="https://cars-rent.ge/assets/js/lozad.min.js"></script>
-
-<script>
-    const observer = lozad();
-    observer.observe();
-</script>
+{{-- 2026-12-10: უცხო საიტიდან (cars-rent.ge) ჩატვირთული lozad ამოღებულია: ამ გვერდზე არაფერს აკეთებდა (ფოტოებს loading="lazy" აქვს),
+     მაგრამ იმ საიტის შენელებისას მთელ გვერდს აჩერებდა --}}
 
 
 <script>
