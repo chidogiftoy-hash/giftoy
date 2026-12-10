@@ -20,7 +20,7 @@
   let screen=initialScreen(),overviewReturn=null;
   for (const key of ['ratingCases','ratingRules','ratingChanges','ratingAppeals']) if (!COLS.includes(key)) { COLS.push(key); col[key]=[]; }
   const managed=()=>S.workspace==='admin'&&!S.viewAs&&isMgr();
-  const people=()=>!S.me||!S.emp||S.viewAs?[]:managed()?(isAdmin()?col.employees:myTeam()):[S.emp];
+  const people=()=>!S.me||!S.emp||S.viewAs?[]:managed()?(isAdmin()?col.employees:myTeam()).filter(e=>e.status==='active'):[S.emp];
   const employee=()=>people().find(e=>e.id===(managed()?person:S.emp?.id)&&(!managed()||!S.mgUnit||e.unitId===S.mgUnit));
   const canAdmin=()=>!!S.me&&!!S.emp&&managed()&&isAdmin()&&!S.readOnly;
   const inAdmin=()=>S.view==='staffRatingChanges'&&canAdmin();
@@ -302,16 +302,12 @@
   function onPersonalPage(){
     return !!S.me&&!!S.emp&&!S.viewAs&&S.workspace==='personal'&&['home','profile'].includes(S.view)&&(!S.me.employeeId||S.me.employeeId===S.emp.id);
   }
-  const assignedPractice=()=>Boolean(window.HROwner||col.settings?.find(r=>r.id==='main')?.demoWorkspace);
+  const assignedPractice=()=>false; /* 2026-12-10: სასწავლო (სატესტო) რეიტინგი გამორთულია — მხოლოდ ნამდვილი მონაცემები */
   function previewLabel(practice){
     if(S.me&&isAdmin()&&practice!==assignedPractice())return practice?'გადახედვა · სასწავლო ჩანაწერები':'გადახედვა · სამუშაო ჩანაწერები';return practice?'სასწავლო მაგალითი — ნამდვილი შეფასება არ არის':'';
   }
   function preferredPractice(){
-    const initial=assignedPractice();
-    try{
-      const saved=localStorage.getItem('ghr-rating-choice:'+S.me.id);
-      return saved==='demo'||(saved!=='real'&&initial);
-    }catch{return initial}
+    return false;
   }
   function personalCard(){
     if(!onPersonalPage())return '';
@@ -849,8 +845,8 @@
   function open(mode='preferred',fromLink=false){
     if(!S.me||!S.emp||S.viewAs)return;
     if(mode==='own'&&!onPersonalPage())return;
-    const practice=mode==='demo'||((mode==='preferred'||mode==='own')&&preferredPractice());
-    if(mode==='demo'||mode==='real'){try{localStorage.setItem('ghr-rating-choice:'+S.me.id,mode)}catch{}}
+    const practice=false;
+    if(mode==='demo')mode='real';
     if(mode==='preferred')mode=practice?'demo':'real';
     if(mode==='management'&&!canAdmin()){
       if(!fromLink)return;
