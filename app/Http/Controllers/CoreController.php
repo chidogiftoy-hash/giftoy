@@ -375,19 +375,6 @@ class CoreController extends Controller
         return $user;
     }
 
-    /**
-     * 2026-12-10: SMS-ის ახალი ტექსტი (ინგლისური „code“-ით, რომ ტელეფონმა კოდი იცნოს და თვითონ შემოგთავაზოს) ჯერ მხოლოდ
-     * ადმინისტრატორს / მენეჯერს / დირექტორს ეგზავნება; დანარჩენებს — აქამდე მოქმედი ტექსტი. შემოწმების შემდეგ ყველას ჩაერთვება.
-     */
-    private function gmOtpAuto($user): bool
-    {
-        try {
-            return (bool) $user->hasRole('ადმინისტრატორი');
-        } catch (\Throwable $e) {
-            return false;
-        }
-    }
-
     private function gmPhoneLoginForget(): void
     {
         session()->forget(['verification_code', 'verification_tel', 'verification_user_id', 'verification_expires', 'verification_attempts']);
@@ -404,7 +391,7 @@ class CoreController extends Controller
                     return jsonResponse(['status' => 0, 'message' => 'ძალიან ბევრი მოთხოვნა. სცადეთ 10 წუთში.']);
                 }
                 \Illuminate\Support\Facades\RateLimiter::hit($sendKey, 600);
-                $result = $messageService->verificationSms($user->tel, $this->gmOtpAuto($user));
+                $result = $messageService->verificationSms($user->tel);
                 session()->put('verification_user_id', $user->id);
                 session()->put('verification_expires', time() + 300);
                 session()->put('verification_attempts', 0);
