@@ -81,6 +81,19 @@ Route::any('/hr/{path?}', [HrController::class, 'handle'])
     return response()->json(['pages' => (object) $out]);
 })->middleware(['auth', 'throttle:240,1'])->name('gm.fnindex');
 
+// ძიების ველი (public/gm-search.js): მონაცემები — შეკვეთები, მომხმარებლები, ფილიალები, დოკუმენტები, ინვოისები და სხვ.
+// მხოლოდ კითხულობს; რომელ ჯგუფს ვინ ხედავს — App\Support\GmFind. POST, რომ აკრეფილი სახელი/ნომერი მისამართში და ლოგში არ დარჩეს.
+\Illuminate\Support\Facades\Route::post('/gm-find', function (\Illuminate\Http\Request $request) {
+    $user = $request->user();
+    if (!$user || (int) $user->is_admin !== 1) {
+        return response()->json(['ok' => false], 403);
+    }
+    $q = mb_substr(trim((string) $request->input('q', '')), 0, 60);
+    $g = mb_substr(trim((string) $request->input('g', '')), 0, 60);
+    $groups = mb_strlen($q) >= 2 ? \App\Support\GmFind::run($user, $q, $g) : [];
+    return response()->json(['ok' => true, 'groups' => $groups])->header('Cache-Control', 'private, no-store');
+})->middleware(['auth', 'throttle:120,1'])->name('gm.find');
+
 // გარეთ გამოტანილი ღილაკები (პინები) ანგარიშზე ინახება, რომ ყველა მოწყობილობაზე ერთნაირად ჩანდეს.
 \Illuminate\Support\Facades\Route::match(['get', 'post'], '/gm-pins', function (\Illuminate\Http\Request $request) {
     $file = storage_path('app/gm-pins/' . (int) $request->user()->id . '.json');

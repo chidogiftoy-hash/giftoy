@@ -1,4 +1,6 @@
 /* ძიება პირდაპირ ზედა ველიდან: გვერდები, თანამშრომლები, საკითხები — სხვა გვერდზე გადასვლის გარეშე.
+   v7 (2026-12-10): მონაცემებიც იძებნება — შეკვეთები, მომხმარებლები, ფილიალები, კატეგორიები, დოკუმენტები, კომპანიები,
+   ინვოისები, სიახლეები, გვერდები, მოთხოვნადი პროდუქცია, აქციები (/gm-find; თითო ჯგუფი მხოლოდ მას, ვისაც იმ გვერდის უფლება აქვს).
    v6 (2026-12-10): იძებნება გვერდების შიდა სათაურები და ფუნქციებიც (ჩანართები, ბლოკები, ღილაკები) — ჯგუფი „ფუნქციები“.
    გახსნილი გვერდი ძიების დროს პირდაპირ იკითხება; სხვა გვერდების სათაურები გროვდება, როცა გვერდს ვინმე ხსნის, და
    ერთ სიაში ინახება ყველა თანამშრომლისთვის (/gm-fn-index). ჩანს მხოლოდ იმ გვერდებისა, რომლებიც მომხმარებლის მენიუშია.
@@ -46,7 +48,8 @@
   function people(q, g) {
     try {
       if (!inHr() || typeof canManage !== 'function' || !canManage() || typeof col === 'undefined' || !col || !col.employees) return [];
-      return col.employees.filter(function (e) { return hit((typeof empName === 'function' ? empName(e) : '') + ' ' + (e.phone || '') + ' ' + (e.position || ''), q, g); }).slice(0, 6);
+      var un = {}; try { (col.units || []).forEach(function (u) { un[u.id] = u.name || u.title || ''; }); } catch (x) {}
+      return col.employees.filter(function (e) { return hit((typeof empName === 'function' ? empName(e) : '') + ' ' + (e.phone || '') + ' ' + (e.position || '') + ' ' + (e.pid || '') + ' ' + (e.email || '') + ' ' + (un[e.unitId] || ''), q, g); }).slice(0, 6);
     } catch (e) { return []; }
   }
 
@@ -184,11 +187,12 @@
     openPage(f.m);
     if (hr) setTimeout(pending, 350);
   }
-  var curFx = [];
+  var curFx = [], curFd = [];
   function render(q) {
     var my = ++seq, g = geo(q);
     if (!q) curFx = [];
-    if (!q) { list.innerHTML = '<div class="gs-e">აკრიფე გვერდის, ფუნქციის, თანამშრომლის ან საკითხის სახელი. ლათინური ასოებითაც შეიძლება.</div>'; rows = []; sel = -1; return; }
+    curFd = q.length >= 2 ? null : [];
+    if (!q) { list.innerHTML = '<div class="gs-e">აკრიფე სახელი, ნომერი ან ტელეფონი: გვერდი, ფუნქცია, თანამშრომელი, მომხმარებელი, შეკვეთა, პროდუქტი, საკითხი, დოკუმენტი, ინვოისი, ფილიალი. ლათინური ასოებითაც შეიძლება.</div>'; rows = []; sel = -1; return; }
     loadMenu().then(function (mn) {
       if (my !== seq) return;
       var pg = mn.filter(function (m) { return hit(m.l + ' ' + m.g, q, g); }).slice(0, 8), pp = people(q, g);
@@ -202,12 +206,31 @@
           .then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { if (my !== seq) return; pr = (j && j.items) || []; draw(pg, pp, lastTk, pr); }).catch(function () {});
       }
       var lastTk = null;
+      if (q.length >= 2) setTimeout(function () {
+        if (my !== seq) return; /* typed on: this word is not sent to the database at all */
+        var xs = (d.cookie.match(/(?:^|; )XSRF-TOKEN=([^;]+)/) || [])[1];
+        /* POST: the typed words (names, phone numbers) stay out of addresses and server logs */
+        fetch('/gm-find', {method: 'POST', credentials: 'same-origin', headers: {'Content-Type': 'application/json', Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'X-XSRF-TOKEN': xs ? decodeURIComponent(xs) : ''}, body: JSON.stringify({q: q, g: g || ''})})
+          .then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { if (my !== seq) return; curFd = fdClean(j); draw(pg, pp, lastTk, pr); })
+          .catch(function () { if (my === seq) { curFd = []; draw(pg, pp, lastTk, pr); } });
+      }, 220);
       fetch('/gm-tickets?q=' + encodeURIComponent(q), {credentials: 'same-origin', headers: {Accept: 'application/json'}}).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
         if (my !== seq) return;
         var tk = j && (j.tickets || j.rows || j.items || (Array.isArray(j) ? j : [])) || [];
         lastTk = tk.slice(0, 6); draw(pg, pp, lastTk, pr);
       }).catch(function () { if (my === seq) { lastTk = []; draw(pg, pp, lastTk, pr); } });
     });
+  }
+  /* server answer -> [{t, items:[{l,s,h}]}]; only same-site addresses are kept */
+  function fdClean(j) {
+    var out = [];
+    try {
+      ((j && j.groups) || []).forEach(function (gr) {
+        var it = (gr.items || []).filter(function (x) { return x && typeof x.l === 'string' && typeof x.h === 'string' && x.h.charAt(0) === '/' && x.h.charAt(1) !== '/'; }).slice(0, 8);
+        if (gr.t && it.length) out.push({t: String(gr.t), items: it});
+      });
+    } catch (e) {}
+    return out.slice(0, 14);
   }
   function add(html, fn) { var b = d.createElement('button'); b.type = 'button'; b.className = 'gs-r'; b.innerHTML = html; b.onclick = fn; list.appendChild(b); rows.push(b); }
   function esc(t) { var s = d.createElement('span'); s.textContent = t == null ? '' : String(t); return s.innerHTML; }
@@ -219,7 +242,8 @@
     if (pp.length) { head('თანამშრომლები'); pp.forEach(function (e) { var n = typeof empName === 'function' ? empName(e) : ''; add('<i>' + esc(n.slice(0, 1)) + '</i><span>' + esc(n) + '<small>' + esc(e.position || '') + '</small></span>', function () { close(); try { window.go('m:employee', e.id); } catch (x) {} }); }); }
     if (tk && tk.length) { head('საკითხები'); tk.forEach(function (t) { var id = t.id, ttl = t.title || t.subject || t.text || ('საკითხი #' + id); add('<i>#</i><span>' + esc(String(ttl).slice(0, 80)) + '<small>#' + esc(id) + (t.statusLabel ? ' · ' + esc(t.statusLabel) : '') + (t.sender ? ' · ' + esc(t.sender) : '') + '</small></span>', function () { close(); if (inHr() && typeof GWC !== 'undefined' && GWC && GWC.issue) { try { window.go('workchat'); setTimeout(function () { try { GWC.issue('issue=t' + id); } catch (x) {} }, 400); return; } catch (x) {} } location.href = '/admin/tickets/' + id; }); }); }
     if (pr && pr.length) { head('პროდუქცია'); pr.slice(0, 6).forEach(function (p) { add('<i>▣</i><span>' + esc(p.title) + '<small>' + esc(p.barcode || '') + '</small></span>', function () { close(); location.href = '/admin/products/my_product_stocks#q=' + encodeURIComponent(p.barcode || p.title || ''); }); }); }
-    if (tk === null) { var w = d.createElement('div'); w.className = 'gs-e'; w.textContent = 'საკითხებში ვეძებ…'; list.appendChild(w); }
+    (curFd || []).forEach(function (gr) { head(gr.t); gr.items.forEach(function (x) { add('<i>' + esc(gr.t.slice(0, 1)) + '</i><span>' + esc(x.l) + (x.s ? '<small>' + esc(x.s) + '</small>' : '') + '</span>', function () { close(); location.href = x.h; }); }); });
+    if (tk === null || curFd === null) { var w = d.createElement('div'); w.className = 'gs-e'; w.textContent = 'ვეძებ…'; list.appendChild(w); }
     else if (!rows.length) { list.innerHTML = '<div class="gs-e">ვერაფერი მოიძებნა. სცადე სხვა სიტყვა.</div>'; }
     if (rows.length) { sel = 0; rows[0].classList.add('on'); }
   }
@@ -233,7 +257,7 @@
     var v = d.createElement('div'); v.id = 'gm-sv'; v.onclick = close; d.body.appendChild(v);
     box = d.createElement('div'); box.id = 'gm-sb'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', 'ძიება');
     box.style.left = left + 'px'; box.style.top = top + 'px'; box.style.width = width + 'px';
-    box.innerHTML = '<div class="gs-top"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.500-3.500"/></svg><input type="search" placeholder="ძიება — თანამშრომელი, საკითხი, გვერდი, ფუნქცია…" autocomplete="off" aria-label="ძიება"><button type="button" class="gs-x">Esc</button></div><div class="gs-list"></div>';
+    box.innerHTML = '<div class="gs-top"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.500-3.500"/></svg><input type="search" placeholder="ძიება — გვერდი, ფუნქცია, შეკვეთა, ადამიანი, პროდუქტი, დოკუმენტი…" autocomplete="off" aria-label="ძიება"><button type="button" class="gs-x">Esc</button></div><div class="gs-list"></div>';
     d.body.appendChild(box);
     inp = box.querySelector('input'); list = box.querySelector('.gs-list');
     box.querySelector('.gs-x').onclick = close;
