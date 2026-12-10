@@ -122,6 +122,7 @@ GWC.backToChats=function(){
  S._chIntra=false;
  S._chCtrl=false;
  S._chInt=false;
+ try{if(S.workspace!=='admin')window.__gmEmpOld=true}catch(e){}
  window.__gmList=false;
  chatBack();
 };
