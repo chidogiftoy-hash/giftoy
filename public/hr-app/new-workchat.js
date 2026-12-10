@@ -138,6 +138,7 @@ GWC.backToChats=function(){
  S._chInt=false;
  window.__gmEmpOld=true;
  window.__gmList=false;
+ if(window.__gmConvFromList){window.__gmConvFromList=false;window.__gmFromList=true}
  chatBack();
 };
 var replySelector='#igta,textarea[id^="chr_"],textarea[id^="chb_"]';
