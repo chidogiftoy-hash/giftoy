@@ -124,7 +124,8 @@
   // განახლების შემდეგ: ეკრანი იმ ბარათზე, სადაც თანამშრომელი იდგა; შემდეგ ფონზე ჩაიტვირთება სრული სია
   function fill(n) {
     if (!window.__gmPart) return;
-    if (busy || d.querySelector('.modal.show,.swal2-container')) { if (n < 60) setTimeout(function () { fill(n + 1); }, 500); return; }
+    var ae = d.activeElement, inList = ae && ae.closest && ae.closest('.mobile-orders,#orderTable') && /INPUT|TEXTAREA|SELECT/.test(ae.tagName);
+    if (busy || inList || d.querySelector('.modal.show,.swal2-container')) { if (n < 60) setTimeout(function () { fill(n + 1); }, 500); return; }
     busy = true;
     fetch(location.href, { credentials: 'same-origin', cache: 'no-store', headers: { 'X-Gm-Soft': '1' } })
       .then(function (r) { if (!r.ok || /\/login/.test(r.url)) throw 0; return r.text(); })
@@ -132,7 +133,8 @@
         var doc = new DOMParser().parseFromString(html, 'text/html');
         if (!doc.querySelector('.mobile-orders') && !doc.querySelector('#orderTable')) throw 0;
         busy = false;
-        if (d.querySelector('.modal.show,.swal2-container')) { fill(n + 1); return; }
+        var ae2 = d.activeElement;
+        if (d.querySelector('.modal.show,.swal2-container') || (ae2 && ae2.closest && ae2.closest('.mobile-orders,#orderTable') && /INPUT|TEXTAREA|SELECT/.test(ae2.tagName))) { setTimeout(function () { fill(n + 1); }, 500); return; }
         var an = anchor();
         window.__gmPart = null;
         swap('.mobile-orders', doc); swap('#orderTable tbody', doc);
