@@ -71,20 +71,40 @@
     }
   } catch (e) {}
 
-  // „ჩემი გვერდი“ (2026-12-10): ვისაც მართვა აქვს, მის პირად პუნქტებს (ჩემი განაცხადები, ხელფასი, გრაფიკი, გამოკითხვა,
-  // დოკუმენტები, ჩემი შეფასებები) ცალკე, ჩამოსაშლელ ჯგუფში ვაჯგუფებთ — HR-ის მართვის პუნქტებს არ ერევა. თანამშრომლის მენიუ არ იცვლება.
+  // „ჩემი გვერდი“ (2026-12-10): ვისაც თანამშრომელზე მეტი აქვს (ადმინი, მენეჯერი), თანამშრომლის ყველა პუნქტი — HR-ის პირადი,
+  // შეკვეთის მიღება/გაგზავნა, პროდუქცია და საწყობი, ფილიალის სალარო, ჩატი — ერთ ჩამოსაშლელ ჯგუფშია, თანამშრომლის რიგით.
+  // დანარჩენ ჯგუფებში მხოლოდ მართვა რჩება. თანამშრომლის მენიუ არ იცვლება.
   try {
-    var PV = { requests: 1, payslip: 1, work: 1, surveys: 1, docs: 1 };
-    if (nav.querySelector('a.gn-i[data-v^="m:"]') && !nav.querySelector('.gn-t.gn-mine')) {
-      var mine = [].slice.call(nav.querySelectorAll('a.gn-i')).filter(function (a) {
-        var v = a.getAttribute('data-v'); if (v && PV[v]) return true;
-        try { return /\/admin\/my_ratings\/?$/.test(a.pathname); } catch (e) { return false; }
-      });
+    var PV = { requests: 1, payslip: 1, work: 1, surveys: 1, docs: 1, workchat: 1 };
+    var PL = ['ჩემი შეფასებები', 'ყველა შეკვეთა', 'შეკვეთის მიღება', 'შეკვეთის გაგზავნა', 'პროდუქცია', 'მოთხოვნადი პროდუქცია',
+              'პროდუქციის ინვენტარიზაცია', 'უზუსტობები', 'ფილიალის სალარო', 'ჩატი და საკითხები'];
+    var TOP = { home: 1 };
+    var isMine = function (a) {
+      if (a.id === 'gn-edit' || a.getAttribute('data-gt-promo')) return false;
+      var v = a.getAttribute('data-v'); if (v && PV[v]) return true;
+      return PL.indexOf(label(a)) > -1;
+    };
+    var all = [].slice.call(nav.querySelectorAll('a.gn-i'));
+    var extra = all.some(function (a) {
+      if (a.getAttribute('data-gt-promo')) return true;
+      var v = a.getAttribute('data-v'); if (v && TOP[v]) return false;
+      if (a.getAttribute('data-ext')) return false;   // საიტზე გადასვლა
+      return !isMine(a);
+    });
+    if (extra && !nav.querySelector('.gn-t.gn-mine')) {
+      var mine = all.filter(isMine);
       if (mine.length) {
         var mh = d.createElement('div'); mh.className = 'gn-t gn-mine'; mh.textContent = 'ჩემი გვერდი';
         var gh = mine[0].previousElementSibling; while (gh && !gh.classList.contains('gn-t')) gh = gh.previousElementSibling;
         var ref = gh || mine[0]; ref.parentNode.insertBefore(mh, ref);
         var at = mh; mine.forEach(function (a) { at.parentNode.insertBefore(a, at.nextSibling); at = a; });
+        // ჯგუფის სათაური, რომელსაც პუნქტი აღარ დარჩა — იმალება
+        [].slice.call(nav.querySelectorAll('.gn-t')).forEach(function (h) {
+          if (h.classList.contains('gn-mine')) return;
+          var x = h.nextElementSibling, any = false;
+          while (x && !x.classList.contains('gn-t') && x.id !== 'gn-edit') { if (x.classList.contains('gn-i')) { any = true; break; } x = x.nextElementSibling; }
+          if (!any) h.style.display = 'none';
+        });
       }
     }
   } catch (e) {}
