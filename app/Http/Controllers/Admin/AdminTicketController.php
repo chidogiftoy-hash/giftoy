@@ -194,11 +194,11 @@ class AdminTicketController extends Controller
             $subject = TicketSubject::with('users')->findOrFail($request->subject_id);
             $text = 'თქვენ დაგემატათ საკითხი, '.route('admin.tickets.show',$ticket->id);
             foreach ($subject->users as $user) {
-                $ticket->users()->attach($user->id);
+                $ticket->users()->syncWithoutDetaching([$user->id]);
                 $messageService->sms($user->tel, $text);
             }
         }
-      $ticket->users()->attach(currentUser()->id);
+      $ticket->users()->syncWithoutDetaching([currentUser()->id]);
         // if(currentUser()->hasRole('ადმინისტრატორი')){
             //$ticket->users()->sync($data['user_ids']);
         // }
