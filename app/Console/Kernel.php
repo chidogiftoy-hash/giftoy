@@ -12,6 +12,8 @@ class Kernel extends ConsoleKernel
      */
     protected function schedule(Schedule $schedule): void
     {
+        // 2026-12-10: missing Infinati discount cards of new customers (see App\Console\Commands\GtInfinatiCards)
+        $schedule->command('gt:infinati-cards')->hourly()->withoutOverlapping();
         // $schedule->command('inspire')->hourly();
     }
 
