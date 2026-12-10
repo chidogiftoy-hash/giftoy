@@ -45,7 +45,23 @@
   }
 
   // სიის განახლება ფონურად. true — დამუშავდა (location.reload აღარ სჭირდება).
+  // შენახვის შემდეგ ღია ფანჯარა (მაგ. „პროდუქტის რედაქტირება“) იხურება — ადრე ამას გვერდის თავიდან ჩატვირთვა აკეთებდა
+  function closeModals() {
+    [].forEach.call(d.querySelectorAll('.modal.show'), function (m) {
+      try { if (window.bootstrap && bootstrap.Modal) { bootstrap.Modal.getOrCreateInstance(m).hide(); return; } } catch (e) {}
+      try { if (window.jQuery && jQuery.fn.modal) { jQuery(m).modal('hide'); return; } } catch (e) {}
+      m.classList.remove('show'); m.style.display = 'none';
+    });
+    setTimeout(function () {
+      if (!d.querySelector('.modal.show')) {
+        [].forEach.call(d.querySelectorAll('.modal-backdrop'), function (b) { b.remove(); });
+        d.body.classList.remove('modal-open'); d.body.style.removeProperty('overflow'); d.body.style.removeProperty('padding-right');
+      }
+    }, 400);
+  }
+
   window.gmSoft = function () {
+    closeModals();
     if (busy) { pend = true; return true; }
     busy = true;
     var y = window.scrollY;
