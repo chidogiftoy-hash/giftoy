@@ -101,12 +101,10 @@ class MessageService
 
     public function verificationSms($tel)
     {
-        // 4-ნიშნა კოდი კრიპტოგრაფიული შემთხვევითობით (2026-12-08; ადრე rand())
-        $verificationCode = random_int(1000, 9999);
+        $verificationCode = rand(1000, 9999);
         session()->put('verification_tel',$tel);
         session()->put('verification_code',$verificationCode);
-        // 2026-12-09: ძველი ფორმატი („…\n\n@giftoy.ge #კოდი“) ოპერატორთან აღარ დადიოდა — იგივე სტილი, რაც მიღწევად SMS-ებს აქვს
-        $text = "giftoy.ge შესვლის ვერიფიკაციის კოდი: ".$verificationCode;
+        $text = "თქვენი კოდია: ".$verificationCode."\n\n@giftoy.ge #".$verificationCode;
         try {
             $reference = 'verify-'.time();
 
