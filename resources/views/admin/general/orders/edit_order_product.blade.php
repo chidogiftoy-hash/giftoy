@@ -6,6 +6,9 @@
     @php
         // 2026-12-09: აგროვების გვერდზე (type 2) „+ დამატება“: ფასი და ჯამური ფასი არ ჩანს, ჩანს დამმატებლის საწყობის ნაშთი; ჯამი = ნაშთი + დამატებული
         $gmAdd = !empty($orderId) && !is_object($order) && $type == 2;
+        // 2026-12-10: ამ რეჟიმში საწყობის ნაშთი მხოლოდ საცნობაროა. შეკვეთაში იწერება ზუსტად ის რაოდენობა, რაც ველში „დაამატეთ რაოდენობა“
+        // ჩაიწერა (აქამდე იწერებოდა ნაშთი + დამატებული). ქვემოთ ჩანს, რამდენი დარჩება საწყობში (ნაშთი − დამატებული).
+        // ინვენტარიზაცია და შეკვეთის მიღება უცვლელია.
     @endphp
     <div class="row g-3">
         <div class="col-md-12">
@@ -213,6 +216,13 @@
                        step="1"
                        value="0">
             </div>
+            @if($gmAdd)
+            <div id="gm_left_box" style="display:none;margin:12px 0 0;padding:12px 14px;border:1px solid #e2e8f0;background:#f8fafc;border-radius:12px">
+                <div style="font-size:13px;color:#64748b">დარჩება საწყობში (ნაშთი − დამატებული)</div>
+                <div style="font-size:24px;font-weight:700;color:#0f172a;line-height:1.3" id="gm_left_qty">0</div>
+                <div id="gm_left_warn" style="display:none;font-size:13px;font-weight:600;color:#b42318">საწყობის ნაშთზე მეტია</div>
+            </div>
+            @endif
         </div>
         @if($orderId)
             <div class="col-md-12" @if($type == 1 || $gmAdd) style="display:none" @endif>
@@ -220,8 +230,8 @@
                 <input type="text" name="base_price" id="base_price" value="{{ $order->base_price ?? '' }}" class="form-control">
             </div>
         @endif
-        <div class="col-md-12">
-            <label>{{ $gmAdd ? 'ჯამური რაოდენობა (ნაშთი + დამატებული)' : 'რაოდენობა' }}</label>
+        <div class="col-md-12" @if($gmAdd) style="display:none" @endif>
+            <label>რაოდენობა</label>
             <input type="number" name="quantity" id="quantity" value="{{ $order->quantity ?? '' }}" class="form-control">
         </div>
         @if($orderId)
@@ -267,6 +277,19 @@
     function scannerNotify(status, message) {
         if (status === 'error') window.alert(message);
     }
+    @if($gmAdd)
+    (function () {
+        const saveButton = form.querySelector('.save-order-product');
+        if (!saveButton) return;
+        saveButton.addEventListener('click', function (event) {
+            const amount = parseFloat($form.find('#additional_quantity').val()) || 0;
+            if (amount >= 1 && $form.find('#product_id').val()) { $form.find('#quantity').val(amount); return; }
+            event.preventDefault(); event.stopPropagation(); event.stopImmediatePropagation();
+            const text = $form.find('#product_id').val() ? 'მიუთითეთ, რა რაოდენობა ემატება შეკვეთას.' : 'ჯერ აირჩიეთ პროდუქცია.';
+            if (window.Swal && Swal.fire) Swal.fire('ყურადღება', text, 'warning'); else window.alert(text);
+        }, true);
+    })();
+    @endif
     function calculateTotal() {
         const price = parseFloat($form.find('#base_price').val()) || 0;
         const quantity = parseInt($form.find('#quantity').val(), 10) || 0;
@@ -494,6 +517,27 @@
                             $form.find('#gm_user_stock').show();
                         }
 
+                        if (gmAddMode) {
+                            // შეკვეთაში მიდის მხოლოდ დამატებული რაოდენობა; ნაშთი არ იცვლება, ჩანს რამდენი დარჩება
+                            const gmLeft = function (additional) {
+                                if (!gmHasStock) { $form.find('#gm_left_box').hide(); return; }
+                                const left = Math.round((calculatedQuantity - additional) * 1000) / 1000;
+                                $form.find('#gm_left_qty').text(left).css('color', left < 0 ? '#b42318' : '#0f172a');
+                                $form.find('#gm_left_warn').toggle(left < 0);
+                                $form.find('#gm_left_box').show();
+                            };
+                            $form.find('#quantity').val(0).prop('readonly', true);
+                            $form.find('#additional_quantity_box').show();
+                            $form.find('#additional_quantity').val(0)
+                                .off('input.quantitySum')
+                                .on('input.quantitySum', function () {
+                                    const additional = Math.max(0, parseFloat($(this).val()) || 0);
+                                    $form.find('#quantity').val(additional);
+                                    calculateTotal();
+                                    gmLeft(additional);
+                                });
+                            gmLeft(0);
+                        } else {
                         $form.find('#quantity')
                             .val(calculatedQuantity)
                             .prop('readonly', true);
@@ -508,6 +552,7 @@
 
                                 $form.find('#quantity').val(calculatedQuantity + additional);
                             });
+                        }
 
                     // } else {
                     //     $form.find('#quantity')
@@ -522,6 +567,7 @@
                     // $form.find('#product_id').val('');
                     $form.find('#inventory_info').hide();
                     $form.find('#gm_user_stock').hide();
+                    $form.find('#gm_left_box').hide();
                     Swal.fire('შეცდომა', 'პროდუქცია არ მოიძებნა!', 'warning');
                 }
             },
