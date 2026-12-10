@@ -73,6 +73,10 @@ class GtCardController extends Controller
             ? '<p class="t">ბარათი ვერ მოიძებნა</p>'
             : '<p class="t">ფასდაკლების ბარათი</p>' . ($name !== '' ? '<p class="n">' . $e($name) . '</p>' : '')
               . '<div class="bc"><svg id="bc"></svg></div><p class="h">აჩვენე მოლარეს და დაასკანერებინე</p>'
+              . '<div class="ad"><p class="q">შენ ყიდულობ და ერთგული მომხმარებელი მე გამოვდივარ 😄 მადლობა!</p>'
+              . '<p class="w">დარეგისტრირდი და აიღე შენი ბარათი 💜</p>'
+              . '<a class="rg" href="' . $e(url('/register')) . '">რეგისტრაცია — შენი ბარათი</a>'
+              . '<a class="st" href="' . $e(url('/')) . '">giftoy.ge</a></div>'
               . '<script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.4/dist/JsBarcode.all.min.js"></script>'
               . '<script>try{JsBarcode("#bc",' . json_encode($num) . ',{format:"CODE128",displayValue:false,height:110,width:2.6,margin:0,background:"#ffffff",lineColor:"#000000"})}catch(e){}</script>';
         $html = '<!doctype html><html lang="ka"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
@@ -81,6 +85,9 @@ class GtCardController extends Controller
             . '.c{width:min(100%,440px);border-radius:26px;padding:22px 20px 20px;color:#fff;background:linear-gradient(135deg,#3b1257 0%,#5e2a86 55%,#8a4fc0 100%);box-shadow:0 14px 34px rgba(59,18,87,.3);text-align:center}'
             . '.l{font-weight:900;font-size:24px;color:#ff8c1a;margin:0 0 6px}.t{margin:0;font-size:14px;opacity:.9}.n{margin:2px 0 0;font-size:20px;font-weight:800}'
             . '.bc{background:#fff;border-radius:18px;padding:18px 14px;margin:16px 0 10px}.bc svg{width:100%;height:120px;display:block}.h{margin:0;font-size:14px;opacity:.9}'
+            . '.ad{margin-top:18px;padding-top:16px;border-top:1px solid rgba(255,255,255,.2)}.q{margin:0 0 6px;font-size:15px;line-height:1.45}.w{margin:0 0 14px;font-size:16px;font-weight:800}'
+            . '.rg{display:block;background:#ff8c1a;color:#fff;text-decoration:none;font-weight:800;font-size:17px;border-radius:14px;padding:14px 16px;box-shadow:0 6px 16px rgba(255,140,26,.35)}'
+            . '.st{display:inline-block;margin-top:10px;color:#fff;opacity:.85;font-size:14px}'
             . '</style></head><body><div class="c"><p class="l">giftoy</p>' . $body . '</div></body></html>';
 
         return response($html, $num === '' ? 404 : 200, $h + ['Content-Type' => 'text/html; charset=UTF-8']);

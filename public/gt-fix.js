@@ -1855,7 +1855,7 @@ window.__gtCats=function(){ if(window.__gtCatMap) return window.__gtCatMap; var 
       var hd=el('div','gt-hc-h'),t=el('div','gt-hc-t');t.appendChild(document.createTextNode('ფასდაკლების ბარათი'+(d.name?' · ':'')));if(d.name)t.appendChild(el('b',null,d.name));hd.appendChild(t);inr.appendChild(hd);
       if(d.num&&d.share){var sb=el('button','gt-hc-sh');sb.type='button';sb.appendChild(el('span',null,'⤴'));sb.appendChild(el('span',null,'გაზიარება'));hd.appendChild(sb);
         sb.addEventListener('click',function(){var lab=sb.lastChild,done=function(x){lab.textContent=x;setTimeout(function(){lab.textContent='გაზიარება'},1800)};
-          if(navigator.share){navigator.share({title:'Giftoy ფასდაკლების ბარათი',text:'Giftoy ფასდაკლების ბარათი — აჩვენე მოლარეს',url:d.share}).catch(function(){})}
+          if(navigator.share){navigator.share({title:'Giftoy ფასდაკლების ბარათი',text:'შენ ყიდულობ და ერთგული მომხმარებელი მე გამოვდივარ 😄 მადლობა! დარეგისტრირდი და აიღე შენი ბარათი 💜',url:d.share}).catch(function(){})}
           else{var fb=function(){try{var i=document.createElement('textarea');i.value=d.share;i.style.position='fixed';i.style.opacity='0';document.body.appendChild(i);i.select();document.execCommand('copy');i.remove();done('დაკოპირდა')}catch(x){}};
             if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(d.share).then(function(){done('დაკოპირდა')},fb);else fb()}})}
       var g=el('div','gt-hc-g');inr.appendChild(g);var cb=el('div','gt-hc-bc');g.appendChild(cb);
