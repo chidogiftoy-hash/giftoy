@@ -548,7 +548,14 @@ if(v==='full'){full()}else if(loaded&&!quiet){location.reload()}}
 mark();var f0='all',m0='pages';try{f0=localStorage.getItem('gm_oe_f')||'all';m0=localStorage.getItem('gm_oe_m')||'pages'}catch(e){}
 setF(f0);setM(m0,true);
 var first=form.firstElementChild;while(first&&first.tagName==='INPUT'&&first.type==='hidden')first=first.nextElementSibling;
-form.insertBefore(top,first);form.insertBefore(num,first);form.insertBefore(panel,first);form.insertBefore(acts,first);
+form.insertBefore(top,first);form.insertBefore(num,first);
+/* 2026-12-10: შეკვეთის ნომრის ქვეშ — მიმღები საწყობი და შესული თანამშრომლის სახელი, გვარი */
+try{var who=document.createElement('div');who.className='oe-who';who.style.cssText='margin:-4px 2px 12px;font-size:15px;font-weight:700;line-height:1.45;color:#4a3f78';
+var wr=(vals[1]||'').trim(),wm=String(window.__gmOrdMe||'').trim();
+function wl(t,v){var d=document.createElement('div');var k=document.createElement('span');k.style.cssText='font-weight:500;opacity:.75';k.textContent=t+': ';d.appendChild(k);d.appendChild(document.createTextNode(v));return d}
+if(wr)who.appendChild(wl('მიმღები საწყობი',wr));if(wm)who.appendChild(wl('შესულია',wm));
+if(who.children.length){form.insertBefore(who,first);var oc=document.createElement('style');oc.textContent='html.gm-oed.oe-pop .oe-who{display:none!important}';document.head.appendChild(oc)}}catch(e){}
+form.insertBefore(panel,first);form.insertBefore(acts,first);
 var fi=document.getElementById('filterInput');if(fi)fi.placeholder='სახელი, კოდი ან შტრიხკოდი';
 /* „შენახვა“ მხოლოდ მაშინ, როცა სტატუსი ან პარამეტრი შეიცვალა */
 var watch=[sel].concat([].slice.call(panel.querySelectorAll('select[name],input[name],textarea[name]')));
