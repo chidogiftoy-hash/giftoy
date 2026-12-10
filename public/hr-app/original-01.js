@@ -73,7 +73,7 @@ function limits(e,year){
   col.applications.filter(a=>a.employeeId===e.id&&a.status==='approved'&&a.from.startsWith(year)&&used[a.type]!==undefined).forEach(a=>used[a.type]+=a.days||0);
   const out={};for(const k in base)out[k]={total:base[k],used:used[k],left:Math.max(0,base[k]-used[k])};return out;
 }
-function appDays(type,from,to){if(!from||!to||to<from)return 0;return APP_TYPES[type].cal?daysBetween(from,to)+1:workDays(from,to)}
+function appDays(type,from,to){if(!from||!to||to<from)return 0;/* 2026-12-10: მაღაზიებში ყველა დღე სამუშაოა — შვებულების დღეებად ითვლება ყველა კალენდარული დღე, შაბათ-კვირის ჩათვლით */return daysBetween(from,to)+1}
 function appOverlap(empId,type,from,to,excludeId){const T=APP_TYPES[type]||{};if(T.hours||T.single||!from||!to)return null;return col.applications.find(x=>x.id!==excludeId&&x.employeeId===empId&&['pending','approved','proposed'].includes(x.status)&&APP_TYPES[x.type]&&!APP_TYPES[x.type].single&&!(APP_TYPES[x.type]||{}).hours&&x.from&&(x.to||x.from)&&x.from<=to&&(x.to||x.from)>=from)||null}
 function hourlyRate(e){const norm=(e.workRate||40)*52/12;return empSalary(e)?empSalary(e)/norm:0}
 
