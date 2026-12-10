@@ -2484,3 +2484,23 @@ install();
   if(!document.getElementById('gm-light-only')){var st=document.createElement('style');st.id='gm-light-only';st.textContent='html:root{color-scheme:only light!important}';h.appendChild(st)}
  }catch(e){}
 })();
+
+;(function(){/* V84 (2026-12-10): განცხადებების გვერდზე ფილტრი დაგვიანებების ბლოკსაც ეხება.
+   „⏰ დაგვიანებები — შეაფასე" აქამდე ყოველთვის ჩანდა სიის თავში, რა ტიპიც ან სტატუსიც არ უნდა ყოფილიყო არჩეული.
+   ახლა ჩანს მხოლოდ მაშინ, როცა ტიპი არჩეული არ არის ან არჩეულია „დაგვიანება", და სტატუსი არის „მოლოდინში" ან „ყველა";
+   თანამშრომლის ძებნა ამ ბარათებსაც ფილტრავს. */
+ if(window.__gmRqfInst)return;
+ function apply(){try{var box=document.querySelector('.late-q');if(!box)return;
+   var ty=S._rqType||'',st=(S.tab&&S.tab.rq)||'pending',q=((S._rqQ||'')+'').trim().toLowerCase();
+   var show=(!ty||ty==='late')&&(st==='pending'||st==='all'),n=0;
+   if(show){var cs=box.querySelectorAll('.late-c');for(var i=0;i<cs.length;i++){var b=cs[i].querySelector('.rq-r b');var nm=((b&&b.textContent)||'').toLowerCase();var ok=!q||nm.indexOf(q)>=0;cs[i].style.display=ok?'':'none';if(ok)n++}}
+   box.style.display=(show&&n>0)?'':'none';
+   var h=box.querySelector('h3');if(h&&show&&n>0)h.textContent='⏰ დაგვიანებები — შეაფასე ('+n+')';
+  }catch(e){}}
+ var okR=false,okS=false;
+ function install(){
+  if(!okR&&typeof render==='function'){okR=true;window.__gmRqfInst=1;var _r=render,rr=function(){var x=_r.apply(this,arguments);apply();return x};rr.__gm=1;window.render=rr;try{render=rr}catch(e){}}
+  if(!okS&&typeof window.rqEmpSearch==='function'){okS=true;var _s=window.rqEmpSearch,ss=function(){var r=_s.apply(this,arguments);apply();return r};ss.__gm=1;window.rqEmpSearch=ss}
+  return okR&&okS}
+ if(!install()){var n=0,t=setInterval(function(){if(install()||++n>200)clearInterval(t)},300)}
+})();
