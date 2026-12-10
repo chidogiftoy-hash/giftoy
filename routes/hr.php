@@ -12,6 +12,75 @@ Route::any('/hr/{path?}', [HrController::class, 'handle'])
 
 \Illuminate\Support\Facades\Route::get("/hr-menu", fn () => view(request()->boolean("old") ? "admin.hr-menu" : "admin.nav-menu"))->middleware("auth")->name("hr.menu");
 
+// ძიების ველი (public/gm-search.js): გვერდების შიდა სათაურები და ფუნქციები. ბრაუზერი გახსნილი გვერდის სათაურებს აგზავნის,
+// სია ერთია ყველა თანამშრომლისთვის; ძიება აჩვენებს მხოლოდ იმ გვერდებისას, რომლებიც მომხმარებლის მენიუშია.
+// ინახება: გვერდის გასაღები => [სათაური => ბოლოს ნახვის დღე]. 60 დღე უნახავი სათაური იშლება.
+\Illuminate\Support\Facades\Route::match(['get', 'post'], '/gm-fn-index', function (\Illuminate\Http\Request $request) {
+    $user = $request->user();
+    if (!$user || (int) $user->is_admin !== 1) {
+        return response()->json(['ok' => false], 403);
+    }
+    $file = storage_path('app/gm-fn-index.json');
+    $load = function (?string $raw) {
+        $data = $raw ? json_decode($raw, true) : null;
+        return is_array($data) && is_array($data['pages'] ?? null) ? $data['pages'] : [];
+    };
+    $today = (int) floor(time() / 86400);
+    if ($request->isMethod('post')) {
+        $key = (string) $request->input('key', '');
+        $labels = $request->input('labels');
+        if (!preg_match('~^(v:[A-Za-z:]{1,40}|h:/[A-Za-z0-9_\-/?=&.%]{0,120})$~', $key) || !is_array($labels) || count($labels) > 100) {
+            return response()->json(['ok' => false], 422);
+        }
+        $clean = [];
+        foreach ($labels as $label) {
+            if (!is_string($label)) { continue; }
+            $label = trim(preg_replace('~\s+~u', ' ', $label) ?? '');
+            $size = mb_strlen($label);
+            if ($size < 3 || $size > 44 || preg_match('~[<>&"\'\d@]~u', $label) || !preg_match('~[\x{10D0}-\x{10FF}]{3}~u', $label)) { continue; }
+            $clean[$label] = $today;
+        }
+        if (!$clean) {
+            return response()->json(['ok' => true, 'added' => 0]);
+        }
+        $handle = @fopen($file, 'c+');
+        if (!$handle) {
+            return response()->json(['ok' => false], 500);
+        }
+        try {
+            flock($handle, LOCK_EX);
+            $pages = $load(stream_get_contents($handle) ?: null);
+            if (!isset($pages[$key]) && count($pages) >= 150) {
+                return response()->json(['ok' => false], 422);
+            }
+            $have = is_array($pages[$key] ?? null) ? $pages[$key] : [];
+            $lower = [];
+            foreach ($have as $label => $day) { $lower[mb_strtolower((string) $label)] = (string) $label; }
+            $added = 0;
+            foreach ($clean as $label => $day) {
+                $known = $lower[mb_strtolower($label)] ?? null;
+                if ($known === null) { $added++; $have[$label] = $day; } else { $have[$known] = $day; }
+            }
+            foreach ($have as $label => $day) { if ($today - (int) $day > 60) { unset($have[$label]); } }
+            if (count($have) > 150) { arsort($have); $have = array_slice($have, 0, 150, true); }
+            $pages[$key] = $have;
+            ftruncate($handle, 0);
+            rewind($handle);
+            fwrite($handle, json_encode(['pages' => $pages], JSON_UNESCAPED_UNICODE));
+            fflush($handle);
+        } finally {
+            flock($handle, LOCK_UN);
+            fclose($handle);
+        }
+        return response()->json(['ok' => true, 'added' => $added]);
+    }
+    $out = [];
+    foreach ($load(is_file($file) ? (string) @file_get_contents($file) : null) as $key => $labels) {
+        if (is_array($labels) && $labels) { $out[$key] = array_map('strval', array_keys($labels)); }
+    }
+    return response()->json(['pages' => (object) $out]);
+})->middleware(['auth', 'throttle:240,1'])->name('gm.fnindex');
+
 // გარეთ გამოტანილი ღილაკები (პინები) ანგარიშზე ინახება, რომ ყველა მოწყობილობაზე ერთნაირად ჩანდეს.
 \Illuminate\Support\Facades\Route::match(['get', 'post'], '/gm-pins', function (\Illuminate\Http\Request $request) {
     $file = storage_path('app/gm-pins/' . (int) $request->user()->id . '.json');
