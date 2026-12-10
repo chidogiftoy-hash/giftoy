@@ -570,7 +570,7 @@ function css(){if(document.getElementById('gm-need-css'))return;var s=document.c
 function mark(el,n){var on=n>0;if(el.classList.contains('gm-need')!==on)el.classList.toggle('gm-need',on)}
 function run(){try{
   if(typeof S!=='object'||!S||!S.me||typeof col!=='object'||!col.applications)return;
-  var list=mine(),n=list.length,by={};list.forEach(function(a){by[a.type]=(by[a.type]||0)+1});
+  var list=mine(),n=list.length,by={};try{var pg=function(x){return x.status==='pending'||x.status==='awaiting_mate'};var tot=rqScope().filter(pg).length+col.swaps.filter(function(w){return pg(w)&&(isAdmin()||[w.fromId,w.toId].some(function(id){return subordinateOf(empOf(id)||{})}))}).length+(col.trainings||[]).filter(function(t){return t.status==='pending'&&(isAdmin()||subordinateOf(empOf(t.byEmp)||{}))}).length;if(tot>n)n=tot}catch(_){}list.forEach(function(a){by[a.type]=(by[a.type]||0)+1});
   css();
   // გარეთ: „დასამტკიცებელი" ღილაკი მენიუს ბადეში და გვერდით მენიუში
   var tiles=document.querySelectorAll('.eh-tile[data-k$="inbox"]');
