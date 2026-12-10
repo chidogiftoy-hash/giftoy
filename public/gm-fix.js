@@ -554,7 +554,7 @@ try{var who=document.createElement('div');who.className='oe-who';who.style.cssTe
 var wr=(vals[1]||'').trim(),wm=String(window.__gmOrdMe||'').trim();
 function wl(t,v){var d=document.createElement('div');var k=document.createElement('span');k.style.cssText='font-weight:500;opacity:.75';k.textContent=t+': ';d.appendChild(k);d.appendChild(document.createTextNode(v));return d}
 if(wr)who.appendChild(wl('მიმღები საწყობი',wr));if(wm)who.appendChild(wl('შესულია',wm));
-if(who.children.length){form.insertBefore(who,first);var oc=document.createElement('style');oc.textContent='html.gm-oed.oe-pop .oe-who{display:none!important}';document.head.appendChild(oc)}}catch(e){}
+if(who.children.length){var rb=document.createElement('button');rb.type='button';rb.className='oe-rfb';rb.style.cssText='margin-top:8px;display:inline-flex;align-items:center;gap:8px;padding:10px 18px;border:1.5px solid #c9c2ea;border-radius:14px;background:#fff;color:#4a3f78;font-size:15px;font-weight:700';rb.innerHTML=(typeof IC!=='undefined'&&IC.rf?IC.rf:'')+'<span>განახლება</span>';rb.addEventListener('click',function(e){e.preventDefault();location.reload()});who.appendChild(rb);form.insertBefore(who,first);var oc=document.createElement('style');oc.textContent='html.gm-oed.oe-pop .oe-who{display:none!important}';document.head.appendChild(oc)}}catch(e){}
 form.insertBefore(panel,first);form.insertBefore(acts,first);
 var fi=document.getElementById('filterInput');if(fi)fi.placeholder='სახელი, კოდი ან შტრიხკოდი';
 /* „შენახვა“ მხოლოდ მაშინ, როცა სტატუსი ან პარამეტრი შეიცვალა */
