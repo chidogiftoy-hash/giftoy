@@ -1835,7 +1835,7 @@ window.__gtCats=function(){ if(window.__gtCatMap) return window.__gtCatMap; var 
   '.gt-hc-lg{font-weight:900;font-size:20px;color:#ff8c1a;white-space:nowrap}'+
   '.gt-hc-g{position:relative;display:grid;grid-template-columns:1fr;gap:12px}'+
   '.gt-hc-bc{background:#fff;border-radius:16px;padding:10px 12px 8px;text-align:center}.gt-hc-bc svg{width:100%;height:62px;display:block}'+
-  '.gt-hc-num{color:#2b1140;font-weight:800;font-size:17px;letter-spacing:2px;margin-top:2px}'+
+  '.gt-hc-sh{display:inline-flex;align-items:center;gap:8px;margin-top:10px;border:0;border-radius:12px;background:#5e2a86;color:#fff;font:inherit;font-weight:700;font-size:14.5px;padding:9px 16px;cursor:pointer}'+
   '.gt-hc-sv{display:flex;align-items:center;gap:12px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.18);border-radius:16px;padding:12px 14px}'+
   '.gt-hc-ic{flex:0 0 auto;width:46px;height:46px;border-radius:14px;display:grid;place-items:center;background:#ff8c1a;color:#fff;font-size:22px}'+
   '.gt-hc-sv small{display:block;font-size:12.5px;opacity:.85}.gt-hc-sv b{display:block;font-size:26px;line-height:1.15;font-weight:900}.gt-hc-sv em{font-style:normal;font-size:12.5px;opacity:.85}'+
@@ -1843,7 +1843,7 @@ window.__gtCats=function(){ if(window.__gtCatMap) return window.__gtCatMap; var 
   '@media(min-width:768px){.gt-hc-g{grid-template-columns:1.3fr 1fr}.gt-hc-in{padding:22px 24px}}'+
   '.gt-sk{margin:12px 0 4px}.gt-sk-b{display:inline-flex;align-items:center;gap:8px;border:1.5px solid #d9cfe6;background:#fff;color:#3b1257;border-radius:14px;padding:10px 16px;font:inherit;font-weight:700;font-size:15px;cursor:pointer}'+
   '.gt-sk-b i{transition:transform .15s;font-style:normal}.gt-sk.open .gt-sk-b i{transform:rotate(180deg)}'+
-  '.gt-sk-p{display:none;flex-wrap:wrap;gap:8px;margin-top:10px}.gt-sk.open .gt-sk-p{display:flex}'+
+  '.gt-sk-w{display:none;margin-top:10px;border:1px solid #e6dcf2;border-radius:16px;background:#fff;padding:10px}.gt-sk.open .gt-sk-w{display:block}'+'.gt-sk-q{width:100%;box-sizing:border-box;border:1.5px solid #d9cfe6;border-radius:12px;padding:9px 12px;font:inherit;font-size:15px;margin-bottom:10px;outline:0}.gt-sk-q:focus{border-color:#5e2a86}'+'.gt-sk-p{display:flex;flex-wrap:wrap;gap:8px;max-height:280px;overflow-y:auto;-webkit-overflow-scrolling:touch}.gt-sk-p a.hid{display:none}.gt-sk-e{color:#8a7a9e;font-size:14px;padding:4px}'+
   '.gt-sk-p a{display:inline-flex;align-items:center;gap:6px;padding:8px 13px;border-radius:999px;background:#f3eef9;color:#3b1257;text-decoration:none;font-size:14px;border:1px solid #e6dcf2}'+
   '.gt-sk-p a small{color:#8a7a9e;font-size:12px}.gt-sk-p a.on{background:#5e2a86;color:#fff;border-color:#5e2a86}.gt-sk-p a.on small{color:#e7d9f5}';
   try{var st=document.createElement('style');st.textContent=css;document.head.appendChild(st)}catch(e){}
@@ -1859,7 +1859,7 @@ window.__gtCats=function(){ if(window.__gtCatMap) return window.__gtCatMap; var 
       var w=el('div','gt-hc'),inr=el('div','gt-hc-in');w.appendChild(inr);
       var hd=el('div','gt-hc-h'),l=el('div');l.appendChild(el('div','gt-hc-t','ფასდაკლების ბარათი'));l.appendChild(el('div','gt-hc-n',d.name||'ჩემი ბარათი'));hd.appendChild(l);hd.appendChild(el('div','gt-hc-lg','giftoy'));inr.appendChild(hd);
       var g=el('div','gt-hc-g');inr.appendChild(g);var cb=el('div','gt-hc-bc');g.appendChild(cb);
-      if(d.num){var sv=document.createElementNS('http://www.w3.org/2000/svg','svg');sv.setAttribute('role','img');sv.setAttribute('aria-label','ბარათის შტრიხკოდი');cb.appendChild(sv);cb.appendChild(el('div','gt-hc-num',d.num));bc(sv,d.num)}
+      if(d.num){var sv=document.createElementNS('http://www.w3.org/2000/svg','svg');sv.setAttribute('role','img');sv.setAttribute('aria-label','ბარათის შტრიხკოდი');cb.appendChild(sv);bc(sv,d.num);if(d.share){var sb=el('button','gt-hc-sh');sb.type='button';sb.appendChild(el('span',null,'⤴'));sb.appendChild(el('span',null,'ბარათის გაზიარება'));cb.appendChild(sb);sb.addEventListener('click',function(){var lab=sb.lastChild,done=function(t){lab.textContent=t;setTimeout(function(){lab.textContent='ბარათის გაზიარება'},1800)};if(navigator.share){navigator.share({title:'Giftoy ფასდაკლების ბარათი',text:'ჩემი Giftoy ფასდაკლების ბარათი — აჩვენე მოლარეს',url:d.share}).catch(function(){})}else{var fb=function(){try{var i=document.createElement('textarea');i.value=d.share;i.style.position='fixed';i.style.opacity='0';document.body.appendChild(i);i.select();document.execCommand('copy');i.remove();done('ბმული დაკოპირდა')}catch(x){}};if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(d.share).then(function(){done('ბმული დაკოპირდა')},fb);else fb()}})}}
       else{var nn=el('div','gt-hc-nonum','ბარათისთვის პროფილში შეავსე პირადი ნომერი. ');var ln=el('a',null,'შევსება');ln.href='/user/profile';nn.appendChild(ln);cb.appendChild(nn)}
       var s=el('div','gt-hc-sv'),ic=el('div','gt-hc-ic','₾'),tx=el('div');s.appendChild(ic);s.appendChild(tx);g.appendChild(s);
       tx.appendChild(el('small',null,'Giftoy-ში დაზოგე'));tx.appendChild(el('b',null,money(d.saved)));
@@ -1868,10 +1868,10 @@ window.__gtCats=function(){ if(window.__gtCatMap) return window.__gtCatMap; var 
   function kids(){var hero=document.querySelector('.aq-category-hero');if(!hero||hero.querySelector('.gt-sk'))return;
     fetch('/gt/cat-kids?path='+encodeURIComponent(location.pathname),{credentials:'same-origin',headers:{Accept:'application/json'}}).then(function(r){return r.ok?r.json():null}).then(function(d){
       if(!d||!d.main||!d.kids||!d.kids.length||hero.querySelector('.gt-sk'))return;
-      var w=el('div','gt-sk'),b=el('button','gt-sk-b');b.type='button';b.appendChild(el('span',null,'ქვეკატეგორიები ('+d.kids.length+')'));b.appendChild(el('i',null,'▾'));w.appendChild(b);
-      var p=el('div','gt-sk-p');w.appendChild(p);
+      var w=el('div','gt-sk'),b=el('button','gt-sk-b');b.type='button';b.appendChild(el('span',null,'ქვეკატეგორიები ('+d.kids.filter(function(k){return k&&String(k.title||'').trim()}).length+')'));b.appendChild(el('i',null,'▾'));w.appendChild(b);
+      var ww=el('div','gt-sk-w');w.appendChild(ww);var ks=d.kids.filter(function(k){return k&&String(k.title||'').trim()});if(ks.length>10){var q=el('input','gt-sk-q');q.type='search';q.placeholder='ქვეკატეგორიის ძებნა';ww.appendChild(q)}var p=el('div','gt-sk-p');ww.appendChild(p);
       var add=function(t,h,n,on){var a=el('a',on?'on':null);a.href=h;a.appendChild(document.createTextNode(t));if(n)a.appendChild(el('small',null,String(n)));p.appendChild(a)};
-      add('ყველა',d.main.path,d.main.n,!d.cur);d.kids.forEach(function(k){add(k.title,k.path,k.n,d.cur===k.path)});
+      add('ყველა',d.main.path,d.main.n,!d.cur);ks.forEach(function(k){add(k.title,k.path,k.n,d.cur===k.path)});if(q){var em=el('div','gt-sk-e','ვერ მოიძებნა');em.style.display='none';p.appendChild(em);q.addEventListener('input',function(){var v=q.value.trim().toLowerCase(),n=0;[].forEach.call(p.querySelectorAll('a'),function(a,i){var hit=!v||a.firstChild.nodeValue.toLowerCase().indexOf(v)>-1;if(i===0&&v)hit=false;a.classList.toggle('hid',!hit);if(hit)n++});em.style.display=n?'none':''})}
       b.addEventListener('click',function(){w.classList.toggle('open')});
       var c=hero.querySelector('.container')||hero,h1=c.querySelector('h1');if(h1&&h1.parentNode===c)c.insertBefore(w,h1.nextSibling);else c.appendChild(w)}).catch(function(){})}
   function run(){home();kids()}

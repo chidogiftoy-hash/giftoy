@@ -45,7 +45,45 @@ class GtCardController extends Controller
         }
 
         return response()->json(['auth' => true, 'num' => $num, 'name' => trim((string) ($u->name ?? '')),
-            'saved' => round($saved, 2), 'orders' => $orders], 200, $no);
+            'saved' => round($saved, 2), 'orders' => $orders,
+            'share' => $num !== '' ? url('/gt/c/' . self::token((int) $u->id)) : null], 200, $no);
+    }
+
+    /** Share link token: user id + a signature, so the link cannot be guessed for another customer. */
+    private static function token(int $id): string
+    {
+        return $id . '-' . substr(hash_hmac('sha256', 'gtcard|' . $id, (string) config('app.key')), 0, 20);
+    }
+
+    /** Shared discount card: only the barcode (no digits), for scanning at the till. */
+    public function shared(string $token)
+    {
+        $h = ['Cache-Control' => 'no-store', 'X-Robots-Tag' => 'noindex, nofollow', 'Referrer-Policy' => 'no-referrer'];
+        $num = '';
+        $name = '';
+        if (preg_match('/^(\d{1,10})-([a-f0-9]{20})$/', $token, $m) && hash_equals(self::token((int) $m[1]), $token)) {
+            $u = DB::table('users')->where('id', (int) $m[1])->first(['name', 'personal_num']);
+            if ($u) {
+                $num = preg_replace('/\D/', '', (string) ($u->personal_num ?? ''));
+                $name = trim((string) ($u->name ?? ''));
+            }
+        }
+        $e = fn ($s) => htmlspecialchars((string) $s, ENT_QUOTES, 'UTF-8');
+        $body = $num === ''
+            ? '<p class="t">ბარათი ვერ მოიძებნა</p>'
+            : '<p class="t">ფასდაკლების ბარათი</p>' . ($name !== '' ? '<p class="n">' . $e($name) . '</p>' : '')
+              . '<div class="bc"><svg id="bc"></svg></div><p class="h">აჩვენე მოლარეს და დაასკანერებინე</p>'
+              . '<script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.4/dist/JsBarcode.all.min.js"></script>'
+              . '<script>try{JsBarcode("#bc",' . json_encode($num) . ',{format:"CODE128",displayValue:false,height:110,width:2.6,margin:0,background:"#ffffff",lineColor:"#000000"})}catch(e){}</script>';
+        $html = '<!doctype html><html lang="ka"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
+            . '<meta name="robots" content="noindex,nofollow"><title>Giftoy · ფასდაკლების ბარათი</title><style>'
+            . '*{box-sizing:border-box}body{margin:0;min-height:100vh;min-height:100svh;display:grid;place-items:center;background:#f4eff9;font:16px/1.5 system-ui,sans-serif;padding:16px}'
+            . '.c{width:min(100%,440px);border-radius:26px;padding:22px 20px 20px;color:#fff;background:linear-gradient(135deg,#3b1257 0%,#5e2a86 55%,#8a4fc0 100%);box-shadow:0 14px 34px rgba(59,18,87,.3);text-align:center}'
+            . '.l{font-weight:900;font-size:24px;color:#ff8c1a;margin:0 0 6px}.t{margin:0;font-size:14px;opacity:.9}.n{margin:2px 0 0;font-size:20px;font-weight:800}'
+            . '.bc{background:#fff;border-radius:18px;padding:18px 14px;margin:16px 0 10px}.bc svg{width:100%;height:120px;display:block}.h{margin:0;font-size:14px;opacity:.9}'
+            . '</style></head><body><div class="c"><p class="l">giftoy</p>' . $body . '</div></body></html>';
+
+        return response($html, $num === '' ? 404 : 200, $h + ['Content-Type' => 'text/html; charset=UTF-8']);
     }
 
     public function kids(Request $request)
