@@ -94,18 +94,18 @@ function listView(){
  var search='<div class="ci-srch"><span class="ci-srch-ic">'+searchIcon+'</span><input placeholder="ძებნა სახელით, ტექსტით ან ნომრით" value="'+esc(S._chQ||'')+'" oninput="S._chQ=this.value;clearTimeout(S._chT);S._chT=setTimeout(render,250)"></div>';
  var card='<div class="ci-cards"><button class="ci-card reg" onclick="S._chPage=\'iss\';render()"><span class="cc-ic">'+IC_FILE+'</span><span class="cc-dv"></span><span class="cc-tx">საკითხის რეგისტრაცია</span></button><button class="ci-card obj" onclick="S._chPage=\'msg\';render()"><span class="cc-ic">'+chatIcon+'</span><span class="cc-dv"></span><span class="cc-tx">ობიექტს მიწერა</span></button></div>';
  var pg=S._chPage||'';
- var back='<button type="button" class="ci-dir" style="margin:0 0 12px" onclick="S._chPage=\'\';render()">‹ უკან</button>';
+ var back='<button type="button" class="cu-off" style="margin:0 0 12px" onclick="S._chPage=\'\';render()">‹ უკან</button>';
  var stSel=function(cur,key,v2){return '<select class="ci-st" style="flex:1;min-width:0;padding:12px;border:1.5px solid #d7dcea;border-radius:13px;background:#fff;font:inherit;font-weight:800;color:#4a3f78" onchange="S.'+key+'=this.value;render()"><option value="'+v2+'"'+(cur?'':' selected')+'>მიმდინარე</option><option value="arch"'+(cur?' selected':'')+'>დასრულებული</option></select>'};
  var hd=function(t){return '<div class="ci-head"><div class="ci-ttl"><span class="ci-ic">'+chatIcon+'</span><h1>'+t+'</h1></div></div>'};
  if(pg==='iss'){
-   var nb='<button type="button" class="ci-dir" style="flex:1" onclick="GWC.issue(\'new=1\')">+ ახალი საკითხის რეგისტრაცია</button>';
+   var nb='';var regCard='<div class="ci-cards" style="grid-template-columns:1fr"><button class="ci-card reg" onclick="GWC.issue(\'new=1\')"><span class="cc-ic">'+IC_FILE+'</span><span class="cc-dv"></span><span class="cc-tx">საკითხის რეგისტრაცია</span></button></div>';
    var ir=GWC.issueRows(S._tkTab==='arch',S._chObj||'',S._chQ||'');
-   return top+'<div class="ci-pad">'+back+hd('საკითხები')+search+'<div style="display:flex;gap:10px;margin:0 0 12px;flex-wrap:wrap">'+stSel(S._tkTab==='arch','_tkTab','')+nb+'</div></div>'+ir;
+   return top+'<div class="ci-pad">'+back+regCard+search+'<div style="display:flex;gap:10px;margin:0 0 12px;flex-wrap:wrap">'+stSel(S._tkTab==='arch','_tkTab','')+nb+'</div></div>'+ir;
  }
  if(pg==='msg'){
-   var nm='<button type="button" class="ci-dir" style="flex:1" onclick="chatNew()">+ ობიექტზე მიწერა</button>';
+   var nm='';var objCard='<div class="ci-cards" style="grid-template-columns:1fr"><button class="ci-card obj" onclick="chatNew()"><span class="cc-ic">'+chatIcon+'</span><span class="cc-dv"></span><span class="cc-tx">ობიექტს მიწერა</span></button></div>';
    var bar='<div style="display:flex;gap:10px;margin:0 0 12px;flex-wrap:wrap">'+(admin?stSel(arch,'_chTab','all'):'')+nm+(admin&&!arch?'<button class="ch-uf '+(S._chUnread?'on':'')+'" onclick="S._chUnread=!S._chUnread;render()">წაუკითხავი</button>':'')+'</div>';
-   return top+'<div class="ci-pad">'+back+hd('მიმოწერა')+search+filter+bar+controls+'</div>'+list.outerHTML;
+   return top+'<div class="ci-pad">'+back+objCard+search+filter+bar+controls+'</div>'+list.outerHTML;
  }
  return top+'<div class="ci-pad">'+title+card+'</div>';
 }
