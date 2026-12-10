@@ -1,4 +1,4 @@
-window.__gmHr=50;/* ვერსიის ნიშანი: მენიუ (gm-nav.js) ამით ცნობს, რომ ბრაუზერში ძველი ასლია და ერთხელ განაახლებს */
+window.__gmHr=51;/* ვერსიის ნიშანი: მენიუ (gm-nav.js) ამით ცნობს, რომ ბრაუზერში ძველი ასლია და ერთხელ განაახლებს */
 ;(function(){/* V42 (Claude, 2026-12-08): სისწრაფე.
    1) სამუშაო სივრცის ჩამოტვირთვა იწყება gm-hr.js-ის ჩატვირთვისთანავე (DOMContentLoaded-ის ლოდინის გარეშე) — ~0.2 წმ.
    2) სერვერზე ზედმეტი შემოწმებები აღარ მიდის: დამალულ ჩანართში და როცა /hr-pulse.txt არ შეცვლილა (ბოლო რეალური
@@ -2649,4 +2649,30 @@ function tick(){try{if(typeof S!=='object'||!S||!S.emp||S.workspace!=='admin'||S
  [].forEach.call(w.querySelectorAll('.gm-my'),function(b){var k=b.getAttribute('data-c'),n=k?(+c[k]||0):0;tot+=n;mark(b,n,b.querySelector('.eh-icon'))});
  var nb=w.querySelector('.gm-mine-n'),tt=tot>0?(tot>99?'99+':String(tot)):'';if(nb.textContent!==tt)nb.textContent=tt}catch(e){}}
 setInterval(tick,1500);try{new MutationObserver(function(){var h=document.querySelector('.main > .gm-mhome');if(h&&!h.querySelector(':scope > .gm-mine'))tick()}).observe(document.body,{childList:true,subtree:true})}catch(e){}tick();
+})();
+
+;(function(){/* 2026-12-10: ჩატის ხმა — საიტი თუ გახსნილია (ჩაკეცილიც), სხვისგან ახალ შეტყობინებაზე ხმამაღალი სიგნალი, ვიბრაცია,
+   ფანჯრის სათაურში „(N) ახალი შეტყობინება“ და — თუ ჩანართი დამალულია და ნებართვა მიცემულია — სისტემური შეტყობინება.
+   ბრაუზერი ხმას მხოლოდ ერთი დაჭერის შემდეგ უშვებს, ამიტომ ხმა პირველივე შეხებისას „იღვიძებს“. */
+var AC=null,seen=null,unseen=0,T0=document.title,asked=false;try{asked=localStorage.getItem('gm_ntf_asked')==='1'}catch(e){}
+function ctx(){try{if(!AC){var C=window.AudioContext||window.webkitAudioContext;if(!C)return null;AC=new C()}if(AC.state==='suspended')AC.resume();return AC}catch(e){return null}}
+function unlock(){ctx();try{if(!asked&&'Notification' in window&&Notification.permission==='default'){asked=true;localStorage.setItem('gm_ntf_asked','1');Notification.requestPermission()}}catch(e){}}
+['pointerdown','touchstart','keydown'].forEach(function(t){document.addEventListener(t,unlock,{capture:true,passive:true})});
+function beep(){var c=ctx();if(!c)return;try{var comp=c.createDynamicsCompressor();comp.connect(c.destination);var t=c.currentTime+0.02;
+ [[988,0],[1319,0.18],[988,0.5],[1319,0.68],[988,1.0],[1319,1.18]].forEach(function(p){var o=c.createOscillator(),gn=c.createGain();o.type='square';o.frequency.value=p[0];
+  gn.gain.setValueAtTime(0.0001,t+p[1]);gn.gain.exponentialRampToValueAtTime(1,t+p[1]+0.01);gn.gain.exponentialRampToValueAtTime(0.0001,t+p[1]+0.16);o.connect(gn);gn.connect(comp);o.start(t+p[1]);o.stop(t+p[1]+0.17)})}catch(e){}}
+function sysNote(n,txt){try{if(!('Notification' in window)||Notification.permission!=='granted')return;var o={body:txt,tag:'gm-chat',renotify:true,icon:'/hr-app/app-icons/chido-hr-192.png'};
+ if(navigator.serviceWorker&&navigator.serviceWorker.getRegistration){navigator.serviceWorker.getRegistration().then(function(r){if(r&&r.showNotification)r.showNotification('ახალი შეტყობინება ('+n+')',o);else new Notification('ახალი შეტყობინება ('+n+')',o)}).catch(function(){try{new Notification('ახალი შეტყობინება ('+n+')',o)}catch(e){}})}else new Notification('ახალი შეტყობინება ('+n+')',o)}catch(e){}}
+function msgs(){var me=S.emp&&S.emp.id,out=[],u={};try{(typeof chatMyUnits==='function'?chatMyUnits():[]).forEach(function(x){u[x]=1})}catch(e){}
+ try{(col.igmsg||[]).forEach(function(m){if(m&&m.id&&m.byEmp!==me&&u[m.unit])out.push(m)})}catch(e){}
+ try{(col.chatmsg||[]).forEach(function(m){if(m&&m.id&&m.byEmp!==me)out.push(m)})}catch(e){}return out}
+function looking(){try{return !document.hidden&&typeof S==='object'&&S&&/chat/i.test(String(S.view||''))}catch(e){return false}}
+function tick(){try{if(typeof S!=='object'||!S||!S.emp||typeof col!=='object'||!col)return;var L=msgs();
+ if(seen===null){seen={};L.forEach(function(m){seen[m.id]=1});return}
+ var nw=L.filter(function(m){return !seen[m.id]});nw.forEach(function(m){seen[m.id]=1});
+ if(nw.length&&!looking()){unseen+=nw.length;beep();try{if(navigator.vibrate)navigator.vibrate([300,120,300,120,300])}catch(e){}
+  if(document.hidden){var m=nw[nw.length-1],who='';try{var e=empOf(m.byEmp);who=e?(e.name||e.fullName||''):''}catch(x){}sysNote(unseen,(who?who+': ':'')+String(m.text||m.body||'').slice(0,80))}}
+ var want=unseen&&document.hidden?'('+unseen+') ახალი შეტყობინება':T0;if(!document.hidden){unseen=0;want=T0}if(document.title!==want){if(!/ახალი შეტყობინება$/.test(document.title))T0=document.title;document.title=want}}catch(e){}}
+document.addEventListener('visibilitychange',function(){if(!document.hidden){unseen=0;if(/ახალი შეტყობინება$/.test(document.title))document.title=T0}});
+setInterval(tick,1500);
 })();
