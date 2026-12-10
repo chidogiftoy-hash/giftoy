@@ -1850,7 +1850,7 @@ window.__gtCats=function(){ if(window.__gtCatMap) return window.__gtCatMap; var 
   function anchor(){var h=document.querySelector('h2.aqcat-title');if(!h){var hs=document.querySelectorAll('h2,h3');for(var i=0;i<hs.length;i++){if(hs[i].textContent.trim().indexOf('კატეგორიები')===0){h=hs[i];break}}}
     if(!h)return null;return h.closest('section')||h.closest('.container')||h.closest('.row')||h}
   function home(){if(location.pathname!=='/'||document.querySelector('.gt-hc'))return;
-    fetch('/gt/card',{credentials:'same-origin',cache:'no-store',headers:{Accept:'application/json'}}).then(function(r){return r.ok?r.json():null}).then(function(d){
+    fetch('/gt/card?part=num',{credentials:'same-origin',cache:'no-store',headers:{Accept:'application/json'}}).then(function(r){return r.ok?r.json():null}).then(function(d){
       if(!d||!d.auth)return;var tries=0;(function put(){var a=anchor();if(!a){if(++tries<25)setTimeout(put,400);return}if(document.querySelector('.gt-hc'))return;
       var w=el('div','gt-hc'),inr=el('div','gt-hc-in');w.appendChild(inr);
       var hd=el('div','gt-hc-h'),t=el('div','gt-hc-t');t.appendChild(document.createTextNode('ფასდაკლების ბარათი'+(d.name?' · ':'')));if(d.name)t.appendChild(el('b',null,d.name));hd.appendChild(t);inr.appendChild(hd);
@@ -1863,9 +1863,11 @@ window.__gtCats=function(){ if(window.__gtCatMap) return window.__gtCatMap; var 
       if(d.num){var sv=document.createElementNS('http://www.w3.org/2000/svg','svg');sv.setAttribute('role','img');sv.setAttribute('aria-label','ბარათის შტრიხკოდი');sv.setAttribute('preserveAspectRatio','none');cb.appendChild(sv);bc(sv,d.num)}
       else{var nn=el('div','gt-hc-nonum','ბარათისთვის პროფილში შეავსე პირადი ნომერი. ');var ln=el('a',null,'შევსება');ln.href='/user/profile';nn.appendChild(ln);cb.appendChild(nn)}
       var stt=el('div','gt-hc-st');g.appendChild(stt);
-      var sp=el('div','gt-hc-sp');stt.appendChild(sp);sp.appendChild(el('small',null,'დახარჯე'));sp.appendChild(el('b',null,money(d.spent)));sp.appendChild(el('em',null,(d.orders||0)+' შეკვეთა'));
-      var s=el('div','gt-hc-sv');stt.appendChild(s);s.appendChild(el('small',null,'დაზოგე'));s.appendChild(el('b',null,money(d.saved)));
-      s.appendChild(el('em',null,d.spent>0&&d.saved>0?('≈'+Math.round(d.saved/(d.spent+d.saved)*100)+'% ნაკლები'):'ფასდაკლებით'));
+      var sp=el('div','gt-hc-sp');stt.appendChild(sp);sp.appendChild(el('small',null,'დახარჯე'));var spB=el('b',null,'…');sp.appendChild(spB);var spE=el('em',null,' ');sp.appendChild(spE);
+      var s=el('div','gt-hc-sv');stt.appendChild(s);s.appendChild(el('small',null,'დაზოგე'));var svB=el('b',null,'…');s.appendChild(svB);var svE=el('em',null,' ');s.appendChild(svE);
+      fetch('/gt/card',{credentials:'same-origin',cache:'no-store',headers:{Accept:'application/json'}}).then(function(r){return r.ok?r.json():null}).then(function(t){if(!t||!t.auth)return;
+        spB.textContent=money(t.spent);spE.textContent=(t.orders||0)+' გადახდილი შეკვეთა';svB.textContent=money(t.saved);
+        svE.textContent=t.spent>0&&t.saved>0?('≈'+Math.round(t.saved/(t.spent+t.saved)*100)+'% ნაკლები'):'ფასდაკლებით'}).catch(function(){});
       a.parentNode.insertBefore(w,a)})()}).catch(function(){})}
   function kids(){var hero=document.querySelector('.aq-category-hero');if(!hero||hero.querySelector('.gt-sk'))return;
     fetch('/gt/cat-kids?path='+encodeURIComponent(location.pathname),{credentials:'same-origin',headers:{Accept:'application/json'}}).then(function(r){return r.ok?r.json():null}).then(function(d){

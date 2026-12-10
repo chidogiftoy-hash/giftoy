@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -21,35 +22,51 @@ class GtCardController extends Controller
             return response()->json(['auth' => false], 200, $no);
         }
         $num = preg_replace('/\D/', '', (string) ($u->personal_num ?? ''));
-        $saved = 0.0;
-        $spent = 0.0;
-        $orders = 0;
-        try {
-            $ids = DB::table('orders')->where('user_id', $u->id)->where('status', '!=', 1)->pluck('id')->all();
-            $spent += (float) DB::table('orders')->whereIn('id', $ids ?: [0])->sum('shipping_charge');
-            $orders = count($ids);
-            foreach (array_chunk($ids, 500) as $chunk) {
-                $lines = DB::table('order_details as d')->leftJoin('products as p', 'p.id', '=', 'd.product_id')
-                    ->whereIn('d.order_id', $chunk)->where('d.status', 'active')
-                    ->get(['d.quantity', 'd.total_price', 'p.price']);
-                foreach ($lines as $l) {
-                    $spent += (float) $l->total_price;
-                    if ($l->price === null) {
-                        continue;
-                    }
-                    $diff = (float) $l->price * (float) $l->quantity - (float) $l->total_price;
-                    if ($diff > 0.004) {
-                        $saved += $diff;
-                    }
-                }
-            }
-        } catch (\Throwable $e) {
-            report($e);
+        $out = ['auth' => true, 'num' => $num, 'name' => trim((string) ($u->name ?? '')),
+            'share' => $num !== '' ? url('/gt/c/' . self::token((int) $u->id)) : null];
+        // The card is drawn first (?part=num); the totals come in a second, cached request.
+        if ($request->query('part') === 'num') {
+            return response()->json($out, 200, $no);
         }
 
-        return response()->json(['auth' => true, 'num' => $num, 'name' => trim((string) ($u->name ?? '')),
-            'saved' => round($saved, 2), 'spent' => round($spent, 2), 'orders' => $orders,
-            'share' => $num !== '' ? url('/gt/c/' . self::token((int) $u->id)) : null], 200, $no);
+        return response()->json($out + self::totals((int) $u->id), 200, $no);
+    }
+
+    /** Spent and estimated saving on the customer's paid, not cancelled site orders (cached for 10 minutes). */
+    private static function totals(int $uid): array
+    {
+        try {
+            return Cache::remember('gt.card.totals.' . $uid, 600, function () use ($uid) {
+                $saved = 0.0;
+                $spent = 0.0;
+                $q = DB::table('orders')->where('user_id', $uid)->where('payment_status', 2)->where('status', '!=', 1);
+                $ids = $q->pluck('id')->all();
+                if ($ids) {
+                    $spent += (float) DB::table('orders')->whereIn('id', $ids)->sum('shipping_charge');
+                }
+                foreach (array_chunk($ids, 500) as $chunk) {
+                    $lines = DB::table('order_details as d')->leftJoin('products as p', 'p.id', '=', 'd.product_id')
+                        ->whereIn('d.order_id', $chunk)->where('d.status', 'active')
+                        ->get(['d.quantity', 'd.total_price', 'p.price']);
+                    foreach ($lines as $l) {
+                        $spent += (float) $l->total_price;
+                        if ($l->price === null) {
+                            continue;
+                        }
+                        $diff = (float) $l->price * (float) $l->quantity - (float) $l->total_price;
+                        if ($diff > 0.004) {
+                            $saved += $diff;
+                        }
+                    }
+                }
+
+                return ['saved' => round($saved, 2), 'spent' => round($spent, 2), 'orders' => count($ids)];
+            });
+        } catch (\Throwable $e) {
+            report($e);
+
+            return ['saved' => 0.0, 'spent' => 0.0, 'orders' => 0];
+        }
     }
 
     /** Share link token: user id + a signature, so the link cannot be guessed for another customer. */
