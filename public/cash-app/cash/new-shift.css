@@ -275,3 +275,9 @@ body.withdraw-auto .cash-section { display: none; }
 .phone-only-art { font-size: 54px; line-height: 1; margin-bottom: 12px; }
 .phone-only h2 { margin: 0 0 10px; font-size: 20px; color: #2b2140; }
 .phone-only p { margin: 0; font-size: 15px; line-height: 1.5; color: #5d556b; }
+
+/* 2026-12-10: warning/confirm dialogs taller than the phone screen scroll inside, so the buttons are always reachable. */
+.confirm-overlay { overflow-y: auto; -webkit-overflow-scrolling: touch; }
+.confirm-box { max-height: calc(100dvh - 24px); overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+.confirm-box .confirm-actions { position: sticky; bottom: -18px; background: #fff; padding: 10px 0 18px; margin-bottom: -18px; z-index: 1; }
+@media (max-width: 480px) { .confirm-overlay { padding: 12px; } .confirm-box .take-list { gap: 4px; } .confirm-box .take-list span { font-size: 18px; } .confirm-box .warning-triangle { width: 48px; height: 44px; } }
