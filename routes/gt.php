@@ -117,3 +117,13 @@ try {
 } catch (\Throwable $e) {
     report($e);
 }
+
+// Storefront (2026-12-10): discount card and estimated saving on the home page; subcategory dropdown on category pages.
+try {
+    if (class_exists(\App\Http\Controllers\GtCardController::class)) {
+        Route::get('/gt/card', [\App\Http\Controllers\GtCardController::class, 'card'])->middleware('throttle:60,1')->name('gt.card');
+        Route::get('/gt/cat-kids', [\App\Http\Controllers\GtCardController::class, 'kids'])->middleware('throttle:120,1')->name('gt.catkids');
+    }
+} catch (\Throwable $e) {
+    report($e);
+}
