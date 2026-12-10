@@ -2757,9 +2757,10 @@ setInterval(fit,700);fit();
 
 ;(function(){/* 2026-12-11: სამსახურებრივი ჩატი —
    1) ჩატის „უკან“ ტელეფონზე ერთი ნაბიჯით ბრუნდება (საუბრიდან ჩატების სიაში და არა მთავარ გვერდზე);
-   2) ჩატების სიაში „საკითხები“ → „დასრულებული“, „მიმოწერები“ → „მიმდინარე“ (დასრულებული — მხოლოდ ადმინს/ხელმძღვანელს);
-   3) მთავარ გვერდზე ჩატის წესი. */
+   2) ჩატების სიაში ორი ჩანართი იმავე ადგილას, გადასვლის გარეშე: „მიმდინარე“ (ჩვეულებრივი სია) და „დასრულებული“ (დასრულებული მიმოწერები);
+   3) მთავარ გვერდზე ჩატის წესი; „მართვის სივრცე / ობიექტი“ ზოლი ამოღებულია (ყოველთვის „ყველა ობიექტი“). */
 if(window.__gmChat3)return;window.__gmChat3=1;
+var ARCH=false;
 function boss(){try{return S.workspace==='admin'||(S.me&&S.me.role==='admin')}catch(e){return false}}
 function hook(){try{if(typeof GWC!=='object'||!GWC||typeof GWC.backToChats!=='function'||GWC.__gmBk1)return!!(GWC&&GWC.__gmBk1);var o=GWC.backToChats;GWC.__gmBk1=1;
  GWC.backToChats=function(){try{if(window.innerWidth<1000&&S._chIntra&&!S._chPage){window.__gmList=true;S._chId=null;render();return}}catch(e){}return o.apply(this,arguments)};return true}catch(e){return false}}
@@ -2769,21 +2770,44 @@ st.textContent='.gm-chrule{margin:0 0 14px;padding:14px 16px;border-radius:16px;
  '.gm-chrule b{display:flex;align-items:center;gap:8px;font-size:15.5px;font-weight:900;color:#4b34c9;margin:0 0 8px}'+
  '.gm-chrule p{display:flex;gap:10px;align-items:flex-start;margin:6px 0 0;font-size:14.5px;line-height:1.45;font-weight:600}'+
  '.gm-chrule p span{flex:0 0 auto;font-size:17px;line-height:1.3}'+
- '.gm-msl button.gm-msconv.gm-only{grid-column:1/-1}';
+ '.ws-bar{display:none!important}'+
+ '.gm-msl button.gm-msiss[data-gm3],.gm-msl button.gm-msconv[data-gm3]{transition:background .15s,color .15s,box-shadow .15s}'+
+ '.gm-msl button[data-gm3].gm-tab-on{box-shadow:0 3px 10px rgba(0,0,0,.12)}'+
+ '.gm-arch-em{padding:28px 16px;text-align:center;color:#7a7f8c;font-size:15px}';
 document.head.appendChild(st);
 var ICK='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8 12.5 2.8 2.8L16.5 9.5"/></svg>';
+var ICC='<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11.5a8 8 0 0 1-8.5 8L4 21l1.5-4.5A8 8 0 1 1 20 11.5Z"/></svg>';
+function esc(t){var s=document.createElement('span');s.textContent=t==null?'':String(t);return s.innerHTML}
+function when(a){a=String(a||'');if(!a)return'';return a.slice(0,10)===new Date().toISOString().slice(0,10)?a.slice(11,16):a.slice(8,10)+'.'+a.slice(5,7)}
+function archRows(){var out=[];try{var me=S.emp&&S.emp.id,own='',b=boss();try{own=chatIgUnit()}catch(e){}
+ (col.chats||[]).forEach(function(c){if(!c||c.status!=='archived')return;var cvs=[];try{cvs=chatConvsOf(c.id)}catch(e){}
+  if(!b&&c.byEmp!==me&&!(own&&(c.byUnit===own||cvs.some(function(v){return v.unit===own}))))return;
+  var ms=[],l=null;try{ms=chatMsgsOf(c.id);l=ms[ms.length-1]||null}catch(e){}
+  var nm='';try{nm=chatUnitName(c.byUnit)+' → '+cvs.map(function(v){return chatUnitName(v.unit)}).join(', ')}catch(e){nm='მიმოწერა'}
+  out.push({id:c.id,name:nm,at:String((l&&l.at)||c.at||''),text:l?(l.pic?'📷 ფოტო':String(l.text||'')):String(c.text||'')})});
+ out.sort(function(a,b){return a.at===b.at?0:(a.at>b.at?-1:1)})}catch(e){}return out}
+function paintTabs(box){var a=box.querySelector('.gm-msiss[data-gm3]'),c=box.querySelector('.gm-msconv[data-gm3]');
+ if(a){a.classList.toggle('gm-tab-on',ARCH);a.style.setProperty('background',ARCH?'#5b3fd1':'#efeafc','important');a.style.setProperty('color',ARCH?'#fff':'#5b3fd1','important')}
+ if(c){c.classList.toggle('gm-tab-on',!ARCH);c.style.setProperty('background',!ARCH?'#0b7d6a':'#e6f5ef','important');c.style.setProperty('color',!ARCH?'#fff':'#0b7d6a','important')}}
+function showArch(box){var li=box.querySelector('.gm-msi');if(!li)return;var q='';try{var inp=box.querySelector('input');q=(inp&&inp.value||'').toLowerCase()}catch(e){}
+ var rows=archRows().filter(function(r){return !q||r.name.toLowerCase().indexOf(q)>=0||r.text.toLowerCase().indexOf(q)>=0});
+ var h=rows.map(function(r){return '<button type="button" class="gm-msr" data-id="c:'+esc(r.id)+'"><span class="gm-msa">'+ICC+'</span><span class="gm-msb"><span class="gm-mst"><b>'+esc(r.name)+'</b><i>'+esc(when(r.at))+'</i></span><span class="gm-msp" style="display:flex;align-items:center;gap:8px"><span style="flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(r.text||'—')+'</span></span></span></button>'}).join('')||'<div class="gm-arch-em">დასრულებული მიმოწერა არ არის</div>';
+ if(li.getAttribute('data-gm-arch')!==h){li.setAttribute('data-gm-arch',h);li.innerHTML=h}}
+function rebuild(box){try{box.setAttribute('data-sig','');var li=box.querySelector('.gm-msi');if(li)li.removeAttribute('data-gm-arch');var x=document.createElement('i');x.hidden=true;document.body.appendChild(x);x.remove();render()}catch(e){}}
 function fix(){try{
- [].forEach.call(document.querySelectorAll('.gm-msl .gm-msiss:not([data-gm3])'),function(b){b.setAttribute('data-gm3','1');
-  if(!boss()){b.style.display='none';var c=b.parentNode&&b.parentNode.querySelector('.gm-msconv');if(c)c.classList.add('gm-only');return}
-  b.innerHTML=ICK+'<span>დასრულებული</span>';b.setAttribute('aria-label','დასრულებული მიმოწერები');
-  b.style.setProperty('background','#f1eef6','important');b.style.setProperty('color','#5b4b72','important')});
- [].forEach.call(document.querySelectorAll('.gm-msl .gm-msconv:not([data-gm3])'),function(b){b.setAttribute('data-gm3','1');var s=b.querySelector('span');if(s)s.textContent='მიმდინარე';b.setAttribute('aria-label','მიმდინარე მიმოწერები')});
+ try{if(S&&S.mgUnit&&typeof setMgUnit==='function'&&!window.__gmMgReset){window.__gmMgReset=1;setMgUnit('')}}catch(e){}
+ var box=document.querySelector('.gm-msl');
+ if(box){var a=box.querySelector('.gm-msiss'),c=box.querySelector('.gm-msconv');
+  if(c&&!c.hasAttribute('data-gm3')){c.setAttribute('data-gm3','1');var s=c.querySelector('span');if(s)s.textContent='მიმდინარე'}
+  if(a&&!a.hasAttribute('data-gm3')){a.setAttribute('data-gm3','1');a.innerHTML=ICK+'<span>დასრულებული</span>'}
+  paintTabs(box);if(ARCH)showArch(box)}
  if(typeof S==='object'&&S&&S.view==='workchat'&&!S._chPage){var cards=document.querySelector('.ci-pad > .ci-cards');
   if(cards&&!cards.parentNode.querySelector('.gm-chrule')){var r=document.createElement('div');r.className='gm-chrule';
    r.innerHTML='<b>📌 ჩატის წესი</b><p><span>💼</span>ჩატი გამოიყენება მხოლოდ სამსახურებრივი საკითხებისთვის.</p><p><span>👁️</span>მიმოწერას ხედავს ადმინისტრაცია და აკონტროლებს საკითხებსა და შეტყობინებებს.</p>';
    cards.parentNode.insertBefore(r,cards)}}}catch(e){}}
-document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('.gm-msl .gm-msiss[data-gm3]');if(!b||!boss())return;
- e.preventDefault();e.stopImmediatePropagation();try{S._chIntra=false;S._chId=null;S._chPage='msg';S._chTab='arch';window.__gmEmpOld=true;render()}catch(x){}},true);
+document.addEventListener('click',function(e){var t=e.target.closest&&e.target.closest('.gm-msl .gm-msiss[data-gm3],.gm-msl .gm-msconv[data-gm3]');if(!t)return;
+ e.preventDefault();e.stopImmediatePropagation();var box=t.closest('.gm-msl'),want=t.classList.contains('gm-msiss');
+ if(want===ARCH)return;ARCH=want;paintTabs(box);if(ARCH)showArch(box);else rebuild(box)},true);
 try{new MutationObserver(function(){fix()}).observe(document.body,{childList:true,subtree:true})}catch(e){}
 setInterval(fix,1500);fix();
 })();
