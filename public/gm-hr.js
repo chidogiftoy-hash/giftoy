@@ -480,6 +480,8 @@ function build(){try{
   try{decor(igf)}catch(e){}
   try{var hb=igf.querySelector('.chx-ht b'),ob=igf.querySelector('.ig-head .ig-h-t b');if(hb&&ob){var nm=ob.textContent.replace(/\s*—\s*შიდა ჯგუფი\s*$/,'').trim();if(nm&&hb.textContent!==nm)hb.textContent=nm}}catch(e){}
   var sec=igf.parentNode,sel=sec.querySelector('.ig-pick select');
+  /* 2026-12-10: თანამშრომელსაც იგივე დიზაინი — ჩატების სიაში ყველა ობიექტია; საკუთარი ობიექტის ჯგუფი იხსნება, სხვა ობიექტზე დაჭერა ახალ საუბარს იწყებს */
+  if(!sel&&S.workspace!=='admin'){try{var ownU=chatIgUnit(),allU=chatAllUnits();if(ownU&&allU.length)sel={value:ownU,options:allU.map(function(u){return{value:u.id,textContent:chatUnitName(u.id)}})}}catch(e){}}
   var mob=window.innerWidth<1000;
   if(!sel){if(old)old.remove();sec.classList.remove('gm-ms');document.documentElement.classList.remove('gm-mlist');return}
   document.documentElement.classList.toggle('gm-mlist',mob);
@@ -501,7 +503,7 @@ function build(){try{
   if(mob){document.body.appendChild(box)}else{sec.classList.add('gm-ms');sec.insertBefore(box,sec.firstChild)}
   if(!mob)info(sec,igf);
   var inp=box.querySelector('input');inp.value=Q;inp.addEventListener('input',function(){Q=inp.value;var pos=inp.selectionStart;build();var n=document.querySelector('.gm-msl input');if(n){n.focus();try{n.setSelectionRange(pos,pos)}catch(e){}}});
-  box.addEventListener('click',function(e){if(e.target.closest('.gm-msx')){try{S._chIntra=false;render()}catch(x){}return}if(e.target.closest('.gm-msn')){var si=box.querySelector('input');if(si)si.focus();return}var r=e.target.closest('.gm-msr');if(!r)return;var s2=document.querySelector('.ig-pick select');if(!s2)return;window.__gmList=false;s2.value=r.getAttribute('data-id');s2.dispatchEvent(new Event('change',{bubbles:true}))});
+  box.addEventListener('click',function(e){if(e.target.closest('.gm-msx')){try{S._chIntra=false;render()}catch(x){}return}if(e.target.closest('.gm-msn')){var si=box.querySelector('input');if(si)si.focus();return}var r=e.target.closest('.gm-msr');if(!r)return;var s2=document.querySelector('.ig-pick select');if(!s2){if(S.workspace!=='admin'){try{var uid=r.getAttribute('data-id');window.__gmList=false;if(uid&&uid!==chatIgUnit()){S._chNew={from:(chatMyUnits()[0]||''),to:[uid],text:'',q:''};S._chPics=[];S._chId=null;S._chIntra=false;render()}else{render()}}catch(x){}}return}window.__gmList=false;s2.value=r.getAttribute('data-id');s2.dispatchEvent(new Event('change',{bubbles:true}))});
 }catch(e){}}
 function start(){try{new MutationObserver(build).observe(document.body,{childList:true,subtree:true})}catch(e){}window.addEventListener('resize',build);build()}
 if(document.body)start();else document.addEventListener('DOMContentLoaded',start);
