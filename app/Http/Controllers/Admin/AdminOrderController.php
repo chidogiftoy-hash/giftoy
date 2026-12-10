@@ -406,7 +406,7 @@ class AdminOrderController extends Controller
             $order = OrderDetail::findOrFail($request->id);
         }
 
-        $products = Product::whereNotNull('img')->get();
+        $products = collect(); // 2026-12-10: the window searches products itself; loading every product here only slowed it down
         return jsonResponse(['status' => 0,'html' => view('admin.general.orders.edit_order_product',compact('order','products','orderId','type'))->render()]);;
     }
 

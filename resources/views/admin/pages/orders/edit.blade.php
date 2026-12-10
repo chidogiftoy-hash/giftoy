@@ -709,6 +709,7 @@
     $gmThumb = function ($product) { return ($product && $product->img) ? '/storage/images/thumbnail/' . $product->img : ($product ? $product->get_image : ''); };
 										@endphp
     <tbody>
+@if(($gmOv = ($_COOKIE['gm_ov'] ?? '')) !== 'm')
         @foreach($orderProducts as $orderDetail)
         <tr data-cat="{{ isset($gmTopOf) ? $gmTopOf($orderDetail->product->category_id ?? 0) : '' }}" data-gm-l="{{ (\request()->type == 2 ? $orderDetail->finished_at : $orderDetail->user_finished_at) ? 'done' : 'todo' }}" class="{{ $orderDetail->status == 'removed' ? 'removed' : '' }} {{ $orderDetail->finished_at && \request()->type == 2 ? 'green' : '' }} {{ $orderDetail->user_finished_at && \request()->type == 1 ? 'green' : '' }}">
         <td >
@@ -806,6 +807,7 @@
 </td>
         </tr>
         @endforeach
+@endif
     </tbody>
 </table>
 
@@ -859,6 +861,7 @@ $notCollected = $orderProducts->filter(function($item) use ($type){
 
 
 
+@if(($gmOv ?? '') !== 'd')
 <!-- ⚪ NOT COLLECTED -->
 @if($notCollected->count())
 <div class="section-title pending" style="    color: #2f6bff;margin-bottom: 10px;">
@@ -1466,7 +1469,7 @@ bootstrap.Modal.getOrCreateInstance(modalElement).show();
                                                             confirmButtonColor: '#ff6200',
                                                             confirmButtonText: 'კარგი'
                                                         }).then(() => {
-                                                            location.reload();
+                                                            (window.gmSoft?window.gmSoft():location.reload());
                                                         });
 
                                                     } else {
@@ -1932,6 +1935,7 @@ width="12px" height="12px" viewBox="0 0 64 64" enable-background="new 0 0 64 64"
 
 @endforeach
 @endif
+@endif
 
 
 </div>
@@ -2167,6 +2171,7 @@ width="12px" height="12px" viewBox="0 0 64 64" enable-background="new 0 0 64 64"
 @endsection
 
 @push('js')
+<script src="/gm-order-live.js?v=1"></script>
 
 {{-- 2026-12-10: html5-qrcode აქ არ გამოიყენებოდა (სკანერი BarcodeDetector / ZXing / giftoy-scanner-ია) — აღარ იტვირთება --}}
 
@@ -2368,7 +2373,7 @@ $(document).on('click', '.save-qty', function(){
                         timer: 700
 						}).then((result) => {
     if (result.dismiss === Swal.DismissReason.timer) {
-        location.reload();
+        (window.gmSoft?window.gmSoft():location.reload());
     }
 });
 					}else{
@@ -2379,7 +2384,7 @@ $(document).on('click', '.save-qty', function(){
 							showCancelButton: false
 						}).then((result) => {
 							if (result.value) {
-								location.reload()
+								(window.gmSoft?window.gmSoft():location.reload())
 							}
 						})
 					}
@@ -2436,7 +2441,7 @@ $(document).on('click', '.save-qty', function(){
                                     showCancelButton: false
                                 }).then((result) => {
                                     if (result.value) {
-                                        location.reload()
+                                        (window.gmSoft?window.gmSoft():location.reload())
                                     }
                                 })
                             } else {
@@ -2542,7 +2547,7 @@ $(document).on('click', '.save-qty', function(){
                             );
 
                             // გვერდის გადარეფრეშება
-                            location.reload();
+                            (window.gmSoft?window.gmSoft():location.reload());
                         }
                     })
                 }else {

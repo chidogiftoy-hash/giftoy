@@ -207,11 +207,13 @@ if(!ok)return;d.classList.add('gm-wait');
 <script src="{{ asset('admin/libs/node-waves/waves.min.js') }}"></script>
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 
+@unless(request()->is('admin/orders/edit/*'))
 <!-- apexcharts -->
 <script src="{{ asset('admin/libs/apexcharts/apexcharts.min.js') }}"></script>
 <script src="{{ asset('admin/js/pages/materialdesign.init.js') }}"></script>
 <!-- dashboard blog init -->
 <script src="{{ asset('admin/js/pages/dashboard-blog.init.js') }}"></script>
+@endunless
 
 <script src="{{ asset('admin/js/app.js') }}"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery.inputmask/3.3.4/jquery.inputmask.bundle.min.js"></script>

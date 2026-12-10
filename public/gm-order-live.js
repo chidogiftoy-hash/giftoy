@@ -1,0 +1,95 @@
+/* შეკვეთის აგროვების გვერდი (/admin/orders/edit/{id}), 2026-12-10 — სწრაფი მუშაობა:
+   1) შენახვის შემდეგ გვერდი თავიდან აღარ იტვირთება: მხოლოდ ნივთების სია ახლდება (gmSoft), ეკრანი ადგილზე რჩება;
+   2) რამდენიმე თანამშრომელი ერთად: ყოველ 8 წამში პატარა შემოწმება (/gt/order-sig) — სხვის ცვლილებაზე სია ახლდება და ჩნდება მოკლე შეტყობინება;
+   3) სერვერი ხატავს მხოლოდ იმ სიას, რომელიც ამ ეკრანზე ჩანს (ქუქი gm_ov: m — ტელეფონი, d — კომპიუტერი). */
+(function () {
+  'use strict';
+  var mm = /^\/admin\/orders\/edit\/(\d+)/.exec(location.pathname);
+  if (!mm || window.__gmOrdLive) return;
+  window.__gmOrdLive = 1;
+  var ID = mm[1], d = document;
+
+  function mode() { var m = d.querySelector('.mobile-orders'); return m && getComputedStyle(m).display !== 'none' ? 'm' : 'd'; }
+  function ck() { var r = /(?:^|;\s*)gm_ov=([md])/.exec(d.cookie); return r ? r[1] : ''; }
+  function setCk(v) { d.cookie = 'gm_ov=' + v + '; path=/admin/orders; max-age=31536000; SameSite=Lax'; }
+  function hasItems(m) { return m === 'm' ? !!d.querySelector('.mobile-orders .order-card-new') : !!d.querySelector('#orderTable tbody tr'); }
+  function fixMode() {
+    var m = mode(), c = ck();
+    if (c === m) return false;
+    setCk(m);
+    if (c && !hasItems(m)) { location.reload(); return true; }
+    return false;
+  }
+
+  var st = d.createElement('style');
+  st.textContent = '#gm-live-t{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);z-index:100000;max-width:92vw;background:#1f1a33;color:#fff;border-radius:14px;padding:10px 16px;font:600 14px/1.4 system-ui,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.25);opacity:0;transition:opacity .2s;pointer-events:none}#gm-live-t.on{opacity:.96}';
+  d.head.appendChild(st);
+  var tt = 0;
+  function toast(txt) {
+    var t = d.getElementById('gm-live-t');
+    if (!t) { t = d.createElement('div'); t.id = 'gm-live-t'; d.body.appendChild(t); }
+    t.textContent = txt; t.classList.add('on'); clearTimeout(tt); tt = setTimeout(function () { t.classList.remove('on'); }, 3500);
+  }
+
+  var lastSig = null, since = 0, busy = false, pend = false, touched = 0;
+  ['input', 'keydown', 'touchstart', 'mousedown'].forEach(function (e) { d.addEventListener(e, function () { touched = Date.now(); }, true); });
+
+  function swap(sel, doc) {
+    var a = d.querySelector(sel), b = doc.querySelector(sel);
+    if (a && b && a.innerHTML !== b.innerHTML) { a.innerHTML = b.innerHTML; return true; }
+    return false;
+  }
+  function sig(cb) {
+    fetch('/gt/order-sig/' + ID + (since ? '?since=' + since : ''), { credentials: 'same-origin', cache: 'no-store', headers: { Accept: 'application/json' } })
+      .then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { cb(j && j.ok ? j : null); }).catch(function () { cb(null); });
+  }
+
+  // სიის განახლება ფონურად. true — დამუშავდა (location.reload აღარ სჭირდება).
+  window.gmSoft = function () {
+    if (busy) { pend = true; return true; }
+    busy = true;
+    var y = window.scrollY;
+    fetch(location.href, { credentials: 'same-origin', cache: 'no-store', headers: { 'X-Gm-Soft': '1' } })
+      .then(function (r) { if (!r.ok || /\/login/.test(r.url)) throw 0; return r.text(); })
+      .then(function (html) {
+        var doc = new DOMParser().parseFromString(html, 'text/html');
+        if (!doc.querySelector('.mobile-orders') && !doc.querySelector('#orderTable')) throw 0;
+        swap('.mobile-orders', doc); swap('#orderTable tbody', doc);
+        if (Math.abs(window.scrollY - y) > 2) window.scrollTo(0, y);
+        try { window.dispatchEvent(new Event('scroll')); } catch (e) {}
+        busy = false;
+        sig(function (j) { if (j) { lastSig = j.sig; since = j.now; } });
+        if (pend) { pend = false; window.gmSoft(); }
+      })
+      .catch(function () { busy = false; location.reload(); });
+    return true;
+  };
+
+  function poll() {
+    if (d.hidden || busy) return;
+    sig(function (j) {
+      if (!j) return;
+      if (lastSig === null) { lastSig = j.sig; since = j.now; return; }
+      if (j.sig === lastSig) { since = j.now; return; }
+      // მომხმარებელი ახლა ამ სიაში მუშაობს (წერს რაოდენობას) ან ფანჯარაა ღია — შემდეგ ჯერზე
+      var ae = d.activeElement, inList = ae && ae.closest && ae.closest('.mobile-orders,#orderTable');
+      if (inList || Date.now() - touched < 4000 || d.querySelector('.modal.show,.swal2-container')) return;
+      var ch = j.changed || [];
+      lastSig = j.sig; since = j.now;
+      window.gmSoft();
+      if (ch.length) {
+        var c = ch[0], act = c.removed ? 'ამოიღო' : c.done ? 'შეაგროვა' : 'შეცვალა', who = (c.by ? c.by + ' · ' : '') + act + ': ';
+        toast(who + c.title + (ch.length > 1 ? ' (+' + (ch.length - 1) + ')' : ''));
+      } else toast('სია განახლდა');
+    });
+  }
+
+  function start() {
+    if (fixMode()) return;
+    var rt = 0; window.addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(fixMode, 600); });
+    sig(function (j) { if (j) { lastSig = j.sig; since = j.now; } });
+    setInterval(poll, 8000);
+    d.addEventListener('visibilitychange', function () { if (!d.hidden) poll(); });
+  }
+  if (d.readyState === 'loading') d.addEventListener('DOMContentLoaded', start); else start();
+})();

@@ -128,3 +128,13 @@ try {
 } catch (\Throwable $e) {
     report($e);
 }
+
+// Order collecting page (2026-12-10): small change signature for live updates between employees (see GtOrderLiveController).
+try {
+    if (class_exists(\App\Http\Controllers\GtOrderLiveController::class)) {
+        Route::middleware(['auth'])->get('/gt/order-sig/{id}', [\App\Http\Controllers\GtOrderLiveController::class, 'sig'])
+            ->whereNumber('id')->middleware('throttle:240,1')->name('gt.order.sig');
+    }
+} catch (\Throwable $e) {
+    report($e);
+}
