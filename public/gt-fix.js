@@ -1832,10 +1832,10 @@ window.__gtCats=function(){ if(window.__gtCatMap) return window.__gtCatMap; var 
   '.gt-hc-sh{flex:0 0 auto;display:inline-flex;align-items:center;gap:6px;border:0;border-radius:10px;background:rgba(255,255,255,.16);color:#fff;font:inherit;font-weight:700;font-size:13px;padding:6px 11px;cursor:pointer}'+
   '.gt-hc-g{display:grid;grid-template-columns:1fr;gap:8px}'+
   '.gt-hc-bc{background:#fff;border-radius:14px;padding:8px 14px;display:flex;align-items:center;justify-content:center;min-height:72px}.gt-hc-bc svg{width:100%;height:58px;display:block}'+
-  '.gt-hc-sv{border-radius:14px;background:#ff8c1a;color:#fff;padding:8px 14px;display:grid;grid-template-columns:1fr auto;grid-template-areas:"s b" "e b";align-items:center;column-gap:10px}.gt-hc-sv small{grid-area:s}.gt-hc-sv b{grid-area:b}.gt-hc-sv em{grid-area:e}'+
-  '.gt-hc-sv small{font-size:12px;font-weight:700;opacity:.95}.gt-hc-sv b{font-size:22px;line-height:1.15;font-weight:900;white-space:nowrap}.gt-hc-sv em{font-style:normal;font-size:11px;opacity:.9}'+
+  '.gt-hc-st{display:grid;grid-template-columns:1fr 1fr;gap:8px}.gt-hc-sp{border-radius:14px;background:rgba(255,255,255,.14);color:#fff;padding:8px 12px;display:flex;flex-direction:column;justify-content:center}.gt-hc-sp small{font-size:12px;font-weight:700;opacity:.9}.gt-hc-sp b{font-size:19px;line-height:1.15;font-weight:900;white-space:nowrap}.gt-hc-sp em{font-style:normal;font-size:11px;opacity:.85}'+'.gt-hc-sv{border-radius:14px;background:#ff8c1a;color:#fff;padding:8px 12px;display:flex;flex-direction:column;justify-content:center;box-shadow:0 4px 12px rgba(255,140,26,.35)}'+
+  '.gt-hc-sv small{font-size:12px;font-weight:700;opacity:.95}.gt-hc-sv b{font-size:21px;line-height:1.15;font-weight:900;white-space:nowrap}.gt-hc-sv em{font-style:normal;font-size:11px;opacity:.9}'+
   '.gt-hc-nonum{color:#2b1140;font-size:13px}.gt-hc-nonum a{color:#5e2a86;font-weight:800}'+
-  '@media(min-width:560px){.gt-hc-g{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)}.gt-hc-sv{grid-template-columns:1fr;grid-template-areas:"s" "b" "e";text-align:center}}'+'@media(min-width:768px){.gt-hc-in{padding:16px 18px;max-width:640px;margin:0 auto}.gt-hc-bc svg{height:70px}.gt-hc-sv b{font-size:26px}}'+
+  '@media(min-width:560px){.gt-hc-g{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr)}}'+'@media(min-width:768px){.gt-hc-in{padding:16px 18px;max-width:640px;margin:0 auto}.gt-hc-bc svg{height:70px}.gt-hc-sv b{font-size:26px}}'+
   '.gt-sk{margin:12px 0 4px}.gt-sk-b{display:inline-flex;align-items:center;gap:8px;border:1.5px solid #d9cfe6;background:#fff;color:#3b1257;border-radius:14px;padding:10px 16px;font:inherit;font-weight:700;font-size:15px;cursor:pointer}'+
   '.gt-sk-b i{transition:transform .15s;font-style:normal}.gt-sk.open .gt-sk-b i{transform:rotate(180deg)}'+
   '.gt-sk-w{display:none;margin-top:10px;border:1px solid #e6dcf2;border-radius:16px;background:#fff;padding:10px}.gt-sk.open .gt-sk-w{display:block}'+'.gt-sk-q{width:100%;box-sizing:border-box;border:1.5px solid #d9cfe6;border-radius:12px;padding:9px 12px;font:inherit;font-size:15px;margin-bottom:10px;outline:0}.gt-sk-q:focus{border-color:#5e2a86}'+'.gt-sk-p{display:flex;flex-wrap:wrap;gap:8px;max-height:280px;overflow-y:auto;-webkit-overflow-scrolling:touch}.gt-sk-p a.hid{display:none}.gt-sk-e{color:#8a7a9e;font-size:14px;padding:4px}'+
@@ -1861,8 +1861,10 @@ window.__gtCats=function(){ if(window.__gtCatMap) return window.__gtCatMap; var 
       var g=el('div','gt-hc-g');inr.appendChild(g);var cb=el('div','gt-hc-bc');g.appendChild(cb);
       if(d.num){var sv=document.createElementNS('http://www.w3.org/2000/svg','svg');sv.setAttribute('role','img');sv.setAttribute('aria-label','ბარათის შტრიხკოდი');sv.setAttribute('preserveAspectRatio','none');cb.appendChild(sv);bc(sv,d.num)}
       else{var nn=el('div','gt-hc-nonum','ბარათისთვის პროფილში შეავსე პირადი ნომერი. ');var ln=el('a',null,'შევსება');ln.href='/user/profile';nn.appendChild(ln);cb.appendChild(nn)}
-      var s=el('div','gt-hc-sv');g.appendChild(s);s.appendChild(el('small',null,'დაზოგე'));s.appendChild(el('b',null,money(d.saved)));
-      s.appendChild(el('em',null,d.saved>0?(d.orders+' შეკვეთაზე'):'ჯერ 0'));
+      var stt=el('div','gt-hc-st');g.appendChild(stt);
+      var sp=el('div','gt-hc-sp');stt.appendChild(sp);sp.appendChild(el('small',null,'დახარჯე'));sp.appendChild(el('b',null,money(d.spent)));sp.appendChild(el('em',null,(d.orders||0)+' შეკვეთა'));
+      var s=el('div','gt-hc-sv');stt.appendChild(s);s.appendChild(el('small',null,'დაზოგე'));s.appendChild(el('b',null,money(d.saved)));
+      s.appendChild(el('em',null,d.spent>0&&d.saved>0?('≈'+Math.round(d.saved/(d.spent+d.saved)*100)+'% ნაკლები'):'ფასდაკლებით'));
       a.parentNode.insertBefore(w,a)})()}).catch(function(){})}
   function kids(){var hero=document.querySelector('.aq-category-hero');if(!hero||hero.querySelector('.gt-sk'))return;
     fetch('/gt/cat-kids?path='+encodeURIComponent(location.pathname),{credentials:'same-origin',headers:{Accept:'application/json'}}).then(function(r){return r.ok?r.json():null}).then(function(d){

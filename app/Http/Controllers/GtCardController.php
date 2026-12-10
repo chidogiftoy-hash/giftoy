@@ -22,15 +22,18 @@ class GtCardController extends Controller
         }
         $num = preg_replace('/\D/', '', (string) ($u->personal_num ?? ''));
         $saved = 0.0;
+        $spent = 0.0;
         $orders = 0;
         try {
             $ids = DB::table('orders')->where('user_id', $u->id)->where('status', '!=', 1)->pluck('id')->all();
+            $spent += (float) DB::table('orders')->whereIn('id', $ids ?: [0])->sum('shipping_charge');
             $orders = count($ids);
             foreach (array_chunk($ids, 500) as $chunk) {
                 $lines = DB::table('order_details as d')->leftJoin('products as p', 'p.id', '=', 'd.product_id')
                     ->whereIn('d.order_id', $chunk)->where('d.status', 'active')
                     ->get(['d.quantity', 'd.total_price', 'p.price']);
                 foreach ($lines as $l) {
+                    $spent += (float) $l->total_price;
                     if ($l->price === null) {
                         continue;
                     }
@@ -45,7 +48,7 @@ class GtCardController extends Controller
         }
 
         return response()->json(['auth' => true, 'num' => $num, 'name' => trim((string) ($u->name ?? '')),
-            'saved' => round($saved, 2), 'orders' => $orders,
+            'saved' => round($saved, 2), 'spent' => round($spent, 2), 'orders' => $orders,
             'share' => $num !== '' ? url('/gt/c/' . self::token((int) $u->id)) : null], 200, $no);
     }
 
