@@ -122,7 +122,7 @@ GWC.backToChats=function(){
  S._chIntra=false;
  S._chCtrl=false;
  S._chInt=false;
- try{if(S.workspace!=='admin')window.__gmEmpOld=true}catch(e){}
+ window.__gmEmpOld=true;
  window.__gmList=false;
  chatBack();
 };
@@ -172,7 +172,7 @@ GWC.refreshThread=function(){
 GWC.view=function(){
  if(S._chNew)return GWC.form();
  /* 2026-12-10: თანამშრომლის ჩატის მთავარი გვერდიც ახალი დიზაინისაა — ობიექტების სია და საკუთარი ობიექტის ჯგუფი */
- try{if(S.workspace!=='admin'&&!(S._chId&&byId('chats',S._chId))&&!S._chIntra&&!S._chCtrl&&!window.__gmEmpOld&&chatIgUnit())S._chIntra=true}catch(e){}
+ try{if(!(S._chId&&byId('chats',S._chId))&&!S._chIntra&&!S._chCtrl&&!window.__gmEmpOld&&chatIgUnit())S._chIntra=true}catch(e){}
  if(S._chNew||(S._chId&&byId('chats',S._chId))||S._chIntra||S._chCtrl)return nativeView.apply(this,arguments);
  return listView.apply(this,arguments);
 };
