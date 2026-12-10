@@ -29,7 +29,8 @@ class GtStaffController extends Controller
         return response()->json([
             'ok' => true,
             'login_at' => $loginAt,
-            'expires_in' => max(0, $loginAt + GtStaffSession::LIMIT - $now),
+            // phone logins have no time limit (signed out only by a newer login of the same account elsewhere)
+            'expires_in' => $request->session()->get(GtStaffSession::DEV) === 'm' ? 315360000 : max(0, $loginAt + GtStaffSession::LIMIT - $now),
             'limit' => GtStaffSession::LIMIT,
             'director' => $this->director($user),
             'promo' => $this->planner($user),

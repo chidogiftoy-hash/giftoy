@@ -52,13 +52,13 @@
   }
 
   // ---- 8-hour login ----
-  function expired() {
+  function expired(msg) {
     if (gone) return;
     gone = true;
     css();
     var o = el('div', 'gt-ex');
     o.setAttribute('role', 'alertdialog');
-    o.appendChild(el('div', null, 'სესიის დრო ამოიწურა (8 საათი). გადადიხარ შესვლის გვერდზე…'));
+    o.appendChild(el('div', null, msg ? String(msg).replace(/ გთხოვთ, თავიდან შეხვიდეთ\.$/, '') + ' გადადიხარ შესვლის გვერდზე…' : 'სესიის დრო ამოიწურა (8 საათი). გადადიხარ შესვლის გვერდზე…'));
     document.body.appendChild(o);
     setTimeout(function () { location.href = '/login'; }, 1800);
   }
@@ -84,7 +84,7 @@
     if (gone || (!force && !visible())) return;
     lastPing = Date.now();
     get('/gt/staff/ping').then(function (r) {
-      if (r.status === 401) { expired(); return null; }
+      if (r.status === 401) { r.json().then(function (x) { expired(x && x.message); }, function () { expired(); }); return null; }
       return r.ok ? r.json() : null;
     }).then(function (j) {
       if (!j) return;

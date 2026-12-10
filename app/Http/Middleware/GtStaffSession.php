@@ -32,6 +32,9 @@ class GtStaffSession
     public const ROLES = ['ადმინისტრატორი', 'ინფლუენსერი', 'საწყობის თანამშრომელი', 'თანამშრომელი', 'მენეჯერი', 'SEO მენეჯერი'];
 
     public const KEY = 'gt_staff_login_at';
+    /** 2026-12-10: device the login was made on ('m' phone/tablet, 'd' computer) and this login's own token. */
+    public const DEV = 'gt_staff_dev';
+    private const TOK = 'gt_staff_tok';
     private const SEEN = 'gt_staff_seen_at';
     private const WRITE_EVERY = 60;
 
@@ -39,15 +42,16 @@ class GtStaffSession
     {
         $uid = 0;
         $expired = false;
+        $why = '';
         try {
-            [$uid, $expired] = $this->check($request);
+            [$uid, $expired, $why] = array_pad($this->check($request), 3, '');
         } catch (\Throwable $e) {
             self::warn($e);
         }
 
         if ($expired) {
             try {
-                return $this->signOut($request, $uid);
+                return $this->signOut($request, $uid, $why);
             } catch (\Throwable $e) {
                 self::warn($e);
             }
@@ -100,8 +104,26 @@ class GtStaffSession
             $at = $now;
             $session->put(self::KEY, $at);
             $session->forget(self::SEEN);
+            // a new login: remember its device and make it the account's newest login
+            $tok = bin2hex(random_bytes(8));
+            $session->put(self::DEV, self::mobile($request) ? 'm' : 'd');
+            $session->put(self::TOK, $tok);
+            self::setLatest($uid, $tok);
         }
-        if ($now - $at >= self::LIMIT) {
+        $dev = (string) $session->get(self::DEV, '');
+        if ($dev === '') {
+            // sessions opened before 2026-12-10: device from this request; they are not anyone's newest login
+            $dev = self::mobile($request) ? 'm' : 'd';
+            $session->put(self::DEV, $dev);
+        }
+        if ($dev === 'm') {
+            // phone: no 8-hour limit. Signed out only when the same account logs in somewhere else (another phone or a computer).
+            $tok = (string) $session->get(self::TOK, '');
+            $latest = self::latest($uid);
+            if ($latest !== '' && $latest !== $tok) {
+                return [$uid, true, 'other'];
+            }
+        } elseif ($now - $at >= self::LIMIT) {
             return [$uid, true];
         }
 
@@ -130,15 +152,19 @@ class GtStaffSession
         return $flag;
     }
 
-    private function signOut(Request $request, int $uid)
+    private function signOut(Request $request, int $uid, string $why = '')
     {
-        self::forget($uid);
+        if ($why !== 'other') {
+            self::forget($uid); // a newer login of the same account keeps its presence row
+        }
         auth()->logout();
         if ($request->hasSession()) {
             $request->session()->invalidate();
             $request->session()->regenerateToken();
         }
-        $message = 'სესიის დრო ამოიწურა (8 საათი). გთხოვთ, თავიდან შეხვიდეთ.';
+        $message = $why === 'other'
+            ? 'შენი ანგარიში სხვა მოწყობილობაზე გაიხსნა, ამიტომ აქ სესია დასრულდა. გთხოვთ, თავიდან შეხვიდეთ.'
+            : 'სესიის დრო ამოიწურა (8 საათი). გთხოვთ, თავიდან შეხვიდეთ.';
         if (! self::wantsPage($request)) {
             // fetch / XHR get a plain 401 instead of a redirect to the login page
             return response()->json(['message' => $message, 'gt_expired' => true], 401)
@@ -202,6 +228,65 @@ class GtStaffSession
         $response->headers->remove('Content-Length');
 
         return $response;
+    }
+
+    /** Phone or tablet browser (also the installed app on a phone). */
+    public static function mobile(Request $request): bool
+    {
+        return (bool) preg_match('/Android|iPhone|iPad|iPod|Mobile|Opera Mini|IEMobile/i', (string) $request->headers->get('User-Agent', ''));
+    }
+
+    // ---- newest login of each staff account: storage/app/gt-staff-latest.json, {userId: token} ----
+
+    private static function latestFile(): string
+    {
+        return storage_path('app/gt-staff-latest.json');
+    }
+
+    public static function latest(int $uid): string
+    {
+        static $memo = null;
+        if ($memo === null) {
+            $memo = [];
+            $f = self::latestFile();
+            $h = is_file($f) ? @fopen($f, 'r') : false;
+            if ($h) {
+                try {
+                    if (flock($h, LOCK_SH)) {
+                        $m = json_decode((string) stream_get_contents($h), true);
+                        $memo = is_array($m) ? $m : [];
+                        flock($h, LOCK_UN);
+                    }
+                } finally {
+                    fclose($h);
+                }
+            }
+        }
+
+        return (string) ($memo[$uid] ?? '');
+    }
+
+    private static function setLatest(int $uid, string $tok): void
+    {
+        $h = @fopen(self::latestFile(), 'c+');
+        if (! $h) {
+            return;
+        }
+        try {
+            if (! flock($h, LOCK_EX)) {
+                return;
+            }
+            $m = json_decode((string) stream_get_contents($h), true);
+            $m = is_array($m) ? $m : [];
+            $m[$uid] = $tok;
+            rewind($h);
+            ftruncate($h, 0);
+            fwrite($h, (string) json_encode($m));
+            fflush($h);
+            flock($h, LOCK_UN);
+        } finally {
+            fclose($h);
+        }
     }
 
     public static function isStaff($user): bool
@@ -278,12 +363,19 @@ class GtStaffSession
         }
     }
 
-    public static function touch(int $uid, int $loginAt, bool $panel): void
+    public static function touch(int $uid, int $loginAt, bool $panel, ?bool $phone = null): void
     {
         $now = time();
-        self::mutate(function (array $map) use ($uid, $loginAt, $panel, $now) {
+        if ($phone === null) {
+            try {
+                $phone = request()->hasSession() && request()->session()->get(self::DEV) === 'm';
+            } catch (\Throwable $e) {
+                $phone = false;
+            }
+        }
+        self::mutate(function (array $map) use ($uid, $loginAt, $panel, $now, $phone) {
             $row = is_array($map[$uid] ?? null) ? $map[$uid] : [];
-            $map[$uid] = ['l' => $loginAt, 's' => $now, 'p' => $panel ? $now : (int) ($row['p'] ?? 0)];
+            $map[$uid] = ['l' => $loginAt, 's' => $now, 'p' => $panel ? $now : (int) ($row['p'] ?? 0), 'm' => $phone ? 1 : 0];
 
             return $map;
         });
@@ -317,7 +409,7 @@ class GtStaffSession
         $out = [];
         foreach (is_array($map) ? $map : [] as $id => $row) {
             $login = (int) ($row['l'] ?? 0);
-            if ($login > 0 && $login + self::LIMIT > $now) {
+            if ($login > 0 && (! empty($row['m']) || $login + self::LIMIT > $now)) {
                 $out[(int) $id] = ['l' => $login, 's' => (int) ($row['s'] ?? 0), 'p' => (int) ($row['p'] ?? 0)];
             }
         }
