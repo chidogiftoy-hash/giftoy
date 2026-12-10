@@ -2659,8 +2659,8 @@ function ctx(){try{if(!AC){var C=window.AudioContext||window.webkitAudioContext;
 function unlock(){ctx();try{if(navigator.audioSession&&navigator.audioSession.type!=='playback')navigator.audioSession.type='playback'}catch(e){}try{if(!asked&&'Notification' in window&&Notification.permission==='default'){asked=true;localStorage.setItem('gm_ntf_asked','1');Notification.requestPermission()}}catch(e){}}
 ['pointerdown','touchstart','keydown'].forEach(function(t){document.addEventListener(t,unlock,{capture:true,passive:true})});
 function beep(){var c=ctx();if(!c)return;try{/* 2026-12-10: მაქსიმალური ხმა — 2–2.6 კჰც (ტელეფონის დინამიკზე ყველაზე ხმამაღალი), კომპრესორის გარეშე; iPhone ჩუმ რეჟიმშიც (audioSession=playback) */var comp=c.createGain();comp.gain.value=1;comp.connect(c.destination);var t=c.currentTime+0.02;
- [[2093,0],[2637,0.2],[2093,0.55],[2637,0.75],[2093,1.1],[2637,1.3]].forEach(function(p){var o=c.createOscillator(),gn=c.createGain();o.type='square';o.frequency.value=p[0];
-  gn.gain.setValueAtTime(0.0001,t+p[1]);gn.gain.exponentialRampToValueAtTime(1,t+p[1]+0.01);gn.gain.setValueAtTime(1,t+p[1]+0.15);gn.gain.exponentialRampToValueAtTime(0.0001,t+p[1]+0.19);o.connect(gn);gn.connect(comp);o.start(t+p[1]);o.stop(t+p[1]+0.2)})}catch(e){}}
+ [[2093,0],[2637,0.2],[2093,0.55],[2637,0.75],[2093,1.1],[2637,1.3],[2093,1.85],[2637,2.05],[2093,2.4],[2637,2.6],[2093,2.95],[2637,3.15]].forEach(function(p){var o=c.createOscillator(),gn=c.createGain();o.type='square';o.frequency.value=p[0];
+  gn.gain.setValueAtTime(0.0001,t+p[1]);gn.gain.exponentialRampToValueAtTime(1,t+p[1]+0.01);gn.gain.setValueAtTime(1,t+p[1]+0.17);gn.gain.exponentialRampToValueAtTime(0.0001,t+p[1]+0.195);o.connect(gn);gn.connect(comp);o.start(t+p[1]);o.stop(t+p[1]+0.2)})}catch(e){}}
 function sysNote(n,txt){try{if(!('Notification' in window)||Notification.permission!=='granted')return;var o={body:txt,tag:'gm-chat',renotify:true,icon:'/hr-app/app-icons/chido-hr-192.png'};
  if(navigator.serviceWorker&&navigator.serviceWorker.getRegistration){navigator.serviceWorker.getRegistration().then(function(r){if(r&&r.showNotification)r.showNotification('ახალი შეტყობინება ('+n+')',o);else new Notification('ახალი შეტყობინება ('+n+')',o)}).catch(function(){try{new Notification('ახალი შეტყობინება ('+n+')',o)}catch(e){}})}else new Notification('ახალი შეტყობინება ('+n+')',o)}catch(e){}}
 function msgs(){var me=S.emp&&S.emp.id,out=[],u={};try{(typeof chatMyUnits==='function'?chatMyUnits():[]).forEach(function(x){u[x]=1})}catch(e){}
@@ -2675,4 +2675,48 @@ function tick(){try{if(typeof S!=='object'||!S||!S.emp||typeof col!=='object'||!
  var want=unseen&&document.hidden?'('+unseen+') ახალი შეტყობინება':T0;if(!document.hidden){unseen=0;want=T0}if(document.title!==want){if(!/ახალი შეტყობინება$/.test(document.title))T0=document.title;document.title=want}}catch(e){}}
 document.addEventListener('visibilitychange',function(){if(!document.hidden){unseen=0;if(/ახალი შეტყობინება$/.test(document.title))document.title=T0}});
 setInterval(tick,1500);
+})();
+
+;(function(){/* 2026-12-11: ჩატის ფანჯარა ტელეფონზე (.igf) გვერდებზე აღარ მოძრაობს: ჰორიზონტალური გადაწევა და გადიდება გამორთულია,
+   ფონის გვერდი ჩატის ღიაობისას არ სქროლავს. კლავიატურის ზომას ძველი ბლოკი („phone keyboard“) აწყობს — აქ მას არ ვეხებით. */
+if(window.__gmIgfLock)return;window.__gmIgfLock=1;
+var H=document.documentElement,st=document.createElement('style');
+st.textContent='html.gm-igf-on,html.gm-igf-on body{overflow-x:hidden!important;overscroll-behavior:none!important}'+
+ 'html.gm-igf-on .igf{overflow-x:hidden!important;max-width:100vw!important;touch-action:pan-y;overscroll-behavior:none}'+
+ 'html.gm-igf-on .igf .igf-thread{overflow-x:hidden!important;overscroll-behavior-y:contain;touch-action:pan-y}'+
+ 'html.gm-igf-on .igf .igf-thread img,html.gm-igf-on .igf .igf-thread video{max-width:100%;height:auto}';
+document.head.appendChild(st);
+function chk(){try{var g=document.querySelector('.igf'),on=!!g&&window.innerWidth<1000;H.classList.toggle('gm-igf-on',on);if(on&&window.scrollX)window.scrollTo(window.scrollX&&0,window.scrollY)}catch(e){}}
+try{new MutationObserver(function(){var on=!!document.querySelector('.igf');if(on!==H.classList.contains('gm-igf-on'))chk()}).observe(document.body,{childList:true,subtree:true})}catch(e){}
+addEventListener('scroll',function(){if(window.scrollX&&H.classList.contains('gm-igf-on'))window.scrollTo(0,window.scrollY)},{passive:true});
+setInterval(chk,1500);chk();
+/* ხმა: iPhone-ზე ხმის სესია „playback“ ჩაირთვება ხმის გაღვიძებამდე — ჩუმ რეჟიმშიც უკრავს, მედიის ხმის სიმაღლით */
+function sess(){try{if(navigator.audioSession&&navigator.audioSession.type!=='playback')navigator.audioSession.type='playback'}catch(e){}}
+['pointerdown','touchstart','keydown'].forEach(function(t){window.addEventListener(t,sess,{capture:true,passive:true})});sess();
+})();
+
+;(function(){/* 2026-12-11: წაუკითხავი შეტყობინებების რიცხვი — ზედა ჩატის ღილაკზე, „ობიექტს მიწერა“-ზე და ჩატების სიაში ობიექტის ხატულაზე.
+   გვერდი არ ახლდება: რიცხვები 1.5 წამში ერთხელ ითვლება იმავე მონაცემებიდან, რასაც ჩატი იყენებს. */
+if(window.__gmUnb)return;window.__gmUnb=1;
+var st=document.createElement('style');
+st.textContent='.gm-unb{position:absolute;top:-7px;right:-7px;min-width:20px;height:20px;padding:0 6px;box-sizing:border-box;border-radius:10px;background:#e5383b;color:#fff;font:800 12px/20px system-ui,-apple-system,sans-serif;text-align:center;box-shadow:0 0 0 2px #fff;z-index:3;pointer-events:none;letter-spacing:0}'+
+ '.gm-unb-host{position:relative!important;overflow:visible!important}';
+document.head.appendChild(st);
+function total(){try{if(typeof S!=='object'||!S||!S.me||!S.emp||typeof col!=='object'||!col)return 0;
+ var meE=S.emp.id,meU=String(S.me.id),rd={},n=0;
+ (col.chatread||[]).forEach(function(r){var id=String(r&&r.id||'');if(id.indexOf('ig_')===0&&id.slice(-(meU.length+1))==='_'+meU)rd[id.slice(3,id.length-meU.length-1)]=String(r.at||'')});
+ var adm=S.workspace==='admin',own=(!adm&&typeof chatIgUnit==='function')?chatIgUnit():'';
+ (col.igmsg||[]).forEach(function(m){if(m&&m.byEmp!==meE&&(adm||m.unit===own)&&String(m.at)>(rd[m.unit]||''))n++});
+ if(!adm&&typeof chatMyRecvConvs==='function'&&typeof chatConvUnread==='function'){try{chatMyRecvConvs().forEach(function(cv){var c=byId('chats',cv.chatId);if(c&&c.status!=='archived')n+=(chatConvUnread(cv)||0)})}catch(e){}}
+ return n}catch(e){return 0}}
+function rowUn(r){var p=r.querySelector('.gm-msp'),k=0;if(p)[].forEach.call(p.children,function(x){if(/2563eb|37, 99, 235/.test(x.getAttribute('style')||'')){var v=String(x.textContent).replace('+','');k=parseInt(v,10)||0}});return k}
+function put(el,n){if(!el)return;var b=null;for(var i=0;i<el.children.length;i++)if(el.children[i].classList.contains('gm-unb')){b=el.children[i];break}
+ if(n>0){if(!b){el.classList.add('gm-unb-host');b=document.createElement('span');b.className='gm-unb';el.appendChild(b)}var t=n>99?'99+':String(n);if(b.textContent!==t)b.textContent=t}
+ else if(b){b.remove();el.classList.remove('gm-unb-host')}}
+function tick(){try{var n=total();
+ [].forEach.call(document.querySelectorAll('.tb-chat'),function(e){put(e,n)});
+ [].forEach.call(document.querySelectorAll('.ci-card.obj'),function(e){put(e.querySelector('.cc-ic')||e,n)});
+ [].forEach.call(document.querySelectorAll('.gm-msr'),function(r){put(r.querySelector('.gm-msa'),rowUn(r))})}catch(e){}}
+var tm=0;try{new MutationObserver(function(ms){for(var i=0;i<ms.length;i++){var t=ms[i].target;if(t&&t.classList&&(t.classList.contains('gm-unb')||t.classList.contains('gm-unb-host')))continue;clearTimeout(tm);tm=setTimeout(tick,60);return}}).observe(document.body,{childList:true,subtree:true})}catch(e){}
+setInterval(tick,1500);tick();
 })();
