@@ -94,7 +94,7 @@ function listView(){
  var search='<div class="ci-srch"><span class="ci-srch-ic">'+searchIcon+'</span><input placeholder="ძებნა სახელით, ტექსტით ან ნომრით" value="'+esc(S._chQ||'')+'" oninput="S._chQ=this.value;clearTimeout(S._chT);S._chT=setTimeout(render,250)"></div>';
  var card='<div class="ci-cards"><button class="ci-card reg" onclick="S._chPage=\'iss\';render()"><span class="cc-ic">'+IC_FILE+'</span><span class="cc-dv"></span><span class="cc-tx">საკითხის რეგისტრაცია</span></button><button class="ci-card obj" onclick="GWC.openChats()"><span class="cc-ic">'+chatIcon+'</span><span class="cc-dv"></span><span class="cc-tx">ობიექტს მიწერა</span></button></div>';
  var pg=S._chPage||'';
- var back='<button type="button" class="cu-off" style="margin:0 0 12px" onclick="S._chPage=\'\';render()">‹ უკან</button>';
+ var back='<button type="button" class="cu-off cu-pgback" style="margin:0 0 12px" onclick="S._chPage=\'\';render()">‹ უკან</button>';
  var stSel=function(cur,key,v2){return '<select class="ci-st" style="flex:1;min-width:0;padding:12px;border:1.5px solid #d7dcea;border-radius:13px;background:#fff;font:inherit;font-weight:800;color:#4a3f78" onchange="S.'+key+'=this.value;render()"><option value="'+v2+'"'+(cur?'':' selected')+'>მიმდინარე</option><option value="arch"'+(cur?' selected':'')+'>დასრულებული</option></select>'};
  var hd=function(t){return '<div class="ci-head"><div class="ci-ttl"><span class="ci-ic">'+chatIcon+'</span><h1>'+t+'</h1></div></div>'};
  if(pg==='iss'){
