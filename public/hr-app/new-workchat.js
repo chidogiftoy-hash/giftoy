@@ -72,7 +72,7 @@ var searchIcon=svg('<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/>');
   }
 
 function listView(){
- var admin=S.workspace==='admin',arch=S._chTab==='arch';
+ var admin=S.workspace==='admin';if(!admin&&S._chTab==='arch')S._chTab='all';var arch=S._chTab==='arch';
  var body=nativeView.apply(this,arguments);
  var doc=new DOMParser().parseFromString(body,'text/html');
  var list=doc.querySelector(admin?'.ch-list':'.chl-list');
@@ -95,8 +95,9 @@ function listView(){
  var card='<div class="ci-cards"><button class="ci-card reg" onclick="GWC.issue(\'new=1\')"><span class="cc-ic">'+IC_FILE+'</span><span class="cc-dv"></span><span class="cc-tx">საკითხის რეგისტრაცია</span></button><button class="ci-card obj" onclick="chatNew()"><span class="cc-ic">'+chatIcon+'</span><span class="cc-dv"></span><span class="cc-tx">ობიექტს მიწერა</span></button></div>';
  var tabs='<div class="ci-tabs"><button class="'+(!arch?'on':'')+'" onclick="S._chTab=\'all\';render()">'+'მიმდინარე'+'</button><button class="'+(arch?'on':'')+'" onclick="S._chTab=\'arch\';render()">დასრულებული</button></div>';
  if(admin&&!arch)tabs+='<button class="ch-uf '+(S._chUnread?'on':'')+'" onclick="S._chUnread=!S._chUnread;render()">წაუკითხავი</button>';
+ if(!admin)tabs='';
  var issues=GWC.issueRows(arch,S._chObj||'',S._chQ||'');
- return top+'<div class="ci-pad">'+title+search+filter+card+controls+tabs+'</div>'+list.outerHTML+issues;
+ return top+'<div class="ci-pad">'+title+tabs+search+filter+card+controls+'</div>'+list.outerHTML+issues;
 }
 GWC.toggleBranches=function(button){
  var panel=document.getElementById('cu-branches');
@@ -171,8 +172,6 @@ GWC.refreshThread=function(){
 };
 GWC.view=function(){
  if(S._chNew)return GWC.form();
- /* 2026-12-10: თანამშრომლის ჩატის მთავარი გვერდიც ახალი დიზაინისაა — ობიექტების სია და საკუთარი ობიექტის ჯგუფი */
- try{if(!(S._chId&&byId('chats',S._chId))&&!S._chIntra&&!S._chCtrl&&!window.__gmEmpOld&&chatIgUnit())S._chIntra=true}catch(e){}
  if(S._chNew||(S._chId&&byId('chats',S._chId))||S._chIntra||S._chCtrl)return nativeView.apply(this,arguments);
  return listView.apply(this,arguments);
 };
