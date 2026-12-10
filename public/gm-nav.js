@@ -22,7 +22,7 @@
 
   // HR-ის ხედზე გადასვლა: მენიუდან პირდაპირ, ადმინის გვერდიდან /hr-ის გავლით.
   // პირადი გვერდები (2026-12-08): „გრაფიკი და დრო“ მართვის სივრციდანაც შენს პირად გრაფიკს ხსნის — gm-hr.js „p:“-ს პირად სივრცეში ხსნის
-  var PERS = { work: 1 };
+  var PERS = { work: 1, requests: 1, payslip: 1, surveys: 1, docs: 1 };
   function openView(v) {
     if (PERS[v]) v = 'p:' + v;
     var inHr = false;
@@ -71,6 +71,24 @@
     }
   } catch (e) {}
 
+  // „ჩემი გვერდი“ (2026-12-10): ვისაც მართვა აქვს, მის პირად პუნქტებს (ჩემი განაცხადები, ხელფასი, გრაფიკი, გამოკითხვა,
+  // დოკუმენტები, ჩემი შეფასებები) ცალკე, ჩამოსაშლელ ჯგუფში ვაჯგუფებთ — HR-ის მართვის პუნქტებს არ ერევა. თანამშრომლის მენიუ არ იცვლება.
+  try {
+    var PV = { requests: 1, payslip: 1, work: 1, surveys: 1, docs: 1 };
+    if (nav.querySelector('a.gn-i[data-v^="m:"]') && !nav.querySelector('.gn-t.gn-mine')) {
+      var mine = [].slice.call(nav.querySelectorAll('a.gn-i')).filter(function (a) {
+        var v = a.getAttribute('data-v'); if (v && PV[v]) return true;
+        try { return /\/admin\/my_ratings\/?$/.test(a.pathname); } catch (e) { return false; }
+      });
+      if (mine.length) {
+        var mh = d.createElement('div'); mh.className = 'gn-t gn-mine'; mh.textContent = 'ჩემი გვერდი';
+        var gh = mine[0].previousElementSibling; while (gh && !gh.classList.contains('gn-t')) gh = gh.previousElementSibling;
+        var ref = gh || mine[0]; ref.parentNode.insertBefore(mh, ref);
+        var at = mh; mine.forEach(function (a) { at.parentNode.insertBefore(a, at.nextSibling); at = a; });
+      }
+    }
+  } catch (e) {}
+
   var items = [].slice.call(nav.querySelectorAll('a.gn-i'));
   // აქციების ღილაკებს ვარსკვლავი (2026-12-08): ჩართვა/გამორთვა მთავარ გვერდზე, ყველა როლზე, ვისაც ეს ღილაკი აქვს
   items.forEach(function (a) {
@@ -110,10 +128,11 @@
   var FOLD = 'gm_fold_hrm';
   function foldItems(h) { var out = [], x = h.nextElementSibling; while (x && !x.classList.contains('gn-t') && x.id !== 'gn-edit') { if (x.classList.contains('gn-i')) out.push(x); x = x.nextElementSibling; } return out; }
   function applyFold(h, open) { h.classList.toggle('open', open); foldItems(h).forEach(function (x) { x.style.display = open ? '' : 'none'; }); }
+  function fk(h) { return h.classList.contains('gn-mine') ? 'gm_fold_mine' : FOLD; }
   [].slice.call(nav.querySelectorAll('.gn-t')).forEach(function (h) {
-    if (h.textContent.trim() !== 'HR მართვა') return;
+    if (h.textContent.trim() !== 'HR მართვა' && !h.classList.contains('gn-mine')) return;
     h.classList.add('gn-fold');
-    var open = false; try { open = localStorage.getItem(FOLD) === '1'; } catch (e) {}
+    var open = false; try { open = localStorage.getItem(fk(h)) === '1'; } catch (e) {}
     if (foldItems(h).some(function (x) { return x.classList.contains('on'); })) open = true;
     applyFold(h, open);
   });
@@ -121,7 +140,7 @@
   nav.addEventListener('click', function (e) {
     var t = e.target;
     var fh = t.closest('.gn-fold');
-    if (fh) { var o = !fh.classList.contains('open'); applyFold(fh, o); try { localStorage.setItem(FOLD, o ? '1' : '0'); } catch (z) {} return; }
+    if (fh) { var o = !fh.classList.contains('open'); applyFold(fh, o); try { localStorage.setItem(fk(fh), o ? '1' : '0'); } catch (z) {} return; }
     if (t.closest('#gn-edit')) { nav.classList.toggle('gn-pm'); return; }
     var a = t.closest('a.gn-i');
     if (!a) return;

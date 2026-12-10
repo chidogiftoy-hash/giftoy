@@ -1,4 +1,4 @@
-window.__gmHr=49;/* ვერსიის ნიშანი: მენიუ (gm-nav.js) ამით ცნობს, რომ ბრაუზერში ძველი ასლია და ერთხელ განაახლებს */
+window.__gmHr=50;/* ვერსიის ნიშანი: მენიუ (gm-nav.js) ამით ცნობს, რომ ბრაუზერში ძველი ასლია და ერთხელ განაახლებს */
 ;(function(){/* V42 (Claude, 2026-12-08): სისწრაფე.
    1) სამუშაო სივრცის ჩამოტვირთვა იწყება gm-hr.js-ის ჩატვირთვისთანავე (DOMContentLoaded-ის ლოდინის გარეშე) — ~0.2 წმ.
    2) სერვერზე ზედმეტი შემოწმებები აღარ მიდის: დამალულ ჩანართში და როცა /hr-pulse.txt არ შეცვლილა (ბოლო რეალური
@@ -804,7 +804,7 @@ try{if(role==='admin'||role==='manager'){var act=(col.employees||[]).filter(func
 /* 2026-12-10: კიდევ ორი ფილა — „ჩემი განაცხადები“: ჩემს პასუხს ელოდება (შემოთავაზებული პერიოდი, გაცვლაზე თანხმობა); „გრაფიკის მართვა“: შეუვსებელი ღია ცვლები */
 try{r.myapps=(col.applications||[]).filter(function(a){return a.employeeId===me&&a.status==='proposed'}).length+(col.swaps||[]).filter(function(w){return w.status==='awaiting_mate'&&w.toId===me}).length}catch(e){}
 try{if(role==='admin'||role==='manager'){var td=todayISO(),us=null;if(role!=='admin'){us={};(col.employees||[]).forEach(function(e){if(e.managerId===me&&e.unitId)us[e.unitId]=1})}r.openshift=(col.openshift||[]).filter(function(o){return o.status==='open'&&o.date>=td&&(!us||us[o.unitId])}).length}}catch(e){}
-HX=r;return r}
+HX=r;return r}window.__gmHrAll=hrAll;
 var LBX={'ჩემი განაცხადები':'myapps','გრაფიკის მართვა':'openshift'};
 /* 2026-12-10: „20-ზე დაბალი შეფასებები“ — ბოლო 5 დღეში 20-ზე დაბალი შეფასების მქონე თანამშრომლები (იგივე სია, რასაც გვერდი აჩვენებს);
    „კარიერა და ვაკანსიები“ — ახალი, ჯერ განუხილავი განაცხადები. წუთში ერთხელ, მხოლოდ რიცხვი. */
@@ -825,7 +825,7 @@ function paint(){try{
 if(typeof S!=='object'||!S||!S.emp)return;var cu=chat();
 var tc=document.querySelector('.main .topbar .tb-chat');if(tc)set(tc,cu,null);
 if(S.view!=='home')return;
-[].forEach.call(document.querySelectorAll('.employee-home .eh-tile'),function(b){var k=key(b),ic=b.querySelector('.eh-icon'),n=0;
+[].forEach.call(document.querySelectorAll('.employee-home .eh-tile:not(.gm-my)'),function(b){var k=key(b),ic=b.querySelector('.eh-icon'),n=0;
 if(LISTS[k]){load(k);n=C[k]||0}else if(k==='v:workchat'||k==='v:chat'){n=cu}else if(k==='/admin/orders'){loadOrd();if(O){n=(O.t||0)+(O.c||0);cap(b,n?('ასაღები '+(O.t||0)+' · შესაგრ. '+(O.c||0)):'')}}else if(b.classList.contains('gm-need')){var q=b.querySelector('.gm-need-n');n=q?(parseInt(q.textContent,10)||0):0}else if(lbl(b)==='რეიტინგი'){n=rating()}else if(XK[k]){n=+hrAll()[XK[k]]||0}else if(LBX[lbl(b)]){n=+hrAll()[LBX[lbl(b)]]||0}else if(k==='/admin/employee_ratings/2'){rxLow();n=+RX.low||0}else if(k==='/admin/career'){rxCar();n=+RX.car||0}else if(b.getAttribute('data-gt-promo')==='2'){var pq=/\((\d+)\)/.exec(lbl(b));n=pq?+pq[1]:0}
 if(b.__s&&b.__s[0]==='red'){var sq=/\d+/.exec(String(b.__s[1]||'')),sn=sq?+sq[0]:0;if(sn>n)n=sn;if(!n)n='!'}
 set(b,n,ic)})}catch(e){}}
@@ -1074,7 +1074,7 @@ var pend=false;function later(){if(pend)return;pend=true;setTimeout(function(){p
 function start(){/* V27: MutationObserver-ის პასუხი ხატვამდე სრულდება — დაყოვნების გარეშე, რომ დამალული ღილაკი წამითაც არ გამოჩნდეს */try{new MutationObserver(run).observe(document.body,{childList:true,subtree:true})}catch(e){}run();setInterval(run,1500);window.addEventListener('storage',later);window.addEventListener('focus',later)}
 if(document.body)start();else document.addEventListener('DOMContentLoaded',start);
 })();
-;window.gmPers={work:1};/* „გრაფიკი და დრო“ ფილიდან და მენიუდან — პირად სივრცეში (gm-nav.js ამასაც კითხულობს) */
+;window.gmPers={work:1,requests:1,payslip:1,surveys:1,docs:1};/* „გრაფიკი და დრო“ ფილიდან და მენიუდან — პირად სივრცეში (gm-nav.js ამასაც კითხულობს) */
 ;(function(){/* V26 (Claude, 2026-12-08) — ხელფასები: ადმინს შეუძლია დამტკიცებული უწყისის ცალკეული ჩანაწერის შეცვლა („რედ.“).
    - „რედ.“ ღილაკი დამტკიცებულ უწყისზეც ჩანს (მხოლოდ ადმინისტრატორს); შენახვა უწყისს დამტკიცებულად ტოვებს და აუდიტში წერს (payroll.edit).
    - თუ თანამშრომელს ბარათში ტარიფი არ აქვს (0), ზეგანაკვეთური/დამატებითი საათი ჩანაწერში შენახული საათის ტარიფით ითვლება და არა 0-ით.
@@ -2613,4 +2613,40 @@ function install(){try{if(typeof calcRow!=='function'||typeof finRow!=='function
    r.unpaidDays=base+n;r.unpaidDed=Math.min(r2(sal/wd*(base+n)),r2(+r.base||0));return finRow(r)}catch(_){return r}};
  w.__gmAbs=1;calcRow=w;try{window.calcRow=w}catch(_){}return true}catch(_){return false}}
 if(!install()){var k=0,iv=setInterval(function(){if(install()||++k>120)clearInterval(iv)},500)}
+})();
+
+;(function(){/* 2026-12-10: ადმინის (მართვის) მთავარზე „ჩემი გვერდი“ — ჩამოსაშლელი ბლოკი იმავე პირადი ფილებით, რაც თანამშრომელს აქვს.
+   ფილები პირად სივრცეში იხსნება (p:), ზოლზე ჯამური ციფრი ჩანს. მართვის ფილებიდან პირადი ფილები ქრება, რომ ორჯერ არ ჩანდეს. */
+var FK='gm_mine_open';
+var IC={requests:'<rect x="6" y="3" width="12" height="18" rx="3"/><path d="M9 10h6M9 14h4"/>',work:'<path d="M20 10a8 8 0 1 0-2 8M20 3v7h-7M12 7v5l3 2"/>',payslip:'<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 10h18"/>',surveys:'<path d="M21 11a8 8 0 0 1-11 7.4L4 20l1.4-5A8 8 0 1 1 21 11Z"/><path d="m8 11 3 3 5-6"/>',docs:'<path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v10H5a2 2 0 0 1-2-2Z"/><path d="M7 12h10"/>',rate:'<path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1-4.4-4.3 6.1-.9Z"/>',me:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>'};
+var T=[['p:requests','ჩემი განაცხადები','requests','myapps'],['p:work','გრაფიკი და დრო','work',''],['p:payslip','ჩემი ხელფასი','payslip','payslip'],['p:surveys','გამოკითხვა','surveys','sv'],['p:docs','დოკუმენტები','docs','docs'],['@/admin/my_ratings','ჩემი შეფასებები','rate','']];
+function svg(p){return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+p+'</svg>'}
+function isOpen(){try{return localStorage.getItem(FK)==='1'}catch(e){return false}}
+try{var st=document.createElement('style');st.textContent=
+'.gm-mine{max-width:900px;margin:4px auto 18px;border:1px solid var(--line,#e8e3ee);border-radius:18px;background:var(--surface,#fff);overflow:hidden}'+
+'.gm-mine-h{display:flex;align-items:center;gap:12px;width:100%;padding:12px 16px;border:0;background:transparent;color:var(--fg,#1f1b2d);font:inherit;font-weight:700;font-size:16px;cursor:pointer;text-align:left;min-height:60px}'+
+'.gm-mine-i{flex:0 0 auto;width:38px;height:38px;border-radius:11px;display:grid;place-items:center;background:var(--accent-soft,#eeeafb);color:var(--accent,#6d4fd1)}.gm-mine-i svg{width:20px;height:20px}'+
+'.gm-mine-l{flex:1 1 auto}.gm-mine-n{min-width:24px;height:24px;padding:0 7px;box-sizing:border-box;border-radius:12px;background:#dc2626;color:#fff;font:800 12.5px/24px system-ui,sans-serif;text-align:center}.gm-mine-n:empty{display:none}'+
+'.gm-mine-c{color:var(--muted,#8b86a0);font-size:22px;line-height:1;transition:transform .15s}.gm-mine.open .gm-mine-c{transform:rotate(90deg)}'+
+'.gm-mine-t{display:none;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px 10px;padding:6px 10px 16px}.gm-mine.open .gm-mine-t{display:grid}'+
+'@media(min-width:861px){.gm-mine-t{grid-template-columns:repeat(6,minmax(0,1fr))}}'+
+'.gm-mhome .gm-mt>.gm-pin:is([data-k="v:requests"],[data-k="v:payslip"],[data-k="v:work"],[data-k="v:surveys"],[data-k="v:docs"],[data-k$="/admin/my_ratings"]){display:none!important}';
+document.head.appendChild(st)}catch(e){}
+function counts(){var r={},me=S.emp&&S.emp.id,a={};try{a=window.__gmHrAll?window.__gmHrAll():{}}catch(e){}
+ r.myapps=+a.myapps||0;r.payslip=+a.payslip||0;r.docs=+a.docs||0;
+ var sv=0;try{sv=(col.surveys||[]).filter(function(s){return s.status==='active'&&svFor(s,me)&&!svDone(s.id,me)}).length}catch(e){}
+ try{sv+=(col.tests||[]).filter(function(x){return x.status==='active'&&tFor(x,me)&&tWinOpen(x)&&tEmpStatus(x,me).k==='todo'}).length}catch(e){}
+ r.sv=sv;return r}
+function mark(el,n,ic){var t=n>0?(n>99?'99+':String(n)):'';if(t){if(el.getAttribute('data-gm-n')!==t)el.setAttribute('data-gm-n',t);if(ic&&ic.getAttribute('data-n')!==t)ic.setAttribute('data-n',t)}else{el.removeAttribute('data-gm-n');if(ic)ic.removeAttribute('data-n')}}
+function build(h){var w=document.createElement('div');w.className='gm-mine'+(isOpen()?' open':'');
+ w.innerHTML='<button type="button" class="gm-mine-h" aria-expanded="'+(isOpen()?'true':'false')+'"><span class="gm-mine-i">'+svg(IC.me)+'</span><span class="gm-mine-l">ჩემი გვერდი</span><b class="gm-mine-n"></b><span class="gm-mine-c">›</span></button><div class="gm-mine-t">'+
+ T.map(function(t){return '<button type="button" class="eh-tile gm-my" data-go="'+t[0]+'" data-c="'+t[3]+'"><span class="eh-icon">'+svg(IC[t[2]])+'</span><span>'+t[1]+'</span></button>'}).join('')+'</div>';
+ w.addEventListener('click',function(e){var hd=e.target.closest('.gm-mine-h');if(hd){var o=!w.classList.contains('open');w.classList.toggle('open',o);hd.setAttribute('aria-expanded',o?'true':'false');try{localStorage.setItem(FK,o?'1':'0')}catch(x){}return}
+  var b=e.target.closest('.gm-my');if(!b)return;var g=b.getAttribute('data-go');if(g.charAt(0)==='@'){location.href=g.slice(1);return}try{go(g)}catch(x){}});
+ h.insertBefore(w,h.firstChild);return w}
+function tick(){try{if(typeof S!=='object'||!S||!S.emp||S.workspace!=='admin'||S.view!=='home')return;var h=document.querySelector('.main > .gm-mhome');if(!h)return;
+ var w=h.querySelector(':scope > .gm-mine')||build(h),c=counts(),tot=0;
+ [].forEach.call(w.querySelectorAll('.gm-my'),function(b){var k=b.getAttribute('data-c'),n=k?(+c[k]||0):0;tot+=n;mark(b,n,b.querySelector('.eh-icon'))});
+ var nb=w.querySelector('.gm-mine-n'),tt=tot>0?(tot>99?'99+':String(tot)):'';if(nb.textContent!==tt)nb.textContent=tt}catch(e){}}
+setInterval(tick,1500);try{new MutationObserver(function(){var h=document.querySelector('.main > .gm-mhome');if(h&&!h.querySelector(':scope > .gm-mine'))tick()}).observe(document.body,{childList:true,subtree:true})}catch(e){}tick();
 })();
