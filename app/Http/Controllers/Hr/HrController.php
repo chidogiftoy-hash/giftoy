@@ -133,6 +133,29 @@ class HrController extends Controller
             return $this->refuse(500, 'HR-ის მონაცემების ჩატვირთვა ან შენახვა ვერ მოხერხდა. სცადეთ ხელახლა.');
         }
 
+        // 2026-12-10 ჩატის გამოყოფა, ნაბიჯი 2: ახალი/შეცვლილი ჩატის შეტყობინება იწერება ცალკე ცხრილშიც (hr_chat_messages).
+        // ჩატი ისევ HR-ის ფაილიდან მუშაობს; აქ შეცდომა შენახვას არ აჩერებს.
+        if (!$read && $workspace && $result['status'] < 400) {
+            try {
+                $gmEdits = json_decode((string) $body, false);
+                if (is_array($gmEdits)) {
+                    foreach ($gmEdits as $gmE) {
+                        if (!is_array($gmE) || count($gmE) !== 4 || !in_array($gmE[0], ['igmsg', 'chatmsg'], true) || !is_string($gmE[1])) { continue; }
+                        $gmR = $gmE[3];
+                        if ($gmR === null) { \Illuminate\Support\Facades\DB::table('hr_chat_messages')->where('id', $gmE[1])->delete(); continue; }
+                        if (!is_object($gmR)) { continue; }
+                        \Illuminate\Support\Facades\DB::table('hr_chat_messages')->updateOrInsert(['id' => $gmE[1]], [
+                            'kind' => $gmE[0] === 'igmsg' ? 'ig' : 'conv', 'unit' => $gmR->unit ?? null, 'chat_id' => $gmR->chatId ?? null, 'conv_id' => $gmR->convId ?? null,
+                            'by_emp' => $gmR->byEmp ?? null, 'sent_at' => (string) ($gmR->at ?? ''),
+                            'payload' => json_encode($gmR, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRESERVE_ZERO_FRACTION),
+                        ]);
+                    }
+                }
+            } catch (Throwable $e) {
+                report($e);
+            }
+        }
+
         // ცვლილების სიგნალი: ბრაუზერები ამ პატარა სტატიკურ ფაილს ხშირად ამოწმებენ (PHP-ის გარეშე)
         // და მონაცემებს მხოლოდ მაშინ ტვირთავენ, როცა ის შეიცვალა — ჩატი თითქმის მყისიერად ახლდება.
         if (!$read && $result['status'] < 400) {
