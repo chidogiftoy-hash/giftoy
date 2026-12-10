@@ -2754,3 +2754,36 @@ document.addEventListener('focusout',function(){[100,400].forEach(function(d){se
 try{new MutationObserver(function(){var g=document.querySelector('.igf');if((g&&g!==cur)||(!g&&cur))fit()}).observe(document.body,{childList:true,subtree:true})}catch(e){}
 setInterval(fit,700);fit();
 })();
+
+;(function(){/* 2026-12-11: სამსახურებრივი ჩატი —
+   1) ჩატის „უკან“ ტელეფონზე ერთი ნაბიჯით ბრუნდება (საუბრიდან ჩატების სიაში და არა მთავარ გვერდზე);
+   2) ჩატების სიაში „საკითხები“ → „დასრულებული“, „მიმოწერები“ → „მიმდინარე“ (დასრულებული — მხოლოდ ადმინს/ხელმძღვანელს);
+   3) მთავარ გვერდზე ჩატის წესი. */
+if(window.__gmChat3)return;window.__gmChat3=1;
+function boss(){try{return S.workspace==='admin'||(S.me&&S.me.role==='admin')}catch(e){return false}}
+function hook(){try{if(typeof GWC!=='object'||!GWC||typeof GWC.backToChats!=='function'||GWC.__gmBk1)return!!(GWC&&GWC.__gmBk1);var o=GWC.backToChats;GWC.__gmBk1=1;
+ GWC.backToChats=function(){try{if(window.innerWidth<1000&&S._chIntra&&!S._chPage){window.__gmList=true;S._chId=null;render();return}}catch(e){}return o.apply(this,arguments)};return true}catch(e){return false}}
+if(!hook()){var n=0,iv=setInterval(function(){if(hook()||++n>60)clearInterval(iv)},250)}
+var st=document.createElement('style');
+st.textContent='.gm-chrule{margin:0 0 14px;padding:14px 16px;border-radius:16px;background:linear-gradient(135deg,#f3eefc,#eaf6f1);border:1px solid #e0d6f5;color:#2a2345;box-shadow:0 4px 14px rgba(75,52,201,.08)}'+
+ '.gm-chrule b{display:flex;align-items:center;gap:8px;font-size:15.5px;font-weight:900;color:#4b34c9;margin:0 0 8px}'+
+ '.gm-chrule p{display:flex;gap:10px;align-items:flex-start;margin:6px 0 0;font-size:14.5px;line-height:1.45;font-weight:600}'+
+ '.gm-chrule p span{flex:0 0 auto;font-size:17px;line-height:1.3}'+
+ '.gm-msl button.gm-msconv.gm-only{grid-column:1/-1}';
+document.head.appendChild(st);
+var ICK='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8 12.5 2.8 2.8L16.5 9.5"/></svg>';
+function fix(){try{
+ [].forEach.call(document.querySelectorAll('.gm-msl .gm-msiss:not([data-gm3])'),function(b){b.setAttribute('data-gm3','1');
+  if(!boss()){b.style.display='none';var c=b.parentNode&&b.parentNode.querySelector('.gm-msconv');if(c)c.classList.add('gm-only');return}
+  b.innerHTML=ICK+'<span>დასრულებული</span>';b.setAttribute('aria-label','დასრულებული მიმოწერები');
+  b.style.setProperty('background','#f1eef6','important');b.style.setProperty('color','#5b4b72','important')});
+ [].forEach.call(document.querySelectorAll('.gm-msl .gm-msconv:not([data-gm3])'),function(b){b.setAttribute('data-gm3','1');var s=b.querySelector('span');if(s)s.textContent='მიმდინარე';b.setAttribute('aria-label','მიმდინარე მიმოწერები')});
+ if(typeof S==='object'&&S&&S.view==='workchat'&&!S._chPage){var cards=document.querySelector('.ci-pad > .ci-cards');
+  if(cards&&!cards.parentNode.querySelector('.gm-chrule')){var r=document.createElement('div');r.className='gm-chrule';
+   r.innerHTML='<b>📌 ჩატის წესი</b><p><span>💼</span>ჩატი გამოიყენება მხოლოდ სამსახურებრივი საკითხებისთვის.</p><p><span>👁️</span>მიმოწერას ხედავს ადმინისტრაცია და აკონტროლებს საკითხებსა და შეტყობინებებს.</p>';
+   cards.parentNode.insertBefore(r,cards)}}}catch(e){}}
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('.gm-msl .gm-msiss[data-gm3]');if(!b||!boss())return;
+ e.preventDefault();e.stopImmediatePropagation();try{S._chIntra=false;S._chId=null;S._chPage='msg';S._chTab='arch';window.__gmEmpOld=true;render()}catch(x){}},true);
+try{new MutationObserver(function(){fix()}).observe(document.body,{childList:true,subtree:true})}catch(e){}
+setInterval(fix,1500);fix();
+})();
