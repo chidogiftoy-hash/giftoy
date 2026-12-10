@@ -2504,3 +2504,33 @@ install();
   return okR&&okS}
  if(!install()){var n=0,t=setInterval(function(){if(install()||++n>200)clearInterval(t)},300)}
 })();
+
+;(function(){/* V85 (2026-12-10): გრაფიკის ხელით შეცვლას დასვენების წესი (შრ. კოდ. მუხ. 24) აღარ ბლოკავს.
+   აქამდე ცვლა არ ინახებოდა, თუ წინა ან შემდეგ ცვლამდე 12 საათზე ნაკლები რჩებოდა, ან 7 დღე ზედიზედ გამოდიოდა, და ეკრანზე მხოლოდ
+   „ცვლა ვერ შეინახა — სცადეთ თავიდან" ჩანდა. ახლა ცვლა ინახება, წესის დარღვევა კი გაფრთხილებად იწერება.
+   წესის შემოწმება (restIssues) სხვაგან უცვლელია: გაცვლის, ჩანაცვლების გეგმისა და კვირის გამეორების გაფრთხილებები ისევ მუშაობს.
+   თუ ცვლა სხვა მიზეზით არ შეინახა (დაფარვის წესი, უფლება, კავშირი), ეკრანზე ზუსტად ის მიზეზი იწერება. */
+ if(window.__gmNrInst)return;
+ var _ri=null,t0=Date.now();
+ function note(m,ms){try{toast(m);clearTimeout(toast.t);toast.t=setTimeout(function(){try{S.toast=null;render()}catch(e){}},ms)}catch(e){}}
+ function ready(){try{return typeof restIssues==='function'&&typeof setShift==='function'&&typeof window.gmSetShift==='function'&&typeof shiftAt==='function'&&typeof col==='object'&&col&&document.readyState!=='loading'}catch(e){return false}}
+ function install(){if(!ready()||(document.readyState!=='complete'&&Date.now()-t0<8000)){setTimeout(install,300);return}if(window.__gmNrInst)return;window.__gmNrInst=1;
+  /* ხელით ჩაწერა (setShift) წესს მესამე არგუმენტის შემდეგ არაფერს აწვდის; ყველა სხვა შემოწმება მეოთხე არგუმენტით (გეგმით) იძახებს */
+  _ri=restIssues;var ri=function(empId,d,sid,override){if(override===undefined)return [];return _ri.apply(this,arguments)};ri.__gm=1;ri.__gmNr=1;window.restIssues=ri;try{restIssues=ri}catch(e){}
+  var g=async function(id,d,sid){try{if(d<gmEditFrom()){closeModal();toast('წინა თვე არ იცვლება');return}closeModal();
+    var warn=[];try{if(sid)warn=_ri(id,d,sid,{})||[]}catch(e){}
+    try{S.toast=null}catch(e){}
+    await setShift(id,d,sid);
+    var why='';try{why=S.toast?String(S.toast):''}catch(e){}
+    /* ერთ დღეზე რამდენიმე ერთნაირი ჩანაწერი (დუბლიკატი) თუა — ამ დღისთვის მხოლოდ არჩეული რჩება */
+    var same=function(){return (col.shifts||[]).filter(function(x){return x.employeeId===id&&x.date===d})};
+    var keep=sid?shiftAt(id,d):null,extra=same().filter(function(x){return !keep||x.id!==keep.id});
+    for(var qi=0;qi<extra.length;qi++){try{await dbDel('shifts',extra[qi].id)}catch(x){}}
+    var left=same(),ok=sid?(left.length===1&&left[0].scheduleId===sid):left.length===0;
+    if(!ok){note(why&&!/^⚠/.test(why)?'ცვლა არ შეიცვალა — '+why:'ცვლა ვერ შეინახა — სცადეთ თავიდან',7000);return}
+    window.__gmFlash={k:id+'|'+d,t:Date.now()};var m=sid?'ცვლა შეინახა':'დასვენება მიეთითა';
+    if(warn.length)note(m+' · ⚠ დასვენების წესი (შრ. კოდ. მუხ. 24): '+warn[0]+(warn.length>1?' · '+warn[1]:''),9000);else toast(m);
+    render()}catch(e){}};
+  g.__gm=1;g.__gmNr=1;window.gmSetShift=g;try{gmSetShift=g}catch(e){}}
+ install();
+})();
