@@ -47,7 +47,7 @@
   function toAnchor(a) {
     if (!a) return;
     var c = d.querySelector('.mobile-orders .order-card-new[data-gm-i="' + a.i + '"]'); if (!c) return;
-    var dy = c.getBoundingClientRect().top - a.top; if (Math.abs(dy) > 1) window.scrollBy(0, dy);
+    var dy = c.getBoundingClientRect().top - a.top; if (Math.abs(dy) > 1) window.scrollTo({ top: window.scrollY + dy, behavior: 'instant' }); // საიტზე smooth სქროლია — აქ მყისიერად
   }
   function savePos() {
     var a = anchor(), i = a ? a.i : 1;
@@ -92,7 +92,7 @@
         if (!doc.querySelector('.mobile-orders') && !doc.querySelector('#orderTable')) throw 0;
         window.__gmPart = null;
         swap('.mobile-orders', doc); swap('#orderTable tbody', doc);
-        if (an) toAnchor(an); else if (Math.abs(window.scrollY - y) > 2) window.scrollTo(0, y);
+        if (an) toAnchor(an); else if (Math.abs(window.scrollY - y) > 2) window.scrollTo({ top: y, behavior: 'instant' });
         try { window.dispatchEvent(new Event('scroll')); } catch (e) {}
         busy = false;
         sig(function (j) { if (j) { lastSig = j.sig; since = j.now; } });

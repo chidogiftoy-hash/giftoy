@@ -2183,7 +2183,7 @@ width="12px" height="12px" viewBox="0 0 64 64" enable-background="new 0 0 64 64"
 @endsection
 
 @push('js')
-<script src="/gm-order-live.js?v=3"></script>
+<script src="/gm-order-live.js?v=4"></script>
 
 {{-- 2026-12-10: html5-qrcode აქ არ გამოიყენებოდა (სკანერი BarcodeDetector / ZXing / giftoy-scanner-ია) — აღარ იტვირთება --}}
 
