@@ -1894,3 +1894,22 @@ window.__gtCats=function(){ if(window.__gtCatMap) return window.__gtCatMap; var 
   home();
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',kids);else kids();
 })();
+
+;(function(){/* 2026-12-11: ქვედა მენიუ (.mobile-bottom-nav) iPhone-ზე (iOS 26 Safari) სქროლვისას შუა ეკრანზე ადიოდა.
+   Safari-ის ცნობილი ხარვეზი: კლავიატურის დახურვის შემდეგ ხილული ეკრანის ათვლა (visualViewport) ადგილზე აღარ ბრუნდება.
+   აქ მენიუ ყოველ კადრში ხილული ეკრანის ქვედა კიდეს ებმის, კლავიატურის დახურვისას კი ათვლა თავიდან სწორდება. */
+if(window.__gtNavFix)return;window.__gtNavFix=1;
+var vv=window.visualViewport;if(!vv)return;
+var last=null,raf=0;
+function nav(){return document.querySelector('.mobile-bottom-nav')}
+function kbd(){var a=document.activeElement;return !!(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&vv.height<window.innerHeight-120)}
+function place(){raf=0;var n=nav();if(!n||window.innerWidth>=992)return;
+ var d=kbd()?0:Math.round(vv.offsetTop+vv.height-window.innerHeight);if(Math.abs(d)<2)d=0;
+ if(d!==last){last=d;n.style.setProperty('transform','translate3d(0,'+d+'px,0)','important');n.style.setProperty('-webkit-transform','translate3d(0,'+d+'px,0)','important')}}
+function soon(){if(!raf)raf=requestAnimationFrame(place)}
+vv.addEventListener('resize',soon);vv.addEventListener('scroll',soon);addEventListener('scroll',soon,{passive:true});addEventListener('resize',soon);
+addEventListener('touchend',function(){setTimeout(soon,50);setTimeout(soon,350)},{passive:true});
+document.addEventListener('focusout',function(e){var t=e.target;if(!t||!/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))return;
+ setTimeout(function(){try{var y=window.scrollY;window.scrollTo(window.scrollX,y+1);window.scrollTo(window.scrollX,y)}catch(x){}soon()},250);setTimeout(soon,700)},true);
+addEventListener('pageshow',soon);setInterval(place,1000);soon();
+})();
