@@ -223,7 +223,10 @@ Route::any('/hr/{path?}', [HrController::class, 'handle'])
     $lastIds = \App\Models\TicketMessage::whereIn('ticket_id', $ids)->selectRaw('MAX(id) as id')->groupBy('ticket_id')->pluck('id');
     $msgs = \App\Models\TicketMessage::whereIn('id', $firstIds->merge($lastIds)->unique())->with('user.stock')->get()->groupBy('ticket_id');
     $unread = \Illuminate\Support\Facades\DB::table('ticket_users')->whereIn('ticket_id', $ids)->where('user_id', $me->id)->where('is_unread', 1)->pluck('ticket_id')->flip();
-    $rows = $tickets->map(function ($t) use ($msgs, $unread, $labels) {
+    // 2026-12-10: თანამშრომელს ადმინისტრატორის სახელის ნაცვლად „ადმინისტრატორი“ ჩანს
+    $gmEmpView = $me->hasRole('თანამშრომელი') || $me->hasRole('საწყობის თანამშრომელი');
+    $gmAdm = fn ($u) => $gmEmpView && $u && $u->id !== $me->id && $u->hasRole('ადმინისტრატორი');
+    $rows = $tickets->map(function ($t) use ($msgs, $unread, $labels, $gmAdm) {
         $m = ($msgs[$t->id] ?? collect())->sortBy('id');
         $first = $m->first(); $last = $m->last();
         return [
@@ -232,8 +235,8 @@ Route::any('/hr/{path?}', [HrController::class, 'handle'])
             'status' => $t->status,
             'statusLabel' => $labels[$t->status] ?? $t->status,
             'priority' => $t->priority,
-            'sender' => $first?->user?->full_name ?? '',
-            'place' => $first?->user?->stock?->address ?? '',
+            'sender' => $gmAdm($first?->user) ? 'ადმინისტრატორი' : ($first?->user?->full_name ?? ''),
+            'place' => $gmAdm($first?->user) ? '' : ($first?->user?->stock?->address ?? ''),
             'last' => \Illuminate\Support\Str::words(strip_tags((string) ($last?->message ?? '')), 12, '…'),
             'at' => optional($last?->created_at ?? $t->updated_at ?? $t->created_at)->toIso8601String(),
             'unread' => isset($unread[$t->id]),
@@ -282,18 +285,20 @@ Route::any('/hr/{path?}', [HrController::class, 'handle'])
         if ($one && !$tickets->contains('id', $one)) { $tickets = $tickets->concat($base()->where('tickets.id', $one)->get()); }
         $unread = \Illuminate\Support\Facades\DB::table('ticket_users')->whereIn('ticket_id', $tickets->pluck('id'))->where('user_id', $me->id)->where('is_unread', 1)->pluck('ticket_id')->flip();
         $iso = fn ($d) => $d ? \Carbon\Carbon::parse($d)->toIso8601String() : null;
-        $issues = $tickets->map(function ($t) use ($iso, $unread) {
+        // 2026-12-10: თანამშრომელს ადმინისტრატორის სახელი/ტელეფონი/მისამართი არ ეჩვენება — „ადმინისტრატორი“
+        $adm = fn ($u) => $emp && $u && $u->id !== $me->id && $u->hasRole('ადმინისტრატორი');
+        $issues = $tickets->map(function ($t) use ($iso, $unread, $adm) {
             return [
                 'id' => $t->id,
                 'title' => $t->subject_id ? ($t->subject?->title ?? $t->title) : $t->title,
                 'status' => $t->status, 'priority' => $t->priority, 'communication' => $t->communication, 'phone' => $t->phone,
                 'createdAt' => $iso($t->created_at), 'unread' => isset($unread[$t->id]),
-                'users' => $t->users->map(fn ($u) => ['id' => $u->id, 'name' => $u->full_name])->values(),
+                'users' => $t->users->map(fn ($u) => ['id' => $u->id, 'name' => $adm($u) ? 'ადმინისტრატორი' : $u->full_name])->values(),
                 'messages' => $t->ticket_messages->sortBy('id')->map(fn ($m) => [
-                    'uid' => $m->user_id, 'name' => $m->user?->full_name ?? '—', 'tel' => $m->user?->tel ?? '',
-                    'place' => $m->user?->stock?->address ?? '', 'text' => (string) $m->message, 'image' => (bool) $m->image, 'img' => $m->image ? '/storage/' . ltrim($m->image, '/') : null, 'at' => $iso($m->created_at),
+                    'uid' => $m->user_id, 'name' => $adm($m->user) ? 'ადმინისტრატორი' : ($m->user?->full_name ?? '—'), 'tel' => $adm($m->user) ? '' : ($m->user?->tel ?? ''),
+                    'place' => $adm($m->user) ? '' : ($m->user?->stock?->address ?? ''), 'text' => (string) $m->message, 'image' => (bool) $m->image, 'img' => $m->image ? '/storage/' . ltrim($m->image, '/') : null, 'at' => $iso($m->created_at),
                 ])->values(),
-                'logs' => $t->ticket_status_logs->sortBy('id')->map(fn ($l) => ['status' => $l->status, 'uid' => $l->user_id, 'name' => $l->user?->full_name ?? '', 'at' => $iso($l->created_at)])->values(),
+                'logs' => $t->ticket_status_logs->sortBy('id')->map(fn ($l) => ['status' => $l->status, 'uid' => $l->user_id, 'name' => $adm($l->user) ? 'ადმინისტრატორი' : ($l->user?->full_name ?? ''), 'at' => $iso($l->created_at)])->values(),
             ];
         })->values();
         $users = $emp ? [] : \App\Models\User::role([2, 5, 7, 8, 9])->with('stock')->get()->map(fn ($u) => ['id' => $u->id, 'name' => $u->full_name, 'tel' => $u->tel ?? '', 'place' => $u->stock?->address ?? ''])->values();

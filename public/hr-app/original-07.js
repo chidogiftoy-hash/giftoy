@@ -900,7 +900,10 @@ function chatIntraView(){const unit=chatIgUnit();const adminU=igAdminActor();con
   const isMember=members.some(e=>e.id===S.emp.id);const canPost=isMember||adminU;
   if(msgs.length){setTimeout(()=>{try{const k='ig_'+unit;const last=msgs[msgs.length-1].at;const r=byId('chatread','ig_'+unit+'_'+(S.me?S.me.id:''));if(!r||r.at<last)dbSet('chatread','ig_'+unit+'_'+(S.me?S.me.id:''),{userId:(S.me?S.me.id:''),at:last})}catch(e){}},700)}
   const head=`<div class="ig-head">${chatUnitLogo(unit)}<div class="ig-h-t"><b>${esc(chatUnitName(unit))} — შიდა ჯგუფი</b><div class="small muted">${members.length} თანამშრომელი · 👑 ხელმძღვანელობა</div></div></div>`;
-  const chips=`<details class="ig-mem"><summary>👥 ჯგუფის წევრები (${members.length+(igMgmt(unit).length||1)})</summary><div class="ig-mem-l">${members.map(e=>`<span class="ig-chip">${empFace(e,24)}${esc(empName(e))}</span>`).join('')}${igMgmt(unit).map(e=>`<span class="ig-chip adm">👑 ${esc(empName(e))}</span>`).join('')||'<span class="ig-chip adm">🛠 ხელმძღვანელობა</span>'}</div></details>`;
+  /* 2026-12-10: თანამშრომლის ხედში ადმინისტრატორის როლის მქონეთა სახელები არ ჩანს — ერთი „ადმინისტრატორი“ */
+  const _mg=igMgmt(unit),_admIds=new Set((col.users||[]).filter(u=>u.role==='admin'&&u.active!==false).map(u=>u.employeeId)),_hide=S.workspace!=='admin',_shown=_mg.filter(e=>!(_hide&&_admIds.has(e.id))),_hasAdm=_hide&&_mg.some(e=>_admIds.has(e.id));
+  const _mgChips=_shown.map(e=>`<span class="ig-chip adm">👑 ${esc(empName(e))}</span>`).join('')+(_hasAdm?'<span class="ig-chip adm">👑 ადმინისტრატორი</span>':'');
+  const chips=`<details class="ig-mem"><summary>👥 ჯგუფის წევრები (${members.length+(_shown.length+(_hasAdm?1:0)||1)})</summary><div class="ig-mem-l">${members.map(e=>`<span class="ig-chip">${empFace(e,24)}${esc(empName(e))}</span>`).join('')}${_mgChips||'<span class="ig-chip adm">🛠 ხელმძღვანელობა</span>'}</div></details>`;
   const _f=true;
   const thread=`<div class="ig-thread${_f?' igf-thread':''}">${_f?igThreadHtml(msgs):(msgs.length?msgs.map(igBubble).join(''):'<div class="small muted ig-empty">ჯერ წერილი არ არის — დაიწყე საუბარი 👋</div>')}</div>`;
   const compose=canPost?(_f
