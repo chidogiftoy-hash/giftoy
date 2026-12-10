@@ -801,7 +801,11 @@ try{if(role==='admin'){var pm=PC.prev();r.payroll=pm>=PC.START?PC.stat(pm).dis:0
 try{r.reg=(col[ 'registrations' ]||[]).filter(function(x){return x.status==='pending'}).length}catch(e){}
 try{if(role==='admin'||role==='manager'){var act=(col.employees||[]).filter(function(e){return ['active','decret'].indexOf(e.status)>-1});var all=role==='admin'?act:act.filter(function(e){return e.managerId===me});
   r.board=bdRows(all,todayISO()).filter(function(x){return x.g==='late'||x.g==='absent'}).length}}catch(e){}
+/* 2026-12-10: კიდევ ორი ფილა — „ჩემი განაცხადები“: ჩემს პასუხს ელოდება (შემოთავაზებული პერიოდი, გაცვლაზე თანხმობა); „გრაფიკის მართვა“: შეუვსებელი ღია ცვლები */
+try{r.myapps=(col.applications||[]).filter(function(a){return a.employeeId===me&&a.status==='proposed'}).length+(col.swaps||[]).filter(function(w){return w.status==='awaiting_mate'&&w.toId===me}).length}catch(e){}
+try{if(role==='admin'||role==='manager'){var td=todayISO(),us=null;if(role!=='admin'){us={};(col.employees||[]).forEach(function(e){if(e.managerId===me&&e.unitId)us[e.unitId]=1})}r.openshift=(col.openshift||[]).filter(function(o){return o.status==='open'&&o.date>=td&&(!us||us[o.unitId])}).length}}catch(e){}
 HX=r;return r}
+var LBX={'ჩემი განაცხადები':'myapps','გრაფიკის მართვა':'openshift'};
 function key(b){var k=b.getAttribute('data-k')||'';if(k.indexOf('v:')===0)return k;if(k){try{return new URL(k,location.origin).pathname.replace(/\/$/,'')}catch(e){return k}}
 var m=/go\('([^']+)'\)/.exec(b.getAttribute('onclick')||'');return m?'v:'+m[1]:''}
 function paint(){try{
@@ -809,7 +813,7 @@ if(typeof S!=='object'||!S||!S.emp)return;var cu=chat();
 var tc=document.querySelector('.main .topbar .tb-chat');if(tc)set(tc,cu,null);
 if(S.view!=='home')return;
 [].forEach.call(document.querySelectorAll('.employee-home .eh-tile'),function(b){var k=key(b),ic=b.querySelector('.eh-icon'),n=0;
-if(LISTS[k]){load(k);n=C[k]||0}else if(k==='v:workchat'||k==='v:chat'){n=cu}else if(k==='/admin/orders'){loadOrd();if(O){n=(O.t||0)+(O.c||0);cap(b,n?('ასაღები '+(O.t||0)+' · შესაგრ. '+(O.c||0)):'')}}else if(b.classList.contains('gm-need')){var q=b.querySelector('.gm-need-n');n=q?(parseInt(q.textContent,10)||0):0}else if(lbl(b)==='რეიტინგი'){n=rating()}else if(XK[k]){n=+hrAll()[XK[k]]||0}else if(b.getAttribute('data-gt-promo')==='2'){var pq=/\((\d+)\)/.exec(lbl(b));n=pq?+pq[1]:0}
+if(LISTS[k]){load(k);n=C[k]||0}else if(k==='v:workchat'||k==='v:chat'){n=cu}else if(k==='/admin/orders'){loadOrd();if(O){n=(O.t||0)+(O.c||0);cap(b,n?('ასაღები '+(O.t||0)+' · შესაგრ. '+(O.c||0)):'')}}else if(b.classList.contains('gm-need')){var q=b.querySelector('.gm-need-n');n=q?(parseInt(q.textContent,10)||0):0}else if(lbl(b)==='რეიტინგი'){n=rating()}else if(XK[k]){n=+hrAll()[XK[k]]||0}else if(LBX[lbl(b)]){n=+hrAll()[LBX[lbl(b)]]||0}else if(b.getAttribute('data-gt-promo')==='2'){var pq=/\((\d+)\)/.exec(lbl(b));n=pq?+pq[1]:0}
 if(b.__s&&b.__s[0]==='red'){var sq=/\d+/.exec(String(b.__s[1]||'')),sn=sq?+sq[0]:0;if(sn>n)n=sn;if(!n)n='!'}
 set(b,n,ic)})}catch(e){}}
 window.__gmCnt=paint;setInterval(paint,1500);paint();

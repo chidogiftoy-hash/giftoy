@@ -123,9 +123,13 @@ class HrController extends Controller
             }
             $result = $call($method, $path, $forwardQuery, $headers, $body);
             if ($read && $workspace && $result['status'] === 200) {
-                $result['body'] = HrMedia::shrink($this->gmChatMerge((string) $result['body'], (string) HrDirectory::employeeId($user)));
+                // სისწრაფე (2026-12-10): მსუბუქ და პერიოდის პასუხში ჩატის დამატება ხდება gmSlice-ის შიგნით (ერთი წაკითხვით),
+                // ფოტოების შემოკლება კი უკვე შემცირებულ პასუხზე.
                 if ($gmLite || $gmPeriod) {
                     $result = $this->gmSlice($result, (string) HrDirectory::employeeId($user), $gmLite ? now('Asia/Tbilisi')->subMonthNoOverflow()->startOfMonth()->toDateString() : $gmFrom, $gmPeriod ? $gmTo : null);
+                    $result['body'] = HrMedia::shrink((string) $result['body']);
+                } else {
+                    $result['body'] = HrMedia::shrink($this->gmChatMerge((string) $result['body'], (string) HrDirectory::employeeId($user)));
                 }
             }
         } catch (Throwable $e) {
@@ -212,6 +216,7 @@ if (is_string($result["body"])) { $result["body"] = preg_replace_callback("#([A-
             return is_string($d) ? substr($d, 0, 10) : '';
         };
         if ($to === null) {
+            try { $this->gmChatMergeData($data, $employeeId); } catch (Throwable $e) { report($e); }
             foreach (self::GM_DATED as $t) {
                 if (!isset($data->$t) || !is_array($data->$t)) { continue; }
                 $data->$t = array_values(array_filter($data->$t, function ($r) use ($day, $from) { $d = $day($r); return $d === '' || $d >= $from; }));
@@ -247,37 +252,9 @@ if (is_string($result["body"])) { $result["body"] = preg_replace_callback("#([A-
                 return $body;
             }
             $data = json_decode($body, false);
-            if (!is_object($data) || !is_array($data->users ?? null) || !is_array($data->employees ?? null)) {
+            if (!is_object($data) || !$this->gmChatMergeData($data, $employeeId)) {
                 return $body;
             }
-            $me = null;
-            foreach ($data->users as $u) { if (is_object($u) && ($u->employeeId ?? null) === $employeeId && ($u->active ?? true) !== false) { $me = $u; break; } }
-            if (!$me) { return $body; }
-            $unit = null;
-            foreach ($data->employees as $e) { if (is_object($e) && ($e->id ?? null) === $employeeId) { $unit = $e->unitId ?? null; break; } }
-            $convs = [];
-            foreach ((is_array($data->chatconv ?? null) ? $data->chatconv : []) as $c) { if (is_object($c) && isset($c->id)) { $convs[] = (string) $c->id; } }
-            $have = [];
-            foreach (['igmsg', 'chatmsg'] as $t) {
-                if (!is_array($data->$t ?? null)) { $data->$t = []; }
-                foreach ($data->$t as $r) { if (is_object($r) && isset($r->id)) { $have[(string) $r->id] = true; } }
-            }
-            $rows = \Illuminate\Support\Facades\DB::table('hr_chat_messages')->where(function ($q) use ($me, $unit, $convs) {
-                $q->where(function ($a) use ($me, $unit) {
-                    $a->where('kind', 'ig');
-                    if (($me->role ?? 'employee') === 'employee') { $a->where('unit', (string) $unit)->whereNotNull('unit'); }
-                });
-                if ($convs) { $q->orWhere(function ($b) use ($convs) { $b->where('kind', 'conv')->whereIn('conv_id', $convs); }); }
-            })->orderBy('sent_at')->get(['id', 'kind', 'payload']);
-            $added = 0;
-            foreach ($rows as $row) {
-                if (isset($have[$row->id])) { continue; }
-                $obj = json_decode((string) $row->payload, false);
-                if (!is_object($obj)) { continue; }
-                if ($row->kind === 'ig') { $data->igmsg[] = $obj; } else { $data->chatmsg[] = $obj; }
-                $added++;
-            }
-            if (!$added) { return $body; }
             $out = json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRESERVE_ZERO_FRACTION);
 
             return is_string($out) ? $out : $body;
@@ -286,6 +263,44 @@ if (is_string($result["body"])) { $result["body"] = preg_replace_callback("#([A-
 
             return $body;
         }
+    }
+
+    // აბრუნებს დამატებული შეტყობინებების რაოდენობას; $data იცვლება ადგილზე.
+    private function gmChatMergeData(\stdClass $data, string $employeeId): int
+    {
+        if ($employeeId === '' || !is_array($data->users ?? null) || !is_array($data->employees ?? null)) {
+            return 0;
+        }
+        $me = null;
+        foreach ($data->users as $u) { if (is_object($u) && ($u->employeeId ?? null) === $employeeId && ($u->active ?? true) !== false) { $me = $u; break; } }
+        if (!$me) { return 0; }
+        $unit = null;
+        foreach ($data->employees as $e) { if (is_object($e) && ($e->id ?? null) === $employeeId) { $unit = $e->unitId ?? null; break; } }
+        $convs = [];
+        foreach ((is_array($data->chatconv ?? null) ? $data->chatconv : []) as $c) { if (is_object($c) && isset($c->id)) { $convs[] = (string) $c->id; } }
+        $rows = \Illuminate\Support\Facades\DB::table('hr_chat_messages')->where(function ($q) use ($me, $unit, $convs) {
+            $q->where(function ($a) use ($me, $unit) {
+                $a->where('kind', 'ig');
+                if (($me->role ?? 'employee') === 'employee') { $a->where('unit', (string) $unit)->whereNotNull('unit'); }
+            });
+            if ($convs) { $q->orWhere(function ($b) use ($convs) { $b->where('kind', 'conv')->whereIn('conv_id', $convs); }); }
+        })->orderBy('sent_at')->get(['id', 'kind', 'payload']);
+        if (!count($rows)) { return 0; }
+        $have = [];
+        foreach (['igmsg', 'chatmsg'] as $t) {
+            if (!is_array($data->$t ?? null)) { $data->$t = []; }
+            foreach ($data->$t as $r) { if (is_object($r) && isset($r->id)) { $have[(string) $r->id] = true; } }
+        }
+        $added = 0;
+        foreach ($rows as $row) {
+            if (isset($have[$row->id])) { continue; }
+            $obj = json_decode((string) $row->payload, false);
+            if (!is_object($obj)) { continue; }
+            if ($row->kind === 'ig') { $data->igmsg[] = $obj; } else { $data->chatmsg[] = $obj; }
+            $added++;
+        }
+
+        return $added;
     }
 
     // ძრავის წესების ასლი (simulation-access.mjs: simulationVisible): ადმინი — ყველაფერი; მენეჯერი — საკუთარი და გუნდის;
