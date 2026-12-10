@@ -246,6 +246,14 @@ Route::any('/hr/{path?}', [HrController::class, 'handle'])
 // წაკითხვა და ჩაწერა იმავე წესებით და იმავე მოქმედებებით, რაც საკითხების გვერდზეა (AdminTicketController).
 \Illuminate\Support\Facades\Route::middleware('auth')->prefix('gm-tickets')->group(function () {
     $isEmp = fn ($u) => $u->hasRole('თანამშრომელი') || $u->hasRole('საწყობის თანამშრომელი');
+    // 2026-12-10: SMS-ის შეცდომა (მომწოდებელი არ პასუხობს) საკითხის რეგისტრაციას აღარ აწყვეტინებს — იწერება ლოგში
+    $sms = fn () => new class extends \App\Services\MessageService {
+        public function sms($destination, $text)
+        {
+            try { return parent::sms($destination, $text); }
+            catch (\Throwable $e) { \Illuminate\Support\Facades\Log::warning('gm-tickets sms: ' . $e->getMessage()); return null; }
+        }
+    };
     $guard = function ($ticket, $me) use ($isEmp) {
         if ($isEmp($me) && !$ticket->users()->where('users.id', $me->id)->exists()) { abort(403); }
     };
@@ -299,7 +307,7 @@ Route::any('/hr/{path?}', [HrController::class, 'handle'])
         ])->header('Cache-Control', 'private, no-store');
     });
 
-    \Illuminate\Support\Facades\Route::post('/create', function (\Illuminate\Http\Request $request) use ($upload) {
+    \Illuminate\Support\Facades\Route::post('/create', function (\Illuminate\Http\Request $request) use ($upload, $sms) {
         $request->validate(['message' => 'required|string|max:5000', 'type' => 'required|string|max:200', 'urgent' => 'nullable|boolean', 'image' => 'nullable|string']);
         $me = $request->user();
         $subject = \App\Models\TicketSubject::where('title', $request->input('type'))->first();
@@ -314,7 +322,8 @@ Route::any('/hr/{path?}', [HrController::class, 'handle'])
         ], [], array_filter(['image' => $upload($request->input('image'))]));
         $inner->setUserResolver(fn () => $me);
         $bug = $request->input('type') === \App\Models\Ticket::GM_BUG;
-        app(\App\Http\Controllers\Admin\AdminTicketController::class)->store($inner, $bug ? \App\Models\Ticket::gmSilentSms() : app(\App\Services\MessageService::class));
+        try { app(\App\Http\Controllers\Admin\AdminTicketController::class)->store($inner, $bug ? \App\Models\Ticket::gmSilentSms() : $sms()); }
+        catch (\Throwable $e) { \Illuminate\Support\Facades\Log::warning('gm-tickets create: ' . $e->getMessage()); }
         $ticket = \App\Models\Ticket::where('id', '>', (int) $before)->whereHas('ticket_messages', fn ($m) => $m->where('user_id', $me->id))->latest('id')->first();
         // 2026-12-09: ?branch=<მიმღები ფილიალის მისამართი> (შეკვეთის ფანჯრიდან) — ამ ფილიალის თანამშრომლებიც ემატება საკითხს
         $added = 0;
@@ -333,7 +342,7 @@ Route::any('/hr/{path?}', [HrController::class, 'handle'])
                         if (in_array($u->id, $have)) { continue; }
                         $inner = \Illuminate\Http\Request::create('/', 'POST', ['user_id' => $u->id]);
                         $inner->setUserResolver(fn () => $me);
-                        $ctl->userStore($inner, $ticket, app(\App\Services\MessageService::class));
+                        $ctl->userStore($inner, $ticket, $sms());
                         $added++;
                     }
                 }
@@ -342,12 +351,12 @@ Route::any('/hr/{path?}', [HrController::class, 'handle'])
         return response()->json(['ok' => (bool) $ticket, 'id' => $ticket?->id, 'added' => $added]);
     });
 
-    \Illuminate\Support\Facades\Route::post('/{ticket}/message', function (\Illuminate\Http\Request $request, \App\Models\Ticket $ticket) use ($guard, $upload) {
+    \Illuminate\Support\Facades\Route::post('/{ticket}/message', function (\Illuminate\Http\Request $request, \App\Models\Ticket $ticket) use ($guard, $upload, $sms) {
         $request->validate(['message' => 'required|string|max:5000', 'image' => 'nullable|string']);
         $guard($ticket, $request->user());
         $inner = \Illuminate\Http\Request::create('/admin/tickets/message_store/' . $ticket->id, 'POST', ['message' => $request->input('message')], [], array_filter(['image' => $upload($request->input('image'))]));
         $inner->setUserResolver(fn () => $request->user());
-        app(\App\Http\Controllers\Admin\AdminTicketController::class)->messageStore($inner, $ticket->gmIsBug() ? \App\Models\Ticket::gmSilentSms() : app(\App\Services\MessageService::class), $ticket->id);
+        app(\App\Http\Controllers\Admin\AdminTicketController::class)->messageStore($inner, $ticket->gmIsBug() ? \App\Models\Ticket::gmSilentSms() : $sms(), $ticket->id);
         return response()->json(['ok' => true]);
     });
 
@@ -367,7 +376,7 @@ Route::any('/hr/{path?}', [HrController::class, 'handle'])
         return response()->json(['ok' => true]);
     });
 
-    \Illuminate\Support\Facades\Route::post('/{ticket}/users', function (\Illuminate\Http\Request $request, \App\Models\Ticket $ticket) use ($isEmp) {
+    \Illuminate\Support\Facades\Route::post('/{ticket}/users', function (\Illuminate\Http\Request $request, \App\Models\Ticket $ticket) use ($isEmp, $sms) {
         $request->validate(['user_id' => 'required|integer|exists:users,id', 'remove' => 'nullable|boolean']);
         if ($isEmp($request->user())) { abort(403); }
         $ctl = app(\App\Http\Controllers\Admin\AdminTicketController::class);
@@ -375,7 +384,7 @@ Route::any('/hr/{path?}', [HrController::class, 'handle'])
         else {
             $inner = \Illuminate\Http\Request::create('/', 'POST', ['user_id' => $request->input('user_id')]);
             $inner->setUserResolver(fn () => $request->user());
-            $ctl->userStore($inner, $ticket, app(\App\Services\MessageService::class));
+            $ctl->userStore($inner, $ticket, $sms());
         }
         return response()->json(['ok' => true]);
     });
