@@ -2720,3 +2720,37 @@ function tick(){try{var n=total();
 var tm=0;try{new MutationObserver(function(ms){for(var i=0;i<ms.length;i++){var t=ms[i].target;if(t&&t.classList&&(t.classList.contains('gm-unb')||t.classList.contains('gm-unb-host')))continue;clearTimeout(tm);tm=setTimeout(tick,60);return}}).observe(document.body,{childList:true,subtree:true})}catch(e){}
 setInterval(tick,1500);tick();
 })();
+
+;(function(){/* 2026-12-11: ჩატის ფანჯარა (.igf) ტელეფონზე ზუსტად ეკრანის ხილულ ნაწილზეა — ყველა ზომის ტელეფონზე, კლავიატურით და მის გარეშე:
+   სათაური ზემოთ, წერილები შუაში, ველი ქვემოთ (კლავიატურის თავზე); სიგანე ეკრანს არ სცდება.
+   ძველი ბლოკი („phone keyboard“) iOS 26-ზე 50px-ს უმატებდა და ფანჯარა ეკრანს სცდებოდა — მისი top/height აქ აღარ მოქმედებს. */
+if(window.__gmIgfFit2)return;window.__gmIgfFit2=1;
+var vv=window.visualViewport,H=document.documentElement,cur=null,mine=false,lastH=0;if(!vv)return;
+var st=document.createElement('style');
+st.textContent='html.gm-igf-fit,html.gm-igf-fit body{overflow:hidden!important;overscroll-behavior:none!important}'+
+ '.igf.gm-igf-fit2{position:fixed!important;margin:0!important;min-height:0!important;max-height:none!important;box-sizing:border-box!important;display:flex!important;flex-direction:column!important;overflow:hidden!important}'+
+ '.igf.gm-igf-fit2>*{flex-shrink:0;max-width:100%;box-sizing:border-box}'+
+ '.igf.gm-igf-fit2 .igf-thread{flex:1 1 auto!important;min-height:0!important;overflow-y:auto!important;overflow-x:hidden!important}'+
+ '.igf.gm-igf-fit2 .igf-compose,.igf.gm-igf-fit2 .igf-crow{max-width:100%!important;min-width:0!important;box-sizing:border-box!important}'+
+ '.igf.gm-igf-fit2 .igf-crow{display:flex;align-items:center}.igf.gm-igf-fit2 .igf-crow>*{flex-shrink:0}'+
+ '.igf.gm-igf-fit2 .igf-crow>textarea,.igf.gm-igf-fit2 .igf-crow .igf-cin{flex:1 1 0!important;min-width:0!important;width:auto!important;max-width:100%!important}';
+document.head.appendChild(st);
+function guard(g){if(g.__gmFit2)return;g.__gmFit2=1;var s=g.style,sp=s.setProperty.bind(s),rp=s.removeProperty.bind(s),K={top:1,height:1,bottom:1,left:1,right:1,width:1};
+ s.setProperty=function(p,v,pr){if(K[p]&&!mine&&g.classList.contains('gm-igf-fit2'))return;return sp(p,v,pr)};
+ s.removeProperty=function(p){if(K[p]&&!mine&&g.classList.contains('gm-igf-fit2'))return '';return rp(p)}}
+function set(g,p,v){mine=true;try{if(v===null)g.style.removeProperty(p);else g.style.setProperty(p,v,'important')}finally{mine=false}}
+function off(){if(cur){var g=cur;g.classList.remove('gm-igf-fit2');['top','height','bottom','left','right','width'].forEach(function(p){set(g,p,null)});cur=null}H.classList.remove('gm-igf-fit')}
+function fit(){try{var g=document.querySelector('.igf');
+ if(!g||window.innerWidth>=1000||!g.getClientRects().length||getComputedStyle(g).position!=='fixed'||getComputedStyle(g).visibility==='hidden'){off();return}
+ if(cur!==g){off();cur=g;guard(g);g.classList.add('gm-igf-fit2')}H.classList.add('gm-igf-fit');
+ var th=g.querySelector('.igf-thread'),atEnd=th&&th.scrollHeight-th.scrollTop-th.clientHeight<90,h=Math.round(vv.height);
+ set(g,'top',Math.round(vv.offsetTop)+'px');set(g,'left',Math.round(vv.offsetLeft)+'px');set(g,'width',Math.round(vv.width)+'px');set(g,'height',h+'px');set(g,'right','auto');set(g,'bottom','auto');
+ if(th&&atEnd&&h!==lastH)th.scrollTop=th.scrollHeight;lastH=h}catch(e){}}
+var raf=0;function soon(){cancelAnimationFrame(raf);raf=requestAnimationFrame(fit)}
+vv.addEventListener('resize',soon);vv.addEventListener('scroll',soon);addEventListener('scroll',soon,{passive:true});addEventListener('resize',soon);
+addEventListener('orientationchange',function(){setTimeout(fit,300)});
+document.addEventListener('focusin',function(){[30,200,450,800].forEach(function(d){setTimeout(fit,d)})},true);
+document.addEventListener('focusout',function(){[100,400].forEach(function(d){setTimeout(fit,d)})},true);
+try{new MutationObserver(function(){var g=document.querySelector('.igf');if((g&&g!==cur)||(!g&&cur))fit()}).observe(document.body,{childList:true,subtree:true})}catch(e){}
+setInterval(fit,700);fit();
+})();
