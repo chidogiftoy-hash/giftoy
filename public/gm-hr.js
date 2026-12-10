@@ -2656,11 +2656,11 @@ setInterval(tick,1500);try{new MutationObserver(function(){var h=document.queryS
    ბრაუზერი ხმას მხოლოდ ერთი დაჭერის შემდეგ უშვებს, ამიტომ ხმა პირველივე შეხებისას „იღვიძებს“. */
 var AC=null,seen=null,unseen=0,T0=document.title,asked=false;try{asked=localStorage.getItem('gm_ntf_asked')==='1'}catch(e){}
 function ctx(){try{if(!AC){var C=window.AudioContext||window.webkitAudioContext;if(!C)return null;AC=new C()}if(AC.state==='suspended')AC.resume();return AC}catch(e){return null}}
-function unlock(){ctx();try{if(!asked&&'Notification' in window&&Notification.permission==='default'){asked=true;localStorage.setItem('gm_ntf_asked','1');Notification.requestPermission()}}catch(e){}}
+function unlock(){ctx();try{if(navigator.audioSession&&navigator.audioSession.type!=='playback')navigator.audioSession.type='playback'}catch(e){}try{if(!asked&&'Notification' in window&&Notification.permission==='default'){asked=true;localStorage.setItem('gm_ntf_asked','1');Notification.requestPermission()}}catch(e){}}
 ['pointerdown','touchstart','keydown'].forEach(function(t){document.addEventListener(t,unlock,{capture:true,passive:true})});
-function beep(){var c=ctx();if(!c)return;try{var comp=c.createDynamicsCompressor();comp.connect(c.destination);var t=c.currentTime+0.02;
- [[988,0],[1319,0.18],[988,0.5],[1319,0.68],[988,1.0],[1319,1.18]].forEach(function(p){var o=c.createOscillator(),gn=c.createGain();o.type='square';o.frequency.value=p[0];
-  gn.gain.setValueAtTime(0.0001,t+p[1]);gn.gain.exponentialRampToValueAtTime(1,t+p[1]+0.01);gn.gain.exponentialRampToValueAtTime(0.0001,t+p[1]+0.16);o.connect(gn);gn.connect(comp);o.start(t+p[1]);o.stop(t+p[1]+0.17)})}catch(e){}}
+function beep(){var c=ctx();if(!c)return;try{/* 2026-12-10: მაქსიმალური ხმა — 2–2.6 კჰც (ტელეფონის დინამიკზე ყველაზე ხმამაღალი), კომპრესორის გარეშე; iPhone ჩუმ რეჟიმშიც (audioSession=playback) */var comp=c.createGain();comp.gain.value=1;comp.connect(c.destination);var t=c.currentTime+0.02;
+ [[2093,0],[2637,0.2],[2093,0.55],[2637,0.75],[2093,1.1],[2637,1.3]].forEach(function(p){var o=c.createOscillator(),gn=c.createGain();o.type='square';o.frequency.value=p[0];
+  gn.gain.setValueAtTime(0.0001,t+p[1]);gn.gain.exponentialRampToValueAtTime(1,t+p[1]+0.01);gn.gain.setValueAtTime(1,t+p[1]+0.15);gn.gain.exponentialRampToValueAtTime(0.0001,t+p[1]+0.19);o.connect(gn);gn.connect(comp);o.start(t+p[1]);o.stop(t+p[1]+0.2)})}catch(e){}}
 function sysNote(n,txt){try{if(!('Notification' in window)||Notification.permission!=='granted')return;var o={body:txt,tag:'gm-chat',renotify:true,icon:'/hr-app/app-icons/chido-hr-192.png'};
  if(navigator.serviceWorker&&navigator.serviceWorker.getRegistration){navigator.serviceWorker.getRegistration().then(function(r){if(r&&r.showNotification)r.showNotification('ახალი შეტყობინება ('+n+')',o);else new Notification('ახალი შეტყობინება ('+n+')',o)}).catch(function(){try{new Notification('ახალი შეტყობინება ('+n+')',o)}catch(e){}})}else new Notification('ახალი შეტყობინება ('+n+')',o)}catch(e){}}
 function msgs(){var me=S.emp&&S.emp.id,out=[],u={};try{(typeof chatMyUnits==='function'?chatMyUnits():[]).forEach(function(x){u[x]=1})}catch(e){}
@@ -2670,7 +2670,7 @@ function looking(){try{return !document.hidden&&typeof S==='object'&&S&&/chat/i.
 function tick(){try{if(typeof S!=='object'||!S||!S.emp||typeof col!=='object'||!col)return;var L=msgs();
  if(seen===null){seen={};L.forEach(function(m){seen[m.id]=1});return}
  var nw=L.filter(function(m){return !seen[m.id]});nw.forEach(function(m){seen[m.id]=1});
- if(nw.length&&!looking()){unseen+=nw.length;beep();try{if(navigator.vibrate)navigator.vibrate([300,120,300,120,300])}catch(e){}
+ if(nw.length&&looking())beep();if(nw.length&&!looking()){unseen+=nw.length;beep();try{if(navigator.vibrate)navigator.vibrate([300,120,300,120,300])}catch(e){}
   if(document.hidden){var m=nw[nw.length-1],who='';try{var e=empOf(m.byEmp);who=e?(e.name||e.fullName||''):''}catch(x){}sysNote(unseen,(who?who+': ':'')+String(m.text||m.body||'').slice(0,80))}}
  var want=unseen&&document.hidden?'('+unseen+') ახალი შეტყობინება':T0;if(!document.hidden){unseen=0;want=T0}if(document.title!==want){if(!/ახალი შეტყობინება$/.test(document.title))T0=document.title;document.title=want}}catch(e){}}
 document.addEventListener('visibilitychange',function(){if(!document.hidden){unseen=0;if(/ახალი შეტყობინება$/.test(document.title))document.title=T0}});
