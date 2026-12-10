@@ -93,8 +93,10 @@ class GtCardController extends Controller
             ? '<p class="t">ბარათი ვერ მოიძებნა</p>'
             : '<p class="t">ფასდაკლების ბარათი</p>' . ($name !== '' ? '<p class="n">' . $e($name) . '</p>' : '')
               . '<div class="bc"><svg id="bc"></svg></div><p class="h">აჩვენე მოლარეს და დაასკანერებინე</p>'
-              . '<div class="ad"><p class="q">შენ ყიდულობ და ერთგული მომხმარებელი მე გამოვდივარ 😄 მადლობა!</p>'
-              . '<p class="w">დარეგისტრირდი და აიღე შენი ბარათი 💜</p>'
+              . '<div class="ad"><div class="iv"><p class="q1">შენ ყიდულობ, მყიდველად მე ვითვლები 😄</p>'
+              . '<p class="q2">სად და რა იყიდე, შეტყობინება მე მომდის.</p>'
+              . '<p class="q2">ნივთის შეცვლა გინდა ან დეტალები გაინტერესებს? <b>ისევ მე გჭირდები! 💜</b></p></div>'
+              . '<p class="w">შენც დარეგისტრირდი 👇</p>'
               . '<a class="rg" href="' . $e(url('/register')) . '">რეგისტრაცია — შენი ბარათი</a>'
               . '<a class="st" href="' . $e(url('/')) . '">giftoy.ge</a></div>'
               . '<script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.4/dist/JsBarcode.all.min.js"></script>'
@@ -105,7 +107,7 @@ class GtCardController extends Controller
             . '.c{width:min(100%,440px);border-radius:26px;padding:22px 20px 20px;color:#fff;background:linear-gradient(135deg,#3b1257 0%,#5e2a86 55%,#8a4fc0 100%);box-shadow:0 14px 34px rgba(59,18,87,.3);text-align:center}'
             . '.l{font-weight:900;font-size:24px;color:#ff8c1a;margin:0 0 6px}.t{margin:0;font-size:14px;opacity:.9}.n{margin:2px 0 0;font-size:20px;font-weight:800}'
             . '.bc{background:#fff;border-radius:18px;padding:18px 14px;margin:16px 0 10px}.bc svg{width:100%;height:120px;display:block}.h{margin:0;font-size:14px;opacity:.9}'
-            . '.ad{margin-top:18px;padding-top:16px;border-top:1px solid rgba(255,255,255,.2)}.q{margin:0 0 6px;font-size:15px;line-height:1.45}.w{margin:0 0 14px;font-size:16px;font-weight:800}'
+            . '.ad{margin-top:18px;padding-top:16px;border-top:1px solid rgba(255,255,255,.2)}.iv{position:relative;background:#fff;color:#2a1240;border-radius:20px;padding:18px 18px 14px;text-align:left;box-shadow:0 10px 24px rgba(0,0,0,.22)}.iv:after{content:"";position:absolute;left:28px;top:-9px;width:18px;height:18px;background:#fff;transform:rotate(45deg);border-radius:3px}.q1{margin:0 0 10px;font-size:22px;line-height:1.3;font-weight:900;color:#3b1257}.q2{margin:0 0 8px;font-size:17.5px;line-height:1.45;font-weight:600}.q2:last-child{margin:0}.q2 b{color:#8a4fc0;font-weight:900;white-space:nowrap}.w{margin:18px 0 12px;font-size:23px;line-height:1.3;font-weight:900;color:#ffb35c;text-shadow:0 2px 8px rgba(0,0,0,.18)}'
             . '.rg{display:block;background:#ff8c1a;color:#fff;text-decoration:none;font-weight:800;font-size:17px;border-radius:14px;padding:14px 16px;box-shadow:0 6px 16px rgba(255,140,26,.35)}'
             . '.st{display:inline-block;margin-top:10px;color:#fff;opacity:.85;font-size:14px}'
             . '</style></head><body><div class="c"><p class="l">giftoy</p>' . $body . '</div></body></html>';
