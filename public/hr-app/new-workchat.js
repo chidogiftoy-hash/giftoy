@@ -103,9 +103,11 @@ function listView(){
    return top+'<div class="ci-pad">'+back+regCard+search+'<div style="display:flex;gap:10px;margin:0 0 12px;flex-wrap:wrap">'+stSel(S._tkTab==='arch','_tkTab','')+nb+'</div></div>'+ir;
  }
  if(pg==='msg'){
-   var nm='';var objCard='<div class="ci-cards" style="grid-template-columns:1fr"><button class="ci-card obj" onclick="chatNew()"><span class="cc-ic">'+chatIcon+'</span><span class="cc-dv"></span><span class="cc-tx">ობიექტს მიწერა</span></button></div>';
-   var bar='<div style="display:flex;gap:10px;margin:0 0 12px;flex-wrap:wrap">'+(admin?stSel(arch,'_chTab','all'):'')+nm+(admin&&!arch?'<button class="ch-uf '+(S._chUnread?'on':'')+'" onclick="S._chUnread=!S._chUnread;render()">წაუკითხავი</button>':'')+'</div>';
-   return top+'<div class="ci-pad">'+back+objCard+search+filter+bar+controls+'</div>'+list.outerHTML;
+   var bs='width:44px;height:44px;flex:0 0 44px;border:0;background:none;display:grid;place-items:center;padding:0;cursor:pointer';
+   var mh='<div style="display:flex;align-items:center;gap:6px;margin:4px 0 14px"><button type="button" aria-label="უკან" style="'+bs+';color:#2563eb" onclick="S._chPage=\'\';render()"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></button><h1 style="flex:1;margin:0;font-size:26px;font-weight:900">ჩატები</h1><button type="button" aria-label="ობიექტებს მიწერა" title="ობიექტებს მიწერა" style="'+bs+';color:#1f2937" onclick="chatNew()"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button></div>';
+   var bar=admin?'<div style="display:flex;margin:0 0 12px">'+stSel(arch,'_chTab','all')+'</div>':'';
+   var ng='<div class="ci-cards" style="grid-template-columns:1fr"><button class="ci-card obj" onclick="chatNew()"><span class="cc-ic">'+chatIcon+'</span><span class="cc-dv"></span><span class="cc-tx">ახალი მიმოწერის ჯგუფის შექმნა</span></button></div>';
+   return top+'<div class="ci-pad">'+mh+ng+search+bar+'</div>'+list.outerHTML+(admin&&controls?'<div class="ci-pad" style="margin-top:16px">'+controls+'</div>':'');
  }
  return top+'<div class="ci-pad">'+title+card+'</div>';
 }
