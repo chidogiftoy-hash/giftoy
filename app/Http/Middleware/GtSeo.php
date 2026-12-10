@@ -317,7 +317,7 @@ class GtSeo
             // A page kept out of search results names no canonical address: the two would contradict each other.
             $head = $this->setRobots($head, 'noindex, follow', $add);
             if ($forceCanonical) {
-                $head = $this->setAddress($head, $canonical, $add, false);
+                $head = $this->setAddress($head, $this->shareAddress($request, $base, $path, $canonical, $view), $add, false);
             }
             $head = preg_replace('~<link[^>]+rel=["\']canonical["\'][^>]*>\s*~i', '', $head) ?? $head;
         } elseif ($forceCanonical) {
@@ -1048,6 +1048,32 @@ class GtSeo
         $add[] = $tag;
 
         return $head;
+    }
+
+    /**
+     * A filtered catalogue page (a search, a price range, the offers) is shared as the visitor sees it:
+     * its sharing tags name the address with the filters, not the unfiltered catalogue.
+     */
+    private function shareAddress(Request $request, string $base, string $path, string $fallback, ?string $view): string
+    {
+        if ($view !== 'website.pages.products') {
+            return $fallback;
+        }
+        $query = [];
+        $filtered = false;
+        foreach (array_merge(['category_id'], self::FILTERS) as $key) {
+            $value = $request->query($key);
+            if (is_scalar($value) && (string) $value !== '') {
+                $query[$key] = mb_substr((string) $value, 0, 120);
+                $filtered = $filtered || $key !== 'category_id';
+            }
+        }
+        if (! $filtered) {
+            return $fallback;
+        }
+        $address = implode('/', array_map('rawurlencode', explode('/', $path)));
+
+        return $base . '/' . $address . '?' . http_build_query($query, '', '&', PHP_QUERY_RFC3986);
     }
 
     /** One canonical address, repeated in the sharing tags. */

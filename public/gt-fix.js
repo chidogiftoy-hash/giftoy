@@ -1667,3 +1667,158 @@ window.__gtCats=function(){ if(window.__gtCatMap) return window.__gtCatMap; var 
   try{ new MutationObserver(later).observe(document.documentElement,{childList:true,subtree:true}); }catch(e){}
   later();
 })();
+
+/* sharing (2026-12-10): what the visitor sees can be sent to someone else and opens the same for them, signed in or not.
+   1) In-page search kept the address of the page it was started from, so a shared link opened the home page.
+      While search results are on screen the address is now the search page's own (/products?title=…), and it is put back
+      when the search is cleared or closed. The page's canonical link follows it (iOS shares that one).
+   2) The results get a "გაზიარება" button, and every found product a small share button of its own.
+   3) The product page's share button: sends the product's own address; where the system share sheet is missing
+      the link is copied and a short note is shown (no browser alert). */
+(function(){
+  if(window.__gtShare) return; window.__gtShare=1;
+  var orig=null, canonEl=null, canonOld=null, canonMade=false, timer=null;
+  function byId(id){ return document.getElementById(id); }
+  function note(msg){
+    try{ if(window.iziToast&&iziToast.show){ iziToast.show({message:msg,position:'bottomCenter',timeout:2600,close:false,progressBar:false}); return; } }catch(e){}
+    try{
+      var n=document.createElement('div'); n.className='gt-share-note'; n.setAttribute('role','status'); n.textContent=msg;
+      document.body.appendChild(n); setTimeout(function(){ try{ n.parentNode.removeChild(n); }catch(e){} },2600);
+    }catch(e){}
+  }
+  function copy(text){
+    function done(){ note('ლინკი დაკოპირდა'); }
+    function fb(){
+      try{
+        var t=document.createElement('textarea'); t.value=text; t.setAttribute('readonly',''); t.style.cssText='position:fixed;left:-9999px;top:0;opacity:0';
+        document.body.appendChild(t); t.select(); try{ t.setSelectionRange(0,text.length); }catch(x){}
+        var ok=false; try{ ok=document.execCommand('copy'); }catch(x){}
+        document.body.removeChild(t);
+        if(ok) done(); else { try{ window.prompt('დააკოპირეთ ლინკი:',text); }catch(x){} }
+      }catch(e){}
+    }
+    try{ if(navigator.clipboard&&navigator.clipboard.writeText){ navigator.clipboard.writeText(text).then(done,fb); return; } }catch(e){}
+    fb();
+  }
+  function share(url,title){
+    if(!url) return;
+    try{ url=new URL(url,location.href).href; }catch(e){}
+    try{
+      if(navigator.share){
+        var p=navigator.share({title:title||document.title,url:url});
+        if(p&&p.then) p.then(function(){},function(err){ if(!err||err.name!=='AbortError') copy(url); });
+        return;
+      }
+    }catch(e){}
+    copy(url);
+  }
+  window.gtShare=share;
+
+  /* ---- 1. the address follows the search ---- */
+  function field(id){ var el=byId(id); return el?String(el.value==null?'':el.value).trim():''; }
+  function searchUrl(){
+    var parts=[], add=function(k,v){ if(v!=='') parts.push(k+'='+encodeURIComponent(v)); };
+    add('title',field('mobileSearchInput')); add('category_id',field('mobileCategory')); add('price_min',field('mobilePriceMin')); add('price_max',field('mobilePriceMax'));
+    return parts.length?location.origin+'/products?'+parts.join('&'):null;
+  }
+  function resultsOn(){
+    var res=byId('mobileSearchResults'); if(!res||!res.children.length) return false;
+    var dlg=byId('catalogDialog'); if(dlg&&dlg.tagName==='DIALOG'&&!dlg.open) return false;
+    return true;
+  }
+  function setCanon(url){
+    try{
+      if(!canonEl){
+        canonEl=document.querySelector('link[rel="canonical"]');
+        if(canonEl) canonOld=canonEl.getAttribute('href');
+        else { canonEl=document.createElement('link'); canonEl.setAttribute('rel','canonical'); canonMade=true; (document.head||document.documentElement).appendChild(canonEl); }
+      }
+      canonEl.setAttribute('href',url);
+    }catch(e){}
+  }
+  function restoreCanon(){
+    try{
+      if(!canonEl) return;
+      if(canonMade){ if(canonEl.parentNode) canonEl.parentNode.removeChild(canonEl); }
+      else if(canonOld!=null) canonEl.setAttribute('href',canonOld);
+    }catch(e){}
+    canonEl=null; canonOld=null; canonMade=false;
+  }
+  function restore(){
+    if(orig===null) return;
+    try{ history.replaceState(history.state,'',orig); }catch(e){}
+    orig=null; restoreCanon();
+  }
+  function sync(){
+    var url=resultsOn()?searchUrl():null;
+    if(url){
+      if(orig===null) orig=location.href;
+      if(location.href!==url){ try{ history.replaceState(history.state,'',url); }catch(e){ orig=null; return; } }
+      setCanon(url);
+    }else restore();
+    buttons(!!url);
+  }
+  /* ---- 2. share buttons in the results ---- */
+  function icon(){ var i=document.createElement('i'); i.className='bi bi-share'; i.setAttribute('aria-hidden','true'); return i; }
+  function buttons(on){
+    try{
+      var res=byId('mobileSearchResults'), st=byId('catalogStatus'), row=byId('gtShareRow');
+      if(!on||!res){
+        if(row&&row.parentNode){ if(st&&st.parentNode===row) row.parentNode.insertBefore(st,row); row.parentNode.removeChild(row); }
+        return;
+      }
+      if(!row){
+        row=document.createElement('div'); row.id='gtShareRow'; row.className='gt-share-row';
+        var b=document.createElement('button'); b.type='button'; b.className='gt-share-search'; b.appendChild(icon());
+        var s=document.createElement('span'); s.textContent='გაზიარება'; b.appendChild(s);
+        b.setAttribute('aria-label','ძიების შედეგების გაზიარება');
+        b.addEventListener('click',function(){ var t=field('mobileSearchInput'); share(searchUrl()||location.href,(t?'ძიება: '+t+' | ':'')+'Giftoy.ge'); });
+        row.appendChild(b);
+      }
+      /* the count and the button share one line: the count's own element moves into the row and back */
+      if(!row.parentNode&&res.parentNode) res.parentNode.insertBefore(row,(st&&st.parentNode===res.parentNode)?st:res);
+      if(st&&st.parentNode!==row&&row.parentNode) row.insertBefore(st,row.firstChild);
+      var cards=res.querySelectorAll('.catalog-card');
+      for(var i=0;i<cards.length;i++){
+        if(cards[i].querySelector('.gt-share-card')) continue;
+        var a=cards[i].querySelector('a[href]'); if(!a) continue;
+        var c=document.createElement('button'); c.type='button'; c.className='gt-share-card'; c.appendChild(icon());
+        c.setAttribute('aria-label',(a.getAttribute('title')||'პროდუქტი')+' — გაზიარება');
+        c.addEventListener('click',function(ev){ ev.preventDefault(); ev.stopPropagation(); var l=this.parentNode.querySelector('a[href]'); if(l) share(l.href,(l.getAttribute('title')||'')+' | Giftoy.ge'); });
+        cards[i].appendChild(c);
+      }
+    }catch(e){}
+  }
+  function later(){ if(timer) return; timer=setTimeout(function(){ timer=null; sync(); },120); }
+  function start(){
+    try{
+      var st=document.createElement('style'); st.id='gt-share-css'; st.textContent=
+        '.gt-share-row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 12px}.gt-share-row .catalog-status{margin:0!important;flex:1 1 auto;min-width:0}'+
+        '.gt-share-search{display:inline-flex;align-items:center;gap:7px;flex:none;min-height:38px;padding:0 13px;border:1px solid #d9cfe2;border-radius:12px;background:#fff;color:#451952;font:inherit;font-size:14px;font-weight:700;cursor:pointer}'+
+        '.gt-share-search:active,.gt-share-card:active{transform:scale(.96)}'+
+        '#mobileSearchResults .catalog-card .gt-share-card{position:absolute;top:8px;right:8px;z-index:3;display:grid;place-items:center;width:38px;height:38px;padding:0;border:1px solid #e7e0ec;border-radius:50%;background:rgba(255,255,255,.94);color:#451952;font-size:16px;cursor:pointer;box-shadow:0 2px 6px rgba(69,25,82,.12)}'+
+        '.gt-share-search:focus-visible,.gt-share-card:focus-visible{outline:2px solid #9b4217;outline-offset:2px}'+
+        '.gt-share-note{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:100000;background:#2b1633;color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;box-shadow:0 8px 24px rgba(0,0,0,.25);max-width:86vw;text-align:center}';
+      (document.head||document.documentElement).appendChild(st);
+    }catch(e){}
+    var res=byId('mobileSearchResults');
+    if(res&&window.MutationObserver){
+      try{ new MutationObserver(later).observe(res,{childList:true}); }catch(e){}
+      var dlg=byId('catalogDialog'); if(dlg&&dlg.tagName==='DIALOG') dlg.addEventListener('close',later);
+      /* the catalogue page's own filters read the address: give them back the page's own one first */
+      document.addEventListener('click',function(ev){ try{ if(orig!==null&&ev.target.closest&&ev.target.closest('.category_id')) restore(); }catch(e){} },true);
+      document.addEventListener('focusout',function(ev){ try{ if(orig!==null&&ev.target&&(ev.target.id==='price_min'||ev.target.id==='price_max')) restore(); }catch(e){} },true);
+      later();
+    }
+    /* ---- 3. product page ---- */
+    document.addEventListener('click',function(ev){
+      try{
+        var b=ev.target.closest&&ev.target.closest('.gt-gallery-actions button'); if(!b||!b.querySelector('.bi-share')) return;
+        ev.preventDefault(); ev.stopPropagation();
+        var c=document.querySelector('link[rel="canonical"]'), u=(c&&c.getAttribute('href'))||location.href;
+        share(u,document.title);
+      }catch(e){}
+    },true);
+  }
+  if(document.readyState==='complete') setTimeout(start,0); else window.addEventListener('load',function(){ setTimeout(start,0); });
+})();
