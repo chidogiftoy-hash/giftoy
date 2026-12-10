@@ -1,7 +1,8 @@
 /* შეკვეთის აგროვების გვერდი (/admin/orders/edit/{id}), 2026-12-10 — სწრაფი მუშაობა:
    1) შენახვის შემდეგ გვერდი თავიდან აღარ იტვირთება: მხოლოდ ნივთების სია ახლდება (gmSoft), ეკრანი ადგილზე რჩება;
    2) რამდენიმე თანამშრომელი ერთად: ყოველ 8 წამში პატარა შემოწმება (/gt/order-sig) — სხვის ცვლილებაზე სია ახლდება და ჩნდება მოკლე შეტყობინება;
-   3) სერვერი ხატავს მხოლოდ იმ სიას, რომელიც ამ ეკრანზე ჩანს (ქუქი gm_ov: m — ტელეფონი, d — კომპიუტერი). */
+   3) სერვერი ხატავს მხოლოდ იმ სიას, რომელიც ამ ეკრანზე ჩანს (ქუქი gm_ov: m — ტელეფონი, d — კომპიუტერი);
+   4) განახლებისას (v3) ჯერ იტვირთება მხოლოდ ის ბარათები, სადაც თანამშრომელი დგას (ქუქი gm_pos), დანარჩენი — ფონზე, ეკრანი არ ხტება. */
 (function () {
   'use strict';
   var mm = /^\/admin\/orders\/edit\/(\d+)/.exec(location.pathname);
@@ -34,6 +35,25 @@
   var lastSig = null, since = 0, busy = false, pend = false, touched = 0;
   ['input', 'keydown', 'touchstart', 'mousedown'].forEach(function (e) { d.addEventListener(e, function () { touched = Date.now(); }, true); });
 
+  // პირველი ხილული ბარათი (data-gm-i) და მისი მდებარეობა ეკრანზე
+  function anchor() {
+    var cs = d.querySelectorAll('.mobile-orders .order-card-new[data-gm-i]');
+    for (var i = 0; i < cs.length; i++) {
+      var c = cs[i]; if (!c.offsetParent) continue;
+      var r = c.getBoundingClientRect(); if (r.bottom > 60) return { i: c.getAttribute('data-gm-i'), top: r.top };
+    }
+    return null;
+  }
+  function toAnchor(a) {
+    if (!a) return;
+    var c = d.querySelector('.mobile-orders .order-card-new[data-gm-i="' + a.i + '"]'); if (!c) return;
+    var dy = c.getBoundingClientRect().top - a.top; if (Math.abs(dy) > 1) window.scrollBy(0, dy);
+  }
+  function savePos() {
+    var a = anchor(), i = a ? a.i : 1;
+    d.cookie = 'gm_pos=' + ID + '.' + i + '; path=/admin/orders; max-age=60; SameSite=Lax';
+    try { sessionStorage.setItem('gm_pos_' + ID, JSON.stringify(a ? { i: a.i, top: a.top } : null)); } catch (e) {}
+  }
   function swap(sel, doc) {
     var a = d.querySelector(sel), b = doc.querySelector(sel);
     if (a && b && a.innerHTML !== b.innerHTML) { a.innerHTML = b.innerHTML; return true; }
@@ -64,14 +84,15 @@
     closeModals();
     if (busy) { pend = true; return true; }
     busy = true;
-    var y = window.scrollY;
+    var y = window.scrollY, an = anchor();
     fetch(location.href, { credentials: 'same-origin', cache: 'no-store', headers: { 'X-Gm-Soft': '1' } })
       .then(function (r) { if (!r.ok || /\/login/.test(r.url)) throw 0; return r.text(); })
       .then(function (html) {
         var doc = new DOMParser().parseFromString(html, 'text/html');
         if (!doc.querySelector('.mobile-orders') && !doc.querySelector('#orderTable')) throw 0;
+        window.__gmPart = null;
         swap('.mobile-orders', doc); swap('#orderTable tbody', doc);
-        if (Math.abs(window.scrollY - y) > 2) window.scrollTo(0, y);
+        if (an) toAnchor(an); else if (Math.abs(window.scrollY - y) > 2) window.scrollTo(0, y);
         try { window.dispatchEvent(new Event('scroll')); } catch (e) {}
         busy = false;
         sig(function (j) { if (j) { lastSig = j.sig; since = j.now; } });
@@ -100,7 +121,38 @@
     });
   }
 
+  // განახლების შემდეგ: ეკრანი იმ ბარათზე, სადაც თანამშრომელი იდგა; შემდეგ ფონზე ჩაიტვირთება სრული სია
+  function fill(n) {
+    if (!window.__gmPart) return;
+    if (busy || d.querySelector('.modal.show,.swal2-container')) { if (n < 60) setTimeout(function () { fill(n + 1); }, 500); return; }
+    busy = true;
+    fetch(location.href, { credentials: 'same-origin', cache: 'no-store', headers: { 'X-Gm-Soft': '1' } })
+      .then(function (r) { if (!r.ok || /\/login/.test(r.url)) throw 0; return r.text(); })
+      .then(function (html) {
+        var doc = new DOMParser().parseFromString(html, 'text/html');
+        if (!doc.querySelector('.mobile-orders') && !doc.querySelector('#orderTable')) throw 0;
+        busy = false;
+        if (d.querySelector('.modal.show,.swal2-container')) { fill(n + 1); return; }
+        var an = anchor();
+        window.__gmPart = null;
+        swap('.mobile-orders', doc); swap('#orderTable tbody', doc);
+        toAnchor(an);
+        try { window.dispatchEvent(new Event('scroll')); } catch (e) {}
+        if (pend) { pend = false; window.gmSoft(); }
+      })
+      .catch(function () {
+        busy = false;
+        if (n < 2) setTimeout(function () { fill(n + 1); }, 1500);
+        else location.replace(location.pathname + (location.search ? location.search + '&' : '?') + 'gmfull=1');
+      });
+  }
   function start() {
+    try { history.scrollRestoration = 'manual'; } catch (e) {}
+    try { var p0 = JSON.parse(sessionStorage.getItem('gm_pos_' + ID) || 'null'); if (p0 && performance.getEntriesByType('navigation')[0].type === 'reload') toAnchor(p0); } catch (e) {}
+    // ადგილი იწერება მხოლოდ გვერდის დატოვებისას (განახლება) და 60 წამით — ახლიდან შესვლისას სია თავიდან იწყება
+    d.cookie = 'gm_pos=' + ID + '.1; path=/admin/orders; max-age=60; SameSite=Lax';
+    window.addEventListener('pagehide', savePos);
+    if (window.__gmPart) requestAnimationFrame(function () { setTimeout(function () { fill(0); }, 0); });
     if (fixMode()) return;
     var rt = 0; window.addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(fixMode, 600); });
     sig(function (j) { if (j) { lastSig = j.sig; since = j.now; } });

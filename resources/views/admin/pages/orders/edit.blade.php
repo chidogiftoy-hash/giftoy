@@ -570,7 +570,7 @@
             b.style.setProperty('-webkit-text-fill-color',p?'#fff':'#2a2345','important')});
         /* რაოდენობები მონიშნული კატეგორიების მიხედვით + „შესაგროვებელი / შეგროვებული“ ღილაკები (ტელეფონი და კომპიუტერი) */
         var nT=0,nD=0;[].forEach.call(document.querySelectorAll('.order-card-new[data-gm-l]'),function(el){if(any&&!on[el.getAttribute('data-cat')])return;if(el.getAttribute('data-gm-l')==='done')nD++;else nT++});
-        var cT=document.getElementById('gm-cnt-todo');if(cT)cT.textContent=String(nT);
+        var cT=document.getElementById('gm-cnt-todo');var gp=window.__gmPart;if(gp){nT=gp.t;nD=gp.d}if(cT)cT.textContent=String(nT);
         lst();var bt=document.getElementById('gm-l-todo'),bd=document.getElementById('gm-l-done');
         if(bt)bt.querySelector('b').textContent=String(nT);if(bd)bd.querySelector('b').textContent=String(nD);
         paintL();
@@ -709,8 +709,15 @@
     $gmThumb = function ($product) { return ($product && $product->img) ? '/storage/images/thumbnail/' . $product->img : ($product ? $product->get_image : ''); };
 										@endphp
     <tbody>
+@php
+    // 2026-12-10: განახლებისას ჯერ მხოლოდ ის ბარათები, სადაც თანამშრომელი დგას (ქუქი gm_pos); სრული სია — ფონზე (X-Gm-Soft)
+    $gmFullR = request()->hasHeader('X-Gm-Soft') || request()->has('gmfull') || $orderProducts->count() <= 16;
+    $gmI = 0; $gmJ = 0; $gmFrom = 1; $gmTo = 16;
+    if (!$gmFullR && preg_match('/^(\d+)\.(\d+)$/', (string) ($_COOKIE['gm_pos'] ?? ''), $gmM) && (int) $gmM[1] === (int) request()->segment(4)) { $gmFrom = max(1, (int) $gmM[2] - 3); $gmTo = $gmFrom + 15; }
+@endphp
 @if(($gmOv = ($_COOKIE['gm_ov'] ?? '')) !== 'm')
         @foreach($orderProducts as $orderDetail)
+        @if(!$gmFullR && ++$gmJ > 25) @break @endif
         <tr data-cat="{{ isset($gmTopOf) ? $gmTopOf($orderDetail->product->category_id ?? 0) : '' }}" data-gm-l="{{ (\request()->type == 2 ? $orderDetail->finished_at : $orderDetail->user_finished_at) ? 'done' : 'todo' }}" class="{{ $orderDetail->status == 'removed' ? 'removed' : '' }} {{ $orderDetail->finished_at && \request()->type == 2 ? 'green' : '' }} {{ $orderDetail->user_finished_at && \request()->type == 1 ? 'green' : '' }}">
         <td >
     <div class="product-box">
@@ -861,6 +868,7 @@ $notCollected = $orderProducts->filter(function($item) use ($type){
 
 
 
+@if(!$gmFullR)<script>window.__gmPart={t:{{ $notCollected->count() }},d:{{ $collected->count() }}};</script>@endif
 @if(($gmOv ?? '') !== 'd')
 <!-- ⚪ NOT COLLECTED -->
 @if($notCollected->count())
@@ -875,9 +883,11 @@ $notCollected = $orderProducts->filter(function($item) use ($type){
 </div>
 
         @foreach($notCollected as $orderDetail)
+        @php $gmI++; @endphp
+        @if(!$gmFullR && ($gmI < $gmFrom || $gmI > $gmTo)) @continue @endif
 
 
-            <div data-cat="{{ isset($gmTopOf) ? $gmTopOf($orderDetail->product->category_id ?? 0) : '' }}" data-gm-l="todo" class="order-card-new {{ ($orderDetail->finished_at && \request()->type == 2) ? 'finished' : '' }} {{ ($orderDetail->user_finished_at && \request()->type == 1) ? 'finished' : '' }} "
+            <div data-cat="{{ isset($gmTopOf) ? $gmTopOf($orderDetail->product->category_id ?? 0) : '' }}" data-gm-i="{{ $gmI }}" data-gm-l="todo" class="order-card-new {{ ($orderDetail->finished_at && \request()->type == 2) ? 'finished' : '' }} {{ ($orderDetail->user_finished_at && \request()->type == 1) ? 'finished' : '' }} "
                  data-search="
         {{ strtolower($orderDetail->product->title) }}
         {{ $orderDetail->product->barcode }}
@@ -1711,6 +1721,8 @@ bootstrap.Modal.getOrCreateInstance(modalElement).show();
 </div>
 
 @foreach($collected as $orderDetail)
+        @php $gmI++; @endphp
+        @if(!$gmFullR && ($gmI < $gmFrom || $gmI > $gmTo)) @continue @endif
 
     @php
         $discrepancySent = isset($gmDiscSent[$orderDetail->id]);
@@ -1726,7 +1738,7 @@ bootstrap.Modal.getOrCreateInstance(modalElement).show();
     }
 </style>
 @endonce
-<div data-cat="{{ isset($gmTopOf) ? $gmTopOf($orderDetail->product->category_id ?? 0) : '' }}" data-gm-l="done" class="order-card-new {{ $orderDetail->finished_at && !$discrepancySent ? 'finished' : '' }} {{ $discrepancySent ? 'discrepancy-sented_red' : '' }}"
+<div data-cat="{{ isset($gmTopOf) ? $gmTopOf($orderDetail->product->category_id ?? 0) : '' }}" data-gm-i="{{ $gmI }}" data-gm-l="done" class="order-card-new {{ $orderDetail->finished_at && !$discrepancySent ? 'finished' : '' }} {{ $discrepancySent ? 'discrepancy-sented_red' : '' }}"
      data-search="
         {{ strtolower($orderDetail->product->title) }}
         {{ $orderDetail->product->barcode }}
@@ -2171,7 +2183,7 @@ width="12px" height="12px" viewBox="0 0 64 64" enable-background="new 0 0 64 64"
 @endsection
 
 @push('js')
-<script src="/gm-order-live.js?v=2"></script>
+<script src="/gm-order-live.js?v=3"></script>
 
 {{-- 2026-12-10: html5-qrcode აქ არ გამოიყენებოდა (სკანერი BarcodeDetector / ZXing / giftoy-scanner-ია) — აღარ იტვირთება --}}
 
