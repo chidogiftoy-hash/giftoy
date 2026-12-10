@@ -261,7 +261,8 @@ if(!document.getElementById('iss-chat-style')){
       var head='<div class="nm-head"><button class="nm-back" onclick="chatBack()">'+NM_BACK+'</button><h1>ახალი მიმოწერა</h1></div>';
       var foot='<div class="nm-foot"><button class="nm-cancel" onclick="chatBack()">გაუქმება</button><button class="nm-send" onclick="chatConfirmSend()"><span class="nm-send-ic">'+NM_SEND+'</span> გაგზავნა</button></div>';
 
-      return '<div class="nm-wrap">'+head+sender+recip+msg+photo+foot+'</div>';
+      var bar2='<div class="nm-bar">'+chatPicker()+'<textarea class="nm-ta" rows="1" placeholder="Aa" aria-label="წერილი" oninput="S._chNew.text=this.value">'+esc2(d.text||'')+'</textarea><button type="button" class="nm-sendr" aria-label="გაგზავნა" title="გაგზავნა" onclick="chatConfirmSend()">'+NM_SEND+'</button></div>';
+      return '<div class="nm-wrap nm-v2">'+head+sender+recip+bar2+'</div>';
     }catch(e){ try{return _nmOrig.apply(this,arguments);}catch(_e){return '';} }
   };
 
