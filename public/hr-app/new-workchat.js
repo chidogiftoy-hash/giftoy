@@ -95,9 +95,9 @@ function listView(){
  var card='<div class="ci-cards"><button class="ci-card reg" onclick="GWC.issue(\'new=1\')"><span class="cc-ic">'+IC_FILE+'</span><span class="cc-dv"></span><span class="cc-tx">საკითხის რეგისტრაცია</span></button><button class="ci-card obj" onclick="chatNew()"><span class="cc-ic">'+chatIcon+'</span><span class="cc-dv"></span><span class="cc-tx">ობიექტს მიწერა</span></button></div>';
  var tabs='<div class="ci-tabs"><button class="'+(!arch?'on':'')+'" onclick="S._chTab=\'all\';render()">'+'მიმდინარე'+'</button><button class="'+(arch?'on':'')+'" onclick="S._chTab=\'arch\';render()">დასრულებული</button></div>';
  if(admin&&!arch)tabs+='<button class="ch-uf '+(S._chUnread?'on':'')+'" onclick="S._chUnread=!S._chUnread;render()">წაუკითხავი</button>';
- if(!admin)tabs='';
- var issues=GWC.issueRows(arch,S._chObj||'',S._chQ||'');
- return top+'<div class="ci-pad">'+title+tabs+search+filter+card+controls+'</div>'+list.outerHTML+issues;
+ if(!admin){tabs='';S._tkTab=''}
+ var issues=GWC.issueRows(S._tkTab==='arch',S._chObj||'',S._chQ||'');
+ return top+'<div class="ci-pad">'+title+search+filter+card+controls+tabs+'</div>'+list.outerHTML+issues;
 }
 GWC.toggleBranches=function(button){
  var panel=document.getElementById('cu-branches');
@@ -331,12 +331,12 @@ if(!document.getElementById('iss-chat-style')){
     if(q){clearTimeout(tkT);tkT=setTimeout(go,350);}else go();
   }
   /* ძებნისას ველი ფოკუსს არ კარგავს: მხოლოდ საკითხების ბლოკი იცვლება */
-  function tkPaint(){try{var box=document.querySelector('.tk-box');if(!box)return render();var arch=S._chTab==='arch';box.outerHTML=GWC.issueRows(arch,S._chObj||'',S._chQ||'');}catch(e){}}
-  GWC.tkPage=function(n){S._tkPage=Math.max(1,n|0);var box=document.querySelector('.tk-box');if(box){box.outerHTML=GWC.issueRows(S._chTab==='arch',S._chObj||'',S._chQ||'');var b=document.querySelector('.tk-box');if(b&&b.scrollIntoView)b.scrollIntoView({block:'start'});}else render();};
+  function tkPaint(){try{var box=document.querySelector('.tk-box');if(!box)return render();var arch=S._tkTab==='arch';box.outerHTML=GWC.issueRows(arch,S._chObj||'',S._chQ||'');}catch(e){}}
+  GWC.tkPage=function(n){S._tkPage=Math.max(1,n|0);var box=document.querySelector('.tk-box');if(box){box.outerHTML=GWC.issueRows(S._tkTab==='arch',S._chObj||'',S._chQ||'');var b=document.querySelector('.tk-box');if(b&&b.scrollIntoView)b.scrollIntoView({block:'start'});}else render();};
   GWC.issueRows=function(arch,obj,q){
     q=(q||'').trim();var sk=(arch?'a':'c')+'|'+q;if(S._tkKey!==sk){S._tkKey=sk;S._tkPage=1;}
     var page=S._tkPage||1,k=tkKey(arch,page,q);tkLoad(k,arch,page,q);
-    var head='<div class="tk-h"><b>საკითხები</b>'+(page>1?'<span class="tk-pg-n">გვერდი '+page+'</span>':'')+'</div>';
+    var head='<div class="tk-h"><b>საკითხები</b>'+(S.workspace==='admin'?'<div class="ci-tabs"><button class="'+(!arch?'on':'')+'" onclick="S._tkTab=\'\';render()">მიმდინარე</button><button class="'+(arch?'on':'')+'" onclick="S._tkTab=\'arch\';render()">დასრულებული</button></div>':'')+(page>1?'<span class="tk-pg-n">გვერდი '+page+'</span>':'')+'</div>';
     var wrap=function(h){return '<div class="tk-box">'+h+'</div>';};
     var all=TK.rows[k];
     if(!all)return wrap(head+'<div class="tk-note">საკითხები იტვირთება…</div>');
