@@ -2534,3 +2534,48 @@ install();
   g.__gm=1;g.__gmNr=1;window.gmSetShift=g;try{gmSetShift=g}catch(e){}}
  install();
 })();
+
+;(function(){/* V87 (2026-12-10): დროის ველები 24-საათიანი ფორმატით.
+   ბრაუზერის საკუთარი დროის ველი ფორმატს კომპიუტერის ენიდან იღებს: ინგლისურ ბრაუზერში „09:00 AM / 06:00 PM" ჩანდა და ამის შეცვლა
+   გვერდიდან შეუძლებელია. ამიტომ იქ, სადაც ბრაუზერი 12-საათიან ფორმატს აჩვენებს, დროის ველი ჩვეულებრივი ველი ხდება: იწერება და ჩანს
+   „სს:წწ" (მაგ. 18:00). შენახული მნიშვნელობა იგივეა, რაც აქამდე („18:00"), ამიტომ დანარჩენი პროგრამა უცვლელია.
+   სადაც ბრაუზერი ისედაც 24-საათიანია (მაგ. ქართულენოვანი ტელეფონი), არაფერი იცვლება. */
+ if(window.__gmT24)return;window.__gmT24=1;
+ var h12=false;try{h12=!!new Intl.DateTimeFormat(undefined,{hour:'numeric'}).resolvedOptions().hour12}catch(e){}
+ try{if(/[?&]gmt24=1/.test(location.search))h12=true}catch(e){}
+ if(!h12)return;
+ var HINT='დრო ჩაწერეთ 24-საათიანი ფორმატით, მაგ. 09:00 ან 18:30';
+ function p2(n){return (n<10?'0':'')+n}
+ /* "9" → 09:00, "930" → 09:30, "18.5" → 18:05, "1830" → 18:30; არასწორზე null */
+ function norm(v){v=String(v==null?'':v).trim().replace(/[:.,\-\s]+$/,'');if(!v)return '';
+  var h,m,x=v.match(/^(\d{1,2})\s*[:.,\-\s]\s*(\d{1,2})(?::\d{1,2})?$/);
+  if(x){h=+x[1];m=+x[2]}else{var d=v.replace(/\D/g,'');if(!d||d.length>4||/[^\d\s]/.test(v))return null;
+   if(d.length<=2){h=+d;m=0}else if(d.length===3){h=+d.slice(0,1);m=+d.slice(1)}else{h=+d.slice(0,2);m=+d.slice(2)}}
+  if(!(h>=0&&h<=23&&m>=0&&m<=59))return null;return p2(h)+':'+p2(m)}
+ function is(el){return !!(el&&el.tagName==='INPUT'&&el.__gm24)}
+ function conv(el){try{if(el.__gm24||el.type!=='time')return;var v=el.value||el.getAttribute('value')||'';
+   el.__gm24=1;el.type='text';el.setAttribute('inputmode','numeric');el.setAttribute('maxlength','5');el.setAttribute('autocomplete','off');
+   if(!el.getAttribute('placeholder'))el.setAttribute('placeholder','სს:წწ');if(!el.getAttribute('title'))el.setAttribute('title','24-საათიანი ფორმატი, მაგ. 18:30');
+   el.classList.add('gm-t24');var n=norm(v);el.value=n||'';el.__gmOk=el.value}catch(e){}}
+ function scan(root){try{var l=(root||document).querySelectorAll('input[type="time"]');for(var i=0;i<l.length;i++)conv(l[i])}catch(e){}}
+ function settle(el,quiet){var n=norm(el.value);
+  if(n===null){el.value=el.__gmOk||'';if(!quiet){try{if(typeof toast==='function')toast(HINT)}catch(e){}}return false}
+  el.value=n;el.__gmOk=n;return true}
+ /* აკრეფისას ორწერტილი თვითონ ჩაისმება: 0930 → 09:30, 9 → 09: */
+ document.addEventListener('input',function(ev){var el=ev.target;if(!is(el))return;
+  try{if(ev.inputType&&ev.inputType.indexOf('delete')===0)return;if(el.selectionStart!==el.value.length)return;
+   var v=el.value;if(/[^\d:]/.test(v)){v=v.replace(/[.,\-\s]/g,':').replace(/[^\d:]/g,'')}
+   v=v.replace(/:+/g,':').replace(/^:/,'');
+   if(/^\d$/.test(v)&&+v>2)v='0'+v+':';
+   else if(/^\d\d$/.test(v))v=(+v<=23)?v+':':'0'+v.charAt(0)+':'+v.charAt(1);
+   else if(/^\d:$/.test(v))v='0'+v;
+   else if(/^\d\d\d+$/.test(v))v=v.slice(0,2)+':'+v.slice(2,4);
+   if(/^\d\d:[6-9]$/.test(v))v=v.slice(0,3)+'0'+v.slice(3);
+   if(v.length>5)v=v.slice(0,5);if(v!==el.value)el.value=v}catch(e){}},true);
+ document.addEventListener('change',function(ev){if(is(ev.target))settle(ev.target)},true);
+ document.addEventListener('focusout',function(ev){if(is(ev.target))settle(ev.target,true)},true);
+ document.addEventListener('keydown',function(ev){if(ev.key==='Enter'&&is(ev.target))settle(ev.target)},true);
+ try{var st=document.createElement('style');st.id='gm-t24-css';st.textContent='input.gm-t24{font-variant-numeric:tabular-nums;letter-spacing:.02em}';(document.head||document.documentElement).appendChild(st)}catch(e){}
+ scan();try{new MutationObserver(function(){scan()}).observe(document.documentElement,{childList:true,subtree:true})}catch(e){}
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',function(){scan()});
+})();
