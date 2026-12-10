@@ -125,7 +125,7 @@ class HrController extends Controller
             if ($read && $workspace && $result['status'] === 200) {
                 $result['body'] = HrMedia::shrink($this->gmChatMerge((string) $result['body'], (string) HrDirectory::employeeId($user)));
                 if ($gmLite || $gmPeriod) {
-                    $result = $this->gmSlice($result, $gmLite ? now('Asia/Tbilisi')->subMonthNoOverflow()->startOfMonth()->toDateString() : $gmFrom, $gmPeriod ? $gmTo : null);
+                    $result = $this->gmSlice($result, (string) HrDirectory::employeeId($user), $gmLite ? now('Asia/Tbilisi')->subMonthNoOverflow()->startOfMonth()->toDateString() : $gmFrom, $gmPeriod ? $gmTo : null);
                 }
             }
         } catch (Throwable $e) {
@@ -197,7 +197,7 @@ if (is_string($result["body"])) { $result["body"] = preg_replace_callback("#([A-
     // დიდი, თარიღიანი ცხრილები: lite-ში ძველი ჩანაწერები არ მიდის, პერიოდის მოთხოვნაზე — მხოლოდ ესენი.
     private const GM_DATED = ['attendance', 'shifts', 'shiftev', 'avail', 'chkdone', 'audit'];
 
-    private function gmSlice(array $result, string $from, ?string $to): array
+    private function gmSlice(array $result, string $employeeId, string $from, ?string $to): array
     {
         // ობიექტებად წაკითხვა (არა მასივებად): ასე ცარიელი {} ისევ {}-ად ბრუნდება. მასივებად წაკითხვისას ის []-ად იქცეოდა,
         // ბრაუზერი ჩანაწერს სერვერისგან განსხვავებული სახით ინახავდა და მისი შენახვა 409-ით ვარდებოდა
@@ -221,6 +221,12 @@ if (is_string($result["body"])) { $result["body"] = preg_replace_callback("#([A-
             $out = new \stdClass();
             foreach (self::GM_DATED as $t) {
                 $out->$t = array_values(array_filter(is_array($data->$t ?? null) ? $data->$t : [], function ($r) use ($day, $from, $to) { $d = $day($r); return $d !== '' && $d >= $from && $d <= $to; }));
+            }
+            // HR-ის გაყოფა (2026-12-10): ძველი თვეების ჩანაწერები ცალკე ცხრილშია (hr_archive_rows) და აქ ემატება იმავე წვდომის წესით.
+            try {
+                $this->gmArchive($out, $data, $employeeId, $from, $to);
+            } catch (Throwable $e) {
+                report($e);
             }
         }
         $encoded = json_encode($out, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRESERVE_ZERO_FRACTION);
@@ -279,6 +285,43 @@ if (is_string($result["body"])) { $result["body"] = preg_replace_callback("#([A-
             report($e);
 
             return $body;
+        }
+    }
+
+    // ძრავის წესების ასლი (simulation-access.mjs: simulationVisible): ადმინი — ყველაფერი; მენეჯერი — საკუთარი და გუნდის;
+    // თანამშრომელი — საკუთარი, გრაფიკში დამატებით საკუთარი ობიექტის კოლეგები. სხვა (მორგებული) როლი — როგორც თანამშრომელი.
+    private function gmArchive(\stdClass $out, \stdClass $view, string $me, string $from, string $to): void
+    {
+        if ($me === '' || !is_array($view->users ?? null) || !is_array($view->employees ?? null)) { return; }
+        $user = null;
+        foreach ($view->users as $u) { if (is_object($u) && ($u->employeeId ?? null) === $me && ($u->active ?? true) !== false) { $user = $u; break; } }
+        if (!$user) { return; }
+        $rows = \Illuminate\Support\Facades\DB::table('hr_archive_rows')->whereIn('tbl', self::GM_DATED)->whereBetween('day', [$from, $to])->orderBy('day')->get(['tbl', 'id', 'emp', 'unit', 'by_emp', 'payload']);
+        if (!count($rows)) { return; }
+        $role = (string) ($user->role ?? 'employee');
+        $admin = $role === 'admin'; $can = $role === 'manager';
+        $myUnit = null; $team = []; $mates = []; $teamUnits = [];
+        foreach ($view->employees as $e) { if (is_object($e) && ($e->id ?? null) === $me) { $myUnit = $e->unitId ?? null; } }
+        foreach ($view->employees as $e) {
+            if (!is_object($e) || !isset($e->id)) { continue; }
+            if ($can && ($e->managerId ?? null) === $me) { $team[$e->id] = true; if (isset($e->unitId)) { $teamUnits[$e->unitId] = true; } }
+            if ($myUnit !== null && $myUnit !== '' && ($e->unitId ?? null) === $myUnit) { $mates[$e->id] = true; }
+        }
+        $have = [];
+        foreach (self::GM_DATED as $t) { foreach ($out->$t as $r) { if (is_object($r) && isset($r->id)) { $have[$t . '|' . $r->id] = true; } } }
+        foreach ($rows as $row) {
+            if (isset($have[$row->tbl . '|' . $row->id])) { continue; }
+            $ok = $admin;
+            if (!$ok) {
+                if ($row->tbl === 'audit') { $ok = $row->by_emp === $me || isset($team[(string) $row->by_emp]); }
+                else {
+                    $ok = $row->emp === $me || isset($team[(string) $row->emp]);
+                    if (!$ok && $row->tbl === 'shifts') { $ok = ($myUnit !== null && $myUnit !== '' && $row->unit === $myUnit) || isset($teamUnits[(string) $row->unit]) || isset($mates[(string) $row->emp]); }
+                }
+            }
+            if (!$ok) { continue; }
+            $obj = json_decode((string) $row->payload, false);
+            if (is_object($obj)) { $out->{$row->tbl}[] = $obj; }
         }
     }
 
