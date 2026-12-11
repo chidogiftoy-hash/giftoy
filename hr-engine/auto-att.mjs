@@ -41,7 +41,7 @@ function plan(d) {
             if (att.some(a => a.employeeId === e.id && a.date === day && (a.kind || 'shift') === 'shift')) continue;
             if (att.some(a => a.employeeId === e.id && a.in && !a.out)) continue; // an open record of their own
             const done = NOW >= sp[1];
-            out.push(['add', { id: uid(), employeeId: e.id, unitId: e.unitId, kind: 'shift', date: day, in: iso(sp[0]), out: done ? iso(sp[1]) : null,
+            out.push(['add', { id: uid(), employeeId: e.id, unitId: sh.unitId || e.unitId, kind: 'shift', date: day, in: iso(sp[0]), out: done ? iso(sp[1]) : null,
                 breaks: [], accuracy: null, inOffice: null, autoSched: true, ...(done ? { autoOut: true } : {}),
                 note: 'ავტომატური (გრაფიკით) · ' + sc.start + '–' + sc.end }]);
         }
