@@ -319,7 +319,7 @@ async function checkIn(){
   const actual=new Date(at).toISOString(),early=kind==='shift'&&at<plan.start;
   const note=check.mode==='off'?'ლოკაციის შემოწმება გამორთულია':check.issue||'ობიექტის რადიუსში';
   const row={id:uid(),employeeId:e.id,unitId:check.unitId,kind,date:kind==='extra'?HRWorktime.dayOf(at):plan.day,
-    in:early?new Date(plan.start).toISOString():actual,out:null,breaks:[],accuracy:check.point?.acc??null,inOffice:check.inOffice,inLat:check.point?.lat??null,inLng:check.point?.lng??null,inDist:(()=>{try{const uu=byId('units',check.unitId);return check.point&&hasPoint(uu)?Math.round(dist(check.point.lat,check.point.lng,uu.lat,uu.lng)):null}catch(_){return null}})(),
+    in:early?new Date(plan.start).toISOString():actual,out:null,breaks:[],accuracy:check.point?.acc??null,inOffice:check.inOffice,inLat:check.point?.lat??null,inLng:check.point?.lng??null,inDist:(()=>{try{const uu=(window.gmEmpUnit?gmEmpUnit(byId('units',check.unitId),S.emp):byId('units',check.unitId));return check.point&&hasPoint(uu)?Math.round(dist(check.point.lat,check.point.lng,uu.lat,uu.lng)):null}catch(_){return null}})(),
     note:early?note+' · ფაქტობრივი მოსვლა '+hhmm(actual)+', დრო აითვლება ცვლის დაწყებიდან ('+plan.schedule.start+')':note,
     ...(early?{inReal:actual}:{}),...(late?{comment:reason,lateMin:plan.minutesLate,lateAt:actual,excused:null}:{})};
   await dbSet('attendance',row.id,row);

@@ -2825,7 +2825,7 @@ st.textContent='.gm-um small .gm-ld{font-weight:900;font-size:12px}.gm-um small 
  '.gm-locw .bt{display:flex;gap:8px;margin-top:12px}.gm-locw button{flex:1;border:0;border-radius:12px;padding:12px;font:inherit;font-weight:800;cursor:pointer}'+
  '.gm-locw .go{background:#6D4AE0;color:#fff}.gm-locw .lt{background:#f1eef6;color:#5b4b72;flex:0 0 auto}';
 document.head.appendChild(st);
-function unit(){try{var e=S&&S.emp;if(!e)return null;var id=S._ciUnit||e.unitId;return (col.units||[]).find(function(x){return x.id===id})||null}catch(x){return null}}
+function unit(){try{var e=S&&S.emp;if(!e)return null;var id=S._ciUnit||e.unitId;var uu=(col.units||[]).find(function(x){return x.id===id})||null;return window.gmEmpUnit?gmEmpUnit(uu,e):uu}catch(x){return null}}
 function ok(u){var a=u?Number(u.lat):NaN,b=u?Number(u.lng):NaN;return !!u&&isFinite(a)&&isFinite(b)&&(a!==0||b!==0)}
 function rad(u){try{var g=Number(geoRadius(u));if(g>0)return g}catch(x){}return Number(u&&u.radius)>0?Number(u.radius):150}
 function hav(a,b,c,d){var R=6371000,t=Math.PI/180,x=(c-a)*t,y=(d-b)*t,s=Math.sin(x/2)*Math.sin(x/2)+Math.cos(a*t)*Math.cos(c*t)*Math.sin(y/2)*Math.sin(y/2);return 2*R*Math.asin(Math.min(1,Math.sqrt(s)))}
@@ -2866,4 +2866,28 @@ function tick(){if(onHome()&&ok(unit())){
 document.addEventListener('visibilitychange',tick);
 var tm=0;try{new MutationObserver(function(ms){for(var i=0;i<ms.length;i++){var t=ms[i].target;if(t&&t.closest&&(t.closest('.gm-locw')||t.classList&&t.classList.contains('gm-ld')))continue;clearTimeout(tm);tm=setTimeout(paint,80);return}}).observe(document.body,{childList:true,subtree:true})}catch(x){}
 setInterval(tick,4000);tick();
+})();
+
+;(function(){/* 2026-12-11: თანამშრომლის პირადი მოსვლის ლოკაცია — ობიექტი (საწყობი) იგივე რჩება, იცვლება მხოლოდ ის წერტილი და რადიუსი,
+   რომლითაც მოსვლა/წასვლა მოწმდება. ასევე ნიშანი „ავტომატური მოსვლა-წასვლა გრაფიკით“ (autoAtt). ფორმა: თანამშრომლის რედაქტირება. */
+if(window.__gmEmpGeo)return;window.__gmEmpGeo=1;
+window.gmEmpUnit=function(u,e){try{if(e&&e.geoLat!=null&&e.geoLat!==''&&isFinite(+e.geoLat)&&isFinite(+e.geoLng)&&(+e.geoLat||+e.geoLng)){
+  var m=u&&u.geoMode&&u.geoMode!=='off'?u.geoMode:'warn';return Object.assign({},u||{},{lat:+e.geoLat,lng:+e.geoLng,radius:+e.geoRadius||(u&&+u.radius)||150,geoMode:m,_empGeo:true})}}catch(x){}return u};
+function hook(){try{if(typeof empModal!=='function'||typeof saveEmp!=='function'||typeof dbSet!=='function')return false;if(empModal.__gmGeo)return true;
+ var oM=empModal;empModal=function(id){oM.apply(this,arguments);try{if(!isAdmin())return;var e=id?empOf(id):{};var f=document.querySelector('.modal .form');if(!f||f.querySelector('#xg1'))return;
+  var d=document.createElement('div');d.className='full';var cur=(e&&e.geoLat!=null&&e.geoLat!=='')?(e.geoLat+', '+e.geoLng):'';
+  d.innerHTML='<h3 style="margin:10px 0 6px">მოსვლის ლოკაცია და ავტომატური აღრიცხვა</h3><div class="form">'+
+   field('სხვა ლოკაცია — Google Maps ბმული ან კოორდინატები (ცარიელი = ობიექტის ლოკაცია)',inp('xg1',cur),'full')+
+   field('რადიუსი (მ)',inp('xg2',e&&e.geoRadius||'','number','min="20" max="2000" step="10" placeholder="150"'))+
+   '<div id="xg-prev" class="small muted" style="align-self:end;padding-bottom:10px">'+(cur?'✓ მითითებულია: '+cur:'ობიექტის (საწყობის) ლოკაცია')+'</div>'+
+   '<label class="row full" style="font-weight:400"><input type="checkbox" id="xg3" class="check" '+(e&&e.autoAtt?'checked':'')+'> ავტომატური მოსვლა-წასვლა გაწერილი გრაფიკით</label></div>';
+  f.appendChild(d);var i=d.querySelector('#xg1');if(i)i.addEventListener('input',function(){var p=null;try{p=parseGeo(i.value)}catch(x){}var pv=d.querySelector('#xg-prev');if(pv)pv.textContent=!i.value.trim()?'ობიექტის (საწყობის) ლოკაცია':p?'✓ '+p.lat+', '+p.lng:'⚠ კოორდინატები ვერ ამოვიცანი'})}catch(x){}};
+ empModal.__gmGeo=1;
+ var oS=saveEmp;saveEmp=async function(id){try{if(document.getElementById('xg1')){var raw=val('xg1').trim(),p=null;try{p=raw?parseGeo(raw):null}catch(x){}
+   if(raw&&!p){toast('მოსვლის ლოკაცია: კოორდინატები ვერ ამოვიცანი');return}
+   var r=+val('xg2')||null;if(r!=null)r=Math.max(20,Math.min(2000,r));
+   S._gmGeo={geoLat:p?p.lat:null,geoLng:p?p.lng:null,geoRadius:p?r:null,autoAtt:!!(document.getElementById('xg3')||{}).checked}}}catch(x){}return oS.apply(this,arguments)};
+ var oD=dbSet;dbSet=async function(c,id,data){if(c==='employees'&&S._gmGeo){data=Object.assign({},data,S._gmGeo);S._gmGeo=null}return oD.apply(this,arguments.length>2?[c,id,data].concat([].slice.call(arguments,3)):arguments)};
+ return true}catch(x){return false}}
+if(!hook()){var n=0,iv=setInterval(function(){if(hook()||++n>80)clearInterval(iv)},250)}
 })();
