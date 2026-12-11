@@ -16,6 +16,8 @@ class Kernel extends ConsoleKernel
         $schedule->command('gt:infinati-cards')->hourly()->withoutOverlapping();
         // HR: ავტომატური მოსვლა-წასვლა გრაფიკით (თანამშრომლის ბარათში მონიშნულებზე)
         $schedule->exec(config('hr.node_binary'), [base_path('hr-engine/auto-att.mjs'), config('hr.data_dir') . '/bucket'])->everyTwoMinutes();
+        // HR: ცარიელი პირადი ნომერი საიტის პროფილიდან (არსებულს არ ცვლის)
+        $schedule->call(fn () => \App\Services\Hr\HrPidFill::run())->hourly()->name('hr-pid-fill')->withoutOverlapping();
         // $schedule->command('inspire')->hourly();
     }
 
