@@ -119,7 +119,7 @@ render = function () {
         let bar = document.getElementById('otherObjectBar');
         if (canPickObject() && (document.querySelector('#body .new-shift-start') || waitingHome)) {
             if (!bar) { bar = document.createElement('div'); bar.id = 'otherObjectBar'; bar.className = 'other-object-bar'; originalCard.after(bar); }
-            bar.innerHTML = '<button type="button" class="other-object" onclick="' + 'confirmNewShiftWithPending(true)' + '">' + START_ART.shop + '<span>სხვა ობიექტის<br>სალარო <b aria-hidden="true">→</b></span></button>';
+            bar.innerHTML = '<button type="button" class="other-object" onclick="return false" data-off="2026-12-11">' + START_ART.shop + '<span>სხვა ობიექტის<br>სალარო <b aria-hidden="true">→</b></span></button>';
             bar.hidden = false;
         } else if (bar) bar.hidden = true;
         document.body.classList.toggle('has-other-object-bar', !!bar && !bar.hidden);
