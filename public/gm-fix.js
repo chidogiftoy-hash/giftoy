@@ -1442,3 +1442,28 @@ function run(){try{var a=document.querySelectorAll(SEL);for(var k=0;k<a.length;k
 run();document.addEventListener('DOMContentLoaded',run);document.addEventListener('focusin',function(e){var t=e.target;if(t&&t.matches&&t.matches(SEL))fix(t)},true);
 try{new MutationObserver(function(){run()}).observe(document.documentElement,{childList:true,subtree:true})}catch(e){}
 })();
+
+;(function(){/* 2026-12-11: შეკვეთის აგროვება — ძიება ზუსტი: ფილტრი ვრცელდება გვიან ჩატვირთულ ბარათებზეც („სრული სია“),
+   ძიებისას დანარჩენი გვერდებიც იტვირთება, რამდენიმე სიტყვით ძიებისას ყველა სიტყვა უნდა ემთხვეოდეს (სახელი, კოდი, შტრიხკოდი). */
+if(window.__gmOSearch)return;window.__gmOSearch=1;
+function inp(){return document.getElementById('filterInput')}
+function norm(s){return String(s||'').toLowerCase().replace(/\s+/g,' ').trim()}
+var asked=false;
+function full(){if(asked)return;var seg=document.querySelector('.oe-seg');if(!seg)return;var b=[].filter.call(seg.querySelectorAll('button'),function(x){return /სრულ/.test(x.textContent||'')})[0];if(b&&!b.classList.contains('on')){asked=true;try{b.click()}catch(e){}}else if(b)asked=true}
+function apply(){try{var i=inp();if(!i)return;var v=norm(i.value),w=v?v.split(' '):[];
+ if(w.length)full();
+ var c=document.querySelectorAll('.order-card-new'),k,x,t,on;
+ for(k=0;k<c.length;k++){x=c[k];t=x.getAttribute('data-search');if(t==null)continue;if(x.__gmT===undefined||x.__gmS!==t){x.__gmS=t;x.__gmT=norm(t)}
+  on=w.every(function(q){return x.__gmT.indexOf(q)!==-1});if((x.style.display==='none')===on)x.style.display=on?'':'none'}
+ var r=document.querySelectorAll('#orderTable tbody tr');
+ for(k=0;k<r.length;k++){x=r[k];t=norm(x.textContent);on=w.every(function(q){return t.indexOf(q)!==-1});if((x.style.display==='none')===on)x.style.display=on?'':'none'}
+}catch(e){}}
+var tm=null;function later(ms){clearTimeout(tm);tm=setTimeout(apply,ms||150)}
+document.addEventListener('input',function(e){if(e.target&&(e.target.id==='filterInput'||(e.target.classList&&e.target.classList.contains('filter'))))later(150)},true);
+document.addEventListener('keyup',function(e){if(e.target&&e.target.id==='filterInput')later(150)},true);
+document.addEventListener('change',function(e){if(e.target&&e.target.id==='filterInput')later(150)},true);
+function watch(){var box=document.querySelector('.mobile-orders'),tb=document.querySelector('#orderTable tbody');
+ try{var mo=new MutationObserver(function(){if(inp()&&norm(inp().value))later(60)});if(box)mo.observe(box,{childList:true});if(tb)mo.observe(tb,{childList:true})}catch(e){}
+ later(400)}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',watch);else watch();
+})();
