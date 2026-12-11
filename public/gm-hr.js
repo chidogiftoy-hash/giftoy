@@ -3174,3 +3174,54 @@ function tick(){try{
 }catch(e){}}
 setInterval(tick,1500);setTimeout(tick,500);document.addEventListener('visibilitychange',tick);
 })();
+
+;(function(){/* 2026-12-11: სხვა ობიექტზე ცვლა (გაცვლით) ყველგან ჩანს: პირადი მთავარი, კალენდარი, გრაფიკი, თვის ცხრილი, + სტუმრების სია */
+if(window.__gmAway)return;window.__gmAway=1;
+function E(t){return String(t==null?'':t).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function uN(id){try{return (byId('units',id)||{}).name||''}catch(e){return ''}}
+function away(eid,d){try{var sh=shiftAt(eid,d);var e=empOf(eid);return sh&&sh.unitId&&e&&e.unitId&&sh.unitId!==e.unitId?sh.unitId:null}catch(x){return null}}
+window.gmAwayUnit=away;
+function scOf(eid,d){try{var sh=shiftAt(eid,d);return sh&&byId('schedules',sh.scheduleId)}catch(e){return null}}
+function dl(d){try{return DOWS[dow(d)].slice(0,3)+' '+(+d.slice(8))+' '+MONTHS[+d.slice(5,7)-1].slice(0,3)}catch(e){return d}}
+/* 1) კალენდარი: dayInfo */
+function hookDI(){try{if(typeof dayInfo!=='function'||dayInfo.__ga)return typeof dayInfo==='function';var o=dayInfo;var f=function(eid,dd){var r=o.apply(this,arguments);try{var u=!r.lv&&away(eid,dd);if(u){r=Object.assign({},r,{lab:r.lab+' · 📍'+uN(u),cls:(r.cls||'')+' gm-away'})}}catch(x){}return r};f.__ga=1;try{dayInfo=f}catch(e){}window.dayInfo=f;return true}catch(e){return false}}
+/* 2) მთავარზე ზოლი: დღეს / უახლოეს 7 დღეში სხვა ობიექტზე */
+function banner(){try{var e=S.emp;if(!e)return '';var td=todayISO(),L=[];for(var i=0;i<8;i++){var d=addDays(td,i),u=away(e.id,d);if(u){var sc=scOf(e.id,d)||{};L.push('<div class="gm-ab-r"><b>'+(i===0?'დღეს':i===1?'ხვალ':E(dl(d)))+'</b><span>„'+E(uN(u))+'“</span><span class="num">'+E((sc.start||'')+(sc.end?'–'+sc.end:''))+'</span></div>')}}
+ if(!L.length)return '';return '<div class="gm-ab card"><div class="gm-ab-h">📍 სხვა ობიექტზე მუშაობ</div>'+L.join('')+'<div class="gm-ab-n">მოსვლა იმ ობიექტზე დაფიქსირდება.</div></div>'}catch(x){return ''}}
+function hookHome(){try{if(typeof homeView!=='function')return false;if(homeView.__ga)return true;var o=homeView;var f=function(){var h=o.apply(this,arguments);try{var b=banner();if(b&&typeof h==='string'&&h.indexOf('gm-ab')<0){h=b+h}}catch(x){}return h};f.__ga=1;try{homeView=f}catch(e){}window.homeView=f;return true}catch(e){return false}}
+/* 3) DOM: კვირის ბარათები, გრაფიკი, თვის ცხრილი */
+function mark(el,u,where){if(!el||el.getAttribute('data-ga')===u)return;el.setAttribute('data-ga',u);el.classList.add('gm-away');var s=document.createElement(where==='inline'?'span':'div');s.className='gm-au';s.textContent='📍 '+uN(u);s.title='ამ დღეს სხვა ობიექტზე: '+uN(u);el.appendChild(s)}
+function unmark(el){if(el&&el.getAttribute('data-ga')){el.removeAttribute('data-ga');el.classList.remove('gm-away');var s=el.querySelector('.gm-au');if(s)s.remove()}}
+function visCard(unit,from,to,cls){try{var L=(col.shifts||[]).filter(function(s){var e=s.unitId===unit&&empOf(s.employeeId);return e&&e.unitId!==unit&&s.date>=from&&s.date<=to}).sort(function(a,b){return a.date.localeCompare(b.date)});
+ if(!L.length)return null;var d=document.createElement('section');d.className='card gm-vis '+(cls||'');d.innerHTML='<div class="gm-vis-h">📍 სხვა ობიექტიდან ჩვენთან</div>'+L.map(function(s){var e=empOf(s.employeeId),sc=byId('schedules',s.scheduleId)||{};return '<div class="gm-vis-r"><b>'+E(dl(s.date))+'</b><span>'+E(empName(e))+' <i>('+E(uN(e.unitId))+')</i></span><span class="num">'+E((sc.start||'')+(sc.end?'–'+sc.end:''))+'</span></div>'}).join('');d.setAttribute('data-key',unit+'|'+from+'|'+to+'|'+L.map(function(s){return s.id}).join(','));return d}catch(x){return null}}
+function putVis(host,after,unit,from,to){var old=host.querySelector(':scope > .gm-vis');var n=visCard(unit,from,to);if(old&&n&&old.getAttribute('data-key')===n.getAttribute('data-key'))return;if(old)old.remove();if(!n)return;if(after&&after.parentNode)after.parentNode.insertBefore(n,after.nextSibling);else host.appendChild(n)}
+function run(){try{if(typeof S==='undefined'||!S.emp||!window.col)return;var td=todayISO();
+ /* პირადი „ჩემი კვირა“ */
+ document.querySelectorAll('.wk-g').forEach(function(g){if(g.closest('.cal'))return;var ws=weekStart(td);g.querySelectorAll(':scope > .wk-d').forEach(function(c,i){var d=addDays(ws,i),u=away(S.emp.id,d);if(u&&!c.className.match(/wt-lv/))mark(c,u);else unmark(c)})});
+ /* მწვანე მთავარი: დღეები */
+ document.querySelectorAll('.g-day').forEach(function(b){var m=(b.getAttribute('onclick')||'').match(/S\.hd='(\d{4}-\d\d-\d\d)'/);if(!m)return;var u=away(S.emp.id,m[1]);if(u){if(!b.getAttribute('data-ga')){b.setAttribute('data-ga',u);b.classList.add('gm-away');b.title='სხვა ობიექტზე: '+uN(u)}}else if(b.getAttribute('data-ga')){b.removeAttribute('data-ga');b.classList.remove('gm-away')}});
+ document.querySelectorAll('.g-sh').forEach(function(b){var t=(b.querySelector('.g-sht')||{}).textContent||'';var m=t.match(/(\d{1,2})\s+(\S+)\s*$/);if(!m)return;var mi=MONTHS.indexOf(m[2]);if(mi<0)return;var best=null;(col.shifts||[]).forEach(function(s){if(s.employeeId===S.emp.id&&+s.date.slice(8)===+m[1]&&+s.date.slice(5,7)===mi+1&&s.date>=addDays(td,-7)&&(!best||s.date<best))best=s.date});var u=best&&away(S.emp.id,best);var sp=b.querySelector('.g-shs');if(u&&sp)mark(sp,u,'inline');else unmark(sp)});
+ /* გრაფიკი (თანამშრომლების ბარათები) */
+ document.querySelectorAll('.sg').forEach(function(root){var inp=root.querySelector('.sg-range input[type=date]');if(!inp||!inp.value)return;var ws=inp.value;var su=root.querySelector('#su');var unit=(su&&su.value)||S.schedUnit||S.emp.unitId;
+  var pool=activeEmps();root.querySelectorAll('.sg-card').forEach(function(card){var nm=((card.querySelector('.sg-hn strong')||{}).textContent||'').trim();var e=pool.filter(function(x){return x.unitId===unit&&empName(x)===nm})[0]||pool.filter(function(x){return empName(x)===nm})[0];if(!e)return;
+   card.querySelectorAll('.sg-tl > .sg-r').forEach(function(r,i){var d=addDays(ws,i),u=away(e.id,d),t=r.querySelector('.sg-t');if(u&&t)mark(t,u,'inline');else unmark(t)})});
+  var cards=root.querySelectorAll('.sg-card');putVis(cards.length?cards[cards.length-1].parentNode:root,cards.length?cards[cards.length-1]:null,unit,ws,addDays(ws,6))});
+ /* თვის ცხრილი */
+ document.querySelectorAll('.mg').forEach(function(root){root.querySelectorAll('td.mg-c select').forEach(function(s){var m=(s.getAttribute('onchange')||'').match(/setShift\('([^']+)','(\d{4}-\d\d-\d\d)'/);if(!m)return;var td2=s.closest('td'),u=away(m[1],m[2]);if(u){if(td2.getAttribute('data-ga')!==u){td2.setAttribute('data-ga',u);td2.classList.add('gm-away');td2.title='სხვა ობიექტზე: '+uN(u)}}else if(td2.getAttribute('data-ga')){td2.removeAttribute('data-ga');td2.classList.remove('gm-away');td2.title=''}});
+  var mg=root.querySelector('#mgu');var unit=(mg&&mg.value)||S.schedUnit||S.emp.unitId;var m=S.mgMonth||td.slice(0,7);var wrap=root.querySelector('.mg-wrap');putVis(root,wrap,unit,m+'-01',m+'-31')});
+}catch(e){}}
+var css=document.createElement('style');css.id='gm-away-css';css.textContent=
+'.gm-ab{border:1.5px solid #f0a020;background:#fff8ea;padding:12px 14px;margin:0 0 12px;border-radius:14px}.gm-ab-h{font-weight:700;margin-bottom:6px;color:#8a5200}'+
+'.gm-ab-r{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;padding:3px 0}.gm-ab-r b{min-width:62px}.gm-ab-r span:last-child{margin-left:auto;color:#666}.gm-ab-n{font-size:12px;color:#7a6a50;margin-top:6px}'+
+'.gm-away{box-shadow:inset 0 0 0 2px #f0a020 !important;border-radius:10px}.gm-au{font-size:11px;font-weight:700;color:#8a5200;line-height:1.2;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}'+
+'span.gm-au{display:inline-block;margin-left:6px;background:#fff3d6;border-radius:6px;padding:1px 6px}.sg-t .gm-au{display:block;margin:3px 0 0;width:max-content}'+
+'.g-day.gm-away i{background:#f0a020 !important}.mg-c.gm-away{background:#fff3d6}'+
+'.gm-vis{border:1.5px dashed #f0a020;padding:12px 14px;margin-top:12px}.gm-vis-h{font-weight:700;margin-bottom:6px;color:#8a5200}.gm-vis-r{display:flex;gap:8px;flex-wrap:wrap;padding:4px 0;border-top:1px solid #f3e6c8}.gm-vis-r:first-of-type{border-top:0}.gm-vis-r b{min-width:70px}.gm-vis-r i{color:#888;font-style:normal}.gm-vis-r span:last-child{margin-left:auto;color:#666}'+
+'[data-theme=dark] .gm-ab,[data-theme=dark] .mg-c.gm-away{background:#3a2c12}';
+(document.head||document.documentElement).appendChild(css);
+var t=0;function sched(){if(t)return;t=setTimeout(function(){t=0;run()},120)}
+function boot(){var a=hookDI(),b=hookHome();return a&&b}
+if(!boot()){var n=0,iv=setInterval(function(){if(boot()||++n>160)clearInterval(iv)},250)}
+setInterval(function(){hookHome();run()},3000);
+try{new MutationObserver(function(ms){for(var i=0;i<ms.length;i++){var x=ms[i].target;if(x&&x.closest&&x.closest('.gm-au,.gm-vis'))continue;sched();return}}).observe(document.documentElement,{childList:true,subtree:true})}catch(e){}
+})();
