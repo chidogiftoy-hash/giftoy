@@ -2221,12 +2221,12 @@ const routeMap=u=>'https://www.google.com/maps/dir/?api=1&destination='+encodeUR
           else if(state==='outside'){inOffice=false;issue='ობიექტამდე '+Math.round(distance)+' მ · დაშვებული რადიუსი '+radius+' მ'}
           else issue='GPS-ის სიზუსტე ±'+point.acc+' მ · რადიუსში ყოფნა ვერ დადასტურდა.';
         }
-        if(issue&&mode==='strict'){S._geoRetryExtra=S._startKind==='extra'?employee:null;geoFail(esc(issue),u);return} S._geoRetryExtra=false;
+        if(issue&&(mode==='strict'||(mode==='warn'&&!point&&hasPoint(u)))){S._geoRetryExtra=S._startKind==='extra'?employee:null;geoFail(esc(issue)+(point?'':'<span class="small" style="display:block;margin-top:10px;text-align:left;line-height:1.55"><b>როგორ ჩავრთო მდებარეობა (ერთხელ საკმარისია):</b><br>📱 <b>iPhone:</b> პარამეტრები → კონფიდენციალურობა → მდებარეობის სერვისები → ჩართე; იქვე Safari → „გამოყენებისას“.<br>🤖 <b>Android:</b> ზედა მენიუ → „მდებარეობა“ ჩართე; ბრაუზერში მისამართის 🔒 ნიშანი → „მდებარეობა“ → „ნებართვა“.<br>შემდეგ დააჭირე „ხელახლა ცდა“ და საიტის კითხვაზე აირჩიე „Allow / ნებართვა“.</span>'),u);return} S._geoRetryExtra=false;
       }
       S._checkLocation={unitId,employee,point,issue,mode,inOffice,punch};
       const result=await start(),opened=attOpen();
       if(issue&&mode==='warn'&&opened&&opened.unitId===unitId&&opened.employeeId===employee){
-        const manager=empOf(S.emp.managerId);if(manager)await notifyM(manager.id,empName(S.emp)+' · '+unitName(unitId)+' · '+issue,'warn');
+        const manager=empOf(S.emp.managerId);const gtx=empName(S.emp)+' · '+unitName(unitId)+' · '+(inOffice===false?'სხვა ლოკაციიდან დააფიქსირა მოსვლა — ':'')+issue+(point?' · რუკა: '+gmap(point.lat,point.lng):''),gto=new Set();if(manager)gto.add(manager.id);try{(col.users||[]).forEach(x=>{if(x&&x.role==='admin'&&x.employeeId&&x.employeeId!==employee)gto.add(x.employeeId)})}catch(_){}for(const gid of gto)await notifyM(gid,gtx,'warn');
       }
       return result;
     }finally{delete S._checkLocation;pending=false}
