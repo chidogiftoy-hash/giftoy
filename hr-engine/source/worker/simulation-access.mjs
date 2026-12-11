@@ -245,6 +245,12 @@ function simulationCanEdit(table,old,r,s,data,edits){
     return !!r&&r.byEmp===emp&&(!r.adm||official)&&data.units.some(u=>u.id===r.unit&&u.type!=='org')&&
       (s.admin||s.manager||s.branch(r.unit,'chat'));
   }
+  // 2026-12-11: ✅/❌ marks on internal-group messages — whoever can see the message may set or clear only their own mark (rx[userId]); nothing else may change.
+  if(table==='igmsg'&&old&&r&&!s.admin){
+    const a=old.rx||{},b=r.rx||{},me=s.user.id;
+    return simulationVisible('igmsg',old,s,data)&&Object.keys({...old,...r}).every(k=>k==='rx'||simSame(old[k],r[k]))&&
+      Object.keys({...a,...b}).every(k=>k===me?(b[k]==null||b[k]==='ok'||b[k]==='no'):simSame(a[k],b[k]));
+  }
   if(table==='testruns'&&r)return validTrialRun(data,s,old,r);
   if(table==='newsr')return validNewsReceipt(data,s,old,r);
   if(s.admin)return true;
