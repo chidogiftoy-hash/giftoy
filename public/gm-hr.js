@@ -3322,3 +3322,109 @@ function hook(){try{if(typeof swapDay!=='function')return false;if(swapDay.__gsf
  var f=function(){try{if(val('at')==='swap'&&document.getElementById('app-fields')&&S._sw){if(render())return}}catch(e){}return o.apply(this,arguments)};f.__gsf2=1;f.__gsf=1;try{swapDay=f}catch(e){}window.swapDay=f;return true}catch(e){return false}}
 var n=0,iv=setInterval(function(){hook();if(++n>60)clearInterval(iv)},300);hook();
 })();
+
+;(function(){/* 2026-12-11: ცვლის გაცვლა — დღეების არჩევა კალენდრით (ორივე ველი): კალენდარში ჩანს ჩემი ცვლები (დილა/საღამო/დამატებითი);
+   „გადავცემ“ — ირჩევა მხოლოდ დღე, როცა ცვლა მაქვს; „სანაცვლოდ ვიმუშავებ“ — მხოლოდ დღე, როცა ცვლა არ მაქვს.
+   თუ სანაცვლო დღე არ არის და კოლეგა იმ დღეს თავისუფალია — ცვლის ანაზღაურება ავტომატურად კოლეგას ერიცხება
+   (არსებული „ფულით“ მექანიზმი: S._sw.pay/amt → sendSwap → უწყისში +კოლეგას / −მე). ჩაწერა/გაგზავნა იგივეა. */
+if(window.__gmSwapCal)return;window.__gmSwapCal=1;
+function E(s){try{return esc(s)}catch(e){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}}
+function un(u){try{return unitName(u)||'ობიექტი'}catch(e){return 'ობიექტი'}}
+function sh(id,d){try{return swShift(id,d)}catch(e){return null}}
+function inf(s){try{return swInfoSh(s)}catch(e){return {lab:'',tm:'',key:'off'}}}
+function lg(d){try{return swLong(d)}catch(e){return d}}
+function day(d){return lg(d).split(' — ')[0]}
+var CAL=function(){return typeof GICONS!=='undefined'?GICONS.calendar:''},CHEV=function(){return typeof SW_CHEV!=='undefined'?SW_CHEV:''};
+var MN=['იანვარი','თებერვალი','მარტი','აპრილი','მაისი','ივნისი','ივლისი','აგვისტო','სექტემბერი','ოქტომბერი','ნოემბერი','დეკემბერი'];
+function p2(n){return (n<10?'0':'')+n}
+function mAdd(m,n){var y=+m.slice(0,4),mo=+m.slice(5,7)-1+n;y+=Math.floor(mo/12);mo=((mo%12)+12)%12;return y+'-'+p2(mo+1)}
+function suggest(d){try{return +swSuggest(d)||0}catch(e){return 0}}
+function step(n,t){return '<div class="gsf-step"><span class="gsf-n">'+n+'</span><span class="gsf-t">'+t+'</span></div>'}
+/* ველი-ღილაკი, რომელიც კალენდარს შლის */
+function box(which,main,sub,open){return '<button type="button" class="gsc-box'+(open?' on':'')+'" aria-expanded="'+(open?'true':'false')+'" onclick="gmSwCal(\''+which+'\')"><span class="sw-cal">'+CAL()+'</span><span class="gsc-bt"><b>'+E(main)+'</b>'+(sub?'<small>'+E(sub)+'</small>':'')+'</span><span class="sw-chev gsc-ch">'+CHEV()+'</span></button>'}
+/* თვის ბადე. can(d) → ირჩევა თუ არა; cur → მონიშნული დღე */
+function grid(which,m,cur,can,minM,maxM){var me=S.emp,td=todayISO(),y=+m.slice(0,4),mo=+m.slice(5,7),dim=new Date(y,mo,0).getDate(),first=(new Date(y,mo-1,1).getDay()+6)%7;
+ var h='<div class="gsc"><div class="gsc-hd"><button type="button" class="gsc-nv" '+(m<=minM?'disabled':'')+' onclick="gmSwMon(\''+which+'\',-1)" aria-label="წინა თვე">‹</button><b>'+MN[mo-1]+' '+y+'</b><button type="button" class="gsc-nv" '+(m>=maxM?'disabled':'')+' onclick="gmSwMon(\''+which+'\',1)" aria-label="შემდეგი თვე">›</button></div><div class="gsc-g">';
+ ['ორშ','სამ','ოთხ','ხუთ','პარ','შაბ','კვი'].forEach(function(x){h+='<div class="gsc-w">'+x+'</div>'});
+ for(var i=0;i<first;i++)h+='<div></div>';
+ for(var n=1;n<=dim;n++){var d=m+'-'+p2(n),s=sh(me.id,d),f=s?inf(s):null,ok=can(d),cls='gsc-d'+(f?' k-'+(f.key||'x'):'')+(ok?'':' no')+(d===cur?' sel':'')+(d===td?' td':'');
+  var lab=f?(f.lab==='დამატებითი'?'დამატ.':f.lab):'';
+  h+='<button type="button" class="'+cls+'" '+(ok?'onclick="gmSwPick(\''+which+'\',\''+d+'\')"':'disabled')+' aria-label="'+E(day(d)+(f?' — '+f.lab+' '+f.tm:''))+'"><span class="gsc-dn">'+n+'</span><span class="gsc-dl">'+E(lab)+'</span></button>'}
+ h+='</div><div class="gsc-lg"><span><i class="k-sun"></i>დილა</span><span><i class="k-moon"></i>საღამო</span><span><i class="k-plus"></i>დამატებითი</span></div></div>';return h}
+function fits(e,d,back){var a=sh(e.id,d);if(back){return !a&&!!sh(e.id,back)}return true}
+function note(e,d,back){var a=sh(e.id,d),p=[];if(a){var f=inf(a);p.push(day(d)+': თავადაც მუშაობს ('+f.lab+' '+f.tm+') — ცვლით ერთმანეთის ცვლებს')}else p.push(day(d)+': თავისუფალია');if(back){var b=sh(e.id,back);if(b){var g=inf(b);p.push(day(back)+': '+g.lab+' '+g.tm)}}return p.join(' · ')}
+function mate(e,on,sub){return '<button type="button" class="sw-m '+(on?'on':'')+'" role="radio" aria-checked="'+on+'" onclick="S._sw.to=\''+e.id+'\';gmSwR()"><span class="sw-av">'+(typeof SW_USER!=='undefined'?SW_USER:'')+'</span><span class="sw-mt"><strong>'+E(empName(e))+'</strong><span class="sw-ms gsf-wk">'+E(sub)+'</span></span><span class="sw-rad" aria-hidden="true"></span></button>'}
+function render(){var f=document.getElementById('app-fields');if(!f||!S._sw||!S.emp)return false;
+ var me=S.emp,sw=S._sw,own=me.unitId,unit=sw.unit||own,td=todayISO(),tm=td.slice(0,7);
+ var myDates=[...new Set(col.shifts.filter(function(x){return x.employeeId===me.id&&x.date>=td}).map(function(x){return x.date}))].sort();
+ if(!myDates.length){f.innerHTML='<div class="alert warn">მომავალი ცვლები არ გაქვს — გასაცვლელი არაფერია.</div>';return true}
+ if(!sw.d||myDates.indexOf(sw.d)<0){sw.d=myDates[0];sw.to=null}
+ var lastM=myDates[myDates.length-1].slice(0,7);
+ var h='';
+ /* 1. დღეები */
+ h+=step(1,'დღეები');
+ h+='<div class="gsf-lab">ჩემი ცვლა, რომელსაც გადავცემ</div>';
+ var fi=inf(sh(me.id,sw.d));
+ h+=box('a',day(sw.d),fi.lab+' '+fi.tm,sw.cal==='a');
+ if(sw.cal==='a'){var ma=sw.ma||sw.d.slice(0,7);if(ma<tm)ma=tm;sw.ma=ma;
+  h+=grid('a',ma,sw.d,function(d){return d>=td&&myDates.indexOf(d)>=0},tm,lastM>mAdd(tm,2)?lastM:mAdd(tm,2));
+  h+='<div class="gsf-hint">ირჩევა დღე, როცა ცვლა გიწერია. სხვა დღეები მხოლოდ ჩანს.</div>'}
+ var lo=addDays(sw.d,-14),hi=addDays(sw.d,21);if(lo<td)lo=td;
+ function canB(d){return d>=lo&&d<=hi&&d!==sw.d&&!sh(me.id,d)}
+ if(sw.back&&!canB(sw.back))sw.back='';
+ h+='<div class="gsf-lab">სანაცვლოდ მე ვიმუშავებ</div>';
+ h+=box('b',sw.back?day(sw.back):'— არცერთ დღეს',sw.back?'':'მხოლოდ ამ დღეს ვისვენებ',sw.cal==='b');
+ if(sw.cal==='b'){var mb=sw.mb||(sw.back||sw.d).slice(0,7),m0=lo.slice(0,7),m1=hi.slice(0,7);if(mb<m0)mb=m0;if(mb>m1)mb=m1;sw.mb=mb;
+  h+=grid('b',mb,sw.back||'',canB,m0,m1);
+  h+='<button type="button" class="gsc-none'+(sw.back?'':' on')+'" onclick="gmSwPick(\'b\',\'\')">— არცერთ დღეს (მხოლოდ ამ დღეს ვისვენებ)</button>';
+  h+='<div class="gsf-hint">ირჩევა დღე, როცა შენ ცვლა არ გაქვს ('+E(day(lo))+' – '+E(day(hi))+').</div>'}
+ else h+='<div class="gsf-hint">თუ სანაცვლოდ არცერთ დღეს არ იმუშავებ, ამ ცვლის ანაზღაურება კოლეგას დაერიცხება.</div>';
+ /* 2. ობიექტი */
+ h+=step(2,'ობიექტი');
+ h+='<div class="gsf-obj"><b>'+E(un(unit))+'</b>'+(unit===own?' <span style="color:#6b6585">(ჩემი)</span>':' <span style="color:#b45309">(სხვა ობიექტი)</span>')+'</div>';
+ if(unit!==own){h+='<button type="button" class="gsf-lk" onclick="S._sw.unit=null;S._sw.to=null;S._sw.pick=false;gmSwR()">← ჩემს ობიექტზე დაბრუნება</button>'}
+ else if(!sw.pick){h+='<button type="button" class="gsf-lk" onclick="S._sw.pick=true;gmSwR()">სხვა ობიექტის თანამშრომელთან ↓</button>'}
+ else if(sw.pend){h+='<div class="gsf-conf">ნამდვილად <b>სხვა ობიექტის</b> — „'+E(un(sw.pend))+'“ — თანამშრომელთან ცვლი?<div class="gsf-b"><button type="button" class="gsf-y" onclick="S._sw.unit=S._sw.pend;S._sw.pend=null;S._sw.pick=false;S._sw.to=null;gmSwR()">კი, ვცვლი</button><button type="button" onclick="S._sw.pend=null;S._sw.pick=false;gmSwR()">არა</button></div></div>'}
+ else{var us=(col.units||[]).filter(function(u){return u.type!=='org'&&u.id!==own}).sort(function(a,b){return un(a.id).localeCompare(un(b.id),'ka')});
+  h+='<div class="gsf-other"><div style="margin-bottom:6px">აირჩიე ობიექტი:</div><select class="sx-in" onchange="if(this.value){S._sw.pend=this.value;gmSwR()}"><option value="">— ობიექტი —</option>'+us.map(function(u){return '<option value="'+E(u.id)+'">'+E(un(u.id))+'</option>'}).join('')+'</select><button type="button" class="gsf-lk" onclick="S._sw.pick=false;gmSwR()">გაუქმება</button></div>'}
+ /* 3. კოლეგა */
+ h+=step(3,'ვისთან ვცვლი');
+ var all=activeEmps().filter(function(e){return e.unitId===unit&&e.id!==me.id});
+ var ok=all.filter(function(e){return fits(e,sw.d,sw.back)}).sort(function(a,b){return empName(a).localeCompare(empName(b),'ka')});
+ if(sw.to&&!ok.some(function(m){return m.id===sw.to}))sw.to=null;
+ if(!ok.length)h+='<div class="alert warn">'+(all.length?'ამ დღეებზე შესაფერისი თანამშრომელი ვერ მოიძებნა — შეცვალე დღე ან ობიექტი.':'ამ ობიექტზე სხვა თანამშრომელი არ არის')+'</div>';
+ else h+='<div class="sw-mates" role="radiogroup" aria-label="ვისთან ვცვლი">'+ok.map(function(e){return mate(e,e.id===sw.to,note(e,sw.d,sw.back))}).join('')+'</div>'+(sw.back?'<div class="gsf-hint">ჩანან მხოლოდ ისინი, ვინც '+E(day(sw.d))+'-ში თავისუფალია და '+E(day(sw.back))+'-ში ცვლა აქვს</div>':'');
+ /* ანაზღაურება: სანაცვლო დღე არ არის და კოლეგა იმ დღეს თავისუფალია → ცვლის ფული კოლეგას */
+ var pay=!!(sw.to&&!sw.back&&!sh(sw.to,sw.d)),sug=pay?suggest(sw.d):0;
+ if(pay){if(sug>0)sw.amt=sug;else if(sw.payD!==sw.d||sw.amt==null)sw.amt='';sw.payD=sw.d;sw.pay=true;
+  var mn=E(empName(empOf(sw.to)));
+  if(sug>0)h+='<div class="gsc-pay">💵 შენ ამ დღეს ისვენებ, '+mn+' მუშაობს შენს ცვლაში. ამ ცვლის ანაზღაურება — <b>'+sug+' ₾</b> — ხელფასში დაერიცხება '+mn+'-ს და შენ დაგაკლდება.</div>';
+  else h+='<div class="gsc-pay">💵 შენ ამ დღეს ისვენებ, '+mn+' მუშაობს შენს ცვლაში. ცვლის თანხა ავტომატურად ვერ დაითვალა — მიუთითე:<div class="na-in swp-in" style="margin-top:6px"><span class="na-ii">₾</span><input id="swamt" type="number" min="1" step="1" inputmode="decimal" value="'+E(sw.amt)+'" oninput="S._sw.amt=this.value;try{swapCheck()}catch(e){}"></div></div>'}
+ else{sw.pay=false;sw.payD=null}
+ h+='<input type="hidden" id="sw1" value="'+E(sw.d)+'"><input type="hidden" id="sw3" value="'+E(sw.back||'')+'"><input type="hidden" id="sw2" value="'+E(sw.to||'')+'"><input type="hidden" id="sw4">';
+ h+='<div id="sw-back"></div><div id="sw-prev"></div>';
+ f.innerHTML=h;
+ try{if(sw.to)swapCheck()}catch(e){}
+ return true}
+window.gmSwR=function(){try{render()}catch(e){}};
+window.gmSwCal=function(w){try{var s=S._sw;if(!s)return;s.cal=s.cal===w?null:w;if(w==='a')s.ma=null;else s.mb=null;render()}catch(e){}};
+window.gmSwMon=function(w,n){try{var s=S._sw;if(!s)return;if(w==='a')s.ma=mAdd(s.ma,n);else s.mb=mAdd(s.mb,n);render()}catch(e){}};
+window.gmSwPick=function(w,d){try{var s=S._sw;if(!s)return;if(w==='a'){if(s.d!==d){s.d=d;s.to=null}}else{if((s.back||'')!==d){s.back=d;s.to=null}}s.cal=null;render()}catch(e){}};
+try{var st=document.createElement('style');st.textContent=
+ '.gsc-box{display:flex;align-items:center;gap:10px;width:100%;min-height:56px;padding:8px 12px;border:1.5px solid #ddd6f0;border-radius:14px;background:#fff;font:inherit;color:#1d1640;text-align:left;cursor:pointer}.gsc-box.on{border-color:#2f6b3f}'+
+ '.gsc-bt{flex:1;min-width:0;display:flex;flex-direction:column}.gsc-bt b{font-size:15px;font-weight:700}.gsc-bt small{font-size:12.5px;color:#6b6585;margin-top:1px}.gsc-box .sw-cal,.gsc-box .sw-chev{position:static;flex:none;display:flex}.gsc-box.on .gsc-ch{transform:rotate(180deg)}'+
+ '.gsc{border:1px solid #e4def5;border-radius:14px;background:#fff;padding:8px;margin-top:6px}.gsc-hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}.gsc-hd b{font-size:14.5px}'+
+ '.gsc-nv{width:38px;height:34px;border:1px solid #ddd6f0;border-radius:10px;background:#fff;font:inherit;font-size:18px;line-height:1;color:#3b3360;cursor:pointer}.gsc-nv:disabled{opacity:.35;cursor:default}'+
+ '.gsc-g{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}.gsc-w{text-align:center;font-size:11px;color:#8a85a3;padding:2px 0}'+
+ '.gsc-d{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:44px;padding:2px 0;border:1.5px solid transparent;border-radius:10px;background:#f6f5fa;font:inherit;color:#1d1640;cursor:pointer;overflow:hidden}'+
+ '.gsc-dn{font-size:14px;font-weight:700;line-height:1.1}.gsc-dl{font-size:9.5px;line-height:1.15;min-height:11px;white-space:nowrap}'+
+ '.gsc-d.k-sun{background:#fff1c9}.gsc-d.k-moon{background:#e3e0ff}.gsc-d.k-plus{background:#d8f3e8}.gsc-d.k-x{background:#ececf3}'+
+ '.gsc-d.no{cursor:default}.gsc-d.no .gsc-dn,.gsc-d.no .gsc-dl{opacity:.45}.gsc-d:not(.no){border-color:#b9b0dc}.gsc-d.td .gsc-dn{text-decoration:underline}.gsc-d.sel{border-color:#2f6b3f;box-shadow:0 0 0 2px #2f6b3f inset}'+
+ '.gsc-lg{display:flex;gap:12px;flex-wrap:wrap;font-size:11.5px;color:#6b6585;margin-top:8px}.gsc-lg span{display:flex;align-items:center;gap:4px}.gsc-lg i{width:12px;height:12px;border-radius:4px;display:inline-block}.gsc-lg .k-sun{background:#fff1c9}.gsc-lg .k-moon{background:#e3e0ff}.gsc-lg .k-plus{background:#d8f3e8}'+
+ '.gsc-none{width:100%;min-height:42px;margin-top:6px;border:1.5px solid #ddd6f0;border-radius:12px;background:#fff;font:inherit;font-size:13.5px;color:#3b3360;cursor:pointer}.gsc-none.on{border-color:#2f6b3f;font-weight:700}'+
+ '.gsc-pay{border:1px solid #cfe7d6;background:#f1faf4;border-radius:12px;padding:10px;font-size:13.5px;line-height:1.45;margin-top:10px}';
+ (document.head||document.documentElement).appendChild(st)}catch(e){}
+function hook(){try{if(typeof swapDay!=='function')return false;if(swapDay.__gsf3)return true;var o=swapDay;
+ var f=function(){try{if(val('at')==='swap'&&document.getElementById('app-fields')&&S._sw){if(render())return}}catch(e){}return o.apply(this,arguments)};f.__gsf3=1;f.__gsf2=1;f.__gsf=1;try{swapDay=f}catch(e){}window.swapDay=f;return true}catch(e){return false}}
+var n=0,iv=setInterval(function(){hook();if(++n>80)clearInterval(iv)},300);hook();
+})();
