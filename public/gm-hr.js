@@ -2925,3 +2925,14 @@ function hide(){if(el&&el.style.display!=='none'){el.style.display='none';docume
 function tick(){var p=need();if(!p||(typeof S!=='undefined'&&S.modal))hide();else show(p)}
 setInterval(tick,3000);document.addEventListener('visibilitychange',tick);setTimeout(tick,800);
 })();
+
+;(function(){/* 2026-12-11: ზედა ზოლის WhatsApp ღილაკი — კომპანიის ოფიციალური ნომერი +995577117511 (აღარ გადადის მენეჯერის პირად ნომერზე).
+   თუ HR-ის პარამეტრებში companyWhatsApp ცალკე მიეთითება, ის იქნება. ზარის ღილაკი უცვლელია. */
+if(window.__gmWaOfficial)return;window.__gmWaOfficial=1;var OFF='+995577117511';
+function hook(){try{if(typeof tbDestination!=='function')return false;if(tbDestination.__gmWa)return true;var o=tbDestination;
+ var f=function(whatsapp){if(whatsapp){var c=null;try{c=settings().companyWhatsApp}catch(e){}var t=null;try{t=c&&tbTelHref(c)}catch(e){}return t||OFF}return o.apply(this,arguments)};f.__gmWa=1;
+ try{tbDestination=f}catch(e){window.tbDestination=f}
+ try{if(typeof scheduleRender==='function')scheduleRender();else if(typeof render==='function')render()}catch(e){}
+ return true}catch(e){return false}}
+if(!hook()){var n=0,iv=setInterval(function(){if(hook()||++n>120)clearInterval(iv)},250)}
+})();
