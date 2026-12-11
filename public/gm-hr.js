@@ -826,7 +826,7 @@ if(typeof S!=='object'||!S||!S.emp)return;var cu=chat();
 var tc=document.querySelector('.main .topbar .tb-chat');if(tc)set(tc,cu,null);
 if(S.view!=='home')return;
 [].forEach.call(document.querySelectorAll('.employee-home .eh-tile:not(.gm-my)'),function(b){var k=key(b),ic=b.querySelector('.eh-icon'),n=0;
-if(LISTS[k]){load(k);n=C[k]||0}else if(k==='v:workchat'||k==='v:chat'){n=cu}else if(k==='/admin/orders'){loadOrd();if(O){n=(O.t||0)+(O.c||0);cap(b,n?('ასაღები '+(O.t||0)+' · შესაგრ. '+(O.c||0)):'')}}else if(b.classList.contains('gm-need')){var q=b.querySelector('.gm-need-n');n=q?(parseInt(q.textContent,10)||0):0}else if(lbl(b)==='რეიტინგი'){n=rating()}else if(XK[k]){n=+hrAll()[XK[k]]||0}else if(LBX[lbl(b)]){n=+hrAll()[LBX[lbl(b)]]||0}else if(k==='/admin/employee_ratings/2'){rxLow();n=+RX.low||0}else if(k==='/admin/career'){rxCar();n=+RX.car||0}else if(b.getAttribute('data-gt-promo')==='2'){var pq=/\((\d+)\)/.exec(lbl(b));n=pq?+pq[1]:0}
+if(LISTS[k]){load(k);n=C[k]||0}else if(k==='v:workchat'||k==='v:chat'){n=cu}else if(k==='/admin/orders'){loadOrd();if(O){n=(O.t||0)+(O.c||0);cap(b,n?('ასაღები '+(O.t||0)+' · შესაგრ. '+(O.c||0)):'')}}else if(b.classList.contains('gm-need')){var q=b.querySelector('.gm-need-n');n=q?(parseInt(q.textContent,10)||0):0}else if(lbl(b)==='რეიტინგი'){n=rating()}else if(XK[k]){n=+hrAll()[XK[k]]||0}else if(LBX[lbl(b)]){n=+hrAll()[LBX[lbl(b)]]||0}else if(k==='/admin/employee_ratings/2'){rxLow();n=+RX.low||0}else if(k==='/admin/career'){rxCar();n=+RX.car||0}else if(k==='/cash'){try{if(window.__gmCashLoad)window.__gmCashLoad()}catch(e){}n=+window.__gmCashN||0}else if(b.getAttribute('data-gt-promo')==='2'){var pq=/\((\d+)\)/.exec(lbl(b));n=pq?+pq[1]:0}
 if(b.__s&&b.__s[0]==='red'){var sq=/\d+/.exec(String(b.__s[1]||'')),sn=sq?+sq[0]:0;if(sn>n)n=sn;if(!n)n='!'}
 set(b,n,ic)})}catch(e){}}
 window.__gmCnt=paint;setInterval(paint,1500);paint();
@@ -3455,4 +3455,33 @@ function wrap(){if(done||typeof window.naPick!=='function')return;done=1;var o=w
  var w=function(k){var r=o.apply(this,arguments);if(k==='swap'){setTimeout(top,330);setTimeout(top,640)}return r};
  if(o.__gm)w.__gm=1;try{naPick=w}catch(e){}window.naPick=w}
 var n=0,iv=setInterval(function(){wrap();if(done||++n>80)clearInterval(iv)},300);wrap();
+})();
+
+;(function(){/* 2026-12-11: „სალარო“ — არასწორი სმენების რაოდენობა წითლად მთავარი გვერდის ფილაზე და გვერდითა მენიუში (როგორც „პრობლემები“).
+   რიცხვი იგივეა, რასაც მენეჯერის პანელი გახსნისას აჩვენებს: დღევანდელი დღე + დაუსრულებელი საქმეები, სტატუსი „არასწორი“
+   (დასრულებული, გაუსწორებელი, უზუსტობით). მხოლოდ მენეჯერის როლს; 2 წუთში ერთხელ; შეცდომისას არაფერი ჩანს.
+   მოთხოვნა Referer-ის გარეშე მიდის — სალაროს API მხოლოდ სალაროს გვერდებიდან ან უმისამართოდ მოსულ მოთხოვნას იღებს (სესია და როლი მაინც მოწმდება). */
+if(window.__gmCashCnt)return;window.__gmCashCnt=1;
+var N=0,at=0,busy=false,off=false;
+try{var c=JSON.parse(sessionStorage.getItem('gm_cashbad')||'null');if(c&&typeof c.n==='number')N=c.n}catch(e){}
+window.__gmCashN=N;
+function today(){return new Date(Date.now()+14400000).toISOString().slice(0,10)}
+function wip(s){var a=s.analysis||{};return !s.closedAt||(Number(a.withdrawn)>0&&!s.depositCompletedAt)}
+function bad(s){var a=s&&s.analysis;if(!a||wip(s)||a.clarified)return false;return a.hasIssue!=null?!!a.hasIssue:a.status==='investigating'}
+function done(n){N=n;window.__gmCashN=n;try{sessionStorage.setItem('gm_cashbad',JSON.stringify({n:n}))}catch(e){}menu();try{if(typeof window.__gmCnt==='function')window.__gmCnt()}catch(e){}}
+function load(){if(off||busy||Date.now()-at<120000)return;try{if(document.hidden)return}catch(e){}busy=true;at=Date.now();var t=today();
+ fetch('/cash-api/api/control/dashboard?month='+t.slice(0,7)+'&from='+t+'&to='+t+'&includeOngoing=1&scopeEmployee=&scopeBranch=',{credentials:'same-origin',cache:'no-store',referrerPolicy:'no-referrer',headers:{Accept:'application/json'}})
+ .then(function(r){if(r.status===401||r.status===403){off=true;return null}return r.ok?r.json():null})
+ .then(function(d){busy=false;if(!d)return;if(!d.manager||d.viewer){off=true;done(0);return}done((d.shifts||[]).filter(bad).length)})
+ .catch(function(){busy=false})}
+window.__gmCashLoad=load;
+function isCash(a){try{return new URL(a.getAttribute('href'),location.origin).pathname.replace(/\/+$/,'')==='/cash'}catch(e){return false}}
+function mark(dd){if(!dd)return;[].forEach.call(dd.querySelectorAll('a.gn-i[href]'),function(a){if(!isCash(a))return;var c=a.querySelector('.gm-cash-n');
+ if(!N){if(c)c.remove();return}
+ if(!c){c=dd.createElement('span');c.className='gm-cash-n';c.title='არასწორი სმენები';c.style.cssText='margin-left:auto;min-width:22px;height:22px;padding:0 7px;border-radius:999px;background:#ef4444;color:#fff;font-size:12px;font-weight:800;display:inline-grid;place-items:center;line-height:1';var p=a.querySelector('.gn-p');a.insertBefore(c,p||null)}
+ var t=N>99?'99+':String(N);if(c.textContent!==t)c.textContent=t})}
+function menu(){try{mark(document);[].forEach.call(document.querySelectorAll('iframe'),function(f){var src=f.getAttribute('src')||'';if(src.indexOf('/hr-menu')!==0)return;
+ if(!f.__gmCashHook){f.__gmCashHook=1;f.addEventListener('load',function(){setTimeout(menu,50)})}try{mark(f.contentDocument)}catch(e){}})}catch(e){}}
+setInterval(function(){load();menu()},3000);setTimeout(function(){load();menu()},1200);
+try{document.addEventListener('visibilitychange',function(){if(!document.hidden)load()})}catch(e){}
 })();
