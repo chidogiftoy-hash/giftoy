@@ -1431,3 +1431,14 @@ mount();
 try{new MutationObserver(function(){if(!document.getElementById('gm-pickup'))mount()}).observe(document.body||document.documentElement,{childList:true,subtree:true})}catch(e){}
 }catch(e){}
 })();
+
+;(function(){/* 2026-12-11: ძიების ველებში ბრაუზერი (Android Chrome/Samsung) აღარ იმახსოვრებს და აღარ სთავაზობს ძველ ძიებებს. */
+if(window.__gmNoAc)return;window.__gmNoAc=1;
+var SEL='#filterInput,input[type=search],input[placeholder*="ძებ"],input[placeholder*="ძიებ"],input[placeholder*="კოდი"],input[placeholder*="შტრიხ"]';
+function fix(i){try{if(i.__gmAc)return;i.__gmAc=1;i.setAttribute('autocomplete','off');i.setAttribute('autocorrect','off');i.setAttribute('autocapitalize','off');i.setAttribute('spellcheck','false');
+ if(i.name&&!/^gmq_/.test(i.name)&&!i.form){i.setAttribute('data-gm-name',i.name)}
+ if(i.form&&!i.form.hasAttribute('autocomplete'))i.form.setAttribute('autocomplete','off')}catch(e){}}
+function run(){try{var a=document.querySelectorAll(SEL);for(var k=0;k<a.length;k++)fix(a[k])}catch(e){}}
+run();document.addEventListener('DOMContentLoaded',run);document.addEventListener('focusin',function(e){var t=e.target;if(t&&t.matches&&t.matches(SEL))fix(t)},true);
+try{new MutationObserver(function(){run()}).observe(document.documentElement,{childList:true,subtree:true})}catch(e){}
+})();
