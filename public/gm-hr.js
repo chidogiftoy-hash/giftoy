@@ -3021,3 +3021,67 @@ document.addEventListener('scroll',function(e){var th=thread();if(!th)return;var
 try{new MutationObserver(function(){if(tm)return;tm=setTimeout(function(){tm=null;check()},40)}).observe(document.body||document.documentElement,{childList:true,subtree:true})}catch(e){}
 setTimeout(check,500);
 })();
+
+;(function(){/* 2026-12-11: „კოლეგა გთხოვს დადასტურებას“ — თუ თანამშრომელს აქვს დასადასტურებელი ცვლის გაცვლა (awaiting_mate) ან შვებულების
+   ჩანაცვლება (coverage), პროგრამის გახსნისას და ახალი მოთხოვნისას ამოვარდება ფანჯარა ღილაკებით. „მოგვიანებით“ — ქვემოთ რჩება ღილაკი რაოდენობით. */
+if(window.__gmMateAsk)return;window.__gmMateAsk=1;
+function h(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function nm(id){try{return empName(empOf(id))||'კოლეგა'}catch(e){return 'კოლეგა'}}
+function fd(d){try{return fmt(d)}catch(e){return d||''}}
+function sc(emp,d){try{var s=shiftAt(emp,d);var x=s&&byId('schedules',s.scheduleId);return x&&x.start?x.start+'–'+x.end:''}catch(e){return ''}}
+var LEAVE={paid:1,unpaid:1,admin:1,alt:1};
+function items(){try{if(typeof S==='undefined'||!S.ready||!S.me||!S.emp||S.viewAs||typeof col==='undefined')return [];var me=S.emp.id,out=[];
+ (col.swaps||[]).forEach(function(w){if(w&&w.status==='awaiting_mate'&&w.toId===me)out.push({k:'s',id:w.id,w:w})});
+ (col.applications||[]).forEach(function(a){var c=a&&a.coverage;if(a&&a.status==='pending'&&LEAVE[a.type]&&c&&(c.required||[]).indexOf(me)>=0&&!(c.answers||{})[me])out.push({k:'a',id:a.id,a:a})});
+ return out}catch(e){return []}}
+function card(it){var me=S.emp.id;
+ if(it.k==='s'){var w=it.w,t1=sc(w.fromId,w.dateA),same=!w.dateB||w.dateB===w.dateA,t2=same?'':sc(me,w.dateB);
+  var txt='<b>'+h(nm(w.fromId))+'</b> გთხოვს ცვლის გაცვლას: <b>'+h(fd(w.dateA))+'</b>'+(t1?' · '+h(t1):'')+(same?'':' ↔ შენი <b>'+h(fd(w.dateB))+'</b>'+(t2?' · '+h(t2):''))+(w.note?'<div class="gm-ma-n">„'+h(w.note)+'“</div>':'');
+  return row('⇄','#e8f0fe','#1d4ed8','ცვლის გაცვლა',txt,'s',it.id,'ვეთანხმები','უარი')}
+ var a=it.a,c=a.coverage||{},req=(c.required||[]).length,ok=(c.required||[]).filter(function(x){return (c.answers||{})[x]&&c.answers[x].ok}).length,days=[];
+ (c.plan||[]).forEach(function(p){if(p.e===me&&p.s){var x=null;try{x=byId('schedules',p.s)}catch(e){}days.push(fd(p.d)+(x&&x.start?' · '+x.start+'–'+x.end:''))}});
+ var txt='<b>'+h(nm(a.employeeId))+'</b> შვებულებაშია <b>'+h(fd(a.from))+((a.to&&a.to!==a.from)?' – '+h(fd(a.to)):'')+'</b>'+(days.length?'<div class="gm-ma-n">შენი ცვლა: '+days.map(h).join(', ')+'</div>':'')+'<div class="gm-ma-m">'+ok+'/'+req+' კოლეგამ დაადასტურა</div>';
+ return row('☀','#e7f6ec','#15803d','შვებულების ჩანაცვლება',txt,'a',it.id,'ვიმუშავებ','ვერ შევძლებ')}
+function row(ic,bg,fg,title,txt,k,id,yes,no){return '<div class="gm-ma-i"><div class="gm-ma-h" data-k="'+k+'" data-id="'+h(id)+'" data-act="view"><span class="gm-ma-ic" style="background:'+bg+';color:'+fg+'">'+ic+'</span><div class="gm-ma-b"><div class="gm-ma-t">'+h(title)+'</div><div class="gm-ma-x">'+txt+'</div></div></div>'+
+ '<div class="gm-ma-a"><button type="button" class="gm-ma-y" data-k="'+k+'" data-id="'+h(id)+'" data-act="yes">✓ '+h(yes)+'</button><button type="button" class="gm-ma-no" data-k="'+k+'" data-id="'+h(id)+'" data-act="no">✕ '+h(no)+'</button></div></div>'}
+var css='#gm-ma{position:fixed;inset:0;z-index:2147482000;background:rgba(17,12,40,.55);display:flex;align-items:flex-end;justify-content:center;padding:0}'+
+ '@media(min-width:700px){#gm-ma{align-items:center;padding:20px}}'+
+ '#gm-ma .gm-ma-s{background:#fff;color:#1d1640;width:100%;max-width:460px;max-height:86vh;overflow:auto;border-radius:22px 22px 0 0;padding:16px 14px calc(14px + env(safe-area-inset-bottom));font-family:inherit}'+
+ '@media(min-width:700px){#gm-ma .gm-ma-s{border-radius:22px}}'+
+ '.gm-ma-top{display:flex;align-items:center;gap:10px;margin:0 2px 8px}.gm-ma-bell{width:34px;height:34px;border-radius:50%;background:#efe9ff;color:#6d3df5;display:flex;align-items:center;justify-content:center;font-size:18px}'+
+ '.gm-ma-top b{flex:1;font-size:17px;font-weight:700}.gm-ma-c{background:#6d3df5;color:#fff;border-radius:11px;padding:2px 9px;font-size:13px;font-weight:700}'+
+ '.gm-ma-i{border-top:1px solid #eeeaf6;padding:12px 2px}.gm-ma-h{display:flex;gap:10px;align-items:flex-start;cursor:pointer}'+
+ '.gm-ma-ic{width:38px;height:38px;min-width:38px;border-radius:11px;display:flex;align-items:center;justify-content:center;font-size:19px;font-weight:700}'+
+ '.gm-ma-b{flex:1;min-width:0}.gm-ma-t{font-size:15px;font-weight:700}.gm-ma-x{font-size:14px;color:#4b4668;line-height:1.45;margin-top:2px}.gm-ma-x b{color:#1d1640}'+
+ '.gm-ma-n{font-size:13px;color:#4b4668;margin-top:4px}.gm-ma-m{font-size:12.5px;color:#8a85a3;margin-top:4px}'+
+ '.gm-ma-a{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.gm-ma-a button{height:44px;border-radius:13px;font-size:15px;font-weight:700;border:1px solid #ddd6f0;background:#fff;color:#3b3360;cursor:pointer}'+
+ '.gm-ma-a .gm-ma-y{background:#16a34a;border-color:#16a34a;color:#fff}.gm-ma-a button[disabled]{opacity:.6}'+
+ '.gm-ma-later{display:block;width:100%;margin-top:6px;height:44px;border:0;background:transparent;color:#6b6585;font-size:14.5px;cursor:pointer}'+
+ '#gm-ma-pill{position:fixed;right:14px;bottom:calc(92px + env(safe-area-inset-bottom));z-index:2147481000;background:#6d3df5;color:#fff;border:0;border-radius:22px;padding:11px 16px;font-size:14.5px;font-weight:700;box-shadow:0 6px 18px rgba(109,61,245,.35);cursor:pointer;font-family:inherit}';
+try{var st=document.createElement('style');st.id='gm-ma-css';st.textContent=css;(document.head||document.documentElement).appendChild(st)}catch(e){}
+var box=null,pill=null,lastKey='',shown='',dismissed='',busy=false;
+function hide(){if(box)box.style.display='none'}
+function draw(list){if(!box){box=document.createElement('div');box.id='gm-ma';box.addEventListener('click',onClick);document.body.appendChild(box)}
+ box.innerHTML='<div class="gm-ma-s" role="dialog" aria-label="დასადასტურებელი მოთხოვნები"><div class="gm-ma-top"><span class="gm-ma-bell">🔔</span><b>კოლეგა გთხოვს დადასტურებას</b><span class="gm-ma-c">'+list.length+'</span></div>'+list.map(card).join('')+'<button type="button" class="gm-ma-later" data-act="later">მოგვიანებით</button></div>';
+ box.style.display='flex'}
+function drawPill(n){if(!pill){pill=document.createElement('button');pill.id='gm-ma-pill';pill.type='button';pill.addEventListener('click',function(){tick(true)});document.body.appendChild(pill)}
+ pill.textContent='🔔 დასადასტურებელი · '+n;pill.style.display=n?'block':'none'}
+function onClick(e){var t=e.target&&e.target.closest?e.target.closest('[data-act]'):null;if(!t){if(e.target===box){dismissed=lastKey;tick()}return}
+ var act=t.getAttribute('data-act'),k=t.getAttribute('data-k'),id=t.getAttribute('data-id');
+ if(act==='later'){dismissed=lastKey;tick();return}
+ if(busy)return;
+ try{
+  if(act==='view'){hide();if(k==='s'&&typeof viewSwap==='function')viewSwap(id);else if(k==='a'&&typeof appModal==='function')appModal(id);return}
+  if(act==='no'){hide();if(k==='s')mateAnswer(id,false);else if(typeof coverNo==='function')coverNo(id);else coverAnswer(id,false);setTimeout(function(){tick(true)},400);return}
+  if(act==='yes'){busy=true;[].forEach.call(box.querySelectorAll('button[data-id="'+id+'"]'),function(b){b.disabled=true});t.textContent='ინახება…';
+   Promise.resolve(k==='s'?mateAnswer(id,true):coverAnswer(id,true)).catch(function(){try{toast('ვერ შეინახა — სცადე თავიდან')}catch(x){}}).then(function(){busy=false;setTimeout(function(){tick(true)},150)})}
+ }catch(x){busy=false}}
+function tick(force){var list=items(),key=list.map(function(i){return i.k+i.id}).join(',');lastKey=key;
+ if(!list.length){hide();drawPill(0);shown='';return}
+ var modal=false;try{modal=!!S.modal}catch(e){}
+ if(modal){hide();drawPill(0);return}
+ var gone=dismissed.split(','),isNew=list.some(function(i){return gone.indexOf(i.k+i.id)<0});
+ if(force||isNew){if(force||key!==shown||!box||box.style.display==='none'){draw(list);shown=key}drawPill(0);return}
+ hide();drawPill(list.length)}
+setInterval(function(){if(!busy)tick()},2000);document.addEventListener('visibilitychange',function(){if(!document.hidden)tick()});setTimeout(tick,1500);
+})();
