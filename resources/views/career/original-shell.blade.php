@@ -102,4 +102,5 @@
     if(!location.hash){location.replace(location.pathname+location.search+(window.__CAREER_ADMIN?'#admin-vacancies':'#home'));}
 </script>
 <script src="{{ asset('career/js/giftoy-latest-exact.js') }}?v=19-full-interview-questions" defer></script>
+<script src="{{ asset('career/js/gm-back.js') }}?v={{ @filemtime(public_path('career/js/gm-back.js')) ?: 1 }}"></script>
 </body></html>
