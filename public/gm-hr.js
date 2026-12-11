@@ -3225,3 +3225,26 @@ if(!boot()){var n=0,iv=setInterval(function(){if(boot()||++n>160)clearInterval(i
 setInterval(function(){hookHome();run()},3000);
 try{new MutationObserver(function(ms){for(var i=0;i<ms.length;i++){var x=ms[i].target;if(x&&x.closest&&x.closest('.gm-au,.gm-vis'))continue;sched();return}}).observe(document.documentElement,{childList:true,subtree:true})}catch(e){}
 })();
+
+;(function(){/* 2026-12-11: გამოუცხადებლობა — სხვა ობიექტზე (გაცვლით) მისულ თანამშრომელზე იმ ობიექტის მენეჯერიც იღებს შეტყობინებას; ტექსტში ცვლის ობიექტი წერია */
+if(window.__gmNoShowX)return;window.__gmNoShowX=1;
+function install(){try{if(typeof noShowScan!=='function')return false;if(noShowScan.__nsx)return true;
+ var f=async function(){if(globalThis.HROwner&&HROwner.historicalDay&&HROwner.historicalDay(todayISO(),col.attendance))return;if(!canManage()||S._nsScan)return;S._nsScan=true;try{
+  var td=todayISO(),now=new Date(),nowM=now.getHours()*60+now.getMinutes(),admin=realRole()==='admin';
+  var mine=new Set(activeEmps().filter(function(x){return x.managerId===S.emp.id}).map(function(x){return x.unitId}));
+  var mgrsOf=function(u){var s=new Set();activeEmps().forEach(function(x){if(x.unitId===u&&x.managerId)s.add(x.managerId)});return s};
+  var scope=activeEmps().filter(function(e){if(admin||e.managerId===S.emp.id)return true;var sh=shiftAt(e.id,td);return !!(sh&&sh.unitId&&sh.unitId!==e.unitId&&mine.has(sh.unitId))});
+  for(var i=0;i<scope.length;i++){var e=scope[i];try{var sh=shiftAt(e.id,td);var sc=sh&&byId('schedules',sh.scheduleId);if(!sc||!sc.start)continue;
+   var hm=sc.start.split(':').map(Number),startM=hm[0]*60+hm[1];if(nowM-startM<NOSHOW_MIN)continue;
+   if(col.attendance.find(function(a){return a.employeeId===e.id&&a.date===td&&a.in}))continue;
+   if(col.applications.find(function(a){return a.employeeId===e.id&&a.status==='approved'&&!APP_TYPES[a.type].hours&&a.from<=td&&a.to>=td}))continue;
+   if(await shEvMark('noshow',e.id,td)){var mgr=admin?(col.users.find(function(u){return u.role==='admin'})||{}).employeeId:S.emp.id;var tos=new Set([e.managerId,mgr].filter(Boolean));
+    var unit=sh.unitId||e.unitId;if(sh.unitId&&sh.unitId!==e.unitId)mgrsOf(sh.unitId).forEach(function(m){tos.add(m)});
+    var txt='🚨 '+empName(e)+' არ გამოცხადდა — '+sc.start+' ცვლა, '+unitName(unit)+(unit!==e.unitId?' (სხვა ობიექტიდან, გაცვლით)':'')+' ('+Math.round(nowM-startM)+' წთ აცდენა)';
+    for(var to of tos){try{await notifyM(to,txt,'bad',{subjId:e.id})}catch(x){}}
+    try{await audit('shift.noshow',empName(e)+' — '+sc.name)}catch(x){}}
+  }catch(x){}}
+ }finally{S._nsScan=false}};
+ f.__nsx=1;try{noShowScan=f}catch(e){}window.noShowScan=f;return true}catch(e){return false}}
+if(!install()){var n=0,iv=setInterval(function(){if(install()||++n>160)clearInterval(iv)},250)}
+})();

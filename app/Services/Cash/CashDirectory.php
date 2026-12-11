@@ -196,6 +196,52 @@ class CashDirectory
         return self::$ids[$list] = array_keys($now);
     }
 
+    /**
+     * HR-ის გრაფიკიდან: თანამშრომელი => ობიექტი, ვისაც დღეს (თბილისის დროით) ცვლა საკუთარის გარდა სხვა ობიექტზე აქვს.
+     * HR-ში ID-ები იგივეა: თანამშრომელი "u{users.id}", ობიექტი "s{stocks.id}". შეცდომისას — ცარიელი (სალარო ჩვეულებრივ მუშაობს).
+     *
+     * @return array<string, string>
+     */
+    public static function hrAway(?string $file = null, ?string $day = null): array
+    {
+        try {
+            $test = $file !== null;
+            $file ??= rtrim((string) config('hr.data_dir'), '/') . '/bucket/simulation/assigned-workspace-v1.json.obj';
+            $day ??= now('Asia/Tbilisi')->toDateString();
+            $at = @filemtime($file);
+            if (!$at) {
+                return [];
+            }
+            $read = static function () use ($file, $day): array {
+                $all = json_decode((string) @file_get_contents($file), true);
+                $d = is_array($all['data'] ?? null) ? $all['data'] : [];
+                $home = [];
+                foreach ((array) ($d['employees'] ?? []) as $e) {
+                    if (is_array($e) && isset($e['id'])) {
+                        $home[(string) $e['id']] = [(string) ($e['unitId'] ?? ''), (string) ($e['status'] ?? '')];
+                    }
+                }
+                $out = [];
+                foreach ((array) ($d['shifts'] ?? []) as $s) {
+                    if (!is_array($s) || ($s['date'] ?? '') !== $day || empty($s['unitId'])) {
+                        continue;
+                    }
+                    $h = $home[(string) ($s['employeeId'] ?? '')] ?? null;
+                    if ($h && $h[0] !== '' && $h[0] !== (string) $s['unitId'] && $h[1] === 'active') {
+                        $out[(string) $s['employeeId']] = (string) $s['unitId'];
+                    }
+                }
+                return $out;
+            };
+            if ($test) {
+                return $read();
+            }
+            return (array) \Illuminate\Support\Facades\Cache::remember('cash.hr-away.' . $day . '.' . $at, 86400, $read);
+        } catch (\Throwable $e) {
+            return [];
+        }
+    }
+
     /** ტესტებისთვის და გრძელი პროცესებისთვის: დამახსოვრებული სიების გასუფთავება მეხსიერებიდან. */
     public static function forget(): void
     {
@@ -263,6 +309,17 @@ class CashDirectory
         } finally {
             self::$batch = false;
         }
+
+        // გრაფიკი: ვისაც დღეს ცვლა სხვა ობიექტზე აქვს (ცვლის გაცვლით), სალარო იმ დღეს იქ ეხსნება.
+        // ძრავი ობიექტს ღია სალაროს შუაში არ ცვლის — ცვლა რომ დაიხურება, მერე გადადის.
+        $away = self::hrAway();
+        foreach ($employees as &$row) {
+            $to = $away[$row['id']] ?? null;
+            if ($to && in_array($to, $live, true)) {
+                $row['branchId'] = $to;
+            }
+        }
+        unset($row);
 
         return ['branches' => $branches, 'employees' => $employees, 'autoActivate' => true, 'archiveDays' => (int) config('cash.archive_days', 35)];
     }
