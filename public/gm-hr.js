@@ -2891,3 +2891,37 @@ function hook(){try{if(typeof empModal!=='function'||typeof saveEmp!=='function'
  return true}catch(x){return false}}
 if(!hook()){var n=0,iv=setInterval(function(){if(hook()||++n>80)clearInterval(iv)},250)}
 })();
+
+;(function(){/* 2026-12-11: არა-თანამშრომლის როლები (მენეჯერი, ადმინი და სხვ.) — თუ გრაფიკით ცვლა მიმდინარეობს და მოსვლა არ აქვს
+   დაფიქსირებული, პროგრამა იკეტება ეკრანით „დააფიქსირე მოსვლა“. ღილაკი იძახებს ჩვეულებრივ checkIn()-ს (ლოკაცია, დაგვიანების მიზეზი).
+   ცვლის გარეთ, შვებულებაში ან მოსვლის შემდეგ — ჩვეულებრივად. მოდალის გახსნისას ეკრანი იმალება (თვითონ მოსვლის ფანჯარა რომ ჩანდეს). */
+if(window.__gmAttLock)return;window.__gmAttLock=1;
+function need(){try{
+ if(typeof S==='undefined'||!S.ready||!S.me||!S.emp||S.viewAs||S.readOnly)return null;
+ if((S.me.role||'')==='employee'||!S.me.role)return null;
+ if(typeof checkInPlan!=='function'||typeof col==='undefined')return null;
+ var now=Date.now(),p=checkInPlan(now);if(!p||!isFinite(p.start)||!isFinite(p.end)||now<p.start||now>=p.end)return null;
+ var id=S.emp.id,day=p.day,att=col.attendance||[];
+ if(att.some(function(a){return a.employeeId===id&&a.in&&(!a.out||a.date===day)}))return null;
+ if((col.applications||[]).some(function(a){return a.employeeId===id&&a.status==='approved'&&a.type!=='overtime'&&!a.hours&&a.from<=day&&(a.to||a.from)>=day}))return null;
+ var e=S.emp;if(e.decretFrom&&e.decretFrom<=day&&(!e.decretTo||e.decretTo>=day))return null;
+ return p}catch(x){return null}}
+var el=null;
+function show(p){
+ if(!el){el=document.createElement('div');el.id='gm-attlock';
+  el.setAttribute('style','position:fixed;inset:0;z-index:2147483000;background:rgba(17,12,40,.86);display:flex;align-items:center;justify-content:center;padding:20px;-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)');
+  el.addEventListener('click',function(ev){var b=ev.target.closest&&ev.target.closest('[data-gm-ci]');if(!b)return;ev.preventDefault();try{checkIn()}catch(x){}setTimeout(tick,50)},true);
+  document.body.appendChild(el)}
+ var sc=p.schedule||{},late=Math.max(0,Math.floor((Date.now()-p.start)/60000));
+ var h='<div style="background:#fff;border-radius:22px;max-width:380px;width:100%;padding:26px 22px;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.35);font-family:inherit">'+
+  '<div style="font-size:44px;line-height:1">🕘</div>'+
+  '<h2 style="margin:12px 0 8px;font-size:21px;color:#1d1640">დააფიქსირე მოსვლა</h2>'+
+  '<p style="margin:0 0 6px;color:#4b4668;font-size:15px;line-height:1.45">შენი ცვლა <b>'+(sc.start||'')+'–'+(sc.end||'')+'</b> უკვე დაიწყო'+(late>0?' ('+late+' წთ წინ)':'')+'.</p>'+
+  '<p style="margin:0 0 18px;color:#4b4668;font-size:14px;line-height:1.45">სანამ მოსვლას არ დააფიქსირებ, პროგრამით სარგებლობა შეზღუდულია.</p>'+
+  '<button type="button" data-gm-ci="1" style="width:100%;border:0;border-radius:14px;padding:15px;font-size:17px;font-weight:700;color:#fff;background:#6d3df5;cursor:pointer">მოსვლის დაფიქსირება</button></div>';
+ if(el.__h!==h){el.innerHTML=h;el.__h=h}
+ el.style.display='flex';document.documentElement.style.overflow='hidden'}
+function hide(){if(el&&el.style.display!=='none'){el.style.display='none';document.documentElement.style.overflow=''}}
+function tick(){var p=need();if(!p||(typeof S!=='undefined'&&S.modal))hide();else show(p)}
+setInterval(tick,3000);document.addEventListener('visibilitychange',tick);setTimeout(tick,800);
+})();
