@@ -14,6 +14,8 @@ class Kernel extends ConsoleKernel
     {
         // 2026-12-10: missing Infinati discount cards of new customers (see App\Console\Commands\GtInfinatiCards)
         $schedule->command('gt:infinati-cards')->hourly()->withoutOverlapping();
+        // HR: ავტომატური მოსვლა-წასვლა გრაფიკით (თანამშრომლის ბარათში მონიშნულებზე)
+        $schedule->exec(config('hr.node_binary'), [base_path('hr-engine/auto-att.mjs'), config('hr.data_dir') . '/bucket'])->everyTwoMinutes();
         // $schedule->command('inspire')->hourly();
     }
 
