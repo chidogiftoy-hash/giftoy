@@ -3428,3 +3428,20 @@ function hook(){try{if(typeof swapDay!=='function')return false;if(swapDay.__gsf
  var f=function(){try{if(val('at')==='swap'&&document.getElementById('app-fields')&&S._sw){if(render())return}}catch(e){}return o.apply(this,arguments)};f.__gsf3=1;f.__gsf2=1;f.__gsf=1;try{swapDay=f}catch(e){}window.swapDay=f;return true}catch(e){return false}}
 var n=0,iv=setInterval(function(){hook();if(++n>80)clearInterval(iv)},300);hook();
 })();
+
+;(function(){/* 2026-12-11: ცვლის გაცვლის კალენდარი — ეკრანი აღარ „ხტება“ ქვემოთ: ფორმის გადახატვისას გადახვევის ადგილი ინახება;
+   კალენდრის გახსნისას/თვის შეცვლისას ეკრანი ამ ველზე ჩადის, დღის არჩევის შემდეგ — არჩეულ ველზე რჩება. */
+if(window.__gmSwapCalScroll)return;window.__gmSwapCalScroll=1;
+function scr(el){for(var p=el&&el.parentElement;p;p=p.parentElement){try{var o=getComputedStyle(p).overflowY;if((o==='auto'||o==='scroll')&&p.scrollHeight>p.clientHeight+2)return p}catch(e){}}return document.scrollingElement||document.documentElement}
+function to(sc,el){if(!sc||!el)return;try{var d=el.getBoundingClientRect().top-(sc===document.scrollingElement||sc===document.documentElement?0:sc.getBoundingClientRect().top)-64;sc.scrollTop+=d}catch(e){}}
+function wrap(name,after){var o=window[name];if(typeof o!=='function'||o.__sc)return;
+ var f=function(a){var sc=scr(document.getElementById('app-fields')),t=sc?sc.scrollTop:0,r=o.apply(this,arguments);
+  var fix=function(){try{if(sc)sc.scrollTop=t;var el=after?after(a):null;if(el)to(sc,el)}catch(e){}};
+  fix();try{requestAnimationFrame(fix)}catch(e){}return r};f.__sc=1;window[name]=f}
+function boxOf(w){var b=document.querySelectorAll('#app-fields .gsc-box');return b[w==='a'?0:1]||null}
+function go(){wrap('gmSwR',null);
+ wrap('gmSwCal',function(w){return (typeof S!=='undefined'&&S._sw&&S._sw.cal)?boxOf(S._sw.cal):null});
+ wrap('gmSwMon',function(w){return boxOf(w)});
+ wrap('gmSwPick',function(w){return boxOf(w)})}
+go();
+})();
