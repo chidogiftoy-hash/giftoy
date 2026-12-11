@@ -3445,3 +3445,14 @@ function go(){wrap('gmSwR',null);
  wrap('gmSwPick',function(w){return boxOf(w)})}
 go();
 })();
+
+;(function(){/* 2026-12-11: ცვლის გაცვლის ფორმის გახსნა — ეკრანი ჩადის ფორმის დასაწყისზე („დღეები“/კალენდარი).
+   მიზეზი: ტიპის არჩევის შემდეგ ძველი კოდი ეკრანს კომენტარის ველზე (#ar) აგდებდა, რომელიც ამ ფორმაში სულ ბოლოშია. */
+if(window.__gmSwapOpenScroll)return;window.__gmSwapOpenScroll=1;
+function top(){try{if(val('at')!=='swap')return;var el=document.getElementById('na-dh')||document.querySelector('#app-fields .gsf-step');if(el)el.scrollIntoView({block:'start'})}catch(e){}}
+var done=0;
+function wrap(){if(done||typeof window.naPick!=='function')return;done=1;var o=window.naPick;
+ var w=function(k){var r=o.apply(this,arguments);if(k==='swap'){setTimeout(top,330);setTimeout(top,640)}return r};
+ if(o.__gm)w.__gm=1;try{naPick=w}catch(e){}window.naPick=w}
+var n=0,iv=setInterval(function(){wrap();if(done||++n>80)clearInterval(iv)},300);wrap();
+})();
