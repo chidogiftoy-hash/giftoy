@@ -3248,3 +3248,15 @@ function install(){try{if(typeof noShowScan!=='function')return false;if(noShowS
  f.__nsx=1;try{noShowScan=f}catch(e){}window.noShowScan=f;return true}catch(e){return false}}
 if(!install()){var n=0,iv=setInterval(function(){if(install()||++n>160)clearInterval(iv)},250)}
 })();
+
+;(function(){/* 2026-12-11: თანამშრომლის რედაქტირების ფანჯარა — ეკრანის ავტომატური განახლებისას (სინქრონი) დამატებითი ველები
+   („ცვლილების მიზეზი“, მოსვლის ლოკაცია და სხვ.) და უკვე ჩაწერილი ტექსტი აღარ ქრება: ფორმა იგივე რჩება. */
+if(window.__gmKeepEmpForm)return;window.__gmKeepEmpForm=1;
+var keep=null;
+function install(){try{if(typeof empModal!=='function'||typeof render!=='function')return false;
+ if(!empModal.__keep){var oM=empModal;var fm=function(id){var r=oM.apply(this,arguments);try{var f=document.querySelector('.modal .form');keep=f?{modal:S.modal,form:f}:null}catch(x){keep=null}return r};fm.__keep=1;try{empModal=fm}catch(e){}window.empModal=fm}
+ if(!render.__keep){var oR=render;var fr=function(){var r=oR.apply(this,arguments);try{if(keep){if(!S.modal||S.modal!==keep.modal){keep=null}else if(!document.contains(keep.form)){var nf=document.querySelector('.modal .form');if(nf&&nf!==keep.form)nf.replaceWith(keep.form)}}}catch(x){}return r};fr.__keep=1;try{render=fr}catch(e){}window.render=fr}
+ return true}catch(e){return false}}
+/* სხვა ბლოკები empModal-ს/render-ს მოგვიანებით ახვევენ — ჩვენი გარსი გარეთ უნდა იყოს */
+var n=0,iv=setInterval(function(){install();if(++n>40)clearInterval(iv)},500);install();
+})();
