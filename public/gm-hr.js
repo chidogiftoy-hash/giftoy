@@ -2999,3 +2999,25 @@ document.addEventListener('click',function(ev){var b=ev.target&&ev.target.closes
   var row=Object.assign({},m);if(Object.keys(rx).length)row.rx=rx;else delete row.rx;busy[mid]=1;
   Promise.resolve(dbSet('igmsg',mid,row)).catch(function(){try{toast('მონიშვნა ვერ შეინახა — სცადე თავიდან')}catch(x){}}).then(function(){delete busy[mid];try{if(typeof scheduleRender==='function')scheduleRender()}catch(x){}})}catch(x){delete busy[mid]}},true);
 })();
+
+;(function(){/* 2026-12-11: ჩატი — შესვლისას ყოველთვის ბოლოში ჩადის (ბოლო წერილები ჩანს), ფოტოების ჩატვირთვის შემდეგაც.
+   ხელახლა დახატვისას (✅/❌, ახალი წერილი) — თუ ბოლოში იყავი, ბოლოში რჩება; თუ ზემოთ კითხულობდი, ადგილი არ ეცვლება. */
+if(window.__gmChatBottom)return;window.__gmChatBottom=1;
+function thread(){return document.querySelector('.igf .igf-thread')||document.querySelector('.igf-thread')}
+function scroller(th){for(var e=th;e&&e!==document.body&&e!==document.documentElement;e=e.parentElement){var s=getComputedStyle(e);if(/(auto|scroll)/.test(s.overflowY)&&e.scrollHeight>e.clientHeight+2)return e}return document.scrollingElement||document.documentElement}
+function key(){var u='';try{u=(S._igUnit||'')+'|'+(S.view||'')+'|'+(S.param||'')}catch(e){}return u}
+var lastKey=null,stick=true,lastTop=0,lastEl=null,tm=null,prog=null;
+function setTop(sc,v){if(Math.abs(sc.scrollTop-v)>2){prog={v:v,t:Date.now()};sc.scrollTop=v}lastEl=sc;lastTop=sc.scrollTop}
+function toBottom(){var th=thread();if(!th)return;var sc=scroller(th);setTop(sc,Math.max(0,sc.scrollHeight-sc.clientHeight));stick=true}
+function settle(){toBottom();[120,400,900,1800].forEach(function(ms){setTimeout(function(){if(stick)toBottom()},ms)});
+ var th=thread();if(th)[].forEach.call(th.querySelectorAll('img'),function(im){if(!im.complete)im.addEventListener('load',function(){if(stick)toBottom()},{once:true})})}
+function check(){var th=thread();if(!th){lastKey=null;return}var k=key();
+ if(k!==lastKey){lastKey=k;stick=true;settle();return}
+ var sc=scroller(th);if(!stick&&sc===lastEl&&(sc.scrollHeight-sc.clientHeight-sc.scrollTop)<200)stick=true;if(stick){toBottom();return}
+ if(sc!==lastEl||Math.abs(sc.scrollTop-lastTop)>4)setTop(sc,lastTop)}
+document.addEventListener('scroll',function(e){var th=thread();if(!th)return;var sc=scroller(th);var t=e.target===document?(document.scrollingElement||document.documentElement):e.target;if(t!==sc)return;
+ lastEl=sc;if(prog&&Date.now()-prog.t<600&&Math.abs(sc.scrollTop-prog.v)<=2){prog=null;lastTop=sc.scrollTop;return}prog=null;
+ lastTop=sc.scrollTop;stick=(sc.scrollHeight-sc.clientHeight-sc.scrollTop)<140},true);
+try{new MutationObserver(function(){if(tm)return;tm=setTimeout(function(){tm=null;check()},40)}).observe(document.body||document.documentElement,{childList:true,subtree:true})}catch(e){}
+setTimeout(check,500);
+})();
