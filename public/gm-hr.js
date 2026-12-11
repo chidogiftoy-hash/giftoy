@@ -2936,3 +2936,14 @@ function hook(){try{if(typeof tbDestination!=='function')return false;if(tbDesti
  return true}catch(e){return false}}
 if(!hook()){var n=0,iv=setInterval(function(){if(hook()||++n>120)clearInterval(iv)},250)}
 })();
+
+;(function(){/* 2026-12-11: ზედა ზოლის ზარის ღილაკი — შიდა ნომერი +995706706056 ყველა თანამშრომელთან (აღარ რეკავს მენეჯერის პირად ნომერზე).
+   WhatsApp — +995577117511 (წინა ბლოკი). ცხელი ხაზი +995706706706 — მომხმარებლებისთვის, აქ არ გამოიყენება. */
+if(window.__gmTelInternal)return;window.__gmTelInternal=1;var TEL='+995706706056';
+function hook(){try{if(typeof tbDestination!=='function'||!tbDestination.__gmWa)return false;if(tbDestination.__gmTel)return true;var o=tbDestination;
+ var f=function(whatsapp){return whatsapp?o.apply(this,arguments):TEL};f.__gmWa=1;f.__gmTel=1;
+ try{tbDestination=f}catch(e){window.tbDestination=f}
+ try{if(typeof scheduleRender==='function')scheduleRender();else if(typeof render==='function')render()}catch(e){}
+ return true}catch(e){return false}}
+if(!hook()){var n=0,iv=setInterval(function(){if(hook()||++n>160)clearInterval(iv)},250)}
+})();
