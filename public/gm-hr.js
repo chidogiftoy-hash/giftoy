@@ -2811,3 +2811,58 @@ document.addEventListener('click',function(e){var t=e.target.closest&&e.target.c
 try{new MutationObserver(function(){fix()}).observe(document.body,{childList:true,subtree:true})}catch(e){}
 setInterval(fix,1500);fix();
 })();
+
+;(function(){/* 2026-12-11: „ჩემი ობიექტი“ ბარათზე ცოცხლად ჩანს, რამდენ მეტრშია ობიექტი (გვერდი არ ახლდება);
+   თუ მდებარეობა არ მოდის — ამოდის ფანჯარა „ჩართე ლოკაცია“ ინსტრუქციით, ყოველთვის როცა მთავარ გვერდზეა.
+   მუშაობას არ ბლოკავს: მოსვლა/წასვლა ჩვეულებრივ მუშაობს, ფანჯარა იხურება „მოგვიანებით“ (30 წთ). */
+if(window.__gmLiveDist)return;window.__gmLiveDist=1;
+var pos=null,err=0,wid=null,hideUntil=0,asked=0;
+var st=document.createElement('style');
+st.textContent='.gm-um small .gm-ld{font-weight:800;margin-left:4px}.gm-um small .gm-ld.in{color:#1f9d55}.gm-um small .gm-ld.out{color:#d33b3b}.gm-um small .gm-ld.no{color:#d97706}'+
+ '.gm-locw{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:9999;max-width:460px;margin:0 auto;background:#fff;color:#1F1D2B;border-radius:18px;box-shadow:0 14px 40px rgba(30,20,60,.35);padding:16px 16px 14px;border:1px solid #eadff5;font:14.5px/1.45 system-ui,-apple-system,sans-serif}'+
+ '.gm-locw b.t{display:flex;align-items:center;gap:8px;font-size:16.5px;font-weight:900;margin:0 0 6px}'+
+ '.gm-locw p{margin:4px 0}.gm-locw .h{font-size:13px;color:#5d5670;margin-top:8px}'+
+ '.gm-locw .bt{display:flex;gap:8px;margin-top:12px}.gm-locw button{flex:1;border:0;border-radius:12px;padding:12px;font:inherit;font-weight:800;cursor:pointer}'+
+ '.gm-locw .go{background:#6D4AE0;color:#fff}.gm-locw .lt{background:#f1eef6;color:#5b4b72;flex:0 0 auto}';
+document.head.appendChild(st);
+function unit(){try{var e=S&&S.emp;if(!e)return null;var id=S._ciUnit||e.unitId;return (col.units||[]).find(function(x){return x.id===id})||null}catch(x){return null}}
+function ok(u){var a=u?Number(u.lat):NaN,b=u?Number(u.lng):NaN;return !!u&&isFinite(a)&&isFinite(b)&&(a!==0||b!==0)}
+function rad(u){try{var g=Number(geoRadius(u));if(g>0)return g}catch(x){}return Number(u&&u.radius)>0?Number(u.radius):150}
+function hav(a,b,c,d){var R=6371000,t=Math.PI/180,x=(c-a)*t,y=(d-b)*t,s=Math.sin(x/2)*Math.sin(x/2)+Math.cos(a*t)*Math.cos(c*t)*Math.sin(y/2)*Math.sin(y/2);return 2*R*Math.asin(Math.min(1,Math.sqrt(s)))}
+function fmtD(m){return m<1000?Math.round(m)+' მ':(m/1000).toFixed(m<10000?1:0)+' კმ'}
+function onHome(){try{return !!document.querySelector('.gm-um')&&S&&S.emp&&!document.hidden}catch(x){return false}}
+function good(p){pos={lat:p.coords.latitude,lng:p.coords.longitude,acc:Math.ceil(p.coords.accuracy||0),t:Date.now()};err=0;paint()}
+function bad(e){err=(e&&e.code)||2;paint()}
+function startWatch(){if(wid!==null||!navigator.geolocation)return;try{wid=navigator.geolocation.watchPosition(good,bad,{enableHighAccuracy:true,maximumAge:15000,timeout:25000})}catch(x){err=2}}
+function stopWatch(){if(wid!==null){try{navigator.geolocation.clearWatch(wid)}catch(x){}wid=null}}
+function askNow(){asked=Date.now();if(!navigator.geolocation){err=2;paint();return}try{navigator.geolocation.getCurrentPosition(good,bad,{enableHighAccuracy:true,maximumAge:0,timeout:20000})}catch(x){err=2}stopWatch();startWatch()}
+window.gmAskLocation=askNow;
+function warn(show){var w=document.querySelector('.gm-locw');
+ if(!show){if(w)w.remove();return}
+ if(w)return;w=document.createElement('div');w.className='gm-locw';w.setAttribute('role','dialog');
+ var den=err===1;
+ w.innerHTML='<b class="t">📍 ჩართე ლოკაცია</b><p>მოსვლის და წასვლის დასაფიქსირებლად საჭიროა მდებარეობა. ერთხელ დაუშვი — შემდეგ ავტომატურად იმუშავებს.</p>'+
+  '<p class="h">'+(den?'<b>ნებართვა გამორთულია:</b><br>':'')+'📱 <b>iPhone:</b> პარამეტრები → კონფიდენციალურობა → მდებარეობის სერვისები → ჩართე; Safari → „გამოყენებისას“.<br>🤖 <b>Android:</b> ზედა მენიუ → „მდებარეობა“; ბრაუზერში 🔒 → „მდებარეობა“ → „ნებართვა“.</p>'+
+  '<div class="bt"><button type="button" class="go">ლოკაციის ჩართვა</button><button type="button" class="lt">მოგვიანებით</button></div>';
+ w.querySelector('.go').addEventListener('click',function(){askNow()});
+ w.querySelector('.lt').addEventListener('click',function(){hideUntil=Date.now()+30*60000;warn(false)});
+ document.body.appendChild(w)}
+function paint(){try{
+ var home=onHome(),u=unit(),need=home&&ok(u);
+ if(!need){warn(false);return}
+ var sm=document.querySelector('.gm-um small');
+ if(sm){var ld=sm.querySelector('.gm-ld');if(!ld){ld=document.createElement('span');ld.className='gm-ld';sm.appendChild(ld)}
+  var cls,tx;
+  if(pos&&Date.now()-pos.t<10*60000){var d=hav(pos.lat,pos.lng,Number(u.lat),Number(u.lng)),r=rad(u);
+   if(d<=r){cls='in';tx='· ✓ ობიექტზე ხარ ('+fmtD(d)+')'}else{cls='out';tx='· შენგან '+fmtD(d)}}
+  else if(err){cls='no';tx='· 📍 ლოკაცია გამორთულია'}else{cls='no';tx='· 📍 ვადგენ მანძილს…'}
+  if(ld.className!=='gm-ld '+cls)ld.className='gm-ld '+cls;if(ld.textContent!==tx)ld.textContent=tx}
+ warn(!!navigator.geolocation&&!!err&&!(pos&&Date.now()-pos.t<10*60000)&&Date.now()>hideUntil)}catch(x){}}
+function tick(){if(onHome()&&ok(unit())){
+  if(wid===null){var p=null;try{p=navigator.permissions&&navigator.permissions.query?navigator.permissions.query({name:'geolocation'}):null}catch(x){p=null}
+   if(p&&p.then)p.then(function(s){if(s.state==='denied'){err=1;paint()}startWatch();if(s.state==='prompt'&&Date.now()-asked>60000)askNow()},function(){startWatch()});else startWatch()}
+ }else stopWatch();paint()}
+document.addEventListener('visibilitychange',tick);
+var tm=0;try{new MutationObserver(function(ms){for(var i=0;i<ms.length;i++){var t=ms[i].target;if(t&&t.closest&&(t.closest('.gm-locw')||t.classList&&t.classList.contains('gm-ld')))continue;clearTimeout(tm);tm=setTimeout(paint,80);return}}).observe(document.body,{childList:true,subtree:true})}catch(x){}
+setInterval(tick,4000);tick();
+})();
