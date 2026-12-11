@@ -3260,3 +3260,9 @@ function install(){try{if(typeof empModal!=='function'||typeof render!=='functio
 /* სხვა ბლოკები empModal-ს/render-ს მოგვიანებით ახვევენ — ჩვენი გარსი გარეთ უნდა იყოს */
 var n=0,iv=setInterval(function(){install();if(++n>40)clearInterval(iv)},500);install();
 })();
+
+;(function(){/* 2026-12-11: „ჩართე ლოკაცია“ ფანჯარა კომპიუტერზე აღარ ჩანს — მხოლოდ ტელეფონზე/პლანშეტზე */
+if(window.__gmNoLocDesk)return;window.__gmNoLocDesk=1;
+try{var ua=navigator.userAgent||'';var mob=/Android|iPhone|iPad|iPod|Mobile|Opera Mini|IEMobile/i.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1);
+ if(!mob){var s=document.createElement('style');s.id='gm-noloc-desk';s.textContent='.gm-locw{display:none!important}';(document.head||document.documentElement).appendChild(s)}}catch(e){}
+})();
