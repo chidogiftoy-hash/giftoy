@@ -3158,3 +3158,19 @@ function install(){var a=hookSwap(),b=hookApply();return a&&b}
 if(!install()){var n=0,iv=setInterval(function(){if(install()||++n>120)clearInterval(iv)},250)}
 setInterval(permCards,400);
 })();
+
+;(function(){/* 2026-12-11: მოსვლა იწერება იმ ობიექტზე, სადაც დღევანდელი ცვლაა (გაცვლით სხვა ობიექტზე — იმ ობიექტზე; მანძილიც იქამდე ითვლება).
+   თანამშრომლის პირადი „სხვა ლოკაცია“ მხოლოდ მის საკუთარ ობიექტზე მოქმედებს. */
+if(window.__gmCiUnit)return;window.__gmCiUnit=1;
+function shiftUnit(){try{if(!S.emp)return null;var p=checkInPlan(Date.now());var d=p&&p.day||todayISO();var sh=shiftAt(S.emp.id,d);return sh&&sh.unitId&&sh.unitId!==S.emp.unitId?sh.unitId:null}catch(e){return null}}
+window.gmShiftUnit=shiftUnit;var mine=null;
+function tick(){try{
+ if(typeof window.gmEmpUnit==='function'&&!window.gmEmpUnit.__ciu){var oe=window.gmEmpUnit;var fe=function(u,e){try{if(u&&e&&e.unitId&&u.id&&u.id!==e.unitId)return u}catch(x){}return oe.apply(this,arguments)};fe.__ciu=1;window.gmEmpUnit=fe;try{gmEmpUnit=fe}catch(x){}}
+ if(typeof S==='undefined'||!S.emp)return;
+ if(S._ciActive)return; /* გამოძახება თავად ადგენს ობიექტს */
+ var u=shiftUnit();
+ if(u){if(!S._ciUnit||S._ciUnit===mine){S._ciUnit=u;mine=u}}
+ else if(mine&&S._ciUnit===mine){S._ciUnit=null;mine=null}
+}catch(e){}}
+setInterval(tick,1500);setTimeout(tick,500);document.addEventListener('visibilitychange',tick);
+})();
