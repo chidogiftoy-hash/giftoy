@@ -2947,3 +2947,14 @@ function hook(){try{if(typeof tbDestination!=='function'||!tbDestination.__gmWa)
  return true}catch(e){return false}}
 if(!hook()){var n=0,iv=setInterval(function(){if(hook()||++n>160)clearInterval(iv)},250)}
 })();
+
+;(function(){/* 2026-12-11: ზედა ზოლის ზარი და WhatsApp ყოველთვის მუშაობს (ძველი „ამ სივრცეში გამორთულია“ შეზღუდვის გარეშე):
+   WhatsApp → პირდაპირ WhatsApp-ის ჩატი +995577117511, ზარი → ტელეფონის აკრეფა +995706706056. */
+if(window.__gmTbBtns)return;window.__gmTbBtns=1;
+function num(w){var t='';try{if(typeof tbDestination==='function')t=tbDestination(w)}catch(e){}return t||(w?'+995577117511':'+995706706056')}
+document.addEventListener('click',function(e){var t=e.target;if(!t||!t.closest)return;
+ var wa=t.closest('.tb-wa'),call=wa?null:t.closest('.tb-call');if(!wa&&!call)return;
+ e.preventDefault();e.stopPropagation();if(e.stopImmediatePropagation)e.stopImmediatePropagation();
+ if(wa){var u='https://wa.me/'+num(true).replace(/\D/g,'');var w=null;try{w=window.open(u,'_blank','noopener')}catch(x){}if(!w)location.href=u}
+ else{location.href='tel:'+num(false)}},true);
+})();
