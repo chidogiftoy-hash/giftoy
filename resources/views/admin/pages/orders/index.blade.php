@@ -1,4 +1,11 @@
 @extends('admin.layouts.app')
+@php
+    // „შეკვეთის მიღება" (/admin/orders/3/1), 2026-12-12: ტელეფონის ბარათის დიზაინი გვერდის საკუთარ კოდშია.
+    // ადრე მას ჩატვირთვის შემდეგ ხატავდა gm-fix.js (ჯერ ძველი სახე ჩანდა, მერე ახალი). გარეგნობა და მოქმედებები იგივეა.
+    $gmRecv = (string) request()->route('order_type') === '3' && (string) request()->route('type') === '1';
+    // სათაური „შეკვეთების მიღება" და რაოდენობა იმავე როლებს აქვთ, ვისაც მენიუში „შეკვეთის მიღება" უჩანს.
+    $gmRecvT = $gmRecv && (currentUser()->hasRole('ადმინისტრატორი') || currentUser()->hasRole('მენეჯერი') || currentUser()->hasRole('საწყობის თანამშრომელი') || currentUser()->hasRole('თანამშრომელი'));
+@endphp
 @push('css')
     <link href="{{ asset('admin/libs/datatables.net-bs4/css/dataTables.bootstrap4.min.css') }}" rel="stylesheet"
           type="text/css"/>
@@ -103,6 +110,12 @@ html:root body .page-content .card:has(#blogs)>.card-body{padding:0!important}
 </style>
 @endpush
 @section('content')
+@if($gmRecv)
+<script>if(window.matchMedia&&window.matchMedia('(max-width: 767px)').matches)document.documentElement.classList.add('gm-rcv');</script>
+@verbatim
+<style id="gm-rcv-css">html.gm-rcv .page-title-box{display:flex!important;align-items:baseline;justify-content:space-between;gap:10px;padding:6px 2px 10px!important}html.gm-rcv .page-title-box h4{font-size:24px!important;font-weight:800!important;letter-spacing:-.01em;margin:0!important;color:#14121f}html.gm-rcv .rc-cnt{font-size:14px;font-weight:600;color:#4b4366;white-space:nowrap}html.gm-rcv .card:has(#blogs){background:transparent!important;border:0!important;box-shadow:none!important}html.gm-rcv .card:has(#blogs)>.card-body{padding:0!important}html.gm-rcv #blogs_length{display:none!important}html.gm-rcv #blogs_filter{margin:0 0 14px!important;text-align:left!important}html.gm-rcv #blogs_filter label{display:block!important;width:100%;margin:0!important;font-size:0!important}html.gm-rcv #blogs_filter input{display:block!important;width:100%!important;height:52px!important;margin:0!important;box-sizing:border-box;padding:0 14px 0 50px!important;border:1px solid #e3def0!important;border-radius:16px!important;font-size:16px!important;color:#1f1a33!important;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236d4fd1' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E") 16px 50%/22px no-repeat!important}html.gm-rcv #blogs.o-cards tbody tr{grid-template-columns:1fr auto!important;grid-template-areas:"num status" "stock stock" "user user" "act act"!important;gap:0 12px!important;padding:18px 16px 16px!important;border:1px solid #e6e1f0!important;border-radius:20px!important;background:#fff!important;box-shadow:0 1px 2px rgba(30,20,60,.04)!important;margin-bottom:14px!important;cursor:default!important}html.gm-rcv #blogs.o-cards td:nth-child(1),html.gm-rcv #blogs.o-cards td:nth-child(6){display:none!important}html.gm-rcv #blogs.o-cards td:nth-child(2){padding-bottom:14px!important}html.gm-rcv #blogs.o-cards .o-num{font-size:24px!important;font-weight:800!important;line-height:1.15;color:#14121f}html.gm-rcv #blogs.o-cards .o-num::before{content:"#"}html.gm-rcv #blogs.o-cards .o-dt{display:block;margin-top:3px;font-size:14px!important;color:#5a5470}html.gm-rcv #blogs.o-cards td:nth-child(5)>.badge{display:none!important}html.gm-rcv .rc-st{display:inline-flex;align-items:center;gap:7px;height:34px;padding:0 13px;border-radius:999px;font-size:13.5px;font-weight:700;white-space:nowrap;background-image:linear-gradient(#e9e6f5,#e9e6f5);color:#4b3fb0}html.gm-rcv .rc-st.ok{background-image:linear-gradient(#dff5df,#dff5df);color:#2e7d32}html.gm-rcv .rc-st.warn{background-image:linear-gradient(#fff1d2,#fff1d2);color:#8a5a00}html.gm-rcv .rc-st.bad{background-image:linear-gradient(#fde8e6,#fde8e6);color:#b3261e}html.gm-rcv .rc-st svg{width:16px;height:16px;flex:none}html.gm-rcv #blogs.o-cards td:nth-child(3){background:transparent!important;background-image:none!important;border-radius:0!important;padding:16px 0!important;border-top:1px solid #eeeaf4!important;font-size:14px!important}html.gm-rcv .rc-rt{position:relative;display:grid;grid-template-columns:28px 1fr;gap:14px 12px}html.gm-rcv .rc-rt::before{content:"";position:absolute;left:13px;top:26px;bottom:34px;width:2px;border-radius:2px;background:#d9d0f5}html.gm-rcv .rc-rt .rc-dot{position:relative;justify-self:center;margin-top:9px;width:14px;height:14px;border-radius:50%;border:2.5px solid #6d4fd1;background:#fff;box-sizing:border-box}html.gm-rcv .rc-rt .rc-pin{position:relative;justify-self:center;margin-top:4px;width:22px;height:26px;color:#6d4fd1;background:#fff}html.gm-rcv .rc-rt small{display:block;font-size:13px;color:#5a5470;font-weight:500}html.gm-rcv .rc-rt b{display:block;margin-top:2px;font-size:16.5px;font-weight:800;color:#14121f;line-height:1.25;overflow-wrap:anywhere}html.gm-rcv #blogs.o-cards td:nth-child(4){display:flex!important;align-items:center;justify-content:space-between;gap:10px;padding:12px 0!important;border-top:1px solid #eeeaf4!important}html.gm-rcv #blogs.o-cards td:nth-child(4)>.o-name,html.gm-rcv #blogs.o-cards td:nth-child(4)>.o-tel,html.gm-rcv #blogs.o-cards td:nth-child(4)>.o-addr{display:none!important}html.gm-rcv .rc-snd{min-width:0;font-size:14px;color:#4b4366;overflow-wrap:anywhere}html.gm-rcv .rc-sms{flex:none;display:inline-flex;align-items:center;gap:8px;height:42px;padding:0 16px;border-radius:14px;border:1px solid #d9d0f5;background-image:linear-gradient(#faf8ff,#faf8ff);color:#6d4fd1!important;font-size:14.5px;font-weight:700;text-decoration:none!important}html.gm-rcv .rc-sms svg{width:20px;height:20px}html.gm-rcv #blogs.o-cards tr:has(.rc-up) td:nth-child(4){display:none!important}html.gm-rcv .rc-sms.rc-up{position:absolute;right:0;top:2px;height:40px;padding:0 14px}html.gm-rcv .rc-rt:has(.rc-up)>div:first-of-type{padding-right:104px}html.gm-rcv #blogs.o-cards td:nth-child(7){padding:14px 0 0!important;border-top:1px solid #eeeaf4!important}html.gm-rcv .rc-bar{display:flex;gap:10px}html.gm-rcv .rc-go{flex:1 1 auto;display:flex;align-items:center;justify-content:center;gap:10px;height:54px;border-radius:16px;background-image:linear-gradient(#e2d9fb,#e2d9fb);color:#4b2fc0!important;font-size:16px;font-weight:800;text-decoration:none!important}html.gm-rcv .rc-go svg{width:24px;height:24px}html.gm-rcv .rc-more{flex:none;width:58px;height:54px;border-radius:16px;border:1px solid #d9d0f5;background-image:linear-gradient(#fff,#fff);color:#6d4fd1;font-size:22px;font-weight:800;letter-spacing:1px;line-height:1;cursor:pointer}html.gm-rcv #blogs.o-cards td:nth-child(7)>.o-acts{display:none!important;margin-top:10px}html.gm-rcv #blogs.o-cards tr.rc-open td:nth-child(7)>.o-acts{display:flex!important}html.gm-rcv #blogs:not(.o-cards){display:none!important}.page-title-box h4.rc-h-m{display:none}html.gm-rcv .page-title-box h4.rc-h-d{display:none!important}html.gm-rcv .page-title-box h4.rc-h-m{display:block}</style>
+@endverbatim
+@endif
 
     <div class="page-content">
         <div class="container-fluid">
@@ -111,7 +124,10 @@ html:root body .page-content .card:has(#blogs)>.card-body{padding:0!important}
             <div class="row">
                 <div class="col-12">
                     <div class="page-title-box d-sm-flex align-items-center justify-content-between">
-                        <h4 class="mb-sm-0 font-size-18">შეკვეთები</h4>
+                        <h4 class="mb-sm-0 font-size-18{{ $gmRecvT ? ' rc-h-d' : '' }}">შეკვეთები</h4>
+@if($gmRecvT)
+                        <h4 class="mb-sm-0 font-size-18 rc-h-m">შეკვეთების მიღება</h4>
+@endif
 
 
                     </div>
@@ -270,6 +286,7 @@ html:root body .page-content .card:has(#blogs)>.card-body{padding:0!important}
     <!-- Required datatable js -->
     <script src="{{ asset('admin/libs/datatables.net/js/jquery.dataTables.min.js') }}"></script>
     <script src="{{ asset('admin/libs/datatables.net-bs4/js/dataTables.bootstrap4.min.js') }}"></script>
+@if(!$gmRecv)
     <!-- Buttons examples -->
     <script src="{{ asset('admin/libs/datatables.net-buttons/js/dataTables.buttons.min.js') }}"></script>
     <script src="{{ asset('admin/libs/datatables.net-buttons-bs4/js/buttons.bootstrap4.min.js') }}"></script>
@@ -279,14 +296,17 @@ html:root body .page-content .card:has(#blogs)>.card-body{padding:0!important}
     <script src="{{ asset('admin/libs/datatables.net-buttons/js/buttons.html5.min.js') }}"></script>
     <script src="{{ asset('admin/libs/datatables.net-buttons/js/buttons.print.min.js') }}"></script>
     <script src="{{ asset('admin/libs/datatables.net-buttons/js/buttons.colVis.min.js') }}"></script>
+@endif
 
     <!-- Responsive examples -->
     <script src="{{ asset('admin/libs/datatables.net-responsive/js/dataTables.responsive.min.js') }}"></script>
     <script
         src="{{ asset('admin/libs/datatables.net-responsive-bs4/js/responsive.bootstrap4.min.js') }}"></script>
 
+@if(!$gmRecv)
     <!-- Datatable init js -->
     <script src="{{ asset('admin/js/pages/datatables.init.js') }}"></script>
+@endif
     <script src="{{ asset('admin/libs/select2/js/select2.min.js') }}"></script>
     <script>
         $(document).ready(function () {
@@ -303,7 +323,8 @@ html:root body .page-content .card:has(#blogs)>.card-body{padding:0!important}
 
             var gmPhone = window.matchMedia('(max-width: 767px)').matches;
             if (gmPhone) { $('#blogs').removeClass('dt-responsive nowrap').addClass('o-cards'); }
-            table = $('#blogs').DataTable({
+            var gmRcv = {{ $gmRecv ? 'true' : 'false' }} && gmPhone;
+            var gmDtOpts = {
                 responsive: gmPhone ? false : true,
                 autoWidth: !gmPhone,
                 processing: true,
@@ -363,7 +384,49 @@ html:root body .page-content .card:has(#blogs)>.card-body{padding:0!important}
                     $(row).css('cursor', 'pointer');
                     if (data.is_completed == 1) { $(row).addClass('o-done'); }
                 }
-            });
+            };
+@if($gmRecv)
+            // ტელეფონი · „შეკვეთის მიღება": ბარათი სრულდება სიის დახატვისთანავე (იგივე კოდი, რაც ადრე gm-fix.js-ში იყო).
+            if (gmRcv) {
+@verbatim
+function esc(x){return String(x==null?'':x).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+var I={ok:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>',
+pin:'<svg class="rc-pin" viewBox="0 0 22 26" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linejoin="round"><path d="M11 24s8-7.2 8-13a8 8 0 1 0-16 0c0 5.800 8 13 8 13z" fill="#fff"/><circle cx="11" cy="11" r="2.6" fill="currentColor" stroke="none"/></svg>',
+sms:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.500a8.500 8.500 0 0 1-12.300 7.600L3 21l1.900-5.200A8.500 8.500 0 1 1 21 11.500z"/><path d="M8.500 11.500h.01M12 11.500h.01M15.500 11.500h.01"/></svg>',
+box:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 7v9l8 4"/><path d="M4 7l8 4 8-4-8-4"/><path d="M12 11v9"/><path d="M20 7v5"/><path d="m15.500 17.500 2 2 3.500-4"/></svg>'};
+function row(tr){try{
+if(tr.getAttribute('data-rc')||tr.children.length<7)return;tr.setAttribute('data-rc','1');
+var td=tr.children;
+/* სტატუსი */
+var bd=td[4].querySelector('.badge');if(bd){var t=(bd.textContent||'').trim(),k=bd.classList.contains('bg-success')||/გამზადებული|მიღებული|დასრულებული/.test(t)?'ok':bd.classList.contains('bg-warning')?'warn':bd.classList.contains('bg-danger')?'bad':'';
+var sp=document.createElement('span');sp.className='rc-st'+(k?' '+k:'');sp.innerHTML=(k==='ok'?I.ok:'')+'<span>'+esc(t)+'</span>';td[4].appendChild(sp)}
+/* მარშრუტი: „გამგზ: X <br> მიმღ: Y“ */
+var raw=(td[2].innerText||td[2].textContent||''),a=(raw.match(/გამგზ[^:]*:\s*([^\n]*)/)||[])[1],b=(raw.match(/მიმღ[^:]*:\s*([^\n]*)/)||[])[1];
+if(a||b){var keep=document.createElement('div');keep.style.display='none';while(td[2].firstChild)keep.appendChild(td[2].firstChild);
+var rt=document.createElement('div');rt.className='rc-rt';
+rt.innerHTML=(a?'<span class="rc-dot"></span><div><small>გამგზავნი საწყობი</small><b>'+esc(a.trim())+'</b></div>':'')+(b?I.pin+'<div><small>მიმღები საწყობი</small><b>'+esc(b.trim())+'</b></div>':'');
+if(!(a&&b))rt.className+=' rc-one';td[2].appendChild(rt);td[2].appendChild(keep)}
+/* ჩატი გამგზავნ საწყობთან — ღილაკი მარშრუტის ბლოკშია, გამგზავნი საწყობის გასწვრივ (HR-ის ობიექტებს შორის მიმოწერა) */
+if(a){var sm=document.createElement('a');sm.className='rc-sms';sm.href='/hr';sm.setAttribute('aria-label','ჩატი — '+a.trim());sm.innerHTML=I.sms+'<span>ჩატი</span>';
+sm.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();try{window.name='gmdo:chatto:'+encodeURIComponent(a.trim())}catch(x){}location.href='/hr'});var host=td[2].querySelector('.rc-rt');if(host){sm.className+=' rc-up';host.appendChild(sm)}else td[3].appendChild(sm)}
+/* მოქმედებები */
+var acts=td[6].querySelector('.o-acts'),links=acts?[].slice.call(acts.querySelectorAll('a')):[];
+var main=links.filter(function(x){return /\/orders\/edit\/\d+/.test(x.getAttribute('href')||'')})[0]||links.filter(function(x){return /რედაქტ/.test(x.getAttribute('title')||'')})[0];
+var bar=document.createElement('div');bar.className='rc-bar';
+if(main){var go=document.createElement('a');go.className='rc-go';go.href=main.getAttribute('href');go.addEventListener('click',function(){try{var id=(/\/orders\/edit\/(\d+)/.exec(go.getAttribute('href'))||[])[1],nb=td[1].querySelector('.o-num'),nv=nb?(nb.textContent||'').trim():'';if(id&&nv){var mp={};try{mp=JSON.parse(localStorage.getItem('gm_ordnum')||'{}')||{}}catch(x){}var ks=Object.keys(mp);if(ks.length>40){mp={}}mp[id]=nv;try{var nmE=td[3].querySelector('.o-name'),tlE=td[3].querySelector('.o-tel'),sd=JSON.parse(localStorage.getItem('gm_ordsnd')||'{}')||{};if(Object.keys(sd).length>40)sd={};sd[id]={n:nmE?(nmE.textContent||'').trim():'',t:tlE?(tlE.textContent||'').replace(/[^\d+]/g,''):''};localStorage.setItem('gm_ordsnd',JSON.stringify(sd))}catch(x){}localStorage.setItem('gm_ordnum',JSON.stringify(mp))}}catch(x){}});go.innerHTML=I.box+'<span>შეკვეთის მიღება</span>';bar.appendChild(go)}
+if(links.length){var mb=document.createElement('button');mb.type='button';mb.className='rc-more';mb.setAttribute('aria-label','სხვა მოქმედებები');mb.textContent='•••';mb.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();tr.classList.toggle('rc-open')});bar.appendChild(mb)}
+td[6].insertBefore(bar,td[6].firstChild);
+}catch(e){}}
+function gmRcvCount(){try{var h=document.querySelector('.page-title-box h4.rc-h-m');if(!h)return;
+var n=null;try{n=window.jQuery('#blogs').DataTable().page.info().recordsTotal}catch(e){}
+var c=document.querySelector('.rc-cnt');if(!c){c=document.createElement('span');c.className='rc-cnt';h.parentNode.appendChild(c)}
+c.textContent=(n===null||isNaN(n))?'':n+' გადაზიდვა'}catch(e){}}
+@endverbatim
+                gmDtOpts.language = { searchPlaceholder: 'ნომერი ან საწყობი' };
+                gmDtOpts.drawCallback = function () { try { [].forEach.call(document.querySelectorAll('#blogs tbody tr'), row); gmRcvCount(); } catch (e) {} };
+            }
+@endif
+            table = $('#blogs').DataTable(gmDtOpts);
 
             $('#personal_num').on('input', function () {
                 table.draw();

@@ -259,7 +259,7 @@
       c.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); bugOpen(c); });
     });
   }
-  function build() {
+  function build(topOnly) {
     flat();
     backLink();
     if (topHtml && !d.getElementById('gm-top')) {
@@ -291,7 +291,7 @@
       bugWire(t);
       d.body.insertBefore(t, d.body.firstChild);
     }
-    if (st.bar && !d.querySelector('nav.bottombar')) {
+    if (topOnly !== true && st.bar && !d.querySelector('nav.bottombar')) {
       var w = d.createElement('div');
       w.innerHTML = st.bar;
       var n = w.firstElementChild;
@@ -306,7 +306,16 @@
       }
     }
   }
-  if (d.readyState === 'loading') d.addEventListener('DOMContentLoaded', build); else build();
+  // „შეკვეთის მიღება" (2026-12-12): ზედა ზოლი გვერდის პირველივე დახატვაზე ჩანს (body-ს გაჩენისთანავე),
+  // არა ყველა სკრიპტის ჩატვირთვის შემდეგ. დანარჩენი (ქვედა ზოლი და სხვ.) ძველებურად, გვერდის მზაობისას.
+  var EARLY = /^\/admin\/orders\/3\/1\/?$/.test(location.pathname);
+  // სანამ გვერდის შიგთავსი იკითხება, body მოკლეა და „მიწებებული" ზოლი 6px-ით მაღლა დგება; დროებითი სიმაღლე ამას აღმოფხვრის.
+  var emin = false;
+  function early() { if (!d.body) return false; try { if (topHtml && !d.body.style.minHeight) { d.body.style.minHeight = '100vh'; emin = true; } build(true); } catch (e) {} return true; }
+  if (d.readyState === 'loading') {
+    if (EARLY && !early()) { try { var emo = new MutationObserver(function () { if (early()) emo.disconnect(); }); emo.observe(h, { childList: true }); } catch (e) {} }
+    d.addEventListener('DOMContentLoaded', function () { if (emin) { try { d.body.style.minHeight = ''; } catch (e) {} } build(); });
+  } else build();
 
   // HR-ში ინტერფეისის შეცვლისას ღია ადმინის გვერდიც მაშინვე იღებს ახალ სახეს.
   window.addEventListener('storage', function (e) {
