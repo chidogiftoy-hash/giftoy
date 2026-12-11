@@ -2898,7 +2898,7 @@ if(!hook()){var n=0,iv=setInterval(function(){if(hook()||++n>80)clearInterval(iv
 if(window.__gmAttLock)return;window.__gmAttLock=1;
 function need(){try{
  if(typeof S==='undefined'||!S.ready||!S.me||!S.emp||S.viewAs||S.readOnly)return null;
- if((S.me.role||'')==='employee'||!S.me.role)return null;
+ /* __gmAttLockAll 2026-12-11: ყველა როლი */if(S.emp.autoAtt)return null;
  if(typeof checkInPlan!=='function'||typeof col==='undefined')return null;
  var now=Date.now(),p=checkInPlan(now);if(!p||!isFinite(p.start)||!isFinite(p.end)||now<p.start||now>=p.end)return null;
  var id=S.emp.id,day=p.day,att=col.attendance||[];
