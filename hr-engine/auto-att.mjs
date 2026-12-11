@@ -29,12 +29,14 @@ const iso = ms => new Date(ms).toISOString();
 function plan(d) {
     const out = [], sch = new Map((d.schedules || []).map(s => [s.id, s]));
     const flagged = (d.employees || []).filter(e => e.autoAtt && !gone(e));
-    const ids = new Set(flagged.map(e => e.id));
+    // the flag counts from the day it was switched on: no back-filling of earlier days
+    for (const e of flagged) if (!seen[e.id]) { seen[e.id] = NOW; seenChanged = true; }
+    for (const id of Object.keys(seen)) if (!flagged.some(e => e.id === id)) { delete seen[id]; seenChanged = true; }
     const att = d.attendance || [];
     for (const e of flagged) {
         for (const day of [dayOf(NOW - DAY), dayOf(NOW)]) {
             const sh = (d.shifts || []).find(s => s.employeeId === e.id && s.date === day), sc = sh && sch.get(sh.scheduleId), sp = span(day, sc);
-            if (!sp || NOW < sp[0] || NOW - sp[0] > 20 * H) continue;
+            if (!sp || NOW < sp[0] || NOW - sp[0] > 20 * H || sp[0] < dayStart(dayOf(seen[e.id]))) continue;
             if (onLeave(d, e, day)) continue;
             if (att.some(a => a.employeeId === e.id && a.date === day && (a.kind || 'shift') === 'shift')) continue;
             if (att.some(a => a.employeeId === e.id && a.in && !a.out)) continue; // an open record of their own
@@ -54,6 +56,10 @@ function plan(d) {
     return out;
 }
 
+const seenFile = path.join(path.dirname(root), 'auto-att-seen.json');
+let seen = {}, seenChanged = false; try { seen = JSON.parse(fs.readFileSync(seenFile, 'utf8')) || {}; } catch { }
+const saveSeen = () => { if (seenChanged && !DRY) try { fs.writeFileSync(seenFile + '.tmp', JSON.stringify(seen)); fs.renameSync(seenFile + '.tmp', seenFile); } catch { } };
+process.on('exit', saveSeen);
 const b = fileBucket(root);
 for (let i = 0; i < 8; i++) {
     const o = await b.get(KEY); if (!o) process.exit(1);
