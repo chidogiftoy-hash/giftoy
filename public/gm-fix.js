@@ -1467,3 +1467,28 @@ function watch(){var box=document.querySelector('.mobile-orders'),tb=document.qu
  later(400)}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',watch);else watch();
 })();
+
+;(function(){/* 2026-12-11 (2): შეკვეთის ძიება — კამერით/სკანერით შევსებისასაც ფილტრავს. ველი პროგრამულად ივსება (jQuery .val().trigger('keyup')),
+   ამიტომ: jQuery-ის მოვლენებიც, ველის მნიშვნელობის ცვლილების შემოწმება (0.3 წმ) და ბარათების ხელახლა ჩატვირთვაც (ცოცხალი განახლება) იწვევს ფილტრს. */
+if(window.__gmOSearch2)return;window.__gmOSearch2=1;
+function inp(){return document.getElementById('filterInput')}
+function norm(s){return String(s||'').toLowerCase().replace(/\s+/g,' ').trim()}
+var asked=false;
+function full(){if(asked)return;var seg=document.querySelector('.oe-seg');if(!seg)return;var b=[].filter.call(seg.querySelectorAll('button'),function(x){return /სრულ/.test(x.textContent||'')})[0];if(b&&!b.classList.contains('on')){asked=true;try{b.click()}catch(e){}}else if(b)asked=true}
+var lastV=null;
+function apply(){try{var i=inp();if(!i)return;var v=norm(i.value),w=v?v.split(' '):[];lastV=i.value;
+ if(w.length)full();
+ var c=document.querySelectorAll('.order-card-new'),k,x,t,on;
+ for(k=0;k<c.length;k++){x=c[k];t=x.getAttribute('data-search');if(t==null)continue;if(x.__gmS2!==t){x.__gmS2=t;x.__gmT2=norm(t)}
+  on=w.every(function(q){return x.__gmT2.indexOf(q)!==-1});if((x.style.display==='none')===on)x.style.display=on?'':'none'}
+ var r=document.querySelectorAll('#orderTable tbody tr');
+ for(k=0;k<r.length;k++){x=r[k];t=norm(x.textContent);on=w.every(function(q){return t.indexOf(q)!==-1});if((x.style.display==='none')===on)x.style.display=on?'':'none'}
+}catch(e){}}
+var tm=null;function later(ms){clearTimeout(tm);tm=setTimeout(apply,ms||150)}
+function bindJq(){try{if(window.jQuery&&!window.__gmOSjq){window.__gmOSjq=1;jQuery(document).on('input keyup change','#filterInput, .filter',function(){later(150)})}}catch(e){}}
+bindJq();document.addEventListener('DOMContentLoaded',bindJq);
+setInterval(function(){var i=inp();if(i&&i.value!==lastV)later(60)},300);
+function watch(){try{var mo=new MutationObserver(function(ms){var i=inp();if(!i||!norm(i.value))return;for(var a=0;a<ms.length;a++){var n=ms[a].addedNodes;for(var b=0;b<n.length;b++){var e=n[b];if(e.nodeType===1&&(e.classList.contains('order-card-new')||e.tagName==='TR'||(e.querySelector&&e.querySelector('.order-card-new,tr')))){later(80);return}}}});
+ mo.observe(document.body,{childList:true,subtree:true})}catch(e){}later(500)}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',watch);else watch();
+})();
