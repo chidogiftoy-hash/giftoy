@@ -562,6 +562,16 @@ class AdminOrderController extends Controller
     public function saveOrderProduct(Request $request){
         $id = $request->order_id;
         if($id){
+            // 2026-12-12: აგროვებისას (გადაზიდვა) რაოდენობა საწყობის ნაშთს ვერ გადააჭარბებს
+            if ((string) $request->ord_type === '2') {
+                $gmD = OrderDetail::with(['order.stock', 'product'])->find($id);
+                if ($gmD && $gmD->order && (int) $gmD->order->order_type === 3 && $gmD->order->stock && $gmD->product) {
+                    $gmAvail = max(0, (int) \App\Models\ProductStock::where('product_id', $gmD->product_id)->where('stock_id', $gmD->order->stock->infinati_stock_id)->where('quantity', '>', 0)->sum('quantity'));
+                    if ((int) $request->quantity > $gmAvail) {
+                        return \jsonResponse(['status' => 3, 'available' => $gmAvail, 'msg' => 'საწყობში მხოლოდ ' . $gmAvail . ' ცალია. ჩაწერე ' . $gmAvail . ' ან ნაკლები.']);
+                    }
+                }
+            }
             $data = array_merge($request->except('order_id','main_order_id','ord_type'),['finished_at' => Carbon::now(),'admin_id' => currentUser()->id]);
             $orderDetail = OrderDetail::findOrFail($id)->update($data);
         }else{
@@ -802,6 +812,8 @@ class AdminOrderController extends Controller
 	    $detail = OrderDetail::findOrFail($request->id);
 		// return $detail->quantity .' - '.$request->quantity;
 
+        // 2026-12-12: „შეინახე N" (საწყობის ნაშთზე ჩამოჭრა) მცდელობად არ ითვლება — მიმღების მცდელობებს არ ერევა
+        if (!($request->type == 2 && $request->boolean('accept_stock')))
         OrderDetailUserAttempt::create([
             'order_detail_id'   => $detail->id,
             'user_id'           => currentUser()->id ?? null,
@@ -814,6 +826,20 @@ class AdminOrderController extends Controller
 		}
 		if($request->type == 2 && $detail->finished_at){
 			return response()->json(['success' => false,'msg' => 'პროდუქცია უკვე აღწერილია!']);
+		}
+		// 2026-12-12: გადაზიდვის აგროვება — საწყობის ნაშთზე მეტს ვერ შეინახავს; გაიგზავნება იმდენი, რამდენიც პროგრამაშია
+		$gmCutFrom = null;
+		if ($request->type == 2 && (int) optional($detail->order)->order_type === 3 && $detail->status === 'active' && $detail->order->stock) {
+			$gmAvail = max(0, (int) \App\Models\ProductStock::where('product_id', $detail->product_id)->where('stock_id', $detail->order->stock->infinati_stock_id)->where('quantity', '>', 0)->sum('quantity'));
+			if ((int) $detail->quantity > $gmAvail) {
+				if (!$request->boolean('accept_stock') || (int) $request->quantity !== $gmAvail) {
+					return response()->json(['success' => false, 'stock_short' => true, 'available' => $gmAvail, 'requested' => (int) $detail->quantity, 'msg' => 'საწყობში მხოლოდ ' . $gmAvail . ' ცალია.']);
+				}
+				$gmCutFrom = (int) $detail->quantity;
+				$gmUnit = $gmCutFrom > 0 ? ((float) $detail->total_price / $gmCutFrom) : (float) optional($detail->product)->sale_price;
+				$detail->quantity = $gmAvail;
+				$detail->total_price = round($gmUnit * $gmAvail, 2);
+			}
 		}
         // ვითვლით მხოლოდ არასწორ მცდელობებს.
         $attemptCount = OrderDetailUserAttempt::query()
@@ -852,6 +878,12 @@ class AdminOrderController extends Controller
 		}
 
 	    $detail->save();
+		if ($gmCutFrom !== null) {
+			try {
+				\Illuminate\Support\Facades\DB::table('order_detail_user_attempts')->insert(['order_detail_id' => $detail->id, 'user_id' => currentUser()->id, 'expected_quantity' => (int) $detail->quantity, 'entered_quantity' => (int) $detail->quantity, 'action_type' => 'stock_cut', 'old_quantity' => $gmCutFrom, 'created_at' => now(), 'updated_at' => now()]);
+			} catch (\Throwable $e) { report($e); }
+			$currentQuantity = 0;
+		}
 
 	    return response()->json(['success' => true,'current_quantity' => $currentQuantity]);
 	}

@@ -237,6 +237,21 @@ class OrderDiscrepancyController extends Controller
                 // აქ აუცილებელია შეკვეთაზე თანამშრომლის
                 // წვდომის შემოწმება შენი authorization წესებით.
 
+                // 2026-12-12: გამგზავნის უზუსტობა (აგროვებისას ფიზიკურად მეტი ჰქონდა) — იგივე ჩანაწერი, იგივე განხილვა ადმინთან
+                $gmSend = $request->input('side') === 'send';
+                if ($gmSend) {
+                    $gmU = currentUser();
+                    if ((int) $order->order_type !== 3 || !$detail->finished_at || $detail->status !== 'active') {
+                        throw ValidationException::withMessages(['order_detail_id' => 'ეს პროდუქტი ჯერ აგროვებული არ არის.']);
+                    }
+                    if (!($gmU->hasRole('ადმინისტრატორი') || (int) $gmU->stock_id === (int) $order->stock_id)) {
+                        throw ValidationException::withMessages(['order_detail_id' => 'ამ შეკვეთის გამგზავნი საწყობი არ ხართ.']);
+                    }
+                    if ((int) $validated['actual_quantity'] <= (int) $detail->quantity) {
+                        throw ValidationException::withMessages(['actual_quantity' => 'ფაქტობრივი რაოდენობა გაგზავნილზე (' . (int) $detail->quantity . ') მეტი უნდა იყოს.']);
+                    }
+                    $attemptCount = 0;
+                } else {
                 if ($detail->user_finished_at) {
                     throw ValidationException::withMessages([
                         'order_detail_id' =>
@@ -264,6 +279,8 @@ class OrderDiscrepancyController extends Controller
                     ]);
                 }
 
+                }
+
                 $existing = OrderDiscrepancy::query()
                     ->where('order_detail_id', $detail->id)
                     ->where('reported_by', $userId)
@@ -285,8 +302,8 @@ class OrderDiscrepancyController extends Controller
                 $senderStockId = $order->stock_id;
                 $receiverStockId = $order->admin_stock_id;
 
-                $senderUserId = $detail->admin_id;
-                $receiverUserId = currentUser()->id;
+                $senderUserId = $gmSend ? $userId : $detail->admin_id;
+                $receiverUserId = $gmSend ? null : currentUser()->id;
 
                 $discrepancy = OrderDiscrepancy::create([
                     'order_id' => $order->id,

@@ -553,6 +553,12 @@
     .gm-tb{display:flex;align-items:center;gap:10px;margin-top:8px;min-width:0}
     .gm-tb .oe-rfb{margin-top:0!important;flex:none}
     .gm-tb #gm-cats-t{flex:1 1 auto;width:auto;min-width:0;margin:0;min-height:48px}
+    .gm-tb #gm-cats-t span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .gm-tb.gm-tb3{gap:8px}.gm-tb.gm-tb3 #gm-cats-t{padding:0 10px 0 12px}
+    .gm-tb.gm-tb3 .oe-rfb{padding-left:12px!important;padding-right:12px!important}
+    html body .gm-tb .oe-add{flex:none;display:inline-flex!important;align-items:center;justify-content:center;gap:6px!important;width:auto!important;height:48px!important;min-height:48px;margin:0!important;padding:0 12px!important;border:1.5px solid #c9c2ea!important;border-radius:14px!important;background:#fff!important;background-color:#fff!important;background-image:none!important;color:#4b2fc0!important;font-size:15px!important;font-weight:800!important;line-height:1!important;box-shadow:none!important;text-decoration:none!important;white-space:nowrap}
+    html body .gm-tb .oe-add i,html body .gm-tb .oe-add svg{color:#4b2fc0!important;font-size:15px;width:16px;height:16px;flex:none}
+    .gm-cut{margin:8px 0 0;padding:8px 10px;border-radius:10px;background:#fff7e8;border:1px solid #f0c98a;font-size:12.5px;line-height:1.45;color:#6b4300}
     #gm-xcard{margin:4px 0 14px}
     #gm-xcard .gx-card{padding:16px;border-radius:20px;background:#fff;border:2px dashed #b9a8ef;display:flex;flex-direction:column;gap:10px}
     #gm-xcard .gx-card b{font-size:17px;color:#14121f}#gm-xcard .gx-card p{margin:0;font-size:14px;line-height:1.45;color:#5a5470}
@@ -581,7 +587,10 @@
     function label(){if(!tg)return;var n=[];if(opened)[].forEach.call(bar.querySelectorAll('.gm-cat'),function(b){if(on[b.getAttribute('data-cat')])n.push(b.textContent.trim())});tg.querySelector('span').textContent='კატეგორია: '+(n.length?n.join(', '):'ყველა')}
     if(tg)tg.addEventListener('click',function(e){e.preventDefault();opened=!opened;tg.setAttribute('aria-expanded',String(opened));document.documentElement.classList.toggle('gm-cats-o',opened);apply()});
     /* 2026-12-12: ტელეფონზე ზოლი „განახლების" გვერდით დგება; „მოვიდა ნივთი…" ბლოკი — პროდუქტების თავში */
-    (function place(n){try{var rb=document.querySelector('.oe-who .oe-rfb');if(tg&&rb){if(!rb.parentNode.classList.contains('gm-tb')){var w=document.createElement('div');w.className='gm-tb';rb.parentNode.insertBefore(w,rb);w.appendChild(rb);w.appendChild(tg)}return}}catch(e){}if(n<120)setTimeout(function(){place(n+1)},50)})(0);
+    /* 2026-12-12: აგროვებაზე „+ დამატება" იმავე ზოლში დგება (განახლება · კატეგორია · დამატება) */
+    function gmAdd(){try{var w=document.querySelector('.gm-tb'),a=document.querySelector('.oe-add');if(w&&a&&a.parentNode!==w){w.appendChild(a);w.classList.add('gm-tb3')}}catch(e){}}
+    try{new MutationObserver(gmAdd).observe(document.body,{childList:true,subtree:true})}catch(e){}
+    (function place(n){try{var rb=document.querySelector('.oe-who .oe-rfb');if(tg&&rb){if(!rb.parentNode.classList.contains('gm-tb')){var w=document.createElement('div');w.className='gm-tb';rb.parentNode.insertBefore(w,rb);w.appendChild(rb);w.appendChild(tg)}gmAdd();return}}catch(e){}if(n<120)setTimeout(function(){place(n+1)},50)})(0);
     function apply(){
         var any=opened&&Object.keys(on).length>0;label();
         [].forEach.call(bar.querySelectorAll('.gm-cat'),function(b){var p=!!on[b.getAttribute('data-cat')];b.setAttribute('aria-pressed',String(p));
@@ -712,6 +721,12 @@
     $gmPids = $orderProducts->pluck('product_id')->filter()->unique()->values()->all();
     $gmAttemptsAll = \App\Models\OrderDetailUserAttempt::whereIn('order_detail_id', $gmIds)->selectRaw('order_detail_id, COUNT(*) as c')->groupBy('order_detail_id')->pluck('c', 'order_detail_id');
     $gmAttemptsWrong = \App\Models\OrderDetailUserAttempt::whereIn('order_detail_id', $gmIds)->whereColumn('entered_quantity', '!=', 'expected_quantity')->selectRaw('order_detail_id, COUNT(*) as c')->groupBy('order_detail_id')->pluck('c', 'order_detail_id');
+    // 2026-12-12: აგროვებისას საწყობის ნაშთზე ჩამოჭრილი ხაზები (უზუსტობის ღილაკისთვის)
+    $gmCut = []; $gmSender = false;
+    if ((string) request()->type === '2' && (int) $order->order_type === 3) {
+        $gmSender = currentUser()->hasRole('ადმინისტრატორი') || (int) currentUser()->stock_id === (int) $order->stock_id;
+        try { $gmCut = \Illuminate\Support\Facades\DB::table('order_detail_user_attempts')->whereIn('order_detail_id', $gmIds)->where('action_type', 'stock_cut')->pluck('old_quantity', 'order_detail_id')->all(); } catch (\Throwable $e) { $gmCut = []; }
+    }
     $gmDiscSent = \App\Models\OrderDiscrepancy::whereIn('order_detail_id', $gmIds)->pluck('order_detail_id')->flip();
     $gmStockCache = [];
     $gmStock = function ($product, $stockKey) use (&$gmStockCache, $gmPids) {
@@ -856,6 +871,9 @@
 <g id="gm-i-fe057f65"><path d="M12 21C16.9706 21 21 16.9706 21 12C21 7.02944 16.9706 3 12 3C7.02944 3 3 7.02944 3 12C3 16.9706 7.02944 21 12 21Z" stroke="#000000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/> <path d="M12 6V12" stroke="#000000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/> <path d="M16.24 16.24L12 12" stroke="#000000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></g>
 </defs></svg>
 <script>window.__gmOrdMe=@json(optional(currentUser())->full_name);</script>
+@if($gmSender)
+@include('admin.pages.orders.gm-disc-js')
+@endif
 <div class="mobile-orders">
 
 
@@ -1129,601 +1147,8 @@ $notCollected = $orderProducts->filter(function($item) use ($type){
                                 );
                             @endphp
 
-                            <button
-                                    type="button"
-                                    class="btn-report-discrepancy mt-2 {{ $discrepancySent ? 'discrepancy-sent' : '' }}"
-                                    data-modal-id="discrepancyModal-{{ $orderDetail->id }}"
-                                    data-detail-id="{{ $orderDetail->id }}"
-                                    data-product-name="{{ $orderDetail->product->title }}"
-                                    data-product-image="{{ $orderDetail->product->get_image }}"
-                                    data-expected-qty="{{ $orderDetail->quantity }}"
-                                    style="{{ $showButton ? '' : 'display:none;' }}"
-                                    {{ $discrepancySent ? 'disabled' : '' }}
-                            >
-                                @if($discrepancySent)
-                                    <span class="report-icon">✓</span>
-                                    უზუსტობა გაგზავნილია
-                                @else
-                                    <span class="report-icon">⚠</span>
-                                    უზუსტობის დაფიქსირება
-                                @endif
-                            </button>
-
-                            @if($showButton && !$discrepancySent)
-                            <div
-                                    class="modal fade discrepancy-modal"
-                                    id="discrepancyModal-{{ $orderDetail->id }}"
-                                    tabindex="-1"
-                                    aria-hidden="true"
-                            >
-                                <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
-                                    <div class="modal-content discrepancy-modal-content">
-
-                                        <div class="modal-header">
-                                            <h5 class="modal-title">
-                                                უზუსტობის დაფიქსირება
-                                            </h5>
-
-                                            <button
-                                                    type="button"
-                                                    class="btn-close"
-                                                    data-bs-dismiss="modal"
-                                            ></button>
-                                        </div>
-
-                                        <form
-                                                class="discrepancy-form"
-                                                id="discrepancyForm-{{ $orderDetail->id }}"
-                                                enctype="multipart/form-data"
-                                                novalidate
-                                        >
-                                            @csrf
-
-                                            <div class="modal-body">
-
-                                                <input
-                                                        type="hidden"
-                                                        name="order_detail_id"
-                                                        value="{{ $orderDetail->id }}"
-                                                >
-
-                                                <div class="discrepancy-product">
-                                                    <img
-                                                            class="discrepancy-product-image"
-                                                            loading="lazy" decoding="async"
-                                                            src="{{ $gmThumb($orderDetail->product) }}"
-                                                            alt="პროდუქტი"
-                                                    >
-
-                                                    <div>
-                                                        <div class="fw-semibold">
-                                                            {{ $orderDetail->product->title }}
-                                                        </div>
-
-                                                        <small class="text-muted">
-                                                            შეკვეთილი რაოდენობა:
-                                                            <strong>{{ $orderDetail->quantity }}</strong>
-                                                        </small>
-                                                    </div>
-                                                </div>
-
-                                                <div class="mb-3 mt-3">
-                                                    <label class="form-label fw-semibold">
-                                                        ფაქტობრივი რაოდენობა
-                                                        <span class="text-danger">*</span>
-                                                    </label>
-
-                                                    <div class="discrepancy-qty-control">
-                                                        <button
-                                                                type="button"
-                                                                class="discrepancy-minus"
-                                                        >−</button>
-
-                                                        <input
-                                                                type="number"
-                                                                class="discrepancy-actual-qty"
-                                                                name="actual_quantity"
-                                                                value="0"
-                                                                min="0"
-                                                                step="1"
-                                                                required
-                                                        >
-
-                                                        <button
-                                                                type="button"
-                                                                class="discrepancy-plus"
-                                                        >+</button>
-                                                    </div>
-                                                </div>
-
-                                                <div class="mb-3 discrepancy-upload">
-                                                    <div class="du-heading"><strong>
-                                                            ფოტოების ატვირთვა
-                                                            <span class="text-danger discrepancy-photo-required" style="display:none;">*</span>
-                                                        </strong><span class="du-count" aria-live="polite">0 / 5</span></div>
-                                                    <p class="du-help" style="color: red;">გადაიღეთ ისე, რომ პროდუქციის რაოდენობის დათვლა შესაძლებელი იყოს.</p>
-                                                    <div class="du-zone">
-                                                        <svg aria-hidden="true" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 16V4m-4 4 4-4 4 4M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/></svg>
-                                                        <strong>ჩააგდეთ ფოტოები აქ</strong>
-                                                        <span class="du-help">ან აირჩიეთ მოწყობილობიდან</span>
-                                                        <div class="du-actions">
-                                                            <button type="button" class="du-button du-choose">ფოტოების არჩევა</button>
-                                                            <button type="button" class="du-button du-camera">ფოტოს გადაღება</button>
-                                                        </div>
-                                                        <input type="file" name="photos[]" accept="image/jpeg,image/png,image/webp" multiple class="discrepancy-photos" hidden aria-label="პროდუქციის ფოტოები">
-                                                        <input type="file" accept="image/jpeg,image/png,image/webp" capture="environment" class="du-camera-input" hidden aria-label="ფოტოს გადაღება">
-                                                    </div>
-                                                    <div class="du-meta"><small>JPG, PNG, WEBP · მაქს. 5 ფოტო · თითოეული 5 MB-მდე</small><button type="button" class="du-clear" hidden>ყველას წაშლა</button></div>
-                                                    <div class="du-errors" role="alert"></div>
-                                                    <div class="discrepancy-photos-preview"></div>
-                                                </div>
-
-                                                <div class="mb-3">
-                                                    <label class="form-label fw-semibold">
-                                                        კომენტარი (არასავალდებულო)
-                                                    </label>
-
-                                                    <textarea
-                                                            name="comment"
-                                                            class="form-control"
-                                                            rows="3"
-                                                            maxlength="2000"
-                                                            placeholder="დაწერეთ კომენტარი..."
-                                                    ></textarea>
-                                                </div>
-
-                                                <div class="alert alert-primary small">
-                                                    ფოტო გადაიღე ისე რომ რაოდენობის დათვლა შესაძლებელი იყოს ფოტოდან.
-                                                </div>
-
-                                                <button
-                                                        type="button"
-                                                        class="btn btn-discrepancy-submit w-100"
-                                                >
-    <span class="submit-label">
-        ➤ საკითხის გაგზავნა
-    </span>
-
-                                                    <span class="spinner-border spinner-border-sm d-none discrepancy-spinner"></span>
-                                                </button>
-                                            </div>
-
-                                            <div class="modal-footer">
-                                               
-                                            </div>
-
-                                        </form>
-                                    </div>
-                                </div>
-                            </div>
-                            @endif
-                            @once
-                            <script>
-                                $(function () {
-                                    $(document).on('input change', '.discrepancy-actual-qty', function () {
-                                        const modal = $(this).closest('.discrepancy-modal');
-                                        const quantity = Number($(this).val());
-
-                                        modal.find('.discrepancy-photo-required')
-                                            .toggle(quantity > 0);
-                                    });
-                                    // მოდალის გახსნა
-                                    $(document)
-                                        .off('click.discrepancyOpen', '.btn-report-discrepancy')
-                                        .on('click.discrepancyOpen', '.btn-report-discrepancy', function (e) {
-                                            e.preventDefault();
-                                            e.stopPropagation();
-
-                                            const modalId = $(this).attr('data-modal-id');
-                                            const modalElement = document.getElementById(modalId);
-
-                                            if (!modalElement) return;
-
-                                            const $modal = $(modalElement);
-                                            const form = $modal.find('.discrepancy-form')[0];
-
-                                            if (form) form.reset();
-
-                                            $modal.find('.discrepancy-actual-qty').val(0);
-                                            $modal.find('.discrepancy-upload').each(function () { if (this.resetPhotos) this.resetPhotos(); });
-
-                                          //  bootstrap.Modal.getOrCreateInstance(modalElement).show();
-                                          if (modalElement.parentElement !== document.body) {
-    document.body.appendChild(modalElement);
-}
-
-$modal.find('.modal-body').scrollTop(0);
-
-bootstrap.Modal.getOrCreateInstance(modalElement).show();
-                                        });
-
-                                    // მინუსი
-                                    $(document)
-                                        .off('click.discrepancyMinus', '.discrepancy-minus')
-                                        .on('click.discrepancyMinus', '.discrepancy-minus', function (e) {
-                                            e.preventDefault();
-                                            e.stopImmediatePropagation();
-
-                                            const input = $(this)
-                                                .closest('.discrepancy-qty-control')
-                                                .find('.discrepancy-actual-qty');
-
-                                            const qty = parseInt(input.val(), 10) || 0;
-
-                                            input.val(Math.max(0, qty - 1));
-                                        });
-
-                                    $(document)
-                                        .off('click.discrepancyPlus', '.discrepancy-plus')
-                                        .on('click.discrepancyPlus', '.discrepancy-plus', function (e) {
-                                            e.preventDefault();
-                                            e.stopImmediatePropagation();
-
-                                            const input = $(this)
-                                                .closest('.discrepancy-qty-control')
-                                                .find('.discrepancy-actual-qty');
-
-                                            const qty = parseInt(input.val(), 10) || 0;
-
-                                            input.val(qty + 1);
-                                        });
-
-
-                                    // საკითხის გაგზავნა
-                                    $(document)
-                                        .off('click.discrepancySend', '.btn-discrepancy-submit')
-                                        .on('click.discrepancySend', '.btn-discrepancy-submit', function (e) {
-
-                                            e.preventDefault();
-                                            e.stopPropagation();
-
-                                            const button = $(this);
-                                            const modal = button.closest('.discrepancy-modal');
-
-                                            const detailId = modal.find('[name="order_detail_id"]').val();
-
-                                            const quantityRaw = modal
-                                                .find('[name="actual_quantity"]')
-                                                .val();
-
-                                            const quantity = Number(quantityRaw);
-
-                                            const comment = modal
-                                                .find('[name="comment"]')
-                                                .val() || '';
-
-                                            const photosInput = modal.find('[name="photos[]"]')[0];
-
-                                            const photos = photosInput
-                                                ? Array.from(photosInput.files)
-                                                : [];
-
-                                            if (!detailId) {
-                                                Swal.fire({
-                                                    icon: 'warning',
-                                                    text: 'პროდუქტი ვერ განისაზღვრა.'
-                                                });
-                                                return;
-                                            }
-
-                                            if (
-                                                quantityRaw === '' ||
-                                                !Number.isInteger(quantity) ||
-                                                quantity < 0
-                                            ) {
-                                                Swal.fire({
-                                                    icon: 'warning',
-                                                    text: 'მიუთითეთ სწორი ფაქტობრივი რაოდენობა.'
-                                                });
-                                                return;
-                                            }
-
-                                            if (quantity > 0 && photos.length < 1) {
-                                                Swal.fire({
-                                                    icon: 'warning',
-                                                    text: 'როდესაც რაოდენობა 0-ზე მეტია, აუცილებელია მინიმუმ 1 ფოტო.'
-                                                });
-                                                return;
-                                            }
-
-                                            if (photos.length > 5) {
-                                                Swal.fire({
-                                                    icon: 'warning',
-                                                    text: 'მაქსიმუმ 5 ფოტოს ატვირთვაა შესაძლებელი.'
-                                                });
-                                                return;
-                                            }
-
-                                            for (const photo of photos) {
-
-                                                if (
-                                                    !['image/jpeg', 'image/png', 'image/webp']
-                                                        .includes(photo.type)
-                                                ) {
-                                                    Swal.fire({
-                                                        icon: 'warning',
-                                                        text: 'დაშვებულია JPG, PNG და WEBP ფოტოები.'
-                                                    });
-                                                    return;
-                                                }
-
-                                                if (photo.size > 5 * 1024 * 1024) {
-                                                    Swal.fire({
-                                                        icon: 'warning',
-                                                        text: 'თითოეული ფოტო უნდა იყოს მაქსიმუმ 5 MB.'
-                                                    });
-                                                    return;
-                                                }
-                                            }
-
-                                            // ხელით ვქმნით FormData-ს
-                                            const formData = new FormData();
-
-                                            formData.append(
-                                                '_token',
-                                                $('meta[name="csrf-token"]').attr('content') ||
-                                                modal.find('[name="_token"]').val()
-                                            );
-
-                                            formData.append('order_detail_id', detailId);
-                                            formData.append('actual_quantity', String(quantity));
-                                            formData.append('comment', comment);
-
-                                            photos.forEach(function (photo) {
-                                                formData.append('photos[]', photo);
-                                            });
-
-                                            // ორჯერ გაგზავნის დაბლოკვა
-                                            if (button.prop('disabled')) {
-                                                return;
-                                            }
-
-                                            button.prop('disabled', true);
-
-                                            modal.find('.discrepancy-spinner')
-                                                .removeClass('d-none');
-
-                                            button.find('.submit-label')
-                                                .text('იგზავნება...');
-
-                                            $.ajax({
-                                                url: '{{ route("admin.orders.discrepancies.store") }}',
-                                                type: 'POST',
-                                                data: formData,
-                                                processData: false,
-                                                contentType: false,
-                                                dataType: 'json',
-
-                                                success: function (res) {
-
-                                                    if (res.success) {
-
-                                                        bootstrap.Modal
-                                                            .getOrCreateInstance(modal[0])
-                                                            .hide();
-
-                                                        Swal.fire({
-                                                            icon: 'success',
-                                                            title: 'საკითხი გაგზავნილია!',
-                                                            text: res.message || 'უზუსტობა წარმატებით დაფიქსირდა.',
-                                                            confirmButtonColor: '#ff6200',
-                                                            confirmButtonText: 'კარგი'
-                                                        }).then(() => {
-                                                            (window.gmSoft?window.gmSoft():location.reload());
-                                                        });
-
-                                                    } else {
-
-                                                        Swal.fire({
-                                                            icon: 'warning',
-                                                            title: 'შეცდომა',
-                                                            text: res.message || 'საკითხი ვერ გაიგზავნა.'
-                                                        });
-                                                    }
-                                                },
-
-                                                error: function (xhr) {
-
-                                                    console.error('Discrepancy AJAX Error:', {
-                                                        status: xhr.status,
-                                                        response: xhr.responseJSON || xhr.responseText
-                                                    });
-
-                                                    let message = 'დაფიქსირდა შეცდომა.';
-
-                                                    if (xhr.status === 422 && xhr.responseJSON?.errors) {
-
-                                                        message = Object.values(xhr.responseJSON.errors)
-                                                            .flat()
-                                                            .join('\n');
-
-                                                    } else if (xhr.responseJSON?.message) {
-
-                                                        message = xhr.responseJSON.message;
-                                                    }
-
-                                                    Swal.fire({
-                                                        icon: 'error',
-                                                        title: 'შეცდომა',
-                                                        text: message
-                                                    });
-                                                },
-
-                                                complete: function () {
-
-                                                    button.prop('disabled', false);
-
-                                                    modal.find('.discrepancy-spinner')
-                                                        .addClass('d-none');
-
-                                                    button.find('.submit-label')
-                                                        .text('➤ საკითხის გაგზავნა');
-                                                }
-                                            });
-
-                                        });
-
-                                });
-                            </script>
-                            <style>
-                                .discrepancy-modal-content {
-                                    border: none;
-                                    border-radius: 16px;
-                                    overflow: hidden;
-                                }
-
-                                .discrepancy-modal-content .modal-header {
-                                    border-bottom: 1px solid #eef0f4;
-                                    padding: 18px;
-                                }
-
-                                .discrepancy-modal-content .modal-body {
-                                    padding: 18px;
-                                }
-
-                                .discrepancy-product {
-                                    display: flex;
-                                    align-items: center;
-                                    gap: 12px;
-                                    padding: 12px;
-                                    background: #f7f8fb;
-                                    border-radius: 10px;
-                                }
-
-                                .discrepancy-product img {
-                                    width: 80px;
-                                    height: 80px;
-                                    object-fit: contain;
-                                    border-radius: 8px;
-                                    background: #fff;
-                                }
-
-                                .discrepancy-qty-control {
-                                    display: flex;
-                                    height: 48px;
-                                    overflow: hidden;
-                                    border: 1px solid #dce1e9;
-                                    border-radius: 9px;
-                                }
-
-                                .discrepancy-qty-control button {
-                                    width: 65px;
-                                    border: 0;
-                                    background: #f5f7fc;
-                                    color: #1363e8;
-                                    font-size: 25px;
-                                    font-weight: 600;
-                                }
-
-                                .discrepancy-qty-control input {
-                                    flex: 1;
-                                    width: 60px;
-                                    min-width: 0;
-                                    border: 0;
-                                    border-left: 1px solid #dce1e9;
-                                    border-right: 1px solid #dce1e9;
-                                    text-align: center;
-                                    font-size: 20px;
-                                    font-weight: 700;
-                                    outline: none;
-                                    appearance: textfield;
-                                    -moz-appearance: textfield;
-                                }
-
-                                .discrepancy-qty-control input::-webkit-inner-spin-button,
-                                .discrepancy-qty-control input::-webkit-outer-spin-button {
-                                    -webkit-appearance: none;
-                                    margin: 0;
-                                }
-
-                                .discrepancy-photos-preview {
-                                    display: grid;
-                                    grid-template-columns: repeat(4, 1fr);
-                                    gap: 8px;
-                                    margin-top: 12px;
-                                }
-
-                                .discrepancy-photos-preview img {
-                                    width: 100%;
-                                    height: 75px;
-                                    object-fit: cover;
-                                    border-radius: 7px;
-                                    border: 1px solid #e4e6eb;
-                                }
-
-                                .btn-discrepancy-submit {
-                                    background: #ff6200;
-                                    color: white;
-                                    padding: 13px;
-                                    font-weight: 600;
-                                    border-radius: 9px;
-                                }
-
-                                .btn-discrepancy-submit:hover {
-                                    background: #e85700;
-                                    color: #fff;
-                                }
-
-                                .btn-discrepancy-submit:disabled {
-                                    opacity: .65;
-                                }
-
-
-                                .product-qty-section {
-                                    width: 100%;
-                                }
-
-                                .btn-report-discrepancy {
-                                    display: flex;
-                                    align-items: center;
-                                    justify-content: center;
-                                    gap: 10px;
-
-                                    width: 100%;
-                                    padding: 13px 15px;
-
-                                    background: #ff6200;
-                                    color: #fff;
-
-                                    border: 2px solid #ff6200;
-                                    border-radius: 9px;
-
-                                    font-size: 13px;
-                                    font-weight: 700;
-
-                                    cursor: pointer;
-                                    transition: .2s;
-                                }
-
-                                .btn-report-discrepancy:hover {
-                                    background: #e95700;
-                                    color: #fff;
-                                }
-
-                                .btn-report-discrepancy.discrepancy-sent {
-                                    background: #16a34a !important;
-                                    border-color: #16a34a !important;
-                                    color: #fff !important;
-                                    cursor: not-allowed !important;
-                                    opacity: 1 !important;
-                                }
-
-
-
-                                .btn-report-discrepancy.discrepancy-sent:hover {
-                                    background: #16a34a !important;
-                                    color: #fff !important;
-                                }
-
-                                .report-icon {
-                                    font-size: 21px;
-                                }
-
-                                .qty-attempt-message {
-                                    font-size: 12px;
-                                }
-                            </style>
-                            @endonce
+                            @include('admin.pages.orders.gm-disc')
+                            @include('admin.pages.orders.gm-disc-js')
                     @endif
 
 
@@ -1923,6 +1348,12 @@ width="12px" height="12px" viewBox="0 0 64 64" enable-background="new 0 0 64 64"
 
 
 
+            @if(isset($gmCut[$orderDetail->id]) && $gmSender)
+            <div class="gm-cut">გაიგზავნა {{ (int) $orderDetail->quantity }} · მოთხოვნილი იყო {{ (int) $gmCut[$orderDetail->id] }}, პროგრამაში იყო {{ (int) $orderDetail->quantity }}. თუ ფიზიკურად მეტი გაქვს, დააფიქსირე უზუსტობა.</div>
+            @php $discrepancySent = isset($gmDiscSent[$orderDetail->id]); $showButton = true; $attemptCount = 0; $gmDiscSide = 'send'; @endphp
+            @include('admin.pages.orders.gm-disc')
+            @php $gmDiscSide = ''; @endphp
+            @endif
             @elseif(\request()->type == 1 && $orderDetail->user_finished_at && $orderDetail->user_id)
             <div class="product-meta d-flex" style="margin-top: 10px; flex-direction: column;
   justify-content: space-between;
@@ -2483,6 +1914,27 @@ $(window).on('load', function () {
             let newQuantity = currentQuantity > 1 ? currentQuantity - 1 : 1;
             input.val(newQuantity);
         });
+/* 2026-12-12: საწყობში ნაკლებია — მეორე ფანჯარა: გაიგზავნება იმდენი, რამდენიც საწყობშია */
+function gmStockShort(id,res){
+    var n=parseInt(res.available,10)||0,q=parseInt(res.requested,10)||0;
+    Swal.fire({
+        title: n>0 ? 'საწყობში მხოლოდ '+n+' ცალია' : 'საწყობში 0 ცალია',
+        html: '<div style="font-size:16px;line-height:1.6">მოთხოვნილია <b>'+q+'</b>, პროგრამაში ამ საწყობში <b>'+n+'</b>.<br>გაიგზავნება <b>'+n+'</b>.</div><div style="margin-top:10px;font-size:14px;color:#6b6480">თუ ფიზიკურად მეტი გაქვს, შენახვის შემდეგ დააფიქსირე უზუსტობა.</div>',
+        icon: 'warning', showCancelButton: true,
+        confirmButtonText: 'შეინახე '+n, cancelButtonText: 'გაუქმება',
+        confirmButtonColor: '#3085d6', cancelButtonColor: '#d33'
+    }).then(function(r){
+        if(!r.isConfirmed)return;
+        $.ajax({url:'{{ route("admin.orders.order.update.quantity") }}',type:'POST',
+            data:{_token:'{{ csrf_token() }}',id:id,quantity:n,type:'{{ \request()->type }}',accept_stock:1},
+            success:function(j){
+                if(j&&j.success){Swal.fire({title:'შენახულია',text:'გაიგზავნება '+n,icon:'success',showConfirmButton:false,timer:900}).then(function(){(window.gmSoft?window.gmSoft():location.reload())})}
+                else if(j&&j.stock_short){gmStockShort(id,j)}
+                else{Swal.fire({title:'შეცდომა!',text:(j&&j.msg)||'ვერ შეინახა.',icon:'warning'}).then(function(){(window.gmSoft?window.gmSoft():location.reload())})}
+            },
+            error:function(){Swal.fire({title:'შეცდომა!',text:'კავშირი ვერ დამყარდა — სცადე ხელახლა.',icon:'warning'})}});
+    });
+}
 $(document).on('click', '.save-qty', function(){
 
     let row = $(this).closest('.qty-row');
@@ -2538,6 +1990,8 @@ $(document).on('click', '.save-qty', function(){
         (window.gmSoft?window.gmSoft():location.reload());
     }
 });
+					}else if(res.stock_short){
+						gmStockShort(id,res);
 					}else{
 						Swal.fire({
 							title: 'შეცდომა!',
@@ -2713,7 +2167,7 @@ $(document).on('click', '.save-qty', function(){
                         }
                     })
                 }else {
-                    Swal.fire('შეცდომა','პროდუქცია უკვე დამატებულია შეკვეთაში!','warning')
+                    Swal.fire('შეცდომა',(data && data.msg) ? data.msg : 'პროდუქცია უკვე დამატებულია შეკვეთაში!','warning')
                 }
 
 
