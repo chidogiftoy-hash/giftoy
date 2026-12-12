@@ -311,9 +311,15 @@ class GmDeliveryController extends Controller
             $ph = DB::table('order_discrepancy_photos')->where('order_discrepancy_id', $x->id)->pluck('path')->map(fn($p) => asset('storage/' . $p))->values()->all();
             $add($x->created_at, 'უზუსტობა · ' . $x->title . ' · გაიგზავნა ' . (int) $x->expected_quantity . ', ფაქტობრივად ' . (int) $x->actual_quantity, $nm($x->reported_by), ['ph' => $ph]);
         }
+        $unsent = DB::table('order_details')->where('order_id', $o->id)->where('status', 'active')->whereNull('finished_at')->where('quantity', '>', 0)->count();
+        if ($unsent) {
+            foreach ($ev as &$e0) { if ($e0['t'] === 'სტატუსი: გამზადებული') { $e0['note'] = trim(($e0['note'] ?? '') . ' ' . $unsent . ' ხაზი არ გაიგზავნა'); break; } }
+            unset($e0);
+        }
         usort($ev, fn($a, $b) => strcmp($a['at'], $b['at']));
         foreach ($ev as &$e) { $e['at'] = date('d.m H:i', strtotime($e['at'])); }
         unset($e);
-        return response()->json(['ok' => true, 'num' => (string) $o->order_number, 'status' => $st[(int) $o->status] ?? '', 'events' => $ev]);
+        $xl = in_array((int) $o->status, [3, 4], true) ? route('admin.orders.export.order.detail.excel', $o->id) : null;
+        return response()->json(['ok' => true, 'num' => (string) $o->order_number, 'status' => $st[(int) $o->status] ?? '', 'events' => $ev, 'xl' => $xl]);
     }
 }

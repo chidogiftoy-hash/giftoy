@@ -795,6 +795,10 @@ class AdminOrderController extends Controller
 		// return $data;
         if ($request->filled('status')) {
             $request->validate(['status'=>'integer']);
+            // 2026-12-13: გადაზიდვა „დასრულებული“ ხდება თავისით, მიღების ბოლოს (ხელით — მხოლოდ ადმინი)
+            if ((int) $order->order_type === 3 && (int) $request->status === 4 && (int) $order->status !== 4 && !currentUser()->hasRole('ადმინისტრატორი')) {
+                return back()->with('error', '„დასრულებული“ თავისით ხდება, როცა მაღაზია ყველაფერს მიიღებს.');
+            }
             $this->saveOrderStatus($order,(int)$request->status,$data,$request->input('comment'),$messageService);
         } else {
             $order->update($data);

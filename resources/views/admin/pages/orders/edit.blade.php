@@ -410,7 +410,8 @@
                                                 {{-- 2026-12-13: რიგი გზის მიხედვით — მზადდება → გამზადებული → დასრულებული, „გაუქმებული“ ბოლოში --}}
                                                 @foreach(collect($orderStatuses)->sortBy(fn($x) => array_search((int) $x['key'], [2, 3, 4, 1]))->values() as $orderStatus)
 
-                                                    <option value="{{ $orderStatus['key'] }}" @selected($orderStatus['key'] == $order->status)>{{ $orderStatus['title'] }}</option>
+                                                    @php $gmAuto = (int) $order->order_type === 3 && (int) $orderStatus['key'] === 4 && (int) $order->status !== 4 && !currentUser()->hasRole('ადმინისტრატორი'); @endphp
+                                                    <option value="{{ $orderStatus['key'] }}" @selected($orderStatus['key'] == $order->status) @disabled($gmAuto)>{{ $orderStatus['title'] }}{{ $gmAuto ? ' · თავისით, მიღების ბოლოს' : '' }}</option>
 
                                                 @endforeach
                                             </select>
@@ -2743,7 +2744,8 @@ document.addEventListener('keydown', function (event) { if (event.key === 'Escap
         o.innerHTML = h;
         function close() { o.remove(); document.removeEventListener('keydown', key, true); }
         function key(e) { if (e.key === 'Escape') close(); }
-        o.addEventListener('click', function (e) { if (e.target === o || (e.target.closest && e.target.closest('.rno'))) close(); });
+        function undo() { close(); if (form.__gmPrev !== undefined) { var sl = form.querySelector('select[name="status"]'); if (sl) { sl.value = form.__gmPrev; sl.dispatchEvent(new Event('change', {bubbles: true})); } form.__gmPrev = undefined; } }
+        o.addEventListener('click', function (e) { if (e.target === o || (e.target.closest && e.target.closest('.rno'))) undo(); });
         o.querySelector('.ryes').addEventListener('click', function () { this.disabled = true; this.textContent = 'ინახება…'; form.__gmOk = 1; HTMLFormElement.prototype.submit.call(form); });
         document.addEventListener('keydown', key, true);
         document.body.appendChild(o);
@@ -2757,6 +2759,68 @@ document.addEventListener('keydown', function (event) { if (event.key === 'Escap
             .then(function (r) { return r.ok ? r.json() : {items: []}; }).catch(function () { return {items: []}; })
             .then(function (j) { show(f, (j && j.items) || []); });
     }, true);
+})();
+</script>
+@endif
+@if((int) $order->order_type === 3)
+{{-- 2026-12-13: სტატუსი — პატარა ფანჯარა ზემოდან (ფერები, „გაუქმებული“ წითლად, „დასრულებული“ თავისით). ფორმა და შენახვა უცვლელია. --}}
+<style>
+#gm-stm-bg{position:fixed;inset:0;z-index:99990;background:transparent}
+#gm-stm{position:fixed;z-index:99991;width:250px;max-width:calc(100vw - 24px);padding:8px 0;border-radius:20px;background:rgba(255,255,255,.98);box-shadow:0 10px 34px rgba(20,16,40,.22);font-family:inherit}
+#gm-stm button{display:grid;grid-template-columns:26px 14px 1fr;align-items:center;gap:0 8px;width:100%;padding:11px 16px;border:0;background:transparent;font:inherit;font-size:17px;color:#14121f;text-align:left;cursor:pointer}
+#gm-stm button.on{font-weight:600}#gm-stm button:disabled{color:#8a8597;cursor:default}
+#gm-stm button small{display:block;font-size:12px}
+#gm-stm button.red{color:#c62828;font-weight:600}
+#gm-stm .dt{width:10px;height:10px;border-radius:50%}
+#gm-stm hr{height:1px;margin:4px 16px;border:0;background:#e6e1f0}
+.gm-stm-hit{position:absolute;inset:0;z-index:2;background:transparent;border:0;cursor:pointer}
+</style>
+<script>
+(function () {
+    'use strict';
+    var COL = {'2': '#e0a100', '3': '#2e7d32', '4': '#c9c4d6', '1': '#c62828'};
+    function esc(x) { return String(x == null ? '' : x).replace(/[&<>"]/g, function (c) { return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]; }); }
+    function close() { ['gm-stm', 'gm-stm-bg'].forEach(function (id) { var e = document.getElementById(id); if (e) e.remove(); }); }
+    function open(sel) {
+        close();
+        var r = sel.getBoundingClientRect(), bg = document.createElement('div'), m = document.createElement('div');
+        bg.id = 'gm-stm-bg'; m.id = 'gm-stm'; m.setAttribute('role', 'listbox'); m.setAttribute('aria-label', 'სტატუსი');
+        var h = '', opts = [].slice.call(sel.options);
+        opts.forEach(function (o) {
+            if (o.value === '1') h += '<hr>';
+            var t = (o.textContent || '').split(' · '), cur = o.value === sel.value;
+            h += '<button type="button" role="option" data-v="' + esc(o.value) + '"' + (cur ? ' class="on" aria-selected="true"' : (o.value === '1' ? ' class="red"' : '')) + (o.disabled ? ' disabled' : '') + '>'
+                + '<span>' + (cur ? '✓' : '') + '</span><span class="dt" style="background:' + (COL[o.value] || '#ccc') + '"></span><span>' + esc(t[0]) + (t[1] ? '<small>' + esc(t[1]) + '</small>' : '') + '</span></button>';
+        });
+        m.innerHTML = h;
+        m.style.left = Math.max(12, Math.min(r.left, window.innerWidth - 262)) + 'px';
+        m.style.top = (r.bottom + 6) + 'px';
+        bg.addEventListener('click', close);
+        m.addEventListener('click', function (e) {
+            var b = e.target.closest && e.target.closest('button[data-v]'); if (!b || b.disabled) return;
+            var v = b.getAttribute('data-v'), prev = sel.value; close();
+            if (v === prev) return;
+            sel.value = v; sel.dispatchEvent(new Event('change', {bubbles: true}));
+            try { if (window.jQuery) window.jQuery(sel).trigger('change'); } catch (x) {}
+            // „გამზადებული“ — მაშინვე ქვემოდან „დარჩენილია ასაგროვებელი: სწორია?“
+            if (v === '3' && sel.form && typeof sel.form.requestSubmit === 'function') { sel.form.__gmPrev = prev; sel.form.requestSubmit(); }
+        });
+        document.body.appendChild(bg); document.body.appendChild(m);
+        var f = m.querySelector('button.on') || m.querySelector('button:not([disabled])'); if (f) try { f.focus(); } catch (x) {}
+    }
+    function hook() {
+        var sel = document.querySelector('form[action$="/update"] select[name="status"]');
+        if (!sel || sel.__gmStm) return !!(sel && sel.__gmStm);
+        var host = sel.parentNode; if (!host) return false;
+        if (!host.classList.contains('oe-st') && n < 12) return false; // ტელეფონზე ჯერ gm-fix გადაიტანს ზედა ზოლში
+        sel.__gmStm = 1; if (getComputedStyle(host).position === 'static') host.style.position = 'relative';
+        var hit = document.createElement('button'); hit.type = 'button'; hit.className = 'gm-stm-hit'; hit.setAttribute('aria-label', 'სტატუსის შეცვლა');
+        hit.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); open(sel); });
+        host.appendChild(hit);
+        document.addEventListener('keydown', function (e) { if (e.key === 'Escape') close(); });
+        return true;
+    }
+    var n = 0, t = setInterval(function () { if (hook() || ++n > 40) clearInterval(t); }, 250);
 })();
 </script>
 @endif

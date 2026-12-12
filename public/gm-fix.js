@@ -661,7 +661,7 @@ var box=document.createElement('div');box.className='od-c od-st';box.innerHTML='
 fetch(edUrl,{credentials:'same-origin',headers:{Accept:'text/html'}}).then(function(r){if(!r.ok)throw 0;return r.text()}).then(function(t){
 var doc=new DOMParser().parseFromString(t,'text/html'),fm=[].filter.call(doc.querySelectorAll('form'),function(x){return /\/orders\/\d+\/update/.test(x.getAttribute('action')||'')})[0],sel=fm&&fm.querySelector('select[name="status"]');
 if(!fm||!sel){box.remove();return}
-var cur=sel.value,opts=[].map.call(sel.options,function(o){return '<option value="'+esc(o.value)+'"'+(o.selected?' selected':'')+'>'+esc((o.textContent||'').trim())+'</option>'}).join('');
+var cur=sel.value,opts=[].map.call(sel.options,function(o){return '<option value="'+esc(o.value)+'"'+(o.selected?' selected':'')+(o.disabled?' disabled':'')+'>'+esc((o.textContent||'').trim())+'</option>'}).join('');
 box.innerHTML='<h6>სტატუსი</h6><div class="od-sr"><select class="od-ss">'+opts+'</select><button type="button" class="od-sv" disabled>შენახვა</button></div><div class="od-sm"></div>';if(lock>0){[].forEach.call(box.querySelectorAll('.od-ss option'),function(o){if((o.value==='3'||o.value==='4')&&!o.selected)o.disabled=true});var lk=document.createElement('div');lk.className='od-lk';lk.textContent='„გამზადებული“ და „დასრულებული“ ჩაირთვება, როცა ყველა ნივთი აგროვებული იქნება (დარჩა '+lock+').';box.appendChild(lk)}
 var s=box.querySelector('.od-ss'),sv=box.querySelector('.od-sv'),ms=box.querySelector('.od-sm');
 s.addEventListener('change',function(){sv.disabled=(s.value===cur);ms.textContent=''});

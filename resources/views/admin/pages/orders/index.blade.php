@@ -300,7 +300,7 @@ html:root body .page-content .card:has(#blogs)>.card-body{padding:0!important}
 
 @push('js')
 <script>window.gmHistUrl = '{{ route('admin.orders.delivery.history', ['order' => '__ID__']) }}';</script>
-<script src="{{ asset('gm-hist.js') }}?v=1" defer></script>
+<script src="{{ asset('gm-hist.js') }}?v=2" defer></script>
     <!-- Required datatable js -->
     <script src="{{ asset('admin/libs/datatables.net/js/jquery.dataTables.min.js') }}"></script>
     <script src="{{ asset('admin/libs/datatables.net-bs4/js/dataTables.bootstrap4.min.js') }}"></script>
@@ -598,16 +598,16 @@ p.insertAdjacentHTML('beforeend','<div class="sh-t">მიტანის და
 +'<div class="sh-k">ფოტო ობიექტზე (მინიმუმ 1, მაქსიმუმ 5)</div><div class="dl-ph"></div><label class="dl-add"><input type="file" accept="image/*" multiple hidden><span>+ ფოტოს დამატება</span></label>'
 +'<div class="sh-f"><textarea class="dl-cm" maxlength="1000" placeholder="კომენტარი (არასავალდებულო)" aria-label="კომენტარი"></textarea></div>');
 var files=[],ph=p.querySelector('.dl-ph'),inp=p.querySelector('.dl-add input'),cm=p.querySelector('.dl-cm');
-var r=document.createElement('div');r.className='sh-r';var go=document.createElement('button');go.type='button';go.className='go';go.textContent='დავადასტურე მიტანა';r.appendChild(go);p.appendChild(r);
+var r=document.createElement('div');r.className='sh-r';var go=document.createElement('button');go.type='button';go.className='go';go.textContent='დადასტურება';r.appendChild(go);p.appendChild(r);
 var w=document.createElement('div');w.className='sh-w';w.setAttribute('role','alert');p.appendChild(w);
 function draw(){ph.innerHTML='';files.forEach(function(f,i){var b=document.createElement('button');b.type='button';b.className='dl-th';b.setAttribute('aria-label','ფოტოს წაშლა');var u=URL.createObjectURL(f);b.style.backgroundImage='url('+u+')';b.innerHTML='<span>×</span>';
-b.addEventListener('click',function(){files.splice(i,1);draw()});ph.appendChild(b)});p.querySelector('.dl-add').style.display=files.length>=5?'none':''}
+b.addEventListener('click',function(){files.splice(i,1);draw()});ph.appendChild(b)});p.querySelector('.dl-add').style.display=files.length>=5?'none':'';go.textContent=files.length?'დადასტურება · '+files.length+' ფოტო':'დადასტურება'}
 inp.addEventListener('change',function(){w.textContent='';var l=[].slice.call(inp.files||[]).slice(0,5-files.length);inp.value='';Promise.all(l.map(dlvShrink)).then(function(a){files=files.concat(a).slice(0,5);draw()})});
 go.addEventListener('click',function(e){e.preventDefault();w.textContent='';
 if(!files.length){w.textContent='ატვირთე მინიმუმ ერთი ფოტო.';return}
 var fd=new FormData();fd.append('order_id',d.id);files.forEach(function(f){fd.append('photos[]',f)});if(cm&&cm.value.trim())fd.append('comment',cm.value.trim());go.disabled=true;go.textContent='იგზავნება…';
 fetch(DL.done,{method:'POST',credentials:'same-origin',headers:dlvHdr(),body:fd}).then(function(x){return x.json().catch(function(){return {}}).then(function(j){if(!x.ok||!j.ok)throw (j&&(j.msg||j.message))||'ვერ შეინახა — სცადეთ ხელახლა.';return j})})
-.then(function(){close();dlvReload()}).catch(function(m){go.disabled=false;go.textContent='დავადასტურე მიტანა';w.textContent=typeof m==='string'?m:'ვერ შეინახა — სცადეთ ხელახლა.'})})})}
+.then(function(){close();dlvReload()}).catch(function(m){go.disabled=false;go.textContent=files.length?'დადასტურება · '+files.length+' ფოტო':'დადასტურება';w.textContent=typeof m==='string'?m:'ვერ შეინახა — სცადეთ ხელახლა.'})})})}
 /* მიტანის დეტალები */
 function dlvInfo(id){dlvSheet(function(p,close){p.insertAdjacentHTML('beforeend','<div class="sh-t">მიტანის დეტალები</div><div class="dl-inf"><div class="sh-e">იტვირთება…</div></div>');var box=p.querySelector('.dl-inf');
 fetch(String(DL.details||'').replace('__ID__',id),{credentials:'same-origin',headers:dlvHdr(),cache:'no-store'}).then(function(x){if(!x.ok)throw x.status;return x.json()}).then(function(j){
@@ -633,7 +633,8 @@ function dlvData(td){try{var el=td[6].querySelector('.o-dlv');return el?JSON.par
 function dlvDepart(id,num){dlvSheet(function(p,close){
 p.insertAdjacentHTML('beforeend','<div class="sh-t">ნამდვილად გადიხარ?</div><div class="sh-s">მონიშნე, რომელი შეკვეთები მიგაქვს ახლა</div><div class="dl-list dl-dep"><div class="sh-e">იტვირთება…</div></div>');
 var list=p.querySelector('.dl-dep'),w=document.createElement('div');w.className='sh-w';w.setAttribute('role','alert');
-var r=document.createElement('div');r.className='sh-r';var no=document.createElement('button');no.type='button';no.textContent='არა';var go=document.createElement('button');go.type='button';go.className='go';go.textContent='კი, გავდივარ';go.disabled=true;r.appendChild(no);r.appendChild(go);p.appendChild(r);p.appendChild(w);
+var r=document.createElement('div');r.className='sh-r';var no=document.createElement('button');no.type='button';no.textContent='არა';no.style.flex='1 1 100%';var go=document.createElement('button');go.type='button';go.className='go';go.textContent='კი, გავდივარ';go.disabled=true;r.appendChild(go);r.appendChild(no);p.appendChild(r);p.appendChild(w);
+p.insertAdjacentHTML('beforeend','<div class="sh-s" style="margin-top:8px;text-align:center">მოუნიშნავი რჩება „გამზადებულში“ და გავა შემდეგ ჯერზე. მონიშნულებზე ჩაიწერება გასვლის დრო და მიმღები დაინახავს „გზაშია“.</div>');
 no.addEventListener('click',function(e){e.preventDefault();close()});
 function count(){var n=[].filter.call(list.querySelectorAll('input[data-o]'),function(x){return x.checked}).length;[].forEach.call(list.querySelectorAll('label.sh-i'),function(l){l.classList.toggle('on',l.querySelector('input').checked)});go.disabled=!n;go.textContent=n?'კი, გავდივარ · '+n+' შეკვეთა':'კი, გავდივარ'}
 fetch(String(DL.mine||'')+'?order='+encodeURIComponent(id),{credentials:'same-origin',headers:dlvHdr(),cache:'no-store'}).then(function(x){if(!x.ok)throw x.status;return x.json()}).then(function(j){
@@ -648,7 +649,7 @@ fetch(DL.depart,{method:'POST',credentials:'same-origin',headers:dlvHdr(),body:f
 function dlvCard(td,line,num,b){var d=dlvData(td);if(!d)return;
 var box=document.createElement('div');box.className='sn-dlv'+(d.at?' done':'');
 var who=d.nd?'მძღოლის გარეშე':(d.d||[]).map(esc).join('<br>');
-var h='<div class="sn-dh">'+TRK+'<span>მძღოლი</span></div><div class="sn-dn">'+who+'</div><div class="sn-dw">გაიწერა '+esc(d.w+(d.wb?' · '+d.wb:''))+'</div>';
+var h='<div class="sn-dh">'+TRK+'<span>მძღოლი</span></div><div class="sn-dn">'+who+'</div><div class="sn-dw">მიუთითა '+esc(d.w+(d.wb?' · '+d.wb:''))+'</div>';
 if(d.xl)h+='<div class="sn-dx">ექსელი ჩამოტვირთა '+esc(d.xl)+'</div>';
 if(d.dep)h+='<div class="sn-dw">გავიდა '+esc(d.dep+(d.depb?' · '+d.depb:''))+'</div>';
 if(d.at)h+='<div class="sn-dok">'+I.ok+'<span>მიტანილია · '+esc(d.at)+'</span></div>'+(d.ab?'<div class="sn-dw">მიიტანა: '+esc(d.ab)+'</div>':'')+'<div class="sn-dmore">დეტალები და ფოტოები ›</div>';
@@ -663,7 +664,7 @@ db.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();d
 if(d.canDep){var gb=document.createElement('button');gb.type='button';gb.className='sn-b sn-depb';gb.innerHTML=TRK+'<span>გასვლა</span>';
 gb.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();dlvDepart(d.id,num)});bt.push(gb)}
 if(!d.at&&d.xlu){var xb=document.createElement('a');xb.className='sn-b sn-xl';xb.href=d.xlu;xb.target='_blank';xb.rel='noopener';xb.innerHTML='<span>ექსელი</span>';
-xb.addEventListener('click',function(e){e.stopPropagation();setTimeout(dlvReload,2500)});bt.unshift(xb)}
+xb.addEventListener('click',function(e){e.stopPropagation();setTimeout(dlvReload,2500)});if(d.dep)bt.push(xb);else bt.unshift(xb)}
 for(var q=bt.length-1;q>=0;q--)line.insertBefore(bt[q],line.firstChild)}
 function row(tr){try{
 if(tr.getAttribute('data-sn')||tr.children.length<7)return;tr.setAttribute('data-sn','1');

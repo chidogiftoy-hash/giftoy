@@ -12,6 +12,7 @@
     + '#gm-hs .he b{font-weight:800;color:#14121f}#gm-hs .he small{display:block;color:#5a5470;font-size:12.5px}'
     + '#gm-hs .hg{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}#gm-hs .hg a{display:block;width:64px;height:64px;border-radius:10px;overflow:hidden;background:#eee}#gm-hs .hg img{width:100%;height:100%;object-fit:cover;display:block}'
     + '#gm-hs .hw{padding:12px 2px;color:#b3261e}'
+    + '#gm-hs .hxl{display:flex;align-items:center;justify-content:center;min-height:50px;margin-top:12px;border:1.5px solid #2e7d32;border-radius:14px;background:#eaf6ec;color:#1b5e20;font-weight:800;text-decoration:none}'
     /* მიმღების ბარათზე სტატუსი „გზაშია" და მძღოლის ზოლი */
     + '.rc-st.go{background-image:linear-gradient(#e3ecff,#e3ecff)!important;color:#1d4ed8!important}'
     + '.rc-dl{margin:8px 0 0;padding:9px 12px;border-radius:12px;background:#eef3ff;color:#1d2b55;font-size:13.5px;font-weight:600;line-height:1.4}.rc-dl.ok{background:#f1faef;color:#1b5e20}';
@@ -37,6 +38,7 @@
           var g = (e.ph || []).length ? '<div class="hg">' + e.ph.map(function (u, i) { return '<a href="' + esc(u) + '" target="_blank" rel="noopener"><img src="' + esc(u) + '" alt="ფოტო ' + (i + 1) + '" loading="lazy"></a>'; }).join('') + '</div>' : '';
           return '<div class="he"><b>' + esc(e.at) + '</b><div>' + esc(e.t) + (e.by ? '<small>' + esc(e.by) + '</small>' : '') + (e.note ? '<small>' + esc(e.note) + '</small>' : '') + g + '</div></div>';
         }).join('') || '<div class="hs">ჩანაწერი არ არის.</div>';
+        if (j.xl) { o.querySelector('.hb').insertAdjacentHTML('beforeend', '<a class="hxl" href="' + esc(j.xl) + '" target="_blank" rel="noopener">ექსელი</a>'); }
       })
       .catch(function (c) { o.querySelector('.hs').textContent = ''; o.querySelector('.hb').innerHTML = '<div class="hw">' + (c === 403 ? 'ნახვის უფლება არ გაქვთ.' : 'ვერ ჩაიტვირთა — სცადეთ ხელახლა.') + '</div>'; });
   };
