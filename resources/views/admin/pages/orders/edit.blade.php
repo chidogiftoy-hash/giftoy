@@ -549,7 +549,15 @@
     #gm-cats-t span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
     #gm-cats-t svg{width:20px;height:20px;flex:none;transition:transform .15s}
     #gm-cats-t[aria-expanded="true"]{border-color:#4b34c9}#gm-cats-t[aria-expanded="true"] svg{transform:rotate(180deg)}
-    #gm-cats-t[aria-expanded="false"]+#gm-cats{display:none!important}
+    html:not(.gm-cats-o) #gm-cats{display:none!important}
+    .gm-tb{display:flex;align-items:center;gap:10px;margin-top:8px;min-width:0}
+    .gm-tb .oe-rfb{margin-top:0!important;flex:none}
+    .gm-tb #gm-cats-t{flex:1 1 auto;width:auto;min-width:0;margin:0;min-height:48px}
+    #gm-xcard{margin:4px 0 14px}
+    #gm-xcard .gx-card{padding:16px;border-radius:20px;background:#fff;border:2px dashed #b9a8ef;display:flex;flex-direction:column;gap:10px}
+    #gm-xcard .gx-card b{font-size:17px;color:#14121f}#gm-xcard .gx-card p{margin:0;font-size:14px;line-height:1.45;color:#5a5470}
+    #gm-xcard .gx-open{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:56px;padding:8px 14px;border:0;border-radius:16px;background:#6d4fd1;color:#fff!important;font-size:16px;font-weight:800;cursor:pointer}
+    #gm-xcard .gx-open svg{width:22px;height:22px;flex:none}
     html.gm-oed.oe-pop #gm-cats-t{display:none!important}
     #gm-cats .gm-cat{flex:1 1 calc(33.33% - 8px);min-height:44px;padding:8px 10px;border:1.5px solid #d9d0f5;border-radius:14px;background:#fff;color:#2a2345;font-size:14px;font-weight:700;line-height:1.2;cursor:pointer;transition:background .15s,color .15s,border-color .15s}
     html body #gm-cats button.gm-cat{background:#fff!important;background-image:none!important;color:#2a2345!important;border-color:#d9d0f5!important;box-shadow:none!important}
@@ -571,7 +579,9 @@
     function save(){try{var l=Object.keys(on);if(l.length)localStorage.setItem(K,JSON.stringify(l));else localStorage.removeItem(K)}catch(e){}}
     var tg=document.getElementById('gm-cats-t'),opened=false;
     function label(){if(!tg)return;var n=[];if(opened)[].forEach.call(bar.querySelectorAll('.gm-cat'),function(b){if(on[b.getAttribute('data-cat')])n.push(b.textContent.trim())});tg.querySelector('span').textContent='კატეგორია: '+(n.length?n.join(', '):'ყველა')}
-    if(tg)tg.addEventListener('click',function(e){e.preventDefault();opened=!opened;tg.setAttribute('aria-expanded',String(opened));apply()});
+    if(tg)tg.addEventListener('click',function(e){e.preventDefault();opened=!opened;tg.setAttribute('aria-expanded',String(opened));document.documentElement.classList.toggle('gm-cats-o',opened);apply()});
+    /* 2026-12-12: ტელეფონზე ზოლი „განახლების" გვერდით დგება; „მოვიდა ნივთი…" ბლოკი — პროდუქტების თავში */
+    (function place(n){try{var rb=document.querySelector('.oe-who .oe-rfb');if(tg&&rb){if(!rb.parentNode.classList.contains('gm-tb')){var w=document.createElement('div');w.className='gm-tb';rb.parentNode.insertBefore(w,rb);w.appendChild(rb);w.appendChild(tg)}return}}catch(e){}if(n<120)setTimeout(function(){place(n+1)},50)})(0);
     function apply(){
         var any=opened&&Object.keys(on).length>0;label();
         [].forEach.call(bar.querySelectorAll('.gm-cat'),function(b){var p=!!on[b.getAttribute('data-cat')];b.setAttribute('aria-pressed',String(p));
@@ -881,6 +891,13 @@ $notCollected = $orderProducts->filter(function($item) use ($type){
 
 
 
+@if((string) request()->type === '1' && (int) $order->order_type === 3 && $notCollected->count() === 0 && (currentUser()->hasRole('ადმინისტრატორი') || (int) currentUser()->stock_id === (int) $order->admin_stock_id))
+<div id="gm-xcard"><div class="gx-card">
+        <b>ყველა პროდუქტი დათვლილია</b>
+        <p>თუ ამანათში მოვიდა ნივთი, რომელიც ამ სიაში არ წერია, დააფიქსირე აქ. ჩაიწერება უზუსტობად და ადმინი განიხილავს.</p>
+        <button type="button" class="gx-open"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>მოვიდა ნივთი, რომელიც სიაში არ არის</span></button>
+    </div></div>
+@endif
 @if(!$gmFullR)<script>window.__gmPart={t:{{ $notCollected->count() }},d:{{ $collected->count() }}};</script>@endif
 @if(($gmOv ?? '') !== 'd')
 <!-- ⚪ NOT COLLECTED -->
@@ -1980,13 +1997,7 @@ width="12px" height="12px" viewBox="0 0 64 64" enable-background="new 0 0 64 64"
     </div>
     @endforeach
 @endif
-@if($notCollected->count() === 0 && (currentUser()->hasRole('ადმინისტრატორი') || (int) currentUser()->stock_id === (int) $order->admin_stock_id))
-    <div class="gx-card">
-        <b>ყველა პროდუქტი დათვლილია</b>
-        <p>თუ ამანათში მოვიდა ნივთი, რომელიც ამ სიაში არ წერია, დააფიქსირე აქ. ჩაიწერება უზუსტობად და ადმინი განიხილავს.</p>
-        <button type="button" class="gx-open"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>მოვიდა ნივთი, რომელიც სიაში არ არის</span></button>
-    </div>
-@endif
+
 </div>
 @endif
 
