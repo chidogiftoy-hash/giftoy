@@ -215,7 +215,9 @@ class AdminOrderController extends Controller
 //        }
         // $mergedOrders = $orders->union($orders1);
 
+        // 2026-12-12: სიას არ სჭირდება შეკვეთის ყველა ხაზი და ჯამი — ადრე ყოველ შეკვეთაზე ჩაიტვირთებოდა და პასუხში იგზავნებოდა (10 გადაზიდვა ≈ 1.9 მბ)
         return Datatables()->of($orders)
+            ->makeHidden(['order_details', 'total_price'])
             ->addIndexColumn()
             ->addColumn('formatted_order_number', function ($data) {
                 return '<b class="o-num">'.e($data->order_number).'</b><span class="o-dt">'.$data->created_at->format('d.m.Y').' · '.$data->created_at->format('H:i').'</span>';
