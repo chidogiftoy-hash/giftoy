@@ -592,7 +592,7 @@
     try{new MutationObserver(gmAdd).observe(document.body,{childList:true,subtree:true})}catch(e){}
     (function place(n){try{var rb=document.querySelector('.oe-who .oe-rfb');if(tg&&rb){if(!rb.parentNode.classList.contains('gm-tb')){var w=document.createElement('div');w.className='gm-tb';rb.parentNode.insertBefore(w,rb);w.appendChild(rb);w.appendChild(tg)}gmAdd();return}}catch(e){}if(n<120)setTimeout(function(){place(n+1)},50)})(0);
     function apply(){
-        var any=opened&&Object.keys(on).length>0;label();
+        window.gmCatApply=apply;var any=opened&&Object.keys(on).length>0;label();
         [].forEach.call(bar.querySelectorAll('.gm-cat'),function(b){var p=!!on[b.getAttribute('data-cat')];b.setAttribute('aria-pressed',String(p));
             /* ფერი პირდაპირ ღილაკზე — საიტის საერთო სტილი მას ვეღარ გადაფარავს */
             b.style.setProperty('background',p?'#4b34c9':'#fff','important');b.style.setProperty('background-image','none','important');
@@ -600,9 +600,9 @@
             b.style.setProperty('-webkit-text-fill-color',p?'#fff':'#2a2345','important')});
         /* რაოდენობები მონიშნული კატეგორიების მიხედვით + „შესაგროვებელი / შეგროვებული“ ღილაკები (ტელეფონი და კომპიუტერი) */
         var nT=0,nD=0;[].forEach.call(document.querySelectorAll('.order-card-new[data-gm-l]'),function(el){if(any&&!on[el.getAttribute('data-cat')])return;if(el.getAttribute('data-gm-l')==='done')nD++;else nT++});
-        var cT=document.getElementById('gm-cnt-todo');var gp=window.__gmPart;if(gp){nT=gp.t;nD=gp.d}if(cT)cT.textContent=String(nT);
+        var cT=document.getElementById('gm-cnt-todo');var gp=window.__gmPart;if(gp){nT=gp.t;nD=gp.d}if(cT&&cT.textContent!==String(nT))cT.textContent=String(nT);
         lst();var bt=document.getElementById('gm-l-todo'),bd=document.getElementById('gm-l-done');
-        if(bt)bt.querySelector('b').textContent=String(nT);if(bd)bd.querySelector('b').textContent=String(nD);
+        if(bt&&bt.querySelector('b').textContent!==String(nT))bt.querySelector('b').textContent=String(nT);if(bd&&bd.querySelector('b').textContent!==String(nD))bd.querySelector('b').textContent=String(nD);
         paintL();
         [].forEach.call(document.querySelectorAll('.order-card-new[data-gm-l],#orderTable tbody tr[data-gm-l]'),function(el){el.classList.toggle('gm-l-off',!!mode&&el.getAttribute('data-gm-l')!==mode)});
         [].forEach.call(document.querySelectorAll('.order-card-new[data-cat],#orderTable tbody tr[data-cat]'),function(el){el.classList.toggle('gm-cat-off',any&&!on[el.getAttribute('data-cat')])});
@@ -1764,7 +1764,7 @@ width="12px" height="12px" viewBox="0 0 64 64" enable-background="new 0 0 64 64"
 @endsection
 
 @push('js')
-<script src="/gm-order-live.js?v=7"></script>
+<script src="/gm-order-live.js?v=8"></script>
 
 {{-- 2026-12-10: html5-qrcode აქ არ გამოიყენებოდა (სკანერი BarcodeDetector / ZXing / giftoy-scanner-ია) — აღარ იტვირთება --}}
 

@@ -45,12 +45,37 @@
       var r = c.getBoundingClientRect(); if (r.bottom <= 60) continue;
       var nx = [], l = c.getAttribute('data-gm-l');
       for (var k = i + 1; k < cs.length && nx.length < 12; k++) if (cs[k].getAttribute('data-gm-l') === l && cs[k].getAttribute('data-gm-d')) nx.push(cs[k].getAttribute('data-gm-d'));
-      return { i: c.getAttribute('data-gm-i'), d: c.getAttribute('data-gm-d'), l: l, nx: nx, top: r.top };
+      // 2026-12-12 (3): ეკრანზე მყოფი ყველა ბარათი. განახლებისას ეკრანი ემაგრება პირველს, რომელიც სიაში დარჩა —
+      // ასე ზემოთ მყოფი ნივთის შეგროვება (თუნდაც ეკრანის კიდეზე) ეკრანს აღარ ამოძრავებს.
+      var vs = [], H = window.innerHeight || 800;
+      for (var j = i; j < cs.length && vs.length < 12; j++) { var e = cs[j]; if (!e.offsetParent) continue; var q = e.getBoundingClientRect(); if (q.top >= H) break; if (e.getAttribute('data-gm-d')) vs.push({ d: e.getAttribute('data-gm-d'), l: e.getAttribute('data-gm-l'), top: q.top }); }
+      return { i: c.getAttribute('data-gm-i'), d: c.getAttribute('data-gm-d'), l: l, nx: nx, top: r.top, vs: vs };
     }
     return null;
   }
+  // 2026-12-12 (2): ახალი სია ჩადგმისთანავე ედება ძიება, კატეგორია და „შესაგროვებელი/შეგროვებული“ —
+  // ადრე ფილტრი 60–150 მწ-ში ედებოდა და ამ დროს ეკრანი ხტებოდა (ძიებისას სხვამ რომ ნივთი დაამატა).
+  function norm(s) { return String(s || '').toLowerCase().replace(/\s+/g, ' ').trim(); }
+  function refilter() {
+    try { if (window.gmCatApply) window.gmCatApply(); } catch (e) {}
+    try {
+      var i = d.getElementById('filterInput'), w = i ? norm(i.value) : '';
+      if (!w) return; w = w.split(' ');
+      var c = d.querySelectorAll('.order-card-new'), k, x, t, on;
+      for (k = 0; k < c.length; k++) { x = c[k]; t = x.getAttribute('data-search'); if (t == null) continue; t = norm(t); on = w.every(function (q) { return t.indexOf(q) !== -1; }); x.style.display = on ? '' : 'none'; }
+      var r = d.querySelectorAll('#orderTable tbody tr');
+      for (k = 0; k < r.length; k++) { x = r[k]; t = norm(x.textContent); on = w.every(function (q) { return t.indexOf(q) !== -1; }); x.style.display = on ? '' : 'none'; }
+    } catch (e) {}
+  }
   function toAnchor(a) {
     if (!a) return;
+    if (a.vs && a.vs.length > 1) {
+      // პირველი ბარათი, რომელიც ჯერ კიდევ სიაშია და ეკრანზე ჩანდა — ზუსტად იმავე ადგილზე
+      for (var v = 0; v < a.vs.length; v++) {
+        var x = a.vs[v], e = d.querySelector('.mobile-orders .order-card-new[data-gm-l="' + x.l + '"][data-gm-d="' + x.d + '"]');
+        if (e && e.offsetParent) { var dv = e.getBoundingClientRect().top - x.top; if (Math.abs(dv) > 1) window.scrollTo({ top: window.scrollY + dv, behavior: 'instant' }); return; }
+      }
+    }
     var c = null, ids = a.d ? [a.d].concat(a.nx || []) : [];
     for (var k = 0; k < ids.length && !c; k++) {
       var e = d.querySelector('.mobile-orders .order-card-new[data-gm-l="' + a.l + '"][data-gm-d="' + ids[k] + '"]');
@@ -102,7 +127,7 @@
         var doc = new DOMParser().parseFromString(html, 'text/html');
         if (!doc.querySelector('.mobile-orders') && !doc.querySelector('#orderTable')) throw 0;
         window.__gmPart = null;
-        swap('.mobile-orders', doc); swap('#orderTable tbody', doc);
+        swap('.mobile-orders', doc); swap('#orderTable tbody', doc); refilter();
         if (an) toAnchor(an); else if (Math.abs(window.scrollY - y) > 2) window.scrollTo({ top: y, behavior: 'instant' });
         try { window.dispatchEvent(new Event('scroll')); } catch (e) {}
         busy = false;
@@ -145,7 +170,7 @@
         if (d.querySelector('.modal.show,.swal2-container') || (ae2 && ae2.closest && ae2.closest('.mobile-orders,#orderTable') && /INPUT|TEXTAREA|SELECT/.test(ae2.tagName))) { setTimeout(function () { fill(n + 1); }, 500); return; }
         var an = anchor();
         window.__gmPart = null;
-        swap('.mobile-orders', doc); swap('#orderTable tbody', doc);
+        swap('.mobile-orders', doc); swap('#orderTable tbody', doc); refilter();
         toAnchor(an);
         try { window.dispatchEvent(new Event('scroll')); } catch (e) {}
         if (pend) { pend = false; window.gmSoft(); }
