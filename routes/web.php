@@ -518,6 +518,7 @@ Route::prefix('documents')->name('documents.')->group(function () {
             Route::post('/extra_item',[\App\Http\Controllers\Admin\GmExtraItemController::class,'store'])->name('extra.item');
             Route::get('/delivery/people/{order}',[\App\Http\Controllers\Admin\GmDeliveryController::class,'people'])->name('delivery.people');
             Route::post('/delivery/write',[\App\Http\Controllers\Admin\GmDeliveryController::class,'write'])->name('delivery.write');
+            Route::get('/delivery/details/{order}',[\App\Http\Controllers\Admin\GmDeliveryController::class,'details'])->name('delivery.details');
             Route::post('/delivery/done',[\App\Http\Controllers\Admin\GmDeliveryController::class,'done'])->name('delivery.done');
             Route::post('/edit_order_detail_render',[AdminOrderController::class,'editOrderProductRender'])->name('edit.order.product.render');
             Route::post('/save_order_product',[AdminOrderController::class,'saveOrderProduct'])->name('save.order.product');

@@ -58,6 +58,20 @@ class GmDeliveryController extends Controller
         return $u && $u->hasRole('ადმინისტრატორი');
     }
 
+    /** მიტანის დეტალები: ვინ, როდის, ფოტოები (ბარათზე დაჭერით) */
+    public function details($order)
+    {
+        $o = $this->transfer($order);
+        $info = self::info($o);
+        if (!$info) return response()->json(['ok' => false, 'msg' => 'მიტანის ჩანაწერი არ არის.'], 404);
+        $d = DB::table('order_deliveries')->where('order_id', $o->id)->first();
+        $photos = DB::table('order_delivery_photos')->where('order_id', $o->id)->orderBy('id')->pluck('path')
+            ->map(fn($p) => asset('storage/' . $p))->values();
+        return response()->json(['ok' => true, 'num' => $o->order_number, 'from' => optional($o->stock)->address, 'to' => optional($o->admin_stock)->address,
+            'drivers' => $info['d'], 'nd' => $info['nd'], 'w' => $info['w'], 'wb' => $info['wb'], 'at' => $info['at'], 'ab' => $info['ab'],
+            'comment' => $d->comment ?? '', 'photos' => $photos]);
+    }
+
     /** გამგზავნი საწყობის თანამშრომლები */
     public function people($order)
     {
