@@ -407,7 +407,8 @@
                                                class="col-md-2 col-form-label">სტატუსი</label>
                                         <div class="col-md-10">
                                             <select class="form-control" name="status">
-                                                @foreach($orderStatuses as $orderStatus)
+                                                {{-- 2026-12-13: რიგი გზის მიხედვით — მზადდება → გამზადებული → დასრულებული, „გაუქმებული“ ბოლოში --}}
+                                                @foreach(collect($orderStatuses)->sortBy(fn($x) => array_search((int) $x['key'], [2, 3, 4, 1]))->values() as $orderStatus)
 
                                                     <option value="{{ $orderStatus['key'] }}" @selected($orderStatus['key'] == $order->status)>{{ $orderStatus['title'] }}</option>
 
@@ -2707,4 +2708,56 @@ document.addEventListener('keydown', function (event) { if (event.key === 'Escap
     };
 })();
 </script>
+@if((int) request()->type === 2 && (int) $order->order_type === 3 && (int) $order->status === 2)
+{{-- 2026-12-13: „გამზადებულის“ შენახვამდე — „დარჩენილია ასაგროვებელი: სწორია?“ (გვერდის დანარჩენი ნაწილი უცვლელია) --}}
+<style>
+#gm-rdy{position:fixed;inset:0;z-index:100000;display:flex;flex-direction:column;justify-content:flex-end;background:rgba(20,16,40,.38);font-family:inherit}
+#gm-rdy .rp{max-height:86vh;overflow:auto;padding:10px 18px calc(22px + env(safe-area-inset-bottom));border-radius:28px 28px 0 0;background:#fff;box-shadow:0 -10px 30px rgba(30,20,60,.18);display:flex;flex-direction:column;gap:10px}
+#gm-rdy .rh{width:44px;height:5px;margin:0 auto 8px;border-radius:3px;background:#cfc6ef}
+#gm-rdy .rt{margin:0 2px;font-size:24px;font-weight:800;color:#14121f}
+#gm-rdy .rs{margin:-4px 2px 2px;font-size:14px;color:#5a5470}
+#gm-rdy .ri{display:flex;justify-content:space-between;gap:10px;align-items:center;min-height:48px;padding:8px 16px;border:1.5px solid #f3dcae;border-radius:12px;background:#fff8ec;font-size:16px;font-weight:600;color:#14121f}
+#gm-rdy .ri b{color:#8a5a00;white-space:nowrap}
+#gm-rdy .rq{font-size:19px;font-weight:800;text-align:center;color:#14121f;margin-top:2px}
+#gm-rdy .rr{display:flex;gap:8px}
+#gm-rdy .rr button{min-height:50px;border-radius:12px;font:inherit;font-size:16px;font-weight:800;cursor:pointer}
+#gm-rdy .rno{flex:1;border:1.5px solid #d9d0f5;background:#fff;color:#14121f}
+#gm-rdy .ryes{flex:2;border:1.5px solid #2e7d32;background:#eaf6ec;color:#1b5e20}
+</style>
+<script>
+(function () {
+    'use strict';
+    var LEFT = '{{ route('admin.orders.delivery.left', $order->id) }}';
+    function esc(x) { return String(x == null ? '' : x).replace(/[&<>"]/g, function (c) { return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]; }); }
+    function show(form, items) {
+        var old = document.getElementById('gm-rdy'); if (old) old.remove();
+        var o = document.createElement('div'); o.id = 'gm-rdy'; o.setAttribute('role', 'dialog'); o.setAttribute('aria-modal', 'true'); o.setAttribute('aria-labelledby', 'gm-rdy-t');
+        var h = '<div class="rp"><div class="rh"></div>';
+        if (items.length) {
+            h += '<div class="rt" id="gm-rdy-t">დარჩენილია ასაგროვებელი</div><div class="rs">' + items.length + ' ხაზი არ შეგროვებულა. ისინი არ გაიგზავნება და ექსელში არ მოხვდება.</div>';
+            h += items.map(function (x) { return '<div class="ri"><span>' + esc(x.t) + '</span><b>' + esc(x.q) + ' ც</b></div>'; }).join('');
+        } else {
+            h += '<div class="rt" id="gm-rdy-t">ყველაფერი შეგროვებულია</div>';
+        }
+        h += '<div class="rq">სწორია?</div><div class="rr"><button type="button" class="rno">არა</button><button type="button" class="ryes">კი, გამზადებულია</button></div></div>';
+        o.innerHTML = h;
+        function close() { o.remove(); document.removeEventListener('keydown', key, true); }
+        function key(e) { if (e.key === 'Escape') close(); }
+        o.addEventListener('click', function (e) { if (e.target === o || (e.target.closest && e.target.closest('.rno'))) close(); });
+        o.querySelector('.ryes').addEventListener('click', function () { this.disabled = true; this.textContent = 'ინახება…'; form.__gmOk = 1; HTMLFormElement.prototype.submit.call(form); });
+        document.addEventListener('keydown', key, true);
+        document.body.appendChild(o);
+        try { o.querySelector('.ryes').focus(); } catch (e) {}
+    }
+    document.addEventListener('submit', function (e) {
+        var f = e.target, sel = f && f.querySelector ? f.querySelector('select[name="status"]') : null;
+        if (!sel || sel.value !== '3' || f.__gmOk || !/\/update$/.test(f.getAttribute('action') || '')) return;
+        e.preventDefault(); e.stopImmediatePropagation();
+        fetch(LEFT, {credentials: 'same-origin', headers: {Accept: 'application/json'}, cache: 'no-store'})
+            .then(function (r) { return r.ok ? r.json() : {items: []}; }).catch(function () { return {items: []}; })
+            .then(function (j) { show(f, (j && j.items) || []); });
+    }, true);
+})();
+</script>
+@endif
 @endpush

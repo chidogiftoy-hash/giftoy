@@ -520,6 +520,10 @@ Route::prefix('documents')->name('documents.')->group(function () {
             Route::post('/delivery/write',[\App\Http\Controllers\Admin\GmDeliveryController::class,'write'])->name('delivery.write');
             Route::get('/delivery/details/{order}',[\App\Http\Controllers\Admin\GmDeliveryController::class,'details'])->name('delivery.details');
             Route::post('/delivery/done',[\App\Http\Controllers\Admin\GmDeliveryController::class,'done'])->name('delivery.done');
+            Route::get('/delivery/mine/list',[\App\Http\Controllers\Admin\GmDeliveryController::class,'mine'])->name('delivery.mine');
+            Route::post('/delivery/depart',[\App\Http\Controllers\Admin\GmDeliveryController::class,'depart'])->name('delivery.depart');
+            Route::get('/delivery/left/{order}',[\App\Http\Controllers\Admin\GmDeliveryController::class,'left'])->name('delivery.left');
+            Route::get('/delivery/history/{order}',[\App\Http\Controllers\Admin\GmDeliveryController::class,'history'])->name('delivery.history');
             Route::post('/edit_order_detail_render',[AdminOrderController::class,'editOrderProductRender'])->name('edit.order.product.render');
             Route::post('/save_order_product',[AdminOrderController::class,'saveOrderProduct'])->name('save.order.product');
             Route::post('/delete_order_product',[AdminOrderController::class,'deleteOrderProduct'])->name('delete.order.product');

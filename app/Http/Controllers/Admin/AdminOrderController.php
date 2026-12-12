@@ -155,10 +155,18 @@ class AdminOrderController extends Controller
             }
         }
 		if($type == 2 && currentUser()->hasRole('თანამშრომელი')){
-			$orders->where('status',2)->where('stock_id',currentUser()->stock_id);
+			// 2026-12-13: მძღოლი ხედავს თავის გაწერილ, ჯერ მიუტანელ შეკვეთებს (გასვლა/მიტანა)
+			$gmMe = currentUser()->id;
+			$orders->where(function ($q) use ($gmMe) {
+				$q->where(function ($q2) { $q2->where('status',2)->where('stock_id',currentUser()->stock_id); });
+				if (\Illuminate\Support\Facades\Schema::hasTable('order_delivery_drivers')) {
+					$q->orWhereIn('id', \Illuminate\Support\Facades\DB::table('order_delivery_drivers as dd')->join('order_deliveries as od', 'od.order_id', '=', 'dd.order_id')->where('dd.user_id', $gmMe)->whereNull('od.delivered_at')->select('dd.order_id'));
+				}
+			});
 		}
 		if($type == 1 && currentUser()->hasRole('თანამშრომელი')){
-			$orders->where('status',3)->where('admin_stock_id',currentUser()->stock_id);
+			// 2026-12-13: მიმღები შეკვეთას ხედავს შექმნის წამიდან („მზადდება“ და „გამზადებული“)
+			$orders->whereIn('status',[2,3])->where('admin_stock_id',currentUser()->stock_id);
 		}
 
 //		if($orderType == 2){
@@ -289,7 +297,7 @@ class AdminOrderController extends Controller
                 if($data->tracking_code){
                     $html .= $btn . ' <a target="_blank" class="btn btn-primary shadow btn-xs sharp mr-1" data-bs-toggle="tooltip" data-bs-placement="top" title="საკურიერო სტიკერი" href="'.route('admin.orders.delivery.sticker',$data->tracking_code).'"><i class="bx bxs-file-pdf"></i></a>';
                 }
-                if($data->status == 3){
+                if($data->status == 3 || ((int) $data->order_type === 3 && (int) $data->status === 4)){
 
                     $html .= $btn . ' <a target="_blank" class="btn btn-primary shadow btn-xs sharp mr-1" data-bs-toggle="tooltip" data-bs-placement="top" title="ექსელი" href="'.route('admin.orders.export.order.detail.excel',$data->id).'"><i class="mdi mdi-file-excel-outline"></i></a>';
                 }
@@ -314,7 +322,7 @@ class AdminOrderController extends Controller
                    $html .= $btn . ' <a class="btn btn-success shadow btn-xs sharp mr-1" href="javascript:void(0)" data-bs-toggle="tooltip" data-bs-placement="top" title="შეკვეთის აღება" onclick="confirmDeliveryOrder(' . $data->id . ')"><i class="fa fa-check"></i></a>';
                 }
 
-                if((currentUser()->hasRole('ადმინისტრატორი') || currentUser()->hasRole('საწყობის თანამშრომელი')) && $data->is_completed == 0){
+                if((currentUser()->hasRole('ადმინისტრატორი') || currentUser()->hasRole('საწყობის თანამშრომელი')) && $data->is_completed == 0 && ((int) $data->order_type !== 3 || (int) $data->status === 3)){
                     $html .= $btn . ' <a class="btn btn-success shadow btn-xs sharp mr-1" href="javascript:void(0)" data-bs-toggle="tooltip" data-bs-placement="top" title="შეკვეთის გაწერა" onclick="orderCompleted(' . $data->id . ')"><i class="fa fa-check"></i></a>';
                 }
 
@@ -331,8 +339,12 @@ class AdminOrderController extends Controller
 
 
                 // 2026-12-12: გაწერა/მიტანა — ბარათისთვის (გადაზიდვა, „შეკვეთის აგროვების" სია)
-                if ($type == 2 && (int) $data->order_type === 3 && (int) $data->is_completed === 1) {
+                if ((int) $data->order_type === 3 && (int) $data->is_completed === 1) {
                     try { $gmD = \App\Http\Controllers\Admin\GmDeliveryController::info($data); if ($gmD) { $html .= '<span class="o-dlv" hidden data-j="' . e(json_encode($gmD, JSON_UNESCAPED_UNICODE)) . '"></span>'; } } catch (\Throwable $e) {}
+                }
+                // 2026-12-13: ისტორია (ვინ, რა, როდის — ფოტოებით)
+                if ((int) $data->order_type === 3) {
+                    $html .= ' <a class="btn btn-primary shadow btn-xs sharp mr-1 gm-hist" title="ისტორია" href="javascript:void(0)" onclick="window.gmHist&&window.gmHist(' . (int) $data->id . ')"><i class="fa fa-history"></i></a>';
                 }
                 return $html;
             })
@@ -372,6 +384,7 @@ class AdminOrderController extends Controller
     public function orderDetailExportExcel($orderId){
 		// return $orderId;
         $order = Order::findOrFail($orderId);
+        \App\Http\Controllers\Admin\GmDeliveryController::logExcel($order);
         return Excel::download(new OrderExport($orderId), 'საქონლის ნუსხა - '.$order->order_number.'.xlsx');
     }
 
@@ -897,6 +910,8 @@ class AdminOrderController extends Controller
 			} catch (\Throwable $e) { report($e); }
 			$currentQuantity = 0;
 		}
+		// 2026-12-13: მიღებისას — მიტანა თავისით იხურება, ბოლო ხაზზე შეკვეთა თავისით „დასრულებული“
+		if ($request->type == 1) { \App\Http\Controllers\Admin\GmDeliveryController::afterReceive($detail->order_id); }
 
 	    return response()->json(['success' => true,'current_quantity' => $currentQuantity]);
 	}

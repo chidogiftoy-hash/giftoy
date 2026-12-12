@@ -299,6 +299,8 @@ html:root body .page-content .card:has(#blogs)>.card-body{padding:0!important}
 @endsection
 
 @push('js')
+<script>window.gmHistUrl = '{{ route('admin.orders.delivery.history', ['order' => '__ID__']) }}';</script>
+<script src="{{ asset('gm-hist.js') }}?v=1" defer></script>
     <!-- Required datatable js -->
     <script src="{{ asset('admin/libs/datatables.net/js/jquery.dataTables.min.js') }}"></script>
     <script src="{{ asset('admin/libs/datatables.net-bs4/js/dataTables.bootstrap4.min.js') }}"></script>
@@ -415,7 +417,9 @@ function row(tr){try{
 if(tr.getAttribute('data-rc')||tr.children.length<7)return;tr.setAttribute('data-rc','1');
 var td=tr.children;
 /* სტატუსი */
-var bd=td[4].querySelector('.badge');if(bd){var t=(bd.textContent||'').trim(),k=bd.classList.contains('bg-success')||/გამზადებული|მიღებული|დასრულებული/.test(t)?'ok':bd.classList.contains('bg-warning')?'warn':bd.classList.contains('bg-danger')?'bad':'';
+var bd=td[4].querySelector('.badge');var dj=null;try{var de=td[6].querySelector('.o-dlv');dj=de?JSON.parse(de.getAttribute('data-j')||'null'):null}catch(x){}
+if(bd){var t=(bd.textContent||'').trim(),k=bd.classList.contains('bg-success')||/გამზადებული|მიღებული|დასრულებული/.test(t)?'ok':bd.classList.contains('bg-warning')?'warn':bd.classList.contains('bg-danger')?'bad':'';
+if(dj&&dj.at){t='მიტანილი';k='ok'}else if(dj&&dj.dep){t='გზაშია';k='go'}
 var sp=document.createElement('span');sp.className='rc-st'+(k?' '+k:'');sp.innerHTML=(k==='ok'?I.ok:'')+'<span>'+esc(t)+'</span>';td[4].appendChild(sp)}
 /* მარშრუტი: „გამგზ: X <br> მიმღ: Y“ */
 var raw=(td[2].innerText||td[2].textContent||''),a=(raw.match(/გამგზ[^:]*:\s*([^\n]*)/)||[])[1],b=(raw.match(/მიმღ[^:]*:\s*([^\n]*)/)||[])[1];
@@ -423,6 +427,8 @@ if(a||b){var keep=document.createElement('div');keep.style.display='none';while(
 var rt=document.createElement('div');rt.className='rc-rt';
 rt.innerHTML=(a?'<span class="rc-dot"></span><div><small>გამგზავნი საწყობი</small><b>'+esc(a.trim())+'</b></div>':'')+(b?I.pin+'<div><small>მიმღები საწყობი</small><b>'+esc(b.trim())+'</b></div>':'');
 if(!(a&&b))rt.className+=' rc-one';td[2].appendChild(rt);td[2].appendChild(keep)}
+/* 2026-12-13: მძღოლი და გასვლა/მიტანა მიმღების ბარათზე */
+if(dj&&(dj.dep||dj.at)){var dl=document.createElement('div');dl.className='rc-dl'+(dj.at?' ok':'');dl.textContent=dj.at?('მიტანილია '+dj.at+(dj.ab?' · '+dj.ab:'')):((dj.nd?'მძღოლის გარეშე':(dj.d||[]).join(', '))+' · გავიდა '+dj.dep);var rh=td[2].querySelector('.rc-rt');if(rh&&rh.parentNode)rh.parentNode.insertBefore(dl,rh.nextSibling);else td[2].appendChild(dl)}
 /* ჩატი გამგზავნ საწყობთან — ღილაკი მარშრუტის ბლოკშია, გამგზავნი საწყობის გასწვრივ (HR-ის ობიექტებს შორის მიმოწერა) */
 if(a){var sm=document.createElement('a');sm.className='rc-sms';sm.href='/hr';sm.setAttribute('aria-label','ჩატი — '+a.trim());sm.innerHTML=I.sms+'<span>ჩატი</span>';
 sm.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();try{window.name='gmdo:chatto:'+encodeURIComponent(a.trim())}catch(x){}location.href='/hr'});var host=td[2].querySelector('.rc-rt');if(host){sm.className+=' rc-up';host.appendChild(sm)}else td[3].appendChild(sm)}
@@ -446,7 +452,7 @@ c.textContent=(n===null||isNaN(n))?'':n+' გადაზიდვა'}catch(e){
 @if($gmSend)
             // „შეკვეთის აგროვება" (ტელეფონი და კომპიუტერი): ბარათი სრულდება სიის დახატვისთანავე (იგივე კოდი, რაც ადრე gm-fix.js-ში იყო).
             if (gmSnd) {
-window.gmDlv = {people: '{{ route('admin.orders.delivery.people', ['order' => '__ID__']) }}', write: '{{ route('admin.orders.delivery.write') }}', done: '{{ route('admin.orders.delivery.done') }}', details: '{{ route('admin.orders.delivery.details', ['order' => '__ID__']) }}', csrf: '{{ csrf_token() }}'};
+window.gmDlv = {people: '{{ route('admin.orders.delivery.people', ['order' => '__ID__']) }}', write: '{{ route('admin.orders.delivery.write') }}', done: '{{ route('admin.orders.delivery.done') }}', details: '{{ route('admin.orders.delivery.details', ['order' => '__ID__']) }}', mine: '{{ route('admin.orders.delivery.mine') }}', depart: '{{ route('admin.orders.delivery.depart') }}', csrf: '{{ csrf_token() }}'};
 @verbatim
 function esc(x){return String(x==null?'':x).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 function sv(p,w){return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="'+(w||2)+'" stroke-linecap="round" stroke-linejoin="round">'+p+'</svg>'}
@@ -589,18 +595,17 @@ c.toBlob(function(b){res(b?new File([b],(f.name||'photo').replace(/\.[^.]+$/,'')
 function dlvDone(d,num,to){dlvSheet(function(p,close){
 p.insertAdjacentHTML('beforeend','<div class="sh-t">მიტანის დასტური</div><div class="sh-s">'+esc('#'+num+(to?' → '+to:''))+'</div>'
 +'<div class="sh-m"><b>მძღოლი</b>'+esc(d.nd?'მძღოლის გარეშე':(d.d||[]).join(', '))+'</div><div class="sh-m"><b>გაიწერა</b>'+esc(d.w+(d.wb?' · '+d.wb:''))+'</div>'
-+'<div class="sh-k">ფოტო ობიექტზე (მინიმუმ 1)</div><div class="dl-ph"></div><label class="dl-add"><input type="file" accept="image/*" multiple hidden><span>+ ფოტოს დამატება</span></label>'
-+'<label class="sh-i dl-ok"><span>მივიტანე და დავცალე ობიექტზე</span><input type="checkbox" aria-label="მივიტანე და დავცალე ობიექტზე"></label>');
-var files=[],ph=p.querySelector('.dl-ph'),inp=p.querySelector('.dl-add input'),ok=p.querySelector('.dl-ok input');
++'<div class="sh-k">ფოტო ობიექტზე (მინიმუმ 1, მაქსიმუმ 5)</div><div class="dl-ph"></div><label class="dl-add"><input type="file" accept="image/*" multiple hidden><span>+ ფოტოს დამატება</span></label>'
++'<div class="sh-f"><textarea class="dl-cm" maxlength="1000" placeholder="კომენტარი (არასავალდებულო)" aria-label="კომენტარი"></textarea></div>');
+var files=[],ph=p.querySelector('.dl-ph'),inp=p.querySelector('.dl-add input'),cm=p.querySelector('.dl-cm');
 var r=document.createElement('div');r.className='sh-r';var go=document.createElement('button');go.type='button';go.className='go';go.textContent='დავადასტურე მიტანა';r.appendChild(go);p.appendChild(r);
 var w=document.createElement('div');w.className='sh-w';w.setAttribute('role','alert');p.appendChild(w);
 function draw(){ph.innerHTML='';files.forEach(function(f,i){var b=document.createElement('button');b.type='button';b.className='dl-th';b.setAttribute('aria-label','ფოტოს წაშლა');var u=URL.createObjectURL(f);b.style.backgroundImage='url('+u+')';b.innerHTML='<span>×</span>';
 b.addEventListener('click',function(){files.splice(i,1);draw()});ph.appendChild(b)});p.querySelector('.dl-add').style.display=files.length>=5?'none':''}
 inp.addEventListener('change',function(){w.textContent='';var l=[].slice.call(inp.files||[]).slice(0,5-files.length);inp.value='';Promise.all(l.map(dlvShrink)).then(function(a){files=files.concat(a).slice(0,5);draw()})});
-ok.addEventListener('change',function(){w.textContent='';p.querySelector('.dl-ok').classList.toggle('on',ok.checked)});
 go.addEventListener('click',function(e){e.preventDefault();w.textContent='';
-if(!files.length){w.textContent='ატვირთე მინიმუმ ერთი ფოტო.';return}if(!ok.checked){w.textContent='მონიშნე „მივიტანე და დავცალე".';return}
-var fd=new FormData();fd.append('order_id',d.id);files.forEach(function(f){fd.append('photos[]',f)});go.disabled=true;go.textContent='იგზავნება…';
+if(!files.length){w.textContent='ატვირთე მინიმუმ ერთი ფოტო.';return}
+var fd=new FormData();fd.append('order_id',d.id);files.forEach(function(f){fd.append('photos[]',f)});if(cm&&cm.value.trim())fd.append('comment',cm.value.trim());go.disabled=true;go.textContent='იგზავნება…';
 fetch(DL.done,{method:'POST',credentials:'same-origin',headers:dlvHdr(),body:fd}).then(function(x){return x.json().catch(function(){return {}}).then(function(j){if(!x.ok||!j.ok)throw (j&&(j.msg||j.message))||'ვერ შეინახა — სცადეთ ხელახლა.';return j})})
 .then(function(){close();dlvReload()}).catch(function(m){go.disabled=false;go.textContent='დავადასტურე მიტანა';w.textContent=typeof m==='string'?m:'ვერ შეინახა — სცადეთ ხელახლა.'})})})}
 /* მიტანის დეტალები */
@@ -609,25 +614,63 @@ fetch(String(DL.details||'').replace('__ID__',id),{credentials:'same-origin',hea
 var h='<div class="sh-s">'+esc('#'+(j.num||'')+(j.from||j.to?' · '+(j.from||'')+' → '+(j.to||''):''))+'</div>';
 h+='<div class="sh-m"><b>მძღოლი</b>'+esc(j.nd?'მძღოლის გარეშე':(j.drivers||[]).join(', '))+'</div>';
 h+='<div class="sh-m"><b>გაიწერა</b>'+esc((j.w||'')+(j.wb?' · '+j.wb:''))+'</div>';
-h+='<div class="sh-m me"><b>მიიტანა და დაცალა</b>'+esc((j.at||'')+(j.ab?' · '+j.ab:''))+'</div>';
+if(j.dep)h+='<div class="sh-m"><b>გავიდა</b>'+esc(j.dep+(j.depb?' · '+j.depb:''))+'</div>';
+h+='<div class="sh-m me"><b>მიიტანა</b>'+esc((j.at||'')+(j.ab?' · '+j.ab:''))+'</div>';
 if(j.comment)h+='<div class="sh-m"><b>კომენტარი</b>'+esc(j.comment)+'</div>';
 h+='<div class="sh-k">ფოტოები ('+((j.photos||[]).length)+')</div><div class="dl-gal">'+(j.photos||[]).map(function(u){return '<a href="'+esc(u)+'" target="_blank" rel="noopener"><img src="'+esc(u)+'" alt="მიტანის ფოტო" loading="lazy"></a>'}).join('')+'</div>';
 box.innerHTML=h}).catch(function(c){box.innerHTML='<div class="sh-w">'+(c===403?'ნახვის უფლება არ გაქვთ.':'ვერ ჩაიტვირთა — სცადეთ ხელახლა.')+'</div>'})})}
-/* ბარათზე: მძღოლი, რუკა, მიტანა */
-function dlvCard(td,line,num,b){var el=td[6].querySelector('.o-dlv');if(!el)return;var d=null;try{d=JSON.parse(el.getAttribute('data-j')||'null')}catch(e){}if(!d)return;
+/* 2026-12-13: ბარათის მდგომარეობები — გაწერილი (ექსელი, გასვლა) → გზაშია (მიტანა) → მიტანილი */
+(function(){if(document.getElementById('gm-dlv13-css'))return;var st=document.createElement('style');st.id='gm-dlv13-css';
+st.textContent='.rc-st.go{background-image:linear-gradient(#e3ecff,#e3ecff)!important;color:#1d4ed8!important}'
++'.rc-dl{margin:8px 0 0;padding:9px 12px;border-radius:12px;background:#eef3ff;color:#1d2b55;font-size:13.5px;font-weight:600;line-height:1.4}.rc-dl.ok{background:#f1faef;color:#1b5e20}'
++'.sn-dx{font-size:12.5px;color:#1b5e20;font-weight:700}'
++'html .page-content a.sn-xl,html .page-content a.sn-xl span{border-color:#2e7d32!important;background-image:linear-gradient(#eaf6ec,#eaf6ec)!important;color:#1b5e20!important}'
++'html .page-content button.sn-depb{background:#1d4ed8!important;background-image:none!important;border-color:#1d4ed8!important;color:#fff!important}'
++'#gm-sheet .dl-dep .sh-i small{display:block;margin-top:2px;font-size:12.5px;font-weight:500;color:#4a5578}';
+(document.head||document.documentElement).appendChild(st)})();
+function dlvData(td){try{var el=td[6].querySelector('.o-dlv');return el?JSON.parse(el.getAttribute('data-j')||'null'):null}catch(e){return null}}
+/* გასვლა: მძღოლი ნიშნავს, რომელი შეკვეთებით გადის ახლა */
+function dlvDepart(id,num){dlvSheet(function(p,close){
+p.insertAdjacentHTML('beforeend','<div class="sh-t">ნამდვილად გადიხარ?</div><div class="sh-s">მონიშნე, რომელი შეკვეთები მიგაქვს ახლა</div><div class="dl-list dl-dep"><div class="sh-e">იტვირთება…</div></div>');
+var list=p.querySelector('.dl-dep'),w=document.createElement('div');w.className='sh-w';w.setAttribute('role','alert');
+var r=document.createElement('div');r.className='sh-r';var no=document.createElement('button');no.type='button';no.textContent='არა';var go=document.createElement('button');go.type='button';go.className='go';go.textContent='კი, გავდივარ';go.disabled=true;r.appendChild(no);r.appendChild(go);p.appendChild(r);p.appendChild(w);
+no.addEventListener('click',function(e){e.preventDefault();close()});
+function count(){var n=[].filter.call(list.querySelectorAll('input[data-o]'),function(x){return x.checked}).length;[].forEach.call(list.querySelectorAll('label.sh-i'),function(l){l.classList.toggle('on',l.querySelector('input').checked)});go.disabled=!n;go.textContent=n?'კი, გავდივარ · '+n+' შეკვეთა':'კი, გავდივარ'}
+fetch(String(DL.mine||'')+'?order='+encodeURIComponent(id),{credentials:'same-origin',headers:dlvHdr(),cache:'no-store'}).then(function(x){if(!x.ok)throw x.status;return x.json()}).then(function(j){
+list.innerHTML='';(j.orders||[]).forEach(function(o){var l=document.createElement('label');l.className='sh-i';l.innerHTML='<span>'+esc(o.to||'')+'<small>#'+esc(o.num)+' · '+esc(o.lines)+' ხაზი</small></span><input type="checkbox" data-o="'+o.id+'" checked aria-label="#'+esc(o.num)+'">';list.appendChild(l);l.querySelector('input').addEventListener('change',count)});
+if(!(j.orders||[]).length)list.innerHTML='<div class="sh-e">გასასვლელი შეკვეთა არ არის.</div>';count()
+}).catch(function(c){list.innerHTML='';w.textContent=c===403?'უფლება არ გაქვთ.':'სია ვერ ჩაიტვირთა — სცადეთ ხელახლა.'});
+go.addEventListener('click',function(e){e.preventDefault();var fd=new FormData();[].forEach.call(list.querySelectorAll('input[data-o]'),function(x){if(x.checked)fd.append('order_ids[]',x.getAttribute('data-o'))});
+go.disabled=true;go.textContent='ინახება…';w.textContent='';
+fetch(DL.depart,{method:'POST',credentials:'same-origin',headers:dlvHdr(),body:fd}).then(function(x){return x.json().catch(function(){return {}}).then(function(j){if(!x.ok||!j.ok)throw (j&&(j.msg||j.message))||'ვერ შეინახა — სცადეთ ხელახლა.';return j})})
+.then(function(){close();dlvReload()}).catch(function(m){w.textContent=typeof m==='string'?m:'ვერ შეინახა — სცადეთ ხელახლა.';count()})})})}
+/* ბარათზე: მძღოლი, ექსელი, გასვლა, რუკა, მიტანა */
+function dlvCard(td,line,num,b){var d=dlvData(td);if(!d)return;
 var box=document.createElement('div');box.className='sn-dlv'+(d.at?' done':'');
-box.innerHTML='<div class="sn-dh">'+TRK+'<span>მძღოლი</span></div><div class="sn-dn">'+(d.nd?'მძღოლის გარეშე':(d.d||[]).map(esc).join('<br>'))+'</div><div class="sn-dw">გაიწერა '+esc(d.w+(d.wb?' · '+d.wb:''))+'</div>'
-+(d.at?'<div class="sn-dok">'+I.ok+'<span>მიტანილია და დაცლილია · '+esc(d.at)+'</span></div>'+(d.ab?'<div class="sn-dw">მიიტანა: '+esc(d.ab)+'</div>':'')+'<div class="sn-dmore">დეტალები და ფოტოები ›</div>':(b?'<a class="sn-map" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(b)+'">'+I.pin+'<span>ობიექტი რუკაზე</span></a>':''));
+var who=d.nd?'მძღოლის გარეშე':(d.d||[]).map(esc).join('<br>');
+var h='<div class="sn-dh">'+TRK+'<span>მძღოლი</span></div><div class="sn-dn">'+who+'</div><div class="sn-dw">გაიწერა '+esc(d.w+(d.wb?' · '+d.wb:''))+'</div>';
+if(d.xl)h+='<div class="sn-dx">ექსელი ჩამოტვირთა '+esc(d.xl)+'</div>';
+if(d.dep)h+='<div class="sn-dw">გავიდა '+esc(d.dep+(d.depb?' · '+d.depb:''))+'</div>';
+if(d.at)h+='<div class="sn-dok">'+I.ok+'<span>მიტანილია · '+esc(d.at)+'</span></div>'+(d.ab?'<div class="sn-dw">მიიტანა: '+esc(d.ab)+'</div>':'')+'<div class="sn-dmore">დეტალები და ფოტოები ›</div>';
+else if(b)h+='<a class="sn-map" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(b)+'">'+I.pin+'<span>ობიექტი რუკაზე</span></a>';
+box.innerHTML=h;
 if(d.at&&DL.details){box.setAttribute('role','button');box.tabIndex=0;box.setAttribute('aria-label','მიტანის დეტალები და ფოტოები');
 var op=function(e){if(e.target&&e.target.closest&&e.target.closest('a'))return;e.preventDefault();e.stopPropagation();dlvInfo(d.id)};box.addEventListener('click',op);box.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' ')op(e)})}
 td[2].appendChild(box);
+var bt=[];
 if(!d.at&&d.can){var db=document.createElement('button');db.type='button';db.className='sn-b sn-dlvb';db.innerHTML=I.ok+'<span>მიტანა</span>';
-db.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();dlvDone(d,num,b)});line.insertBefore(db,line.firstChild)}}
+db.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();dlvDone(d,num,b)});bt.push(db)}
+if(d.canDep){var gb=document.createElement('button');gb.type='button';gb.className='sn-b sn-depb';gb.innerHTML=TRK+'<span>გასვლა</span>';
+gb.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();dlvDepart(d.id,num)});bt.push(gb)}
+if(!d.at&&d.xlu){var xb=document.createElement('a');xb.className='sn-b sn-xl';xb.href=d.xlu;xb.target='_blank';xb.rel='noopener';xb.innerHTML='<span>ექსელი</span>';
+xb.addEventListener('click',function(e){e.stopPropagation();setTimeout(dlvReload,2500)});bt.unshift(xb)}
+for(var q=bt.length-1;q>=0;q--)line.insertBefore(bt[q],line.firstChild)}
 function row(tr){try{
 if(tr.getAttribute('data-sn')||tr.children.length<7)return;tr.setAttribute('data-sn','1');
 var td=tr.children,nb=td[1].querySelector('.o-num'),num=nb?(nb.textContent||'').trim():'';
 /* სტატუსი */
 var bd=td[4].querySelector('.badge');if(bd){var t=(bd.textContent||'').trim(),k=bd.classList.contains('bg-success')||/გამზადებული|მიღებული|დასრულებული/.test(t)?'ok':bd.classList.contains('bg-warning')?'warn':bd.classList.contains('bg-danger')?'bad':'';
+var dj=dlvData(td);if(dj&&dj.at){t='მიტანილი';k='ok'}else if(dj&&dj.dep){t='გზაშია';k='go'}
 var sp=document.createElement('span');sp.className='rc-st'+(k?' '+k:'');sp.innerHTML=(k==='ok'?I.ok:'')+'<span>'+esc(t)+'</span>';td[4].appendChild(sp)}
 /* მარშრუტი: „გამგზ: X <br> მიმღ: Y“ */
 var raw=(td[2].innerText||td[2].textContent||''),a=((raw.match(/გამგზ[^:]*:\s*([^\n]*)/)||[])[1]||'').split(/\s*მიმღ[^:]*:/)[0].trim(),b=((raw.match(/მიმღ[^:]*:\s*([^\n]*)/)||[])[1]||'').trim();

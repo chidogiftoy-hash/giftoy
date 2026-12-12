@@ -349,6 +349,8 @@ class OrderDiscrepancyController extends Controller
 
                 return $discrepancy;
             });
+            // 2026-12-13: მიღების მხარის უზუსტობაც თვლად ითვლება — ბოლო ხაზზე შეკვეთა თავისით „დასრულებული“
+            \App\Http\Controllers\Admin\GmDeliveryController::afterReceive($discrepancy->order_id);
 
             return response()->json([
                 'success' => true,
