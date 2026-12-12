@@ -85,7 +85,7 @@
         </strong>
         <br>
         <strong>
-            აღწერის დრო: {{ Carbon\Carbon::parse($discrepancy->orderDetail->finished_at)->format('d.m.Y H:i') }}
+            აღწერის დრო: {{ optional($discrepancy->orderDetail)->finished_at ? Carbon\Carbon::parse($discrepancy->orderDetail->finished_at)->format('d.m.Y H:i') : '—' }}
         </strong>
     </div>
 
@@ -100,7 +100,7 @@
         </strong>
         <br>
         <strong>
-            დაფიქსირების დრო: {{ Carbon\Carbon::parse($discrepancy->orderDetail->user_finished_at)->format('d.m.Y H:i') }}
+            დაფიქსირების დრო: {{ optional($discrepancy->orderDetail)->user_finished_at ? Carbon\Carbon::parse($discrepancy->orderDetail->user_finished_at)->format('d.m.Y H:i') : '—' }}
         </strong>
     </div>
 
@@ -356,7 +356,7 @@
         </strong>
         <br>
         <strong>
-            აღწერის დრო: {{ Carbon\Carbon::parse($discrepancy->orderDetail->finished_at)->format('d.m.Y H:i') }}
+            აღწერის დრო: {{ optional($discrepancy->orderDetail)->finished_at ? Carbon\Carbon::parse($discrepancy->orderDetail->finished_at)->format('d.m.Y H:i') : '—' }}
         </strong>
     </div>
 

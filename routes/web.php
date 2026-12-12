@@ -513,6 +513,9 @@ Route::prefix('documents')->name('documents.')->group(function () {
             )->name('order-details.quantity-attempts');
 
             Route::post('/search_product',[AdminOrderController::class,'searchProduct'])->name('search.product');
+            // 2026-12-12: მიღება — სიაში არმყოფი (ზედმეტად მოსული) ნივთის დაფიქსირება უზუსტობად
+            Route::post('/extra_item_lookup',[\App\Http\Controllers\Admin\GmExtraItemController::class,'lookup'])->name('extra.item.lookup');
+            Route::post('/extra_item',[\App\Http\Controllers\Admin\GmExtraItemController::class,'store'])->name('extra.item');
             Route::post('/edit_order_detail_render',[AdminOrderController::class,'editOrderProductRender'])->name('edit.order.product.render');
             Route::post('/save_order_product',[AdminOrderController::class,'saveOrderProduct'])->name('save.order.product');
             Route::post('/delete_order_product',[AdminOrderController::class,'deleteOrderProduct'])->name('delete.order.product');

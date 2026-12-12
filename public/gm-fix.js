@@ -57,7 +57,7 @@ var css=
 'html.gm-oed .oe-set svg{width:22px;height:22px;color:#2a1f5c}'+
 'html.gm-oed .oe-set[aria-expanded="true"]{border-color:'+P+';background-image:linear-gradient(#efe9ff,#efe9ff)}'+
 'html.gm-oed .oe-num{margin:0 2px 10px;font-size:20px;font-weight:800;color:#5a4a8a;letter-spacing:.01em}'+
-'html.gm-oed .oe-num:empty{display:none}'+
+'html.gm-oed .oe-num{display:none!important}'+
 'html.gm-oed .oe-panel{margin:0 0 12px}'+
 'html.gm-oed .oe-panel[hidden]{display:none!important}'+
 'html.gm-oed.oe-pop .oe-top,html.gm-oed.oe-pop .oe-num,html.gm-oed.oe-pop .oe-acts,html.gm-oed.oe-pop #mobileFilter,html.gm-oed.oe-pop .mobile-orders,html.gm-oed.oe-pop #orderTable,html.gm-oed.oe-pop .page-content .pagination{display:none!important}'+
@@ -178,7 +178,7 @@ form.insertBefore(top,first);form.insertBefore(num,first);
 try{var who=document.createElement('div');who.className='oe-who';who.style.cssText='margin:-4px 2px 12px;font-size:15px;font-weight:700;line-height:1.45;color:#4a3f78';
 var wr=(vals[1]||'').trim(),wm=String(window.__gmOrdMe||'').trim();
 function wl(t,v){var d=document.createElement('div');var k=document.createElement('span');k.style.cssText='font-weight:500;opacity:.75';k.textContent=t+': ';d.appendChild(k);d.appendChild(document.createTextNode(v));return d}
-if(wr)who.appendChild(wl('მიმღები საწყობი',wr));if(wm)who.appendChild(wl('შესულია',wm));
+/* 2026-12-12: საწყობი და სახელი ერთ ზოლზე, წარწერების გარეშე; საწყობის ნომერი დიდი, დასაწყისი შეიძლება შეიჭრას */if(wr||wm){var ln=document.createElement('div');ln.className='oe-wl';ln.style.cssText='display:flex;align-items:baseline;gap:6px;min-width:0';var mm=/^(.*?)((?:N|№)\s?\d+[ა-ჰA-Za-z]?|\d+[ა-ჰA-Za-z]?)([^\d]*)$/.exec(wr||''),pre=mm?mm[1].replace(/\s+$/,''):(wr||''),no=mm?mm[2]:'',suf=mm?mm[3].replace(/^[\s,]+|\s+$/g,''):'';function sp(t,css){var x=document.createElement('span');x.style.cssText=css;x.textContent=t;return x}if(pre){var a=sp('','flex:0 1 auto;min-width:0;font-size:15px;font-weight:600;color:#5a5470;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;direction:rtl;text-align:left'),bi=document.createElement('bdi');bi.textContent=pre;a.appendChild(bi);ln.appendChild(a)}if(no)ln.appendChild(sp(no,'flex:none;font-size:23px;font-weight:800;color:#14121f'));if(suf)ln.appendChild(sp(suf,'flex:none;font-size:14px;color:#5a5470;white-space:nowrap'));if(wm)ln.appendChild(sp('· '+wm,'flex:none;font-size:14px;font-weight:600;color:#5a5470;white-space:nowrap'));who.appendChild(ln)}
 if(who.children.length){var rb=document.createElement('button');rb.type='button';rb.className='oe-rfb';rb.style.cssText='margin-top:8px;display:inline-flex;align-items:center;gap:8px;padding:10px 18px;border:1.5px solid #c9c2ea;border-radius:14px;background:#fff;color:#4a3f78;font-size:15px;font-weight:700';rb.innerHTML=(typeof IC!=='undefined'&&IC.rf?IC.rf:'')+'<span>განახლება</span>';rb.addEventListener('click',function(e){e.preventDefault();location.reload()});who.appendChild(rb);form.insertBefore(who,first);var oc=document.createElement('style');oc.textContent='html.gm-oed.oe-pop .oe-who{display:none!important}';document.head.appendChild(oc)}}catch(e){}
 form.insertBefore(panel,first);form.insertBefore(acts,first);
 var fi=document.getElementById('filterInput');if(fi)fi.placeholder='სახელი, კოდი ან შტრიხკოდი';

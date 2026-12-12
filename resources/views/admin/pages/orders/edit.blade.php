@@ -536,6 +536,7 @@
     $gmTopOf = function ($cat) use ($gmTree) { $cat = (int) $cat; $row = $gmTree['c'][$cat] ?? null; return $row ? (int) ($row['top'] ?: $cat) : 0; };
 @endphp
 @if(count($gmCats))
+<button type="button" id="gm-cats-t" aria-expanded="false" aria-controls="gm-cats"><span>კატეგორია: ყველა</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
 <div id="gm-cats" role="group" aria-label="კატეგორიები">
     @foreach($gmCats as $gmId => $gmTitle)
         <button type="button" class="gm-cat" data-cat="{{ $gmId }}" aria-pressed="false">{{ $gmTitle }}</button>
@@ -543,6 +544,13 @@
 </div>
 <style>
     #gm-cats{display:flex;flex-wrap:wrap;gap:8px;width:100%;margin:0 0 10px}
+    /* 2026-12-12: კატეგორიები ჩაკეცილია; ჩაკეცილისას ძიება და სია ყველა კატეგორიაზეა */
+    #gm-cats-t{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:50px;margin:0 0 10px;padding:0 16px;border:1.5px solid #d9d0f5;border-radius:14px;background:#fff;color:#2a2345;font-size:15px;font-weight:700;cursor:pointer;text-align:left}
+    #gm-cats-t span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    #gm-cats-t svg{width:20px;height:20px;flex:none;transition:transform .15s}
+    #gm-cats-t[aria-expanded="true"]{border-color:#4b34c9}#gm-cats-t[aria-expanded="true"] svg{transform:rotate(180deg)}
+    #gm-cats-t[aria-expanded="false"]+#gm-cats{display:none!important}
+    html.gm-oed.oe-pop #gm-cats-t{display:none!important}
     #gm-cats .gm-cat{flex:1 1 calc(33.33% - 8px);min-height:44px;padding:8px 10px;border:1.5px solid #d9d0f5;border-radius:14px;background:#fff;color:#2a2345;font-size:14px;font-weight:700;line-height:1.2;cursor:pointer;transition:background .15s,color .15s,border-color .15s}
     html body #gm-cats button.gm-cat{background:#fff!important;background-image:none!important;color:#2a2345!important;border-color:#d9d0f5!important;box-shadow:none!important}
     html body #gm-cats button.gm-cat[aria-pressed="true"]{background:#4b34c9!important;background-image:none!important;border-color:#4b34c9!important;color:#fff!important;box-shadow:0 2px 8px rgba(75,52,201,.35)!important}
@@ -561,8 +569,11 @@
     var on={};try{(JSON.parse(localStorage.getItem(K)||'[]')||[]).forEach(function(id){if(bar.querySelector('.gm-cat[data-cat="'+id+'"]'))on[id]=1})}catch(e){}
     try{var old=localStorage.getItem('gm_order_cat');if(old&&!Object.keys(on).length&&bar.querySelector('.gm-cat[data-cat="'+old+'"]'))on[old]=1;localStorage.removeItem('gm_order_cat')}catch(e){}
     function save(){try{var l=Object.keys(on);if(l.length)localStorage.setItem(K,JSON.stringify(l));else localStorage.removeItem(K)}catch(e){}}
+    var tg=document.getElementById('gm-cats-t'),opened=false;
+    function label(){if(!tg)return;var n=[];if(opened)[].forEach.call(bar.querySelectorAll('.gm-cat'),function(b){if(on[b.getAttribute('data-cat')])n.push(b.textContent.trim())});tg.querySelector('span').textContent='კატეგორია: '+(n.length?n.join(', '):'ყველა')}
+    if(tg)tg.addEventListener('click',function(e){e.preventDefault();opened=!opened;tg.setAttribute('aria-expanded',String(opened));apply()});
     function apply(){
-        var any=Object.keys(on).length>0;
+        var any=opened&&Object.keys(on).length>0;label();
         [].forEach.call(bar.querySelectorAll('.gm-cat'),function(b){var p=!!on[b.getAttribute('data-cat')];b.setAttribute('aria-pressed',String(p));
             /* ფერი პირდაპირ ღილაკზე — საიტის საერთო სტილი მას ვეღარ გადაფარავს */
             b.style.setProperty('background',p?'#4b34c9':'#fff','important');b.style.setProperty('background-image','none','important');
@@ -604,11 +615,13 @@
 </script>
 @endif
                                     <div id="mobileFilter" class="d-flex align-items-center">
-
+{{-- 2026-12-12: მიღებაში „+ დამატება" აღარ არის — სიაში არმყოფი ნივთი ფიქსირდება ქვემოთ, „ზედმეტად მოსულად" --}}
+@if((string) request()->type !== '1')
 <a class="btn btn-sm btn-primary shadow btn-xs sharp mr-1 edit-order-detail"
    href="javascript:void(0)">
     <i class="fa fa-plus"></i>
 </a>
+@endif
 
 <!-- 🔍 SEARCH INPUT -->
 <input type="text"
@@ -679,7 +692,7 @@
     };
     $orderProducts = [];
                                             if(\request()->type == 2){
-                                            $orderProducts = $order->order_details()->with(['product','admin','user'])->orderBy('finished_at')->get();
+                                            $orderProducts = $order->order_details()->with(['product','admin','user'])->where('status','!=','extra')->orderBy('finished_at')->get();
                                             }else{
                                             $orderProducts = $order->order_details()->with(['product','admin','user'])->where('quantity','>',0)->whereNotNull('finished_at')->orderBy('finished_at')->get();
                                             }
@@ -1949,8 +1962,134 @@ width="12px" height="12px" viewBox="0 0 64 64" enable-background="new 0 0 64 64"
 @endif
 @endif
 
+@if((string) request()->type === '1' && (int) $order->order_type === 3)
+@php
+    // 2026-12-12: ზედმეტად მოსული ნივთები (სიაში არ იყო) — დაფიქსირება ყველა პროდუქტის დათვლის შემდეგ, ჩვეულებრივ უზუსტობად.
+    $gmExtras = $order->order_details()->with('product')->where('status', 'extra')->orderBy('id')->get();
+    $gmExtraSt = \App\Models\OrderDiscrepancy::whereIn('order_detail_id', $gmExtras->pluck('id'))->pluck('status', 'order_detail_id');
+    $gmExtraLb = ['pending' => 'განხილვაში', 'done' => 'შესრულებული', 'resolved' => 'დასრულებული', 'rejected' => 'უარყოფილი'];
+@endphp
+<div id="gm-extra" data-order="{{ $order->id }}">
+@if($gmExtras->count())
+    <div class="gx-h">ზედმეტად მოსული (სიაში არ იყო)</div>
+    @foreach($gmExtras as $gx)
+    <div class="gx-row">
+        <div class="gx-im">@if($gx->product && $gx->product->img)<img src="{{ $gx->product->get_thumb_image }}" alt="" loading="lazy">@endif</div>
+        <div class="gx-tx"><b>{{ $gx->product->title ?? '' }}</b><span>მოვიდა {{ (int) $gx->new_quantity }}</span></div>
+        <span class="gx-st">{{ $gmExtraLb[$gmExtraSt[$gx->id] ?? 'pending'] ?? 'განხილვაში' }}</span>
+    </div>
+    @endforeach
+@endif
+@if($notCollected->count() === 0 && (currentUser()->hasRole('ადმინისტრატორი') || (int) currentUser()->stock_id === (int) $order->admin_stock_id))
+    <div class="gx-card">
+        <b>ყველა პროდუქტი დათვლილია</b>
+        <p>თუ ამანათში მოვიდა ნივთი, რომელიც ამ სიაში არ წერია, დააფიქსირე აქ. ჩაიწერება უზუსტობად და ადმინი განიხილავს.</p>
+        <button type="button" class="gx-open"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>მოვიდა ნივთი, რომელიც სიაში არ არის</span></button>
+    </div>
+@endif
+</div>
+@endif
 
 </div>
+@if((string) request()->type === '1' && (int) $order->order_type === 3)
+<style>
+#gm-extra{margin:14px 0 18px;display:flex;flex-direction:column;gap:10px}
+#gm-extra .gx-h{font-size:14px;font-weight:700;color:#5a5470;margin:4px 2px 0}
+#gm-extra .gx-row{display:flex;gap:12px;align-items:center;padding:12px;border-radius:16px;background:#fff;border:1px solid #f3d3a0}
+#gm-extra .gx-im{width:56px;height:56px;border-radius:10px;background:#efedf9;flex:none;overflow:hidden}
+#gm-extra .gx-im img{width:100%;height:100%;object-fit:contain}
+#gm-extra .gx-tx{flex:1;min-width:0}#gm-extra .gx-tx b{display:block;font-size:15px;color:#14121f}#gm-extra .gx-tx span{font-size:13px;color:#8a5a00}
+#gm-extra .gx-st{flex:none;padding:4px 10px;border-radius:999px;background:#fff1d2;color:#8a5a00;font-size:12px;font-weight:700}
+#gm-extra .gx-card{padding:16px;border-radius:20px;background:#fff;border:2px dashed #b9a8ef;display:flex;flex-direction:column;gap:10px}
+#gm-extra .gx-card b{font-size:17px;color:#14121f}#gm-extra .gx-card p{margin:0;font-size:14px;line-height:1.45;color:#5a5470}
+#gm-extra .gx-open,#gx-sheet .gx-go{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:56px;border:0;border-radius:16px;background:#6d4fd1;color:#fff!important;font:inherit;font-size:16px;font-weight:800;cursor:pointer;padding:8px 14px}
+#gm-extra .gx-open svg{width:22px;height:22px;flex:none}
+#gx-sheet{position:fixed;inset:0;z-index:1040;display:flex;flex-direction:column;justify-content:flex-end;background:rgba(20,16,40,.38)}
+#gx-sheet[hidden]{display:none}
+#gx-sheet .gx-p{max-height:92vh;overflow:auto;padding:12px 18px calc(22px + env(safe-area-inset-bottom));border-radius:26px 26px 0 0;background:#f7f4ef;display:flex;flex-direction:column;gap:12px;font-family:inherit;color:#14121f}
+#gx-sheet .gx-t{display:flex;align-items:center;gap:10px}#gx-sheet .gx-t b{flex:1;font-size:19px}#gx-sheet .gx-t small{display:block;font-size:13px;color:#5a5470;font-weight:500}
+#gx-sheet .gx-x{width:44px;height:44px;border-radius:12px;border:0;background:#ece8fa;color:#4b34c9;font-size:22px;cursor:pointer}
+#gx-sheet label,#gx-sheet .gx-l{font-size:13px;color:#5a5470;font-weight:600;margin:0}
+#gx-sheet .gx-in{display:flex;gap:8px}
+#gx-sheet input[type=text],#gx-sheet input[type=number],#gx-sheet textarea{width:100%;box-sizing:border-box;min-height:52px;padding:0 14px;border:1px solid #ddd6f3;border-radius:14px;background:#fff;font:inherit;font-size:16px;color:#14121f}
+#gx-sheet textarea{min-height:84px;padding:12px 14px;resize:vertical}
+#gx-sheet .gx-b2{flex:none;min-width:52px;min-height:52px;padding:0 14px;border-radius:14px;border:1px solid #d9d0f5;background:#faf8ff;color:#4b34c9;font:inherit;font-weight:700;cursor:pointer}
+#gx-sheet .gx-cam{background:#2f2b3a;color:#fff;border-color:#2f2b3a;display:inline-flex;align-items:center;justify-content:center}
+#gx-sheet .gx-cam svg{width:24px;height:24px}
+#gx-sheet .gx-pc{display:flex;gap:14px;align-items:center;padding:14px;border-radius:18px;background:#fff;border:1px solid #b9a8ef}
+#gx-sheet .gx-pc img,#gx-sheet .gx-pc i{width:68px;height:68px;border-radius:12px;background:#efedf9;object-fit:contain;flex:none}
+#gx-sheet .gx-pc b{display:block;font-size:16px}#gx-sheet .gx-pc span{font-size:13px;color:#5a5470}
+#gx-sheet .gx-it{display:flex;gap:12px;align-items:center;width:100%;padding:10px 12px;border:1px solid #e6e1f0;border-radius:14px;background:#fff;text-align:left;font:inherit;cursor:pointer}
+#gx-sheet .gx-it img,#gx-sheet .gx-it i{width:44px;height:44px;border-radius:8px;background:#efedf9;object-fit:contain;flex:none}
+#gx-sheet .gx-it b{display:block;font-size:15px;color:#14121f}#gx-sheet .gx-it span{font-size:13px;color:#5a5470}
+#gx-sheet .gx-msg{padding:12px 14px;border-radius:14px;font-size:14px;line-height:1.45}
+#gx-sheet .gx-msg.w{background:#fff1d2;color:#6b4a00}#gx-sheet .gx-msg.i{background:#f1eefb;color:#4b3fb0}#gx-sheet .gx-msg.e{background:#fde8e6;color:#b3261e}
+#gx-sheet .gx-q{display:flex;gap:10px;align-items:center}#gx-sheet .gx-q input{text-align:center;font-size:22px;font-weight:800}
+#gx-sheet .gx-ph{display:flex;flex-wrap:wrap;gap:10px}
+#gx-sheet .gx-ph img{width:84px;height:84px;border-radius:12px;object-fit:cover}
+#gx-sheet .gx-add{width:84px;height:84px;border-radius:12px;border:2px dashed #b9a8ef;background:#faf8ff;color:#6d4fd1;font-size:28px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+#gx-sheet .gx-go.warn{background:#b45309}
+#gx-sheet .gx-go:disabled{opacity:.6}
+#gx-sheet .gx-note{font-size:13px;color:#5a5470;text-align:center;line-height:1.45}
+</style>
+<div id="gx-sheet" hidden role="dialog" aria-modal="true" aria-label="ზედმეტად მოსული ნივთი"><div class="gx-p"></div></div>
+<script>
+(function(){
+    var OID={{ (int) $order->id }},TOK='{{ csrf_token() }}',U1='{{ route('admin.orders.extra.item.lookup') }}',U2='{{ route('admin.orders.extra.item') }}';
+    var sh=document.getElementById('gx-sheet'),P=sh.querySelector('.gx-p'),st={p:null,q:1,files:[]},scan=false;
+    function esc(x){return String(x==null?'':x).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+    var CAM='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>';
+    function head(step,back){return '<div class="gx-t">'+(back?'<button type="button" class="gx-x" data-gx="back" aria-label="უკან">‹</button>':'')+'<b>ზედმეტად მოსული ნივთი<small>ნაბიჯი '+step+' / 2</small></b><button type="button" class="gx-x" data-gx="close" aria-label="დახურვა">×</button></div>'}
+    function open(){st={p:null,q:1,files:[]};one();sh.hidden=false;document.documentElement.style.overflow='hidden'}
+    function close(){sh.hidden=true;document.documentElement.style.overflow='';scan=false}
+    function one(msg){
+        P.innerHTML=head(1,false)+'<label for="gx-q">შტრიხკოდი, კოდი ან სახელი</label><div class="gx-in"><input type="text" id="gx-q" autocomplete="off" inputmode="search" placeholder="მაგ: 4860012345678"><button type="button" class="gx-b2 gx-cam" data-gx="cam" aria-label="კამერით სკანირება">'+CAM+'</button><button type="button" class="gx-b2" data-gx="find">ძიება</button></div><div id="gx-res">'+(msg||'')+'</div>'+
+        '<div class="gx-msg i">თუ ნივთი ამ შეკვეთაში უკვე წერია, დათვალე სიაში. აქ მხოლოდ ის ფიქსირდება, რაც სიაში არ არის.</div>';
+        var q=document.getElementById('gx-q');q.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();find()}});setTimeout(function(){try{q.focus()}catch(e){}},60)}
+    function find(id){
+        var q=(document.getElementById('gx-q')||{}).value||'';q=q.trim();if(!q&&!id)return;var r=document.getElementById('gx-res');r.innerHTML='<div class="gx-msg i">იძებნება…</div>';
+        var fd=new FormData();fd.append('_token',TOK);fd.append('order_id',OID);fd.append('q',q||String(id));if(id)fd.append('id',id);
+        fetch(U1,{method:'POST',body:fd,credentials:'same-origin',headers:{Accept:'application/json','X-Requested-With':'XMLHttpRequest'}}).then(function(x){return x.json().then(function(j){return [x.ok,j]})}).then(function(a){
+            var j=a[1];if(!a[0]){r.innerHTML='<div class="gx-msg e">'+esc(j.message||'ძიება ვერ მოხერხდა.')+'</div>';return}
+            if(j.product){var p=j.product;st.p=p;
+                r.innerHTML='<div class="gx-pc">'+(p.thumb?'<img src="'+esc(p.thumb)+'" alt="">':'<i></i>')+'<div><b>'+esc(p.title)+'</b><span>'+esc(p.barcode)+' · კოდი '+esc(p.id)+'</span></div></div>'+
+                (j.in_order?'<div class="gx-msg w">ეს პროდუქტი შეკვეთის სიაშია — დათვალე იქ.</div>':'<button type="button" class="gx-go" data-gx="next">ეს ნივთია, გაგრძელება</button>');return}
+            if(j.items&&j.items.length){r.innerHTML=j.items.map(function(p){return '<button type="button" class="gx-it" data-gx="pick" data-id="'+esc(p.id)+'">'+(p.thumb?'<img src="'+esc(p.thumb)+'" alt="">':'<i></i>')+'<span style="flex:1;min-width:0"><b>'+esc(p.title)+'</b><span>'+esc(p.barcode)+'</span></span></button>'}).join('');return}
+            r.innerHTML='<div class="gx-msg w">ვერ მოიძებნა. გადაამოწმე შტრიხკოდი ან სცადე სახელით.</div>'}).catch(function(){r.innerHTML='<div class="gx-msg e">კავშირი ვერ დამყარდა — სცადე ხელახლა.</div>'})}
+    function two(){var p=st.p;
+        P.innerHTML=head(2,true)+'<div class="gx-pc">'+(p.thumb?'<img src="'+esc(p.thumb)+'" alt="">':'<i></i>')+'<div><b>'+esc(p.title)+'</b><span>შეკვეთაში ელოდნენ: 0</span></div></div>'+
+        '<label for="gx-n">რამდენი მოვიდა</label><div class="gx-q"><button type="button" class="gx-b2" data-gx="minus" aria-label="ერთით ნაკლები">−</button><input type="number" id="gx-n" min="1" step="1" inputmode="numeric" value="'+st.q+'"><button type="button" class="gx-b2" data-gx="plus" aria-label="ერთით მეტი">+</button></div>'+
+        '<span class="gx-l">ფოტო (სავალდებულო, მაქს. 5)</span><div class="gx-ph" id="gx-ph"></div><input type="file" id="gx-f" accept="image/*" multiple hidden>'+
+        '<label for="gx-c">კომენტარი</label><textarea id="gx-c" maxlength="2000" placeholder="მაგ: ყუთში დამატებით იდო, ინვოისში არ წერია."></textarea>'+
+        '<div id="gx-err"></div><button type="button" class="gx-go warn" data-gx="send">⚠ უზუსტობის დაფიქსირება</button><div class="gx-note">შეკვეთაში და საწყობის ნაშთში არაფერი იცვლება. ადმინი განიხილავს უზუსტობებში.</div>';
+        document.getElementById('gx-f').addEventListener('change',function(){var fs=[].slice.call(this.files||[]);this.value='';var er=document.getElementById('gx-err');if(er)er.innerHTML='';fs.forEach(function(f){if(st.files.length<5)shrink(f,function(b){if(st.files.length<5)st.files.push(b);thumbs()})})});
+        document.getElementById('gx-n').addEventListener('input',function(){st.q=Math.max(1,parseInt(this.value,10)||1)});thumbs()}
+    function thumbs(){var h=document.getElementById('gx-ph');if(!h)return;h.innerHTML=st.files.map(function(b,i){return '<img alt="ფოტო '+(i+1)+'" src="'+URL.createObjectURL(b)+'">'}).join('')+(st.files.length<5?'<button type="button" class="gx-add" data-gx="photo" aria-label="ფოტოს დამატება">+</button>':'')}
+    /* ტელეფონის ფოტო პატარავდება 1600px-მდე (ატვირთვის ლიმიტი 5 მბ) */
+    function shrink(f,cb){try{var im=new Image(),u=URL.createObjectURL(f);im.onload=function(){var k=Math.min(1,1600/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(function(b){cb(b||f)},'image/jpeg',.85)};im.onerror=function(){cb(f)};im.src=u}catch(e){cb(f)}}
+    function send(btn){var e=document.getElementById('gx-err');st.q=Math.max(1,parseInt(document.getElementById('gx-n').value,10)||0);
+        if(!st.files.length){e.innerHTML='<div class="gx-msg e">ატვირთე მინიმუმ ერთი ფოტო.</div>';return}
+        btn.disabled=true;btn.textContent='იგზავნება…';e.innerHTML='';
+        var fd=new FormData();fd.append('_token',TOK);fd.append('order_id',OID);fd.append('product_id',st.p.id);fd.append('actual_quantity',st.q);fd.append('comment',document.getElementById('gx-c').value||'');
+        st.files.forEach(function(b,i){fd.append('photos[]',b,'photo'+(i+1)+'.jpg')});
+        fetch(U2,{method:'POST',body:fd,credentials:'same-origin',headers:{Accept:'application/json','X-Requested-With':'XMLHttpRequest'}}).then(function(x){return x.json().then(function(j){return [x.ok,j]},function(){return [false,{}]})}).then(function(a){var j=a[1];
+            if(!a[0]||!j.ok){var m=j.message||'';if(j.errors){m=Object.keys(j.errors).map(function(k){return j.errors[k][0]}).join(' ')}btn.disabled=false;btn.textContent='⚠ უზუსტობის დაფიქსირება';e.innerHTML='<div class="gx-msg e">'+esc(m||'დაფიქსირება ვერ მოხერხდა — სცადე ხელახლა.')+'</div>';return}
+            close();if(window.Swal&&Swal.fire)Swal.fire({icon:'success',title:'დაფიქსირდა',text:j.message||'',confirmButtonText:'კარგი'});
+            if(window.gmSoft)window.gmSoft()}).catch(function(){btn.disabled=false;btn.textContent='⚠ უზუსტობის დაფიქსირება';e.innerHTML='<div class="gx-msg e">კავშირი ვერ დამყარდა — სცადე ხელახლა.</div>'})}
+    document.addEventListener('click',function(ev){var t=ev.target.closest&&ev.target.closest('.gx-open,[data-gx]');if(!t)return;
+        if(t.classList.contains('gx-open')){ev.preventDefault();open();return}
+        if(!sh.contains(t))return;ev.preventDefault();var a=t.getAttribute('data-gx');
+        if(a==='close')close();else if(a==='back')one();else if(a==='find')find();else if(a==='pick')find(t.getAttribute('data-id'));
+        else if(a==='next')two();else if(a==='photo')document.getElementById('gx-f').click();else if(a==='send')send(t);
+        else if(a==='minus'||a==='plus'){var n=document.getElementById('gx-n');st.q=Math.max(1,(parseInt(n.value,10)||1)+(a==='plus'?1:-1));n.value=st.q}
+        else if(a==='cam'){var sb=document.getElementById('scanBarcodeBtn');if(sb){scan=true;sb.click()}}});
+    sh.addEventListener('click',function(e){if(e.target===sh)close()});
+    document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!sh.hidden)close()});
+    /* კამერა: გვერდის არსებული სკანერი შედეგს ძიების ველში წერს — აქედან ვიღებთ და ძიების ველს ვასუფთავებთ */
+    if(window.jQuery)jQuery(document).on('keyup input','#filterInput',function(){if(!scan)return;var v=String(this.value||'').trim();if(!v)return;scan=false;jQuery(this).val('').trigger('keyup');var q=document.getElementById('gx-q');if(q){q.value=v;find()}});
+})();
+</script>
+@endif
 
 <!-- for mobiles -->
 
