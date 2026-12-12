@@ -306,9 +306,9 @@
       }
     }
   }
-  // „შეკვეთის მიღება" (2026-12-12): ზედა ზოლი გვერდის პირველივე დახატვაზე ჩანს (body-ს გაჩენისთანავე),
+  // „შეკვეთის მიღება" და „შეკვეთის აგროვება" (2026-12-12): ზედა ზოლი გვერდის პირველივე დახატვაზე ჩანს (body-ს გაჩენისთანავე),
   // არა ყველა სკრიპტის ჩატვირთვის შემდეგ. დანარჩენი (ქვედა ზოლი და სხვ.) ძველებურად, გვერდის მზაობისას.
-  var EARLY = /^\/admin\/orders\/3\/1\/?$/.test(location.pathname);
+  var EARLY = /^\/admin\/orders\/3\/[12]\/?$/.test(location.pathname);
   // სანამ გვერდის შიგთავსი იკითხება, body მოკლეა და „მიწებებული" ზოლი 6px-ით მაღლა დგება; დროებითი სიმაღლე ამას აღმოფხვრის.
   var emin = false;
   function early() { if (!d.body) return false; try { if (topHtml && !d.body.style.minHeight) { d.body.style.minHeight = '100vh'; emin = true; } build(true); } catch (e) {} return true; }
