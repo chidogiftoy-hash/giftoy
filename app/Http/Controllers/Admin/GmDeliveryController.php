@@ -226,13 +226,23 @@ class GmDeliveryController extends Controller
     /** „გასვლა“: ამ მომხმარებლის გაწერილი, ჯერ გაუსვლელი შეკვეთები (მოსანიშნად) */
     public function mine(Request $request)
     {
+        // 2026-12-13: სიაში ერთად ჩანს იმავე მძღოლის (მძღოლების) ყველა გაწერილი, ჯერ გაუსვლელი შეკვეთა —
+        // ვინც არ უნდა ხსნიდეს (მძღოლი, ადმინი, საწყობი). „მძღოლის გარეშე" — იმავე საწყობის ასეთივე შეკვეთები.
         $u = currentUser();
-        $ids = DB::table('order_delivery_drivers')->where('user_id', $u->id)->pluck('order_id')->map(fn($x) => (int) $x)->all();
         $one = (int) $request->query('order');
+        $drv = $one ? DB::table('order_delivery_drivers')->where('order_id', $one)->pluck('user_id')->map(fn($x) => (int) $x)->all() : [(int) $u->id];
+        if ($drv) {
+            $ids = DB::table('order_delivery_drivers')->whereIn('user_id', $drv)->pluck('order_id')->map(fn($x) => (int) $x)->all();
+        } else {
+            $sid = (int) optional(Order::find($one))->stock_id;
+            $ids = DB::table('order_deliveries as od')->join('orders as o', 'o.id', '=', 'od.order_id')->where('od.no_driver', 1)->where('o.stock_id', $sid)->pluck('od.order_id')->map(fn($x) => (int) $x)->all();
+        }
         if ($one) $ids[] = $one;
         $rows = DB::table('order_deliveries')->whereIn('order_id', array_values(array_unique($ids)))->whereNull('departed_at')->whereNull('delivered_at')->pluck('order_id')->all();
         $out = [];
-        foreach (Order::with('admin_stock')->whereIn('id', $rows)->where('order_type', 3)->orderBy('id')->get() as $o) {
+        // მხოლოდ მისატანი: მიღება დაწყებული ან დასრულებული შეკვეთა სიაში არ ჩანს
+        $started = DB::table('order_details')->whereIn('order_id', $rows)->whereNotNull('user_finished_at')->distinct()->pluck('order_id')->map(fn($x) => (int) $x)->all();
+        foreach (Order::with('admin_stock')->whereIn('id', $rows)->where('order_type', 3)->where('status', 3)->whereNotIn('id', $started ?: [0])->orderBy('id')->get() as $o) {
             $info = self::info($o);
             if (!$info || !$info['canDep']) continue;
             $lines = DB::table('order_details')->where('order_id', $o->id)->where('status', 'active')->whereNotNull('finished_at')->where('quantity', '>', 0)->count();
