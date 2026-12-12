@@ -935,7 +935,7 @@ $notCollected = $orderProducts->filter(function($item) use ($type){
         @if(!$gmFullR && ($gmI < $gmFrom || $gmI > $gmTo)) @continue @endif
 
 
-            <div data-cat="{{ isset($gmTopOf) ? $gmTopOf($orderDetail->product->category_id ?? 0) : '' }}" data-gm-i="{{ $gmI }}" data-gm-l="todo" class="order-card-new {{ ($orderDetail->finished_at && \request()->type == 2) ? 'finished' : '' }} {{ ($orderDetail->user_finished_at && \request()->type == 1) ? 'finished' : '' }} "
+            <div data-cat="{{ isset($gmTopOf) ? $gmTopOf($orderDetail->product->category_id ?? 0) : '' }}" data-gm-i="{{ $gmI }}" data-gm-d="{{ $orderDetail->id }}" data-gm-l="todo" class="order-card-new {{ ($orderDetail->finished_at && \request()->type == 2) ? 'finished' : '' }} {{ ($orderDetail->user_finished_at && \request()->type == 1) ? 'finished' : '' }} "
                  data-search="
         {{ strtolower($orderDetail->product->title) }}
         {{ $orderDetail->product->barcode }}
@@ -1193,7 +1193,7 @@ $notCollected = $orderProducts->filter(function($item) use ($type){
     }
 </style>
 @endonce
-<div data-cat="{{ isset($gmTopOf) ? $gmTopOf($orderDetail->product->category_id ?? 0) : '' }}" data-gm-i="{{ $gmI }}" data-gm-l="done" class="order-card-new {{ $orderDetail->finished_at && !$discrepancySent ? 'finished' : '' }} {{ $discrepancySent ? 'discrepancy-sented_red' : '' }}"
+<div data-cat="{{ isset($gmTopOf) ? $gmTopOf($orderDetail->product->category_id ?? 0) : '' }}" data-gm-i="{{ $gmI }}" data-gm-d="{{ $orderDetail->id }}" data-gm-l="done" class="order-card-new {{ $orderDetail->finished_at && !$discrepancySent ? 'finished' : '' }} {{ $discrepancySent ? 'discrepancy-sented_red' : '' }}"
      data-search="
         {{ strtolower($orderDetail->product->title) }}
         {{ $orderDetail->product->barcode }}
@@ -1764,7 +1764,7 @@ width="12px" height="12px" viewBox="0 0 64 64" enable-background="new 0 0 64 64"
 @endsection
 
 @push('js')
-<script src="/gm-order-live.js?v=6"></script>
+<script src="/gm-order-live.js?v=7"></script>
 
 {{-- 2026-12-10: html5-qrcode აქ არ გამოიყენებოდა (სკანერი BarcodeDetector / ZXing / giftoy-scanner-ია) — აღარ იტვირთება --}}
 

@@ -35,18 +35,29 @@
   var lastSig = null, since = 0, busy = false, pend = false, touched = 0;
   ['input', 'keydown', 'touchstart', 'mousedown'].forEach(function (e) { d.addEventListener(e, function () { touched = Date.now(); }, true); });
 
-  // პირველი ხილული ბარათი (data-gm-i) და მისი მდებარეობა ეკრანზე
+  // პირველი ხილული ბარათი და მისი მდებარეობა ეკრანზე.
+  // 2026-12-12: ბარათს ვიცნობთ ხაზის id-ით (data-gm-d) და სიით (data-gm-l). თუ ეს ბარათი გაქრა (სხვამ შეაგროვა),
+  // მის ადგილას დგება მომდევნო ნივთი — ეკრანი არ ხტება.
   function anchor() {
     var cs = d.querySelectorAll('.mobile-orders .order-card-new[data-gm-i]');
     for (var i = 0; i < cs.length; i++) {
       var c = cs[i]; if (!c.offsetParent) continue;
-      var r = c.getBoundingClientRect(); if (r.bottom > 60) return { i: c.getAttribute('data-gm-i'), top: r.top };
+      var r = c.getBoundingClientRect(); if (r.bottom <= 60) continue;
+      var nx = [], l = c.getAttribute('data-gm-l');
+      for (var k = i + 1; k < cs.length && nx.length < 12; k++) if (cs[k].getAttribute('data-gm-l') === l && cs[k].getAttribute('data-gm-d')) nx.push(cs[k].getAttribute('data-gm-d'));
+      return { i: c.getAttribute('data-gm-i'), d: c.getAttribute('data-gm-d'), l: l, nx: nx, top: r.top };
     }
     return null;
   }
   function toAnchor(a) {
     if (!a) return;
-    var c = d.querySelector('.mobile-orders .order-card-new[data-gm-i="' + a.i + '"]'); if (!c) return;
+    var c = null, ids = a.d ? [a.d].concat(a.nx || []) : [];
+    for (var k = 0; k < ids.length && !c; k++) {
+      var e = d.querySelector('.mobile-orders .order-card-new[data-gm-l="' + a.l + '"][data-gm-d="' + ids[k] + '"]');
+      if (e && e.offsetParent) c = e;
+    }
+    if (!c) c = d.querySelector('.mobile-orders .order-card-new[data-gm-i="' + a.i + '"]');
+    if (!c) return;
     var dy = c.getBoundingClientRect().top - a.top; if (Math.abs(dy) > 1) window.scrollTo({ top: window.scrollY + dy, behavior: 'instant' }); // საიტზე smooth სქროლია — აქ მყისიერად
   }
   function savePos() {
@@ -113,11 +124,8 @@
       if (inList || Date.now() - touched < 4000 || d.querySelector('.modal.show,.swal2-container')) return;
       var ch = j.changed || [];
       lastSig = j.sig; since = j.now;
+      // 2026-12-12: სხვისი ცვლილება ჩუმად აისახება (ნივთი სიიდან ქრება, მრიცხველი კლებულობს) — შეტყობინება აღარ ჩნდება
       window.gmSoft();
-      if (ch.length) {
-        var c = ch[0], act = c.removed ? 'ამოიღო' : c.done ? 'შეაგროვა' : 'შეცვალა', who = (c.by ? c.by + ' · ' : '') + act + ': ';
-        toast(who + c.title + (ch.length > 1 ? ' (+' + (ch.length - 1) + ')' : ''));
-      } else toast('სია განახლდა');
     });
   }
 
