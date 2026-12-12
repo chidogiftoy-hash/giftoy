@@ -2633,7 +2633,13 @@ document.addEventListener('keydown', function (event) { if (event.key === 'Escap
 <script>
 (function () {
     'use strict';
-    document.querySelectorAll('.discrepancy-upload').forEach(function (root, number) {
+    // 2026-12-12: ფოტოს ღილაკები ებმება მხოლოდ უზუსტობის ფანჯრის გახსნისას (gm-disc-js), ერთხელ.
+    // ადრე ებმებოდა მხოლოდ გვერდის ჩატვირთვისას — სიის ავტომატური განახლების შემდეგ ფოტო აღარ ემატებოდა.
+    var duN = 0;
+    window.gmDuInit = function (root) {
+        if (!root || root.__gmDu) return;
+        root.__gmDu = 1;
+        var number = duN++;
         const input = root.querySelector('.discrepancy-photos');
         const camera = root.querySelector('.du-camera-input');
         const zone = root.querySelector('.du-zone');
@@ -2698,7 +2704,7 @@ document.addEventListener('keydown', function (event) { if (event.key === 'Escap
         if (input.form) input.form.addEventListener('reset', () => setTimeout(root.resetPhotos, 0));
         window.addEventListener('pagehide', () => urls.forEach(URL.revokeObjectURL));
         render();
-    });
+    };
 })();
 </script>
 @endpush

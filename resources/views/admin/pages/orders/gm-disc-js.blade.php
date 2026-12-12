@@ -26,9 +26,11 @@
                                             if (form) form.reset();
 
                                             $modal.find('.discrepancy-actual-qty').val(0);
-                                            $modal.find('.discrepancy-upload').each(function () { if (this.resetPhotos) this.resetPhotos(); });
+                                            $modal.find('.discrepancy-upload').each(function () { if (window.gmDuInit) window.gmDuInit(this); if (this.resetPhotos) this.resetPhotos(); });
 
                                           //  bootstrap.Modal.getOrCreateInstance(modalElement).show();
+                                          // იგივე ფანჯრის ძველი ასლი (სიის განახლებამდე გადატანილი) აღარ გვჭირდება
+                                          document.querySelectorAll('[id="' + modalId + '"]').forEach(function (m) { if (m !== modalElement && m.parentElement === document.body && !m.classList.contains('show')) m.remove(); });
                                           if (modalElement.parentElement !== document.body) {
     document.body.appendChild(modalElement);
 }
