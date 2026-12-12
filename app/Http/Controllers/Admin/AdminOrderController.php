@@ -145,7 +145,14 @@ class AdminOrderController extends Controller
         if($type == 2 && $request->is_completed){
             $isCompleted = $request->is_completed == 1 ? 0 : 1;
 
-            $orders->where('is_completed', $isCompleted);
+            // 2026-12-12: გაწერილი, მაგრამ ჯერ მიუტანელი გადაზიდვა სიაში რჩება (ბარათზე „მიტანა")
+            if ($isCompleted === 0 && \Illuminate\Support\Facades\Schema::hasTable('order_deliveries')) {
+                $orders->where(function ($q) {
+                    $q->where('is_completed', 0)->orWhereIn('id', \Illuminate\Support\Facades\DB::table('order_deliveries')->whereNull('delivered_at')->select('order_id'));
+                });
+            } else {
+                $orders->where('is_completed', $isCompleted);
+            }
         }
 		if($type == 2 && currentUser()->hasRole('თანამშრომელი')){
 			$orders->where('status',2)->where('stock_id',currentUser()->stock_id);
@@ -321,6 +328,10 @@ class AdminOrderController extends Controller
                 }
 
 
+                // 2026-12-12: გაწერა/მიტანა — ბარათისთვის (გადაზიდვა, „შეკვეთის აგროვების" სია)
+                if ($type == 2 && (int) $data->order_type === 3 && (int) $data->is_completed === 1) {
+                    try { $gmD = \App\Http\Controllers\Admin\GmDeliveryController::info($data); if ($gmD) { $html .= '<span class="o-dlv" hidden data-j="' . e(json_encode($gmD, JSON_UNESCAPED_UNICODE)) . '"></span>'; } } catch (\Throwable $e) {}
+                }
                 return $html;
             })
             ->rawColumns(['order_status', 'action','formatted_user','formatted_pay_status','formatted_stock_title','formatted_order_number'])

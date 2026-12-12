@@ -516,6 +516,9 @@ Route::prefix('documents')->name('documents.')->group(function () {
             // 2026-12-12: მიღება — სიაში არმყოფი (ზედმეტად მოსული) ნივთის დაფიქსირება უზუსტობად
             Route::post('/extra_item_lookup',[\App\Http\Controllers\Admin\GmExtraItemController::class,'lookup'])->name('extra.item.lookup');
             Route::post('/extra_item',[\App\Http\Controllers\Admin\GmExtraItemController::class,'store'])->name('extra.item');
+            Route::get('/delivery/people/{order}',[\App\Http\Controllers\Admin\GmDeliveryController::class,'people'])->name('delivery.people');
+            Route::post('/delivery/write',[\App\Http\Controllers\Admin\GmDeliveryController::class,'write'])->name('delivery.write');
+            Route::post('/delivery/done',[\App\Http\Controllers\Admin\GmDeliveryController::class,'done'])->name('delivery.done');
             Route::post('/edit_order_detail_render',[AdminOrderController::class,'editOrderProductRender'])->name('edit.order.product.render');
             Route::post('/save_order_product',[AdminOrderController::class,'saveOrderProduct'])->name('save.order.product');
             Route::post('/delete_order_product',[AdminOrderController::class,'deleteOrderProduct'])->name('delete.order.product');
