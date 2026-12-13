@@ -45,7 +45,8 @@
     return req('GET', API + '/units').then(function (j) {
       S.units = j.units || [];
       libBadge(j.libPending);
-      if (!B.staff && S.units.length === 1 && !S.unit) { openUnit(S.units[0].id, true); }
+      // თანამშრომელი პირველად პირდაპირ თავისი ფილიალის ჩატში შედის (უკან — სია: საერთო არხი, ჯგუფები)
+      if (!B.staff && !S.unit && !B.open && !S._autoOpened) { S._autoOpened = 1; var own = S.units.find(function (x) { return x.kind === 'branch'; }); if (own) openUnit(own.id, true); }
       paintSeg(); paintList();
       if (B.open && !S.unit && S.units.some(function (u) { return u.id === B.open; })) { openUnit(B.open, true); }
       if (wide.matches && !S.unit && S.units.length) { $('gcThread').classList.add('none'); $('gcThread').hidden = false; }
@@ -83,13 +84,19 @@
     $('gcMsgs').innerHTML = '<div class="gc-empty">იტვირთება…</div>';
     $('gcThread').classList.remove('none'); $('gcThread').hidden = false;
     if (!wide.matches) $('gcList').hidden = true;
-    $('gcBack').hidden = !B.staff && S.units.length === 1;
+    $('gcBack').hidden = false;
     try { history[replace ? 'replaceState' : 'pushState']({ u: id }, '', '?u=' + encodeURIComponent(id)); } catch (e) {}
+    S.kind = u.kind || 'branch'; $('gcEdit').hidden = true;
     paintList(); paintChips();
     req('GET', API + '/u/' + encodeURIComponent(id)).then(function (j) {
       if (S.unit !== id) return;
-      S.msgs = j.messages || []; S.more = !!j.more; S.seen = j.seen || 0;
-      $('gcSub').textContent = (j.members ? j.members + ' თანამშრომელი · ' : '') + 'ადმინისტრაცია';
+      S.msgs = j.messages || []; S.more = !!j.more; S.seen = j.seen || 0; S.kind = j.kind || 'branch';
+      $('gcSub').textContent = j.kind === 'group' ? '🔒 ' + ((j.names || []).length ? 'შენ, ' + j.names.join(', ') : 'მხოლოდ შენ')
+        : j.kind === 'all' ? j.members + ' წევრი · საერთო არხი'
+        : (j.members ? j.members + ' თანამშრომელი · ' : '') + 'ადმინისტრაცია';
+      $('gcEdit').hidden = !(j.kind === 'group' && j.canEdit);
+      var cw = j.canWrite !== false; $('gcForm').hidden = !cw; $('gcNote').hidden = cw;
+      paintChips();
       paintMsgs(true); markRead(); startPoll();
     }).catch(function (e) { if (e.message !== 'auth') $('gcMsgs').innerHTML = '<div class="gc-empty">ჩატი ვერ ჩაიტვირთა.</div>'; });
   }
@@ -101,6 +108,7 @@
     loadUnits();
   }
   function paintChips() {
+    if (S.kind && S.kind !== 'branch') { $('gcChips').innerHTML = ''; return; }   // ანგარიში/საკითხი — მხოლოდ ფილიალის ჩატში
     var c = '<button type="button" data-chip="report">📷 ანგარიში</button>';
     if (B.issue) c += '<a class="hot" href="' + esc(B.issue) + '">⚠ საკითხი</a>';
     $('gcChips').innerHTML = c;
@@ -356,6 +364,47 @@
   document.addEventListener('visibilitychange', function () { if (!document.hidden) { if (S.unit) poll(); else loadUnits(); } });
   // ფოტოს ჩასმა (კომპიუტერზე Ctrl+V)
   $('gcText').addEventListener('paste', function (e) { var f = Array.prototype.filter.call((e.clipboardData || {}).files || [], function (x) { return /^image\//.test(x.type); }); if (f.length) { e.preventDefault(); addFiles(f); } });
+
+  // ---------------- დახურული ჯგუფები ----------------
+  var G = { people: null, sel: {}, id: null, q: '' };
+  function gPaint() {
+    var q = G.q.toLowerCase(), me = G.me;
+    var rows = (G.people || []).filter(function (p) { return p.id !== me && (!q || (p.name + ' ' + p.unit).toLowerCase().indexOf(q) >= 0); });
+    $('gcGList').innerHTML = rows.length ? rows.map(function (p) {
+      return '<label class="gc-gp"><input type="checkbox" value="' + p.id + '"' + (G.sel[p.id] ? ' checked' : '') + '><span><b>' + (p.role !== 'employee' ? '👑 ' : '') + esc(p.name) + '</b><small>' + esc(p.unit || (p.role === 'admin' ? 'ადმინისტრაცია' : p.role === 'manager' ? 'მენეჯერი' : '')) + '</small></span></label>';
+    }).join('') : '<div class="gc-empty">ვერ მოიძებნა</div>';
+    var n = Object.keys(G.sel).filter(function (k) { return G.sel[k]; }).length;
+    $('gcGCnt').textContent = n ? '· არჩეულია ' + n : '';
+  }
+  function gOpen(groupId) {
+    G.id = groupId || null; G.sel = {}; G.q = ''; $('gcGQ').value = '';
+    $('gcGroupT').textContent = G.id ? 'ჯგუფის შეცვლა' : 'ახალი დახურული ჯგუფი';
+    $('gcGArch').hidden = !G.id; $('gcGName').value = G.id ? $('gcTitle').textContent : '';
+    $('gcGList').innerHTML = '<div class="gc-empty">იტვირთება…</div>'; $('gcGroup').hidden = false;
+    var pp = G.people ? Promise.resolve() : req('GET', API + '/people').then(function (j) { G.people = j.people; G.me = j.me; });
+    var gg = G.id ? req('GET', API + '/groups/' + G.id).then(function (j) { $('gcGName').value = j.name; j.members.forEach(function (m) { G.sel[m] = true; }); }) : Promise.resolve();
+    Promise.all([pp, gg]).then(gPaint).catch(function (e) { toast(e.message); $('gcGroup').hidden = true; });
+    setTimeout(function () { $('gcGName').focus(); }, 30);
+  }
+  function gClose() { $('gcGroup').hidden = true; }
+  function gSave(archive) {
+    var members = Object.keys(G.sel).filter(function (k) { return G.sel[k]; }).map(Number);
+    return req('POST', API + '/groups', { id: G.id, name: $('gcGName').value.trim(), members: members, archive: archive ? 1 : 0 }).then(function (j) {
+      gClose(); toast(archive ? 'ჯგუფი დაიხურა.' : G.id ? 'ჯგუფი განახლდა.' : 'ჯგუფი შეიქმნა.');
+      return req('GET', API + '/units').then(function (r) {
+        S.units = r.units || []; S.filter = 'all'; paintSeg(); paintList();
+        if (archive) closeUnit(); else openUnit(j.unit, true);
+      });
+    }).catch(function (e) { toast(e.message); });
+  }
+  if ($('gcNew')) $('gcNew').addEventListener('click', function () { gOpen(null); });
+  $('gcEdit').addEventListener('click', function () { if (S.unit && S.unit[0] === 'g') gOpen(+S.unit.slice(1)); });
+  $('gcGList').addEventListener('change', function (e) { if (e.target.type === 'checkbox') { G.sel[e.target.value] = e.target.checked; gPaint(); } });
+  $('gcGQ').addEventListener('input', function () { G.q = this.value.trim(); gPaint(); });
+  $('gcGroup').addEventListener('click', function (e) { if (e.target === this || e.target.closest('[data-gclose]')) gClose(); });
+  $('gcGForm').addEventListener('submit', function (e) { e.preventDefault(); gSave(false); });
+  $('gcGArch').addEventListener('click', function () { if (confirm('დავხურო ჯგუფი? ჩატი სიიდან გაქრება ყველა წევრთან.')) gSave(true); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !$('gcGroup').hidden) gClose(); });
 
   S.listPoll = setInterval(function () { if (!document.hidden && (!S.unit || wide.matches)) req('GET', API + '/units').then(function (j) { S.units = j.units || []; libBadge(j.libPending); paintSeg(); paintList(); }).catch(function () {}); }, 20000);
   updateSend(); paintChips(); loadUnits();

@@ -39,7 +39,15 @@
       '<div class="gl-kpi"><b>' + (st.suggested || 0) + '</b><span>შემოთავაზება (30 დღე)</span></div>' +
       '<div class="gl-kpi"><b>' + (st.used || 0) + '</b><span>გაიგზავნა</span></div>' +
       '<div class="gl-kpi"><b>' + (st.dismissed || 0) + '</b><span>არ გამოდგა</span></div>' +
-      '<div class="gl-kpi"><b>' + money(a.month || 0) + '</b><span>ხარჯი ამ თვეში · ' + (a.calls || 0) + ' მიმართვა</span></div></div></div>';
+      '<div class="gl-kpi"><b>' + money(a.month || 0) + '</b><span>ხარჯი ამ თვეში · ' + (a.calls || 0) + ' მიმართვა</span></div></div>';
+    if (B.teach) {
+      h += '<div class="gl-key"><div class="gl-key-h">🔑 Claude-ის გასაღები: ' + (a.key ? '<b class="on">ჩაწერილია ✓</b>' : '<b>არ არის</b>') + '</div>' +
+        (S.keyOpen ? '<form id="glKeyF" autocomplete="off"><ol class="gl-steps"><li>შედი <b>platform.claude.com</b>-ზე (Anthropic-ის ანგარიში)</li><li>Settings → <b>API keys</b> → Create key</li><li>Billing → <b>Buy credits</b> (მაგ. $5 — თვეებს ეყოფა)</li><li>გასაღები ჩააკოპირე და აქ ჩასვი</li></ol>' +
+          '<label class="gc-sr" for="glKey">გასაღები</label><div class="gl-row"><input id="glKey" type="password" autocomplete="off" spellcheck="false" placeholder="sk-ant-…"><button type="submit">შენახვა</button></div>' +
+          '<div class="gl-hint">გასაღები ინახება მხოლოდ სერვერზე და აქ აღარ გამოჩნდება. შენახვამდე მოწმდება.</div></form>'
+          : '<div class="gl-acts"><button type="button" data-k="open">' + (a.key ? 'შეცვლა' : '＋ გასაღების ჩაწერა') + '</button>' + (a.key ? '<button type="button" class="del" data-k="remove">წაშლა</button>' : '') + '</div>') + '</div>';
+    }
+    h += '</div>';
     $('glAi').innerHTML = h;
   }
   var KN = B.kinds || {};
@@ -136,7 +144,20 @@
   $('glSeg').addEventListener('click', function (e) { var b = e.target.closest('[data-t]'); if (!b) return; S.tab = b.getAttribute('data-t'); paintSeg(); paintList(); });
   $('glQ').addEventListener('input', function () { S.q = this.value.trim(); paintList(); });
   if ($('glAdd')) $('glAdd').addEventListener('click', function () { openEdit(null); });
+  $('glAi').addEventListener('submit', function (e) {
+    if (e.target.id !== 'glKeyF') return; e.preventDefault();
+    var inp = $('glKey'), v = inp.value.trim(), btn = e.target.querySelector('button'); if (!v) return;
+    btn.disabled = true; btn.textContent = 'მოწმდება…';
+    req('POST', API + '/ai/key', { key: v }).then(function () { inp.value = ''; S.keyOpen = false; toast('გასაღები შეინახა და მუშაობს ✓'); load(); })
+      .catch(function (er) { btn.disabled = false; btn.textContent = 'შენახვა'; toast(er.message); });
+  });
   $('glAi').addEventListener('click', function (e) {
+    var k = e.target.closest('[data-k]');
+    if (k) {
+      if (k.getAttribute('data-k') === 'open') { S.keyOpen = true; paintAi(); setTimeout(function () { var i = $('glKey'); if (i) i.focus(); }, 30); }
+      else if (confirm('წავშალო გასაღები? AI გამოირთვება (ბიბლიოთეკა დარჩება).')) req('POST', API + '/ai/key', { remove: 1 }).then(function () { toast('გასაღები წაიშალა.'); load(); }).catch(function (er) { toast(er.message); });
+      return;
+    }
     var b = e.target.closest('#glLearn'); if (!b || b.disabled) return;
     b.disabled = true; b.textContent = 'ვკითხულობ ჩატს…';
     req('POST', API + '/lib/learn', { days: 30 }).then(function (j) {

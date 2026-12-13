@@ -25,6 +25,10 @@ Route::middleware(['auth'])->group(function () {
             Route::get('/u/{unit}/poll', [ChatController::class, 'poll'])->name('poll');
             Route::post('/u/{unit}/read', [ChatController::class, 'read'])->name('read');
             Route::post('/m/{id}/react', [ChatController::class, 'react'])->whereNumber('id')->name('react');
+            // დახურული ჯგუფები
+            Route::get('/people', [ChatController::class, 'people'])->name('people');
+            Route::get('/groups/{id}', [ChatController::class, 'groupGet'])->whereNumber('id')->name('group');
+            Route::post('/groups', [ChatController::class, 'groupSave'])->name('group.save');
             // AI: შემოთავაზება და ბიბლიოთეკა
             Route::post('/m/{id}/suggestion', [ChatAiController::class, 'suggestion'])->whereNumber('id')->name('suggestion');
             Route::get('/lib', [ChatAiController::class, 'list'])->name('lib');
@@ -35,6 +39,7 @@ Route::middleware(['auth'])->group(function () {
             Route::post('/lib/learn', [ChatAiController::class, 'learn'])->name('lib.learn');
             Route::get('/lib/from/{id}', [ChatAiController::class, 'from'])->whereNumber('id')->name('lib.from');
             Route::post('/ai/settings', [ChatAiController::class, 'settings'])->name('ai.settings');
+            Route::post('/ai/key', [ChatAiController::class, 'key'])->middleware('throttle:10,1')->name('ai.key');
         });
         Route::get('/chat/library', [ChatAiController::class, 'page'])->name('chat.library');
     });

@@ -33,7 +33,7 @@ class ChatController extends Controller
 
     private function unitOrFail(ChatAccess $a, string $unit): string
     {
-        abort_unless(preg_match('/^s\d{1,9}$/', $unit) && $a->can($unit), 404, 'ჩატი ვერ მოიძებნა.');
+        abort_unless(preg_match('/^(s\d{1,9}|g\d{1,9}|all)$/', $unit) && $a->can($unit), 404, 'ჩატი ვერ მოიძებნა.');
         return $unit;
     }
 
@@ -93,13 +93,15 @@ class ChatController extends Controller
                 $text = $m->body !== null && $m->body !== '' ? Str::limit(preg_replace('/\s+/u', ' ', $m->body), 70) : ($n ? '📷 ფოტო' . ($n > 1 ? ' · ' . $n : '') : '');
                 $snippet = ($who ? $who . ': ' : '') . $text;
             }
-            $needs = $a->staff() && $m && $m->author_kind === 'human' && $m->author_role === 'employee'
+            $kind = ChatAccess::kind($id);
+            $needs = $kind === 'branch' && $a->staff() && $m && $m->author_kind === 'human' && $m->author_role === 'employee'
                 && $m->body !== null && trim($m->body) !== '' && strtotime($m->created_at) > time() - 3 * 86400;
             $out[] = [
                 'id' => $id,
                 'name' => $name,
-                'code' => preg_match('/^(N\d{3})\s*(.*)$/u', $name, $mm) ? $mm[1] : '',
-                'title' => preg_match('/^(N\d{3})\s*(.*)$/u', $name, $mm) ? trim($mm[2], " ,-") : $name,
+                'kind' => $kind,
+                'code' => $kind === 'all' ? '📣' : ($kind === 'group' ? '👥' : (preg_match('/^(N\d{3})\s*(.*)$/u', $name, $mm) ? $mm[1] : '')),
+                'title' => $kind === 'branch' && preg_match('/^(N\d{3})\s*(.*)$/u', $name, $mm) ? trim($mm[2], " ,-") : $name,
                 'last' => $snippet,
                 'at' => $m ? date('c', strtotime($m->created_at)) : null,
                 'lastId' => $m ? (int) $m->id : 0,
@@ -125,13 +127,22 @@ class ChatController extends Controller
         $rows = $q->orderByDesc('id')->limit(self::PAGE + 1)->get();
         $more = $rows->count() > self::PAGE;
         $rows = $rows->take(self::PAGE)->reverse()->values();
+        $kind = ChatAccess::kind($unit);
+        $mem = $a->members($unit);
+        $info = ['kind' => $kind, 'canWrite' => $a->canWrite($unit)];
+        if ($kind === 'group') {
+            $people = $a->people();
+            $info['names'] = array_values(array_filter(array_map(fn ($id) => (int) $id === (int) $a->user->id ? null : ($people[$id]['name'] ?? null), $mem)));
+            $g = DB::table('gm_chat_groups')->where('id', (int) substr($unit, 1))->first(['created_by']);
+            $info['canEdit'] = $a->staff() || ($g && (int) $g->created_by === (int) $a->user->id);
+        }
         return response()->json([
             'unit' => $unit,
             'more' => $more,
             'messages' => $this->present($a, $unit, $rows),
             'seen' => $this->seenBy($a, $unit),
-            'members' => count($a->members($unit)),
-        ])->header('Cache-Control', 'no-store');
+            'members' => count($mem),
+        ] + $info)->header('Cache-Control', 'no-store');
     }
 
     /** ახალი შეტყობინებები (გახსნილ ჩატში ყოველ რამდენიმე წამში) */
@@ -159,6 +170,7 @@ class ChatController extends Controller
     {
         $a = $this->access($request);
         $this->unitOrFail($a, $unit);
+        abort_unless($a->canWrite($unit), 403, 'ამ არხში მხოლოდ ადმინისტრაცია წერს.');
         $request->validate([
             'body' => ['nullable', 'string', 'max:2000'],
             'key' => ['nullable', 'string', 'max:40'],
@@ -203,7 +215,7 @@ class ChatController extends Controller
         $row = DB::table('gm_chat_messages')->where('id', $id)->first();
         // თანამშრომლის კითხვაზე AI ამზადებს შემოთავაზებას — პასუხის გაგზავნის შემდეგ, რომ გამგზავნი არ დაელოდოს
         // + ბიბლიოთეკა სწავლობს: ეს ტექსტი რომელიმე კითხვის პასუხია? (ადმინისაც და თანამშრომლისაც)
-        if ($body !== '') {
+        if ($body !== '' && ChatAccess::kind($unit) === 'branch') {   // ჯგუფები პირადია — AI არ კითხულობს
             $isEmp = $a->role === 'employee';
             app()->terminating(function () use ($id, $isEmp) {
                 try {
@@ -283,6 +295,71 @@ class ChatController extends Controller
             'Cache-Control' => 'private, max-age=31536000, immutable',
             'X-Content-Type-Options' => 'nosniff',
         ]);
+    }
+
+    // ------------------------------------------------------------ ჯგუფები
+
+    /** ვისი დამატება შეიძლება ჯგუფში (HR-ის შემადგენლობა) */
+    public function people(Request $request)
+    {
+        $a = $this->access($request);
+        abort_unless($a->staff(), 403, 'ჯგუფს ადმინისტრაცია ქმნის.');
+        $br = [];
+        foreach ($a->directory()['branches'] as $b) {
+            $br[$b['id']] = $b['name'];
+        }
+        $out = [];
+        foreach ($a->people() as $id => $p) {
+            $out[] = ['id' => $id, 'name' => $p['name'], 'role' => $p['role'], 'unit' => $br[$p['unit']] ?? ''];
+        }
+        usort($out, fn ($x, $y) => [$x['role'] === 'employee', $x['name']] <=> [$y['role'] === 'employee', $y['name']]);
+        return response()->json(['people' => $out, 'me' => (int) $a->user->id]);
+    }
+
+    public function groupGet(Request $request, int $id)
+    {
+        $a = $this->access($request);
+        abort_unless($a->can('g' . $id), 404);
+        $g = DB::table('gm_chat_groups')->where('id', $id)->first();
+        return response()->json(['id' => $id, 'name' => $g->name, 'members' => ChatAccess::groupMembers($id)]);
+    }
+
+    /** ჯგუფის შექმნა / სახელის და წევრების შეცვლა / არქივი (ქმნის ადმინისტრაცია; ცვლის ადმინი-წევრი ან შემქმნელი) */
+    public function groupSave(Request $request)
+    {
+        $a = $this->access($request);
+        abort_unless($a->staff(), 403, 'ჯგუფს ადმინისტრაცია ქმნის.');
+        $d = $request->validate([
+            'id' => ['nullable', 'integer'],
+            'name' => ['required', 'string', 'max:80'],
+            'members' => ['array', 'max:200'],
+            'members.*' => ['integer'],
+            'archive' => ['nullable', 'boolean'],
+        ], ['name.required' => 'ჯგუფს სახელი სჭირდება.']);
+        $me = (int) $a->user->id;
+        $valid = array_keys($a->people());
+        $members = array_values(array_unique(array_merge([$me], array_intersect(array_map('intval', $d['members'] ?? []), $valid))));
+        abort_if(count($members) < 2, 422, 'აირჩიე მინიმუმ ერთი წევრი.');
+        $id = DB::transaction(function () use ($d, $me, $members, $a) {
+            if (!empty($d['id'])) {
+                $id = (int) $d['id'];
+                abort_unless($a->can('g' . $id), 404, 'ჯგუფი ვერ მოიძებნა.');
+                DB::table('gm_chat_groups')->where('id', $id)->update(['name' => trim($d['name']), 'updated_at' => now(),
+                    'archived_at' => !empty($d['archive']) ? now() : null]);
+                $old = ChatAccess::groupMembers($id);
+                DB::table('gm_chat_group_members')->where('group_id', $id)->whereNotIn('user_id', $members)->delete();
+                foreach (array_diff($members, $old) as $u) {
+                    DB::table('gm_chat_group_members')->insert(['group_id' => $id, 'user_id' => $u, 'added_by' => $me, 'created_at' => now()]);
+                }
+            } else {
+                $id = DB::table('gm_chat_groups')->insertGetId(['name' => trim($d['name']), 'created_by' => $me, 'created_at' => now(), 'updated_at' => now()]);
+                foreach ($members as $u) {
+                    DB::table('gm_chat_group_members')->insert(['group_id' => $id, 'user_id' => $u, 'added_by' => $me, 'created_at' => now()]);
+                }
+            }
+            return $id;
+        });
+        return response()->json(['ok' => true, 'unit' => 'g' . $id]);
     }
 
     // ---------------------------------------------------------------------

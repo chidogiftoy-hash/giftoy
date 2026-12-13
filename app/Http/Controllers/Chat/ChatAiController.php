@@ -279,6 +279,44 @@ class ChatAiController extends Controller
             'confirm' => (int) ($st['confirm'] ?? 0) + (int) ($st['same'] ?? 0), 'skip' => (int) ($st['skip'] ?? 0)]);
     }
 
+    /**
+     * AI-ის გასაღები: მფლობელი თვითონ წერს ბიბლიოთეკის გვერდზე. ინახება სერვერზე (storage/app/gm-ai/key, მხოლოდ სერვერი კითხულობს)
+     * და აღარასოდეს ჩანს — არც გვერდზე, არც პასუხში. შენახვამდე მოწმდება ერთი პატარა მიმართვით.
+     */
+    public function key(Request $request)
+    {
+        $this->teacher($request);
+        if ($request->boolean('remove')) {
+            @unlink(AiAssistant::dir() . '/key');
+            return response()->json(['ok' => true, 'key' => AiAssistant::key() !== '']);
+        }
+        $key = trim((string) $request->input('key', ''));
+        abort_unless(preg_match('/^sk-ant-[A-Za-z0-9_\-]{20,200}$/', $key), 422, 'გასაღები ასე იწყება: sk-ant-… — შეამოწმე, მთლიანად ჩაკოპირდა თუ არა.');
+        $t0 = microtime(true);
+        try {
+            $res = \Illuminate\Support\Facades\Http::withHeaders(['x-api-key' => $key, 'anthropic-version' => '2023-06-01'])->timeout(20)->connectTimeout(8)->acceptJson()
+                ->post('https://api.anthropic.com/v1/messages', ['model' => AiAssistant::model(), 'max_tokens' => 5,
+                    'messages' => [['role' => 'user', 'content' => 'გამარჯობა']]]);
+        } catch (\Throwable $e) {
+            abort(422, 'Anthropic-თან კავშირი ვერ დამყარდა. სცადე ცოტა ხანში.');
+        }
+        if (!$res->successful()) {
+            $st = $res->status();
+            $msg = $st === 401 ? 'გასაღები არასწორია ან გაუქმებულია.' : ($st === 400 && str_contains((string) $res->body(), 'credit') ? 'გასაღები სწორია, მაგრამ ანგარიშზე თანხა არ არის (Billing → Buy credits).' : 'Anthropic-მა უარი თქვა (კოდი ' . $st . ').');
+            abort(422, $msg);
+        }
+        $j = $res->json() ?: [];
+        [$ri, $ro] = AiAssistant::RATES[AiAssistant::model()];
+        DB::table('gm_ai_usage')->insert(['purpose' => 'test', 'model' => AiAssistant::model(), 'input_tokens' => (int) ($j['usage']['input_tokens'] ?? 0),
+            'output_tokens' => (int) ($j['usage']['output_tokens'] ?? 0), 'cost_usd' => round(((int) ($j['usage']['input_tokens'] ?? 0) * $ri + (int) ($j['usage']['output_tokens'] ?? 0) * $ro) / 1e6, 6),
+            'ms' => (int) ((microtime(true) - $t0) * 1000), 'ok' => true, 'created_at' => now()]);
+        @mkdir(AiAssistant::dir(), 0770, true);
+        $f = AiAssistant::dir() . '/key';
+        file_put_contents($f, $key, LOCK_EX);
+        @chmod($f, 0600);
+        return response()->json(['ok' => true, 'key' => true]);
+    }
+
     public function settings(Request $request)
     {
         $this->teacher($request);

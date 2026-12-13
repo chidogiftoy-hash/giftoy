@@ -42,17 +42,52 @@ class ChatAccess
         return $this->dir ??= HrDirectory::cached();
     }
 
-    /** ხელმისაწვდომი ჩატები: [unitId => name] */
+    public const ALL = 'all';
+    public const ALL_NAME = 'ყველა თანამშრომელი';
+    private ?array $unitsCache = null;
+
+    /**
+     * ხელმისაწვდომი ჩატები: [unitId => name]
+     *  s{id} — ფილიალი (ადმინი/მენეჯერი ყველას ხედავს, თანამშრომელი — თავისას);
+     *  all   — ყველა თანამშრომლის საერთო არხი (წერს ადმინისტრაცია, ყველა კითხულობს და ✅ აჭერს);
+     *  g{id} — დახურული ჯგუფი (მხოლოდ წევრები).
+     */
     public function units(): array
     {
-        $all = [];
+        if ($this->unitsCache !== null) {
+            return $this->unitsCache;
+        }
+        $br = [];
         foreach ($this->directory()['branches'] as $b) {
-            $all[$b['id']] = $b['name'];
+            $br[$b['id']] = $b['name'];
         }
-        if ($this->staff()) {
-            return $all;
+        $out = $this->staff() ? $br : (isset($br[$this->unit]) ? [$this->unit => $br[$this->unit]] : []);
+        $out[self::ALL] = self::ALL_NAME;
+        if (\Illuminate\Support\Facades\Schema::hasTable('gm_chat_groups')) {
+            $gs = \Illuminate\Support\Facades\DB::table('gm_chat_groups as g')->join('gm_chat_group_members as m', 'm.group_id', '=', 'g.id')
+                ->where('m.user_id', (int) $this->user->id)->whereNull('g.archived_at')->get(['g.id', 'g.name']);
+            foreach ($gs as $g) {
+                $out['g' . $g->id] = $g->name;
+            }
         }
-        return isset($all[$this->unit]) ? [$this->unit => $all[$this->unit]] : [];
+        return $this->unitsCache = $out;
+    }
+
+    public static function kind(string $unit): string
+    {
+        return $unit === self::ALL ? 'all' : ($unit[0] === 'g' ? 'group' : 'branch');
+    }
+
+    /** ვის შეუძლია წერა: საერთო არხში — მხოლოდ ადმინისტრაცია */
+    public function canWrite(string $unit): bool
+    {
+        return $this->can($unit) && ($unit !== self::ALL || $this->staff());
+    }
+
+    /** ჯგუფის წევრები (users.id) */
+    public static function groupMembers(int $groupId): array
+    {
+        return \Illuminate\Support\Facades\DB::table('gm_chat_group_members')->where('group_id', $groupId)->pluck('user_id')->map(fn ($x) => (int) $x)->all();
     }
 
     public function can(string $unit): bool
@@ -74,9 +109,15 @@ class ChatAccess
         return $out;
     }
 
-    /** ჩატის წევრები (ამ ფილიალის თანამშრომლები) */
+    /** ჩატის წევრები (ფილიალი: იქაური თანამშრომლები; ჯგუფი: წევრები; საერთო არხი: ყველა) */
     public function members(string $unit): array
     {
+        if ($unit === self::ALL) {
+            return array_keys($this->people());
+        }
+        if (self::kind($unit) === 'group') {
+            return self::groupMembers((int) substr($unit, 1));
+        }
         return array_keys(array_filter($this->people(), fn ($p) => $p['unit'] === $unit && $p['role'] === 'employee'));
     }
 

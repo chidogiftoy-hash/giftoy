@@ -17,6 +17,7 @@
     <header class="gc-lhead">
       <a class="gc-ib" href="{{ $boot['back'] }}" aria-label="უკან, HR-ში">‹</a>
       <h1>ჩატები</h1>
+      @if($boot['staff'])<button type="button" class="gc-ib" id="gcNew" title="ახალი ჯგუფი" aria-label="ახალი დახურული ჯგუფი">＋</button>@endif
       @if(!empty($boot['lib']))<a class="gc-ib" id="gcLib" href="{{ $boot['lib'] }}" title="AI ბიბლიოთეკა" aria-label="AI ბიბლიოთეკა">📚<span class="gc-libn" hidden></span></a>@endif
     </header>
     <div class="gc-search"><label class="gc-sr" for="gcQ">ძებნა</label><span aria-hidden="true">⌕</span><input id="gcQ" type="search" placeholder="ფილიალის ძებნა" autocomplete="off"></div>
@@ -28,12 +29,14 @@
       <button type="button" class="gc-ib" id="gcBack" aria-label="ჩატების სიაში დაბრუნება">‹</button>
       <span class="gc-code" id="gcCode"></span>
       <div class="gc-tt"><h2 id="gcTitle"></h2><div class="gc-sub" id="gcSub"></div></div>
+      <button type="button" class="gc-ib" id="gcEdit" hidden aria-label="ჯგუფის წევრები და სახელი">⚙</button>
     </header>
     <div class="gc-scroll" id="gcScroll" tabindex="-1">
       <div class="gc-older" id="gcOlder" hidden><button type="button">ძველი შეტყობინებები</button></div>
       <div class="gc-msgs" id="gcMsgs" role="log" aria-live="polite" aria-relevant="additions"></div>
     </div>
     <button type="button" class="gc-down" id="gcDown" hidden aria-label="ბოლო შეტყობინებებზე ჩასვლა">↓ <span></span></button>
+    <div class="gc-note" id="gcNote" hidden>📣 ამ არხში წერს მხოლოდ ადმინისტრაცია. წაიკითხე — დააჭირე შეტყობინებას და აირჩიე ✅</div>
     <form class="gc-compose" id="gcForm" autocomplete="off">
       <div class="gc-chips" id="gcChips"></div>
       <div class="gc-att" id="gcAtt" hidden></div>
@@ -46,6 +49,17 @@
     </form>
   </section>
   <div class="gc-pick" id="gcPick" aria-hidden="true"></div>
+</div>
+<div class="gc-sheet" id="gcGroup" hidden role="dialog" aria-modal="true" aria-labelledby="gcGroupT">
+  <form class="gc-gform" id="gcGForm" autocomplete="off">
+    <div class="gc-gh"><h2 id="gcGroupT">ახალი ჯგუფი</h2><button type="button" class="gc-ib" data-gclose aria-label="დახურვა">×</button></div>
+    <label class="gc-glbl" for="gcGName">ჯგუფის სახელი</label>
+    <input id="gcGName" maxlength="80" required placeholder="მაგ.: ქობულეთის მენეჯერები">
+    <label class="gc-glbl" for="gcGQ">წევრები <span id="gcGCnt"></span></label>
+    <input id="gcGQ" type="search" placeholder="სახელით ან ფილიალით ძებნა">
+    <div class="gc-glist" id="gcGList" role="group" aria-label="წევრები"></div>
+    <div class="gc-ga"><button type="submit" class="pri">შენახვა</button><button type="button" data-gclose>გაუქმება</button><button type="button" class="del" id="gcGArch" hidden>ჯგუფის დახურვა</button></div>
+  </form>
 </div>
 <div class="gc-viewer" id="gcViewer" hidden role="dialog" aria-modal="true" aria-label="ფოტო">
   <img alt="">
