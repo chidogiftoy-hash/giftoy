@@ -81,8 +81,8 @@
     }).catch(function (e) { if (e.message !== 'auth') $('gcRows').innerHTML = '<div class="gc-empty">სია ვერ ჩაიტვირთა. შეამოწმე ინტერნეტი.</div>'; });
   }
   function paintSeg() {
-    var seg = $('gcSeg');
-    if (!B.staff) { seg.innerHTML = ''; return; }
+    // 2026-12-13: ფილტრის ღილაკები აღარ არის — ერთი სია: წაუკითხავი → პასუხი სჭირდება → დანარჩენი
+    var seg = $('gcSeg'); seg.innerHTML = ''; seg.hidden = true; S.filter = 'all'; return;
     var needs = S.units.filter(function (u) { return u.needs; }).length;
     if (!needs && S.filter === 'needs') S.filter = 'all';
     var opts = [['needs', 'პასუხი სჭირდება · ' + needs], ['all', 'ყველა'], ['unread', 'წაუკითხავი']];
@@ -90,18 +90,23 @@
   }
   function paintList() {
     var q = S.q.toLowerCase();
-    var rows = S.units.filter(function (u) {
-      if (q && (u.name + ' ' + u.code).toLowerCase().indexOf(q) < 0) return false;
-      if (S.filter === 'needs') return u.needs;
-      if (S.filter === 'unread') return u.unread > 0;
-      return true;
-    });
+    var grp = function (u) { return u.unread > 0 ? 0 : (u.needs || u.sg > 0) ? 1 : 2; };
+    var rows = S.units.filter(function (u) { return !q || (u.name + ' ' + u.code).toLowerCase().indexOf(q) >= 0; })
+      .sort(function (a, b) { return grp(a) - grp(b) || (b.lastId || 0) - (a.lastId || 0); });
+    var LBL = ['წაუკითხავი', 'პასუხი სჭირდება', 'დანარჩენი'], prevG = -1;
     $('gcRows').innerHTML = rows.length ? rows.map(function (u) {
+      var g = grp(u), head = '';
+      if (B.staff && g !== prevG) { head = '<div class="gc-sec">' + LBL[g] + '</div>'; prevG = g; }
+      return head + rowHtml(u);
+    }).join('') : '<div class="gc-empty">ჩატი ვერ მოიძებნა</div>';
+  }
+  function rowHtml(u) {
+    {
       var cnt = (u.sg ? '<span class="gc-flag ai">🤖 ' + u.sg + '</span>' : '') + (u.unread ? '<span class="gc-cnt' + (u.needs ? ' q' : '') + '">' + u.unread + '</span>' : (u.needs && !u.sg ? '<span class="gc-flag">პასუხი</span>' : ''));
       return '<button type="button" class="gc-row' + (u.unread ? ' un' : '') + '" data-u="' + esc(u.id) + '"' + (S.unit === u.id ? ' aria-current="true"' : '') + '>' +
         '<span class="gc-code">' + esc(u.code || (u.title || u.name || '—').slice(0, 2)) + '</span><span style="min-width:0"><span class="nm" style="display:block">' + esc(u.title || u.name) + '</span><span class="lm" style="display:block">' + esc(u.last || 'შეტყობინება ჯერ არ არის') + '</span></span>' +
         '<span class="rt">' + esc(when(u.at)) + cnt + '</span></button>';
-    }).join('') : '<div class="gc-empty">' + (S.filter === 'needs' ? 'ყველა კითხვას პასუხი აქვს ✓' : 'ჩატი ვერ მოიძებნა') + '</div>';
+    }
   }
 
   // ---------------- thread ----------------

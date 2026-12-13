@@ -96,7 +96,8 @@ class ChatController extends Controller
             }
             $kind = ChatAccess::kind($id);
             $needs = $kind === 'branch' && $a->staff() && $m && $m->author_kind === 'human' && $m->author_role === 'employee'
-                && $m->body !== null && trim($m->body) !== '' && strtotime($m->created_at) > time() - 3 * 86400;
+                && $m->body !== null && trim($m->body) !== '' && strtotime($m->created_at) > time() - 3 * 86400
+                && self::wantsAnswer((string) $m->body);
             $out[] = [
                 'id' => $id,
                 'name' => $name,
@@ -315,6 +316,23 @@ class ChatController extends Controller
             'Cache-Control' => 'private, max-age=31536000, immutable',
             'X-Content-Type-Options' => 'nosniff',
         ]);
+    }
+
+    /**
+     * „პასუხი სჭირდება“: კითხვა ან თხოვნა. „მოვედი“, „წავედი“, „ვკეტავ 2 წუთით“, „მადლობა“ — არა.
+     */
+    public static function wantsAnswer(string $t): bool
+    {
+        if (\App\Services\Chat\AiLearner::isQuestion($t)) {
+            return true;
+        }
+        $p = ' ' . \App\Services\Chat\AiLibrary::norm($t) . ' ';
+        foreach (['გთხოვ', 'დამირეკ', 'მომწერ', 'მჭირდება', 'გვჭირდება', 'გამიგზავნ', 'გამოგვიგზავნ', 'მოგვიტან', 'შეგიძლია', 'მინდა', 'პრობლემ', 'ვერ ', 'არ მუშაობს', 'გაფუჭ', 'დაგვეხმარ', 'მიშველ'] as $w) {
+            if (str_contains($p, ' ' . $w) || str_contains($p, $w)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     // ------------------------------------------------------------ ჯგუფები
