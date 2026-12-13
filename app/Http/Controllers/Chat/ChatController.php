@@ -18,11 +18,47 @@ class ChatController extends Controller
 {
     private const PAGE = 30;
     private const VISIBLE = ['sent', 'handed'];
+    /** საკუთარი შეტყობინების შესწორება/წაშლა — ამდენი საათის განმავლობაში (მფლობელს — ყოველთვის) */
+    public const EDIT_HOURS = 24;
 
     /** ადმინები ჩატში AI-ის შემოთავაზებებსაც ხედავენ, თანამშრომელი — არა */
     private function vis(ChatAccess $a): array
     {
         return $a->staff() ? array_merge(self::VISIBLE, ['suggested']) : self::VISIBLE;
+    }
+
+    /** ჩატის ფანჯარაში: ხილული შეტყობინებები + წაშლილის ადგილას ნიშანი „შეტყობინება წაიშალა“ */
+    private function threadVis(ChatAccess $a): array
+    {
+        return array_merge($this->vis($a), ['deleted']);
+    }
+
+    private function fresh(object $m): bool
+    {
+        return strtotime((string) $m->created_at) >= time() - self::EDIT_HOURS * 3600;
+    }
+
+    /** ტექსტის შესწორება: მხოლოდ საკუთარი, გაგზავნილი, ტექსტიანი შეტყობინება */
+    private function canEdit(ChatAccess $a, object $m): bool
+    {
+        return $m->author_kind === 'human' && $m->status === 'sent' && (int) $m->author_id === (int) $a->user->id
+            && trim((string) $m->body) !== '' && ($a->owner() || $this->fresh($m));
+    }
+
+    /** წაშლა: საკუთარი (24 სთ), AI-ის პასუხი, რომელიც თვითონ გააგზავნა, ან მფლობელი — ნებისმიერი */
+    private function canDelete(ChatAccess $a, object $m): bool
+    {
+        if (!in_array($m->status, self::VISIBLE, true)) {
+            return false;
+        }
+        if ($a->owner()) {
+            return true;
+        }
+        $me = (int) $a->user->id;
+        if ($m->author_kind === 'human') {
+            return (int) $m->author_id === $me && $this->fresh($m);
+        }
+        return $m->author_kind === 'ai' && (int) $m->handled_by === $me && $this->fresh($m);
     }
 
     private function access(Request $request): ChatAccess
@@ -136,7 +172,7 @@ class ChatController extends Controller
         $a = $this->access($request);
         $this->unitOrFail($a, $unit);
         $pulse = ChatPulse::read();
-        $q = DB::table('gm_chat_messages')->where('unit', $unit)->whereIn('status', $this->vis($a));
+        $q = DB::table('gm_chat_messages')->where('unit', $unit)->whereIn('status', $this->threadVis($a));
         if ($before = (int) $request->query('before', 0)) {
             $q->where('id', '<', $before);
         }
@@ -174,18 +210,29 @@ class ChatController extends Controller
         $this->unitOrFail($a, $unit);
         $pulse = ChatPulse::read();
         $after = (int) $request->query('after', 0);
-        $rows = DB::table('gm_chat_messages')->where('unit', $unit)->whereIn('status', $this->vis($a))
+        $rows = DB::table('gm_chat_messages')->where('unit', $unit)->whereIn('status', $this->threadVis($a))
             ->where('id', '>', $after)->orderBy('id')->limit(100)->get();
         $more = $rows->count() >= 100;   // კიდევ არის — ბრაუზერი მაშინვე ითხოვს შემდეგ ნაწილს
         // 2026-12-14: ორი ერთდროული გაგზავნისას პატარა ნომრიანი შეტყობინება შეიძლება გვიან ჩაიწეროს (ტრანზაქცია) და
         // „ჩემს ბოლოზე დიდი ნომერი“ მას ვეღარასდროს იპოვიდა. ამიტომ ბოლო 40 წამში დაწერილ, ჩემს ბოლოზე პატარა ნომრებსაც
         // ვაბრუნებთ (ცალკე, მაქს. 40 ცალი) — ბრაუზერი უკვე ნანახს თვითონ გამოტოვებს.
         if ($after > 0) {
-            $late = DB::table('gm_chat_messages')->where('unit', $unit)->whereIn('status', $this->vis($a))
+            $late = DB::table('gm_chat_messages')->where('unit', $unit)->whereIn('status', $this->threadVis($a))
                 ->where('id', '<=', $after)->where('id', '>', max(0, $after - 400))->where('created_at', '>=', now()->subSeconds(40))
                 ->orderByDesc('id')->limit(40)->get();
             if ($late->count()) {
                 $rows = $late->reverse()->values()->concat($rows);
+            }
+        }
+        // ბოლო 2 დღეში შესწორებული ან წაშლილი (უკვე ჩატვირთულთაგან) — ეკრანზე რომ განახლდეს
+        $mod = collect();
+        if ($after > 0) {
+            try {
+                $mod = DB::table('gm_chat_messages')->where('unit', $unit)->where('id', '<=', $after)->where('updated_at', '>=', now()->subDays(2))
+                    ->whereIn('status', $this->threadVis($a))
+                    ->where(function ($w) { $w->whereNotNull('edited_at')->orWhere('status', 'deleted'); })->orderBy('id')->limit(200)->get();
+            } catch (\Throwable $e) {
+                $mod = collect();   // სვეტები ჯერ არ დამატებულა (ატვირთვის წამები) — ჩატი ჩვეულებრივად აგრძელებს
             }
         }
         // სხვა ადმინმა რომ გააგზავნოს/უარყოს შემოთავაზება — ეკრანიდან ქრება
@@ -198,6 +245,7 @@ class ChatController extends Controller
             'rx' => $this->reactions($a, $recent->all()),
             'seen' => $this->seenBy($a, $unit),
             'gone' => $gone,
+            'mod' => $this->present($a, $unit, $mod),
             'pulse' => $pulse,
             'more' => $more,
         ])->header('Cache-Control', 'no-store');
@@ -211,6 +259,7 @@ class ChatController extends Controller
         $request->validate([
             'body' => ['nullable', 'string', 'max:2000'],
             'key' => ['nullable', 'string', 'max:40'],
+            'reply_to' => ['nullable', 'integer'],
             'photos' => ['nullable', 'array', 'max:6'],
             'photos.*' => ['file', 'max:' . (int) (ChatPhotos::MAX_BYTES / 1024)],
         ], [
@@ -254,6 +303,11 @@ class ChatController extends Controller
                 return response()->json(['ok' => true, 'message' => $this->present($a, $unit, collect([$dup]))[0] ?? null]);
             }
         }
+        // ციტატით პასუხი: მხოლოდ იმავე ჩატის ხილულ შეტყობინებაზე
+        $replyTo = (int) $request->input('reply_to', 0) ?: null;
+        if ($replyTo && !DB::table('gm_chat_messages')->where('id', $replyTo)->where('unit', $unit)->whereIn('status', self::VISIBLE)->exists()) {
+            $replyTo = null;
+        }
         $stored = [];
         foreach ($files as $f) {
             $p = ChatPhotos::storeBytes((string) @file_get_contents($f->getRealPath()));
@@ -265,12 +319,12 @@ class ChatController extends Controller
         // ერთ ტრანზაქციაში: თავად შეტყობინება, ფოტოები და — „ყველა ობიექტზე“ გაგზავნისას — ასლი ყველა ფილიალის ჩატში
         // მფლობელის სახელით (ფოტოები იგივე ფაილებია). ან ყველაფერი ჩაიწერება, ან არაფერი.
         try {
-        $id = DB::transaction(function () use ($unit, $me, $a, $body, $key, $stored) {
+        $id = DB::transaction(function () use ($unit, $me, $a, $body, $key, $stored, $replyTo) {
             $now = now();
             $id = DB::table('gm_chat_messages')->insertGetId([
                 'unit' => $unit, 'author_id' => $me, 'author_kind' => 'human', 'author_role' => $a->role,
                 'body' => $body !== '' ? $body : null, 'status' => 'sent', 'client_key' => $key !== '' ? $key : null,
-                'created_at' => $now, 'updated_at' => $now,
+                'reply_to' => $replyTo, 'created_at' => $now, 'updated_at' => $now,
             ]);
             foreach ($stored as $i => $p) {
                 DB::table('gm_chat_photos')->insert($p + ['message_id' => $id, 'pos' => $i, 'created_at' => $now]);
@@ -317,6 +371,67 @@ class ChatController extends Controller
             });
         }
         return response()->json(['ok' => true, 'message' => $this->present($a, $unit, collect([$row]))[0]]);
+    }
+
+    /** „ყველა ობიექტზე“ გაგზავნილის ასლები ფილიალების ჩატებში */
+    private function copiesOf(object $m)
+    {
+        // შედარება ჰარების გარეშე: ბაზამ JSON სვეტი სხვა ფორმით რომ შეინახოს ({"broadcast": 5}), მაინც იპოვის
+        return DB::table('gm_chat_messages')->where('source_ref', 'like', '%broadcast%')
+            ->whereRaw("replace(source_ref, ' ', '') = ?", [json_encode(['broadcast' => (int) $m->id])]);
+    }
+
+    /** საკუთარი შეტყობინების ტექსტის შესწორება. „ყველა ობიექტზე“ დაწერილი სწორდება ყველა ობიექტის ჩატში. */
+    public function edit(Request $request, int $id)
+    {
+        $a = $this->access($request);
+        $m = DB::table('gm_chat_messages')->where('id', $id)->first();
+        abort_unless($m && $a->can($m->unit), 404);
+        abort_unless($this->canEdit($a, $m), 403, 'ამ შეტყობინების შესწორება აღარ შეიძლება.');
+        $request->validate(['body' => ['required', 'string', 'max:2000']], ['body.required' => 'ტექსტი ცარიელია. წასაშლელად აირჩიე „წაშლა“.', 'body.max' => 'შეტყობინება მაქსიმუმ 2000 სიმბოლოა.']);
+        $body = trim((string) $request->input('body'));
+        abort_if($body === '', 422, 'ტექსტი ცარიელია. წასაშლელად აირჩიე „წაშლა“.');
+        if ($body !== (string) $m->body) {
+            DB::transaction(function () use ($m, $id, $body) {
+                $now = now();
+                $set = ['body' => $body, 'edited_at' => $now, 'updated_at' => $now];
+                $ids = [$id];
+                if ($m->unit === ChatAccess::ALL) {
+                    $ids = array_merge($ids, $this->copiesOf($m)->where('status', 'sent')->pluck('id')->all());
+                }
+                // პირველი შესწორებისას ორიგინალი ინახება (ისტორიისთვის)
+                DB::table('gm_chat_messages')->whereIn('id', $ids)->whereNull('orig_body')->update(['orig_body' => DB::raw('body')]);
+                DB::table('gm_chat_messages')->whereIn('id', $ids)->update($set);
+            });
+            ChatPulse::bump();
+        }
+        $row = DB::table('gm_chat_messages')->where('id', $id)->first();
+        return response()->json(['ok' => true, 'message' => $this->present($a, $m->unit, collect([$row]))[0]]);
+    }
+
+    /** წაშლა (რბილი): ჩატში რჩება ნიშანი „შეტყობინება წაიშალა“. „ყველა ობიექტზე“ დაწერილი იშლება ყველა ობიექტის ჩატიდან. */
+    public function remove(Request $request, int $id)
+    {
+        $a = $this->access($request);
+        $m = DB::table('gm_chat_messages')->where('id', $id)->first();
+        abort_unless($m && $a->can($m->unit), 404);
+        abort_unless($this->canDelete($a, $m), 403, 'ამ შეტყობინების წაშლა არ შეიძლება.');
+        $me = (int) $a->user->id;
+        DB::transaction(function () use ($m, $id, $me) {
+            $now = now();
+            $ids = [$id];
+            if ($m->unit === ChatAccess::ALL) {
+                $ids = array_merge($ids, $this->copiesOf($m)->whereIn('status', self::VISIBLE)->pluck('id')->all());
+            }
+            DB::table('gm_chat_messages')->whereIn('id', $ids)->whereIn('status', self::VISIBLE)
+                ->update(['status' => 'deleted', 'deleted_at' => $now, 'deleted_by' => $me, 'updated_at' => $now]);
+            // წაშლილ კითხვაზე მომზადებული AI-ის შემოთავაზება აღარ არის საჭირო
+            DB::table('gm_chat_messages')->whereIn('reply_to', $ids)->where('author_kind', 'ai')->where('status', 'suggested')
+                ->update(['status' => 'dismissed', 'handled_by' => $me, 'updated_at' => $now]);
+        });
+        ChatPulse::bump();
+        $row = DB::table('gm_chat_messages')->where('id', $id)->first();
+        return response()->json(['ok' => true, 'message' => $this->present($a, $m->unit, collect([$row]))[0]]);
     }
 
     public function react(Request $request, int $id)
@@ -533,8 +648,38 @@ class ChatController extends Controller
             $rq = $rows->where('author_kind', 'ai')->where('status', 'suggested')->pluck('reply_to')->filter()->all();
             $qs = $rq ? DB::table('gm_chat_messages')->whereIn('id', $rq)->pluck('body', 'id')->all() : [];
         }
+        // ციტატა: რომელ შეტყობინებაზეა პასუხი (ადამიანის პასუხი ან AI-ის გაგზავნილი პასუხი კითხვაზე) — მხოლოდ იმავე ჩატიდან
+        $quotes = [];
+        $qIds = $rows->filter(fn ($m) => $m->reply_to && $m->status !== 'suggested' && $m->status !== 'deleted')->pluck('reply_to')->unique()->all();
+        if ($qIds) {
+            $qPics = DB::table('gm_chat_photos')->whereIn('message_id', $qIds)->distinct()->pluck('message_id')->flip();
+            foreach (DB::table('gm_chat_messages')->whereIn('id', $qIds)->where('unit', $unit)->get() as $qm) {
+                $gone = !in_array($qm->status, self::VISIBLE, true);
+                $quotes[(int) $qm->id] = [
+                    'id' => (int) $qm->id,
+                    'n' => $qm->author_kind === 'ai' ? $a->authorName((int) $qm->on_behalf_id, 'admin') : $a->authorName($qm->author_id ? (int) $qm->author_id : null, $qm->author_role),
+                    'b' => $gone ? null : (($t = trim(preg_replace('/\s+/u', ' ', (string) $qm->body))) !== '' ? mb_substr($t, 0, 140) : null),
+                    'pic' => !$gone && isset($qPics[$qm->id]),
+                    'gone' => $gone,
+                ];
+            }
+        }
         $out = [];
         foreach ($rows as $m) {
+            if ($m->status === 'deleted') {
+                // წაშლილი: ტექსტი და ფოტოები აღარ იგზავნება ბრაუზერში
+                $out[] = [
+                    'id' => (int) $m->id,
+                    'a' => $m->author_id ? (int) $m->author_id : null,
+                    'n' => $m->author_kind === 'ai' ? $a->authorName((int) $m->on_behalf_id, 'admin') : $a->authorName($m->author_id ? (int) $m->author_id : null, $m->author_role),
+                    'r' => $m->author_role, 'k' => $m->author_kind, 'b' => null,
+                    't' => date('c', strtotime($m->created_at)), 'st' => 'deleted',
+                    'mine' => (int) $m->author_id === $me && $m->author_kind === 'human',
+                    'pics' => [], 'rx' => null, 'ai' => null, 'rt' => null, 'bc' => false,
+                    'del' => ($m->deleted_by ?? null) && (int) $m->deleted_by !== (int) $m->author_id ? 'admin' : 'self',
+                ];
+                continue;
+            }
             $ai = null;
             if ($m->author_kind === 'ai' && $a->staff()) {
                 $meta = (array) json_decode((string) $m->ai_meta, true);
@@ -566,6 +711,9 @@ class ChatController extends Controller
                 'ai' => $ai,
                 'rt' => $m->reply_to ? (int) $m->reply_to : null,
                 'bc' => $m->author_kind === 'human' && $m->source_ref && str_contains((string) $m->source_ref, 'broadcast'),
+                'q' => $m->reply_to && $m->status !== 'suggested' ? ($quotes[(int) $m->reply_to] ?? null) : null,
+                'ed' => !empty($m->edited_at),
+                'can' => ['e' => $this->canEdit($a, $m), 'd' => $this->canDelete($a, $m)],
             ];
         }
         return $out;

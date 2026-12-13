@@ -39,6 +39,7 @@
     <button type="button" class="gc-down" id="gcDown" hidden aria-label="ბოლო შეტყობინებებზე ჩასვლა">↓ <span></span></button>
     <div class="gc-note" id="gcNote" hidden>📣 აქ წერს მხოლოდ მფლობელი — დაწერილი ყველა ობიექტის ჩატში მიდის</div>
     <form class="gc-compose" id="gcForm" autocomplete="off">
+      <div class="gc-ctx" id="gcCtx" hidden><span class="ci" aria-hidden="true"></span><div class="ct"><b></b><span></span></div><button type="button" class="gc-ib" id="gcCtxX" aria-label="გაუქმება">×</button></div>
       <div class="gc-chips" id="gcChips"></div>
       <div class="gc-att" id="gcAtt" hidden></div>
       <div class="gc-crow">

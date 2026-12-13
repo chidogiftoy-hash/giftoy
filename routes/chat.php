@@ -25,6 +25,8 @@ Route::middleware(['auth'])->group(function () {
             Route::get('/u/{unit}/poll', [ChatController::class, 'poll'])->name('poll');
             Route::post('/u/{unit}/read', [ChatController::class, 'read'])->name('read');
             Route::post('/m/{id}/react', [ChatController::class, 'react'])->whereNumber('id')->name('react');
+            Route::post('/m/{id}/edit', [ChatController::class, 'edit'])->whereNumber('id')->name('edit');
+            Route::post('/m/{id}/delete', [ChatController::class, 'remove'])->whereNumber('id')->name('delete');
             // დახურული ჯგუფები
             Route::get('/people', [ChatController::class, 'people'])->name('people');
             Route::get('/groups/{id}', [ChatController::class, 'groupGet'])->whereNumber('id')->name('group');

@@ -141,3 +141,31 @@ a{color:inherit}
 .gc-arch .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700}
 .gc-arch button{min-height:40px;padding:0 14px;border:1px solid #d9d3ea;border-radius:10px;background:#fff;color:#4b3aa8;font-weight:800;font-size:14px;cursor:pointer}
 .gc-arch button:disabled{opacity:.5}
+/* 2026-12-13: შეტყობინების მენიუ (პასუხი, შესწორება, კოპირება, წაშლა), ციტატა, წაშლილის ნიშანი */
+.gc-pick.on{flex-direction:column;gap:0;border-radius:20px;padding:8px;min-width:172px}
+.gc-pick .rxrow{display:flex;gap:6px}
+.gc-pick .acts{display:flex;flex-direction:column;margin-top:8px;padding-top:6px;border-top:1px solid #efeaf6}
+.gc-pick .act{width:100%;height:44px;border-radius:12px;background:none;font-size:15px;font-weight:700;color:#14121f;text-align:left;padding:0 10px;display:flex;align-items:center;gap:10px;font-family:inherit}
+.gc-pick .act i{font-style:normal;width:22px;text-align:center;font-size:17px}
+.gc-pick .act:hover,.gc-pick .act:focus-visible{background:#f4f0fb}
+.gc-pick .act.del{color:#b71c1c}
+.gc-q{display:flex;flex-direction:column;gap:1px;max-width:100%;text-align:left;border:0;border-left:3px solid #6d4fd1;background:#f1ecff;border-radius:10px;padding:6px 10px;cursor:pointer;font-family:inherit;color:#14121f;min-height:40px;justify-content:center}
+.gc-q b{font-size:12px;color:#5a3fc0;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.gc-q span{font-size:13px;color:#4b4366;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.gc-m.me .gc-q{align-self:flex-end}
+.gc-del{padding:7px 12px;border-radius:16px;border:1px dashed #d9d2e8;color:#6f6987;font-size:13.5px;font-style:italic;background:transparent}
+.gc-meta[data-mm]{cursor:pointer}
+.gc-m.flash .gc-b,.gc-m.flash .gc-pics,.gc-m.flash .gc-del{animation:gcFlash 1.6s ease-out}
+@keyframes gcFlash{0%,35%{box-shadow:0 0 0 4px rgba(245,177,45,.75)}100%{box-shadow:0 0 0 4px rgba(245,177,45,0)}}
+@media (prefers-reduced-motion:reduce){.gc-m.flash .gc-b,.gc-m.flash .gc-pics,.gc-m.flash .gc-del{animation:none;outline:3px solid #f5b12d}}
+.gc-ctx{display:flex;align-items:center;gap:10px;margin-bottom:8px;padding:6px 6px 6px 10px;border-left:3px solid #6d4fd1;background:#f7f4fd;border-radius:10px}
+.gc-ctx[hidden]{display:none}
+.gc-ctx .ci{font-size:17px;color:#5a3fc0;width:20px;text-align:center}
+.gc-ctx .ct{flex:1;min-width:0;display:flex;flex-direction:column}
+.gc-ctx .ct b{font-size:12.5px;color:#5a3fc0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gc-ctx .ct span{font-size:13px;color:#4b4366;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gc-ctx .gc-ib{flex:none;width:40px;height:40px;min-width:40px;font-size:20px}
+.gc-compose.editing .gc-ctx{border-left-color:#b45309;background:#fff7ea}
+.gc-compose.editing .gc-ctx .ci,.gc-compose.editing .gc-ctx .ct b{color:#8f4b00}
+.gc-pic img{-webkit-touch-callout:none}
+@media (hover:none){.gc-msgs{-webkit-user-select:none;user-select:none}.gc-sg-t,.gc-sg-b{-webkit-user-select:text;user-select:text}}
