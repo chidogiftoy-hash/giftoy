@@ -59,3 +59,7 @@
 @media (max-width:520px){.gl-cmp{grid-template-columns:1fr}}
 .gl-learn{min-height:44px;border-radius:12px;border:1px solid #cfe7d6;background:#f6fbf7;color:#1f4d2a;font-weight:800;padding:0 12px;cursor:pointer;font-size:14px}
 .gl-learn:disabled{opacity:.6}
+.gl-fix{margin-top:8px;background:#f6fbf7;border:1.5px solid #bfe3c9;border-radius:12px;padding:8px 10px;white-space:pre-wrap;line-height:1.45;font-size:14.5px}
+.gl-fix b{display:block;font-size:12px;color:#1f6b2a;margin-bottom:4px}
+.gl-raw{margin-top:6px;font-size:13px;color:#6f6987;white-space:pre-wrap}.gl-raw summary{cursor:pointer;font-weight:700;min-height:32px;display:flex;align-items:center}
+.gl-note{margin-top:6px;font-size:12.5px;color:#8f4b00;background:#fff3e0;border-radius:8px;padding:4px 8px;display:inline-block}

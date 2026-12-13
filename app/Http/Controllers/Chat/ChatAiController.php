@@ -108,6 +108,17 @@ class ChatAiController extends Controller
         $names = DB::table('users')->whereIn('id', $rows->pluck('created_by')->merge($rows->pluck('updated_by'))->filter()->unique())->get(['id', 'name', 'surname'])
             ->mapWithKeys(fn ($u) => [$u->id => trim($u->name . ' ' . $u->surname)]);
         $key = AiAssistant::key() !== '';
+        // გასაღების არსებობისას დასადასტურებლებს AI ასწორებს (პასუხის გაგზავნის შემდეგ, რომ გვერდი არ დააყოვნოს)
+        $toPolish = $key && AiAssistant::enabled() ? $rows->where('status', 'pending')->where('polished', false)->count() : 0;
+        if ($toPolish) {
+            app()->terminating(function () {
+                try {
+                    AiLearner::polishPending(15);
+                } catch (\Throwable $e) {
+                    report($e);
+                }
+            });
+        }
         $units = [];
         foreach (HrDirectory::cached()['branches'] as $b) {
             $units[$b['id']] = $b['name'];
@@ -129,11 +140,14 @@ class ChatAiController extends Controller
                 'by' => $names[$r->updated_by ?: $r->created_by] ?? null, 'at' => date('c', strtotime($r->updated_at)),
                 'src' => $r->source_message_id ? (int) $r->source_message_id : null,
                 'origin' => $r->origin, 'seen' => (int) $r->seen,
+                'raw' => $r->raw_answer !== null && AiLibrary::norm((string) $r->raw_answer) !== AiLibrary::norm((string) $r->answer) ? $r->raw_answer : null,
+                'note' => $r->ai_note, 'polished' => (bool) $r->polished,
                 'unit' => $r->unit ? ($units[$r->unit] ?? $r->unit) : null,
                 'qby' => $r->source_question_id ? ($qa[$r->source_question_id] ?? null) : null,
                 'conflict' => $r->conflict_with && isset($byId[$r->conflict_with]) ? ['id' => (int) $r->conflict_with, 'title' => $byId[$r->conflict_with]->title, 'answer' => $byId[$r->conflict_with]->answer] : null,
             ])->values(),
             'pending' => $rows->where('status', 'pending')->count(),
+            'polishing' => $toPolish,
             'ai' => [
                 'enabled' => AiAssistant::enabled(), 'key' => $key, 'model' => AiAssistant::model(), 'models' => array_keys(AiAssistant::RATES),
                 'month' => round(AiAssistant::monthSpend(), 4),
@@ -225,7 +239,7 @@ class ChatAiController extends Controller
     {
         $a = $this->teacher($request);
         $act = (string) $request->input('action');
-        abort_unless(in_array($act, ['approve', 'reject', 'replace', 'keep', 'both'], true), 422);
+        abort_unless(in_array($act, ['approve', 'raw', 'reject', 'replace', 'keep', 'both'], true), 422);
         $r = DB::table('gm_ai_library')->where('id', $id)->first();
         abort_unless($r, 404, 'ჩანაწერი ვერ მოიძებნა.');
         $me = (int) $a->user->id;
@@ -244,6 +258,9 @@ class ChatAiController extends Controller
             }
             DB::table('gm_ai_library')->where('id', $old->id)->update(['answer' => $r->answer, 'question' => mb_substr($qs, 0, 3000), 'status' => 'active', 'updated_by' => $me, 'updated_at' => now()]);
             DB::table('gm_ai_library')->where('id', $id)->delete();
+        } elseif ($act === 'raw') {
+            // „ჩემი ორიგინალი დარჩეს“ — AI-ის გასწორების გარეშე
+            DB::table('gm_ai_library')->where('id', $id)->update(['status' => 'active', 'answer' => $r->raw_answer ?? $r->answer, 'conflict_with' => null, 'updated_by' => $me, 'updated_at' => now()]);
         } else {
             DB::table('gm_ai_library')->where('id', $id)->update(['status' => 'active', 'conflict_with' => null, 'updated_by' => $me, 'updated_at' => now()]);
         }

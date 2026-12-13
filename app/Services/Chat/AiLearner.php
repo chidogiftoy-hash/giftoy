@@ -76,6 +76,8 @@ class AiLearner
         $answer = trim((string) $a->body);
         $kind = 'other';
         $title = mb_substr(preg_replace('/\s+/u', ' ', $question), 0, 120);
+        $raw = $answer;
+        $polished = false;
         if ($useAi && AiAssistant::key() !== '' && AiAssistant::enabled()) {
             $d = self::distill($question, $answer, $a->id);
             if ($d === false) {
@@ -83,20 +85,28 @@ class AiLearner
             }
             if (is_array($d)) {
                 [$kind, $title, $answer] = [$d['kind'], $d['title'], $d['answer']];
+                $polished = true;
                 if ($d['question'] !== '' && AiLibrary::norm($d['question']) !== AiLibrary::norm($question)) {
                     $question = $d['question'] . "\n" . $question;
                 }
             }
         }
         $base = ['origin' => 'chat', 'unit' => $q->unit, 'source_question_id' => $q->id, 'source_message_id' => $a->id,
-            'created_by' => $a->author_id, 'updated_at' => now()];
+            'created_by' => $a->author_id, 'updated_at' => now(), 'raw_answer' => $polished ? $raw : null, 'polished' => $polished];
         // უკვე არსებული წესი
         $act = AiLibrary::search($question, 1, 'active');
         if ($act && $act[0]['score'] >= 0.5) {
             $e = $act[0]['row'];
-            if (AiLibrary::sameAnswer((string) $e->answer, $answer)) {
+            if (AiLibrary::sameAnswer((string) $e->answer, $answer) || AiLibrary::sameAnswer((string) $e->answer, $raw)) {
                 DB::table('gm_ai_library')->where('id', $e->id)->update(['seen' => DB::raw('seen + 1'), 'last_used_at' => now()]);
                 return 'confirm:' . $e->id;
+            }
+            // იგივე წინააღმდეგობა უკვე ელოდება პასუხს — მეორედ არ ვეკითხებით
+            foreach (DB::table('gm_ai_library')->where('status', 'pending')->where('conflict_with', $e->id)->get(['id', 'answer', 'raw_answer']) as $p) {
+                if (AiLibrary::sameAnswer((string) ($p->raw_answer ?? $p->answer), $raw) || AiLibrary::sameAnswer((string) $p->answer, $answer)) {
+                    DB::table('gm_ai_library')->where('id', $p->id)->update(['seen' => DB::raw('seen + 1')]);
+                    return 'same:' . $p->id;
+                }
             }
             DB::table('gm_ai_library')->insert($base + ['kind' => $e->kind, 'title' => $e->title, 'question' => $question, 'answer' => $answer,
                 'status' => 'pending', 'conflict_with' => $e->id, 'created_at' => now()]);
@@ -113,6 +123,37 @@ class AiLearner
             'status' => 'pending', 'created_at' => now()]);
         AiLibrary::forget();
         return 'new:' . $id;
+    }
+
+    /**
+     * დასადასტურებელი ჩანაწერების გასწორება AI-ით (გასაღების ჩაწერის შემდეგ — ძველებიც): ორთოგრაფია, გრამატიკა, მკაფიო აზრი.
+     * ორიგინალი raw_answer-ში რჩება, მფლობელი ირჩევს.
+     */
+    public static function polishPending(int $limit = 15): int
+    {
+        if (AiAssistant::key() === '' || !AiAssistant::enabled()) {
+            return 0;
+        }
+        $n = 0;
+        foreach (DB::table('gm_ai_library')->where('status', 'pending')->where('polished', false)->orderBy('id')->limit($limit)->get() as $r) {
+            $d = self::distill((string) $r->question, (string) $r->answer, (int) ($r->source_message_id ?: 0));
+            if ($d === null) {
+                continue;   // კავშირის შეცდომა — შემდეგ ჯერზე
+            }
+            $up = ['polished' => true, 'updated_at' => now()];
+            if ($d === false) {
+                $up['ai_note'] = 'AI-ს აზრით ერთჯერადი შემთხვევაა, არა წესი';
+            } else {
+                $up += ['raw_answer' => $r->raw_answer ?? $r->answer, 'answer' => $d['answer'], 'kind' => $r->conflict_with ? $r->kind : $d['kind']];
+                if (!$r->conflict_with && $r->origin !== 'manual') {
+                    $up['title'] = $d['title'];
+                }
+            }
+            DB::table('gm_ai_library')->where('id', $r->id)->update($up);
+            $n++;
+        }
+        AiLibrary::forget();
+        return $n;
     }
 
     /** ისტორიიდან შევსება (მფლობელის ღილაკით ან ჩართვისას) */
@@ -140,7 +181,8 @@ class AiLearner
         $model = AiAssistant::model();
         $system = "შენ ეხმარები GIFTOY-ს (სათამაშოების მაღაზიების ქსელი) შიდა ბიბლიოთეკის შევსებაში. მოგეცემა კითხვა და პასუხი ფილიალების შიდა ჩატიდან.\n"
             . "გადაწყვიტე: ეს ზოგადი, განმეორებადი წესია/ცოდნაა (როგორ ვაკეთებთ რამეს, რა წესით, სად ვნახოთ), თუ ერთჯერადი/პირადი შემთხვევა (კონკრეტული შეკვეთა, დღევანდელი გეგმა, ვინმეს პირადი საკითხი, მისალმება, დადასტურება).\n"
-            . "უპასუხე მხოლოდ JSON-ით: {\"keep\":true|false,\"kind\":\"rule|product|price|exchange|other\",\"title\":\"მოკლე სათაური\",\"question\":\"ზოგადი ფორმულირება\",\"answer\":\"მოკლე, ზოგადი პასუხი ქართულად, სახელების და თარიღების გარეშე\"}\n"
+            . "პასუხი ჩატში სწრაფადაა დაწერილი და შეიძლება ჰქონდეს ორთოგრაფიული, გრამატიკული და პუნქტუაციის შეცდომები. გაასწორე: სწორი, მკაფიო, თავაზიანი ქართული, 1–3 წინადადება. აზრი არ შეცვალო, ახალი ფაქტი, თანხა ან პირობა არ დაამატო, არაფერი არ გამოტოვო რაც მნიშვნელოვანია.\n"
+            . "უპასუხე მხოლოდ JSON-ით: {\"keep\":true|false,\"kind\":\"rule|product|price|exchange|other\",\"title\":\"მოკლე სათაური\",\"question\":\"ზოგადი ფორმულირება\",\"answer\":\"გასწორებული პასუხი, სახელების და თარიღების გარეშე\"}\n"
             . "kind: rule — სამუშაო წესი; product — მარაგი/პროდუქტი; price — ფასი/ფასდაკლება; exchange — გაცვლა/დაბრუნება/გასწორება; other — სხვა.";
         $t0 = microtime(true);
         $in = $out = 0;

@@ -16,14 +16,18 @@
   }
   function money(x) { return '$' + (x < 0.01 && x > 0 ? x.toFixed(4) : x.toFixed(2)); }
   function load() {
-    return req('GET', API + '/lib').then(function (j) { S.items = j.items || []; S.ai = j.ai; paintAi(); paintSeg(); paintList(); })
+    return req('GET', API + '/lib').then(function (j) {
+      S.items = j.items || []; S.ai = j.ai; S.polishing = j.polishing || 0; paintAi(); paintSeg(); paintList();
+      // AI ასწორებს ფონურად — რამდენიმე წამში ვაახლებთ
+      if (S.polishing && !S._pt) { S._pt = setTimeout(function () { S._pt = null; load(); }, 12000); }
+    })
       .catch(function (e) { $('glList').innerHTML = '<div class="gc-empty">' + esc(e.message) + '</div>'; });
   }
   function paintAi() {
     var a = S.ai; if (!a) return;
     var mode = !a.enabled ? 'AI გამორთულია<small>შემოთავაზებები არ მზადდება</small>'
-      : a.key ? '🤖 Claude · ' + esc(a.model) + '<small>პასუხს წერს ბიბლიოთეკის და ჩატის მიხედვით; თუ ბიბლიოთეკაში არ არის — ჩუმადაა</small>'
-      : '📚 მხოლოდ ბიბლიოთეკა<small>AI-ის გასაღები ჯერ არ არის — ძალიან მსგავს კითხვაზე სთავაზობს ბიბლიოთეკის პასუხს</small>';
+      : a.key ? '🤖 Claude · ' + esc(a.model) + '<small>პასუხს წერს ბიბლიოთეკის და ჩატის მიხედვით; ჩატიდან ნასწავლ პასუხებს ასწორებს (ორთოგრაფია, გრამატიკა)' + (S.polishing ? ' · ახლა სწორდება ' + S.polishing : '') + '</small>'
+      : '📚 მხოლოდ ბიბლიოთეკა<small>AI-ის გასაღები ჯერ არ არის — ძალიან მსგავს კითხვაზე სთავაზობს ბიბლიოთეკის პასუხს. გასაღების შემდეგ ჩატიდან ნასწავლ პასუხებს გაასწორებს.</small>';
     var h = '<div class="gl-ai"><div class="gl-ai-top"><div class="gl-mode">' + mode + '</div>';
     if (B.teach) {
       h += '<button type="button" class="gl-learn" id="glLearn">💬 ჩატიდან სწავლა</button>';
@@ -58,12 +62,17 @@
         var body, acts = '';
         if (x.conflict) {
           body = '<div class="gl-ask">ბიბლიოთეკაში სხვანაირად წერია. რომელია სწორი?</div>' +
-            '<div class="gl-cmp"><div class="gl-old"><b>ახლა წერია</b>' + esc(x.conflict.answer) + '</div><div class="gl-new"><b>ჩატში უპასუხეს</b>' + esc(x.answer) + '</div></div>' +
+            '<div class="gl-cmp"><div class="gl-old"><b>ახლა წერია</b>' + esc(x.conflict.answer) + '</div><div class="gl-new"><b>' + (x.raw ? 'ჩატში უპასუხეს (✨ გასწორებული)' : 'ჩატში უპასუხეს') + '</b>' + esc(x.answer) + '</div></div>' +
             (x.question ? '<div class="gl-q">კითხვა: ' + esc(x.question.split('\n')[0]) + '</div>' : '');
           if (B.teach) acts = '<div class="gl-acts"><button type="button" class="ok" data-r="replace" data-id="' + x.id + '">ახალი სწორია</button><button type="button" data-r="keep" data-id="' + x.id + '">ძველი სწორია</button><button type="button" data-r="both" data-id="' + x.id + '">ორივე სწორია</button><button type="button" data-a="edit" data-id="' + x.id + '">✎</button></div>';
         } else {
-          body = '<div class="gl-ask">ეს ასეა?</div>' + (x.question ? '<div class="gl-q">❓ ' + esc(x.question) + '</div>' : '') + '<div class="gl-a">💬 ' + esc(x.answer) + '</div>';
-          if (B.teach) acts = '<div class="gl-acts"><button type="button" class="ok" data-r="approve" data-id="' + x.id + '">✓ კი, ასეა</button><button type="button" data-a="edit" data-id="' + x.id + '">✎ შევასწორებ</button><button type="button" class="del" data-r="reject" data-id="' + x.id + '">✕ არა</button></div>';
+          body = '<div class="gl-ask">ეს ასეა?</div>' + (x.question ? '<div class="gl-q">❓ ' + esc(x.question) + '</div>' : '') +
+            (x.raw ? '<div class="gl-fix"><b>✨ AI-მ გაასწორა</b>' + esc(x.answer) + '</div><details class="gl-raw"><summary>ჩატში ასე ეწერა</summary>' + esc(x.raw) + '</details>'
+                   : '<div class="gl-a">💬 ' + esc(x.answer) + '</div>') +
+            (x.note ? '<div class="gl-note">🤖 ' + esc(x.note) + '</div>' : '');
+          if (B.teach) acts = '<div class="gl-acts"><button type="button" class="ok" data-r="approve" data-id="' + x.id + '">✓ ' + (x.raw ? 'კი, ასე დავამტკიცოთ' : 'კი, ასეა') + '</button>' +
+            (x.raw ? '<button type="button" data-r="raw" data-id="' + x.id + '">ორიგინალი დარჩეს</button>' : '') +
+            '<button type="button" data-a="edit" data-id="' + x.id + '">✎ შევასწორებ</button><button type="button" class="del" data-r="reject" data-id="' + x.id + '">✕ არა</button></div>';
         }
         return '<article class="gl-it pending">' + head + (from ? '<div class="gl-from">' + from + (x.seen > 1 ? ' · ' + x.seen + '-ჯერ შეხვდა' : '') + '</div>' : '') + body + acts + '</article>';
       }
@@ -111,7 +120,7 @@
     if (rb) {
       rb.disabled = true; var act = rb.getAttribute('data-r');
       req('POST', API + '/lib/' + rb.getAttribute('data-id') + '/resolve', { action: act }).then(function () {
-        toast({ approve: 'დადასტურდა — ბიბლიოთეკაში ჩაემატა.', reject: 'მოიხსნა.', replace: 'წესი განახლდა.', keep: 'ძველი წესი დარჩა.', both: 'ორივე ჩაემატა.' }[act]); load();
+        toast({ approve: 'დადასტურდა — ბიბლიოთეკაში ჩაემატა.', raw: 'დადასტურდა ორიგინალი ტექსტით.', reject: 'მოიხსნა.', replace: 'წესი განახლდა.', keep: 'ძველი წესი დარჩა.', both: 'ორივე ჩაემატა.' }[act]); load();
       }).catch(function (er) { rb.disabled = false; toast(er.message); });
       return;
     }
