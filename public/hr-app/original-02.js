@@ -3496,7 +3496,14 @@ function gmLocTag(a,inButton){
   return `<span class="gm-loc ${k}">📍 ${t}${k==='in'?'':acc}</span>${map}`;
 }
 window.gmLocTag=gmLocTag;
-try{if(!document.getElementById('gm-loc-css'))document.head.insertAdjacentHTML('beforeend','<style id="gm-loc-css">.gm-loc{font-weight:700;font-size:.92em}.gm-loc.in{color:#15803D}.gm-loc.out{color:#B91C1C}.gm-loc.na{color:#92400E}.gm-loc-map{margin-left:8px;font-weight:700;font-size:.92em;color:#2563EB;text-decoration:underline;cursor:pointer}</style>')}catch(_){}
+/* 2026-12-13: ტელეფონი კონტროლის ბარათზე, პირდაპირ დასარეკად (მხოლოდ ადმინისთვის) */
+function gmTelTag(e){
+  if(!e||!isAdmin())return '';
+  const raw=String(e.phone||'').trim();if(!raw)return '';
+  const tel=typeof tbTelHref==='function'?tbTelHref(raw):raw.replace(/[^\d+]/g,'');if(!tel)return '';
+  return `<span class="gm-tel" onclick="event.stopPropagation();location.href='tel:${tel}'">📞 ${esc(raw)}</span>`;
+}
+try{if(!document.getElementById('gm-loc-css'))document.head.insertAdjacentHTML('beforeend','<style id="gm-loc-css">.gm-loc{font-weight:700;font-size:.92em}.gm-loc.in{color:#15803D}.gm-loc.out{color:#B91C1C}.gm-loc.na{color:#92400E}.gm-tel{display:inline-block;margin-top:2px;padding:4px 10px;border-radius:10px;background:#EFF6FF;color:#1D4ED8;font-weight:800;font-size:.95em;cursor:pointer}.gm-loc-map{margin-left:8px;font-weight:700;font-size:.92em;color:#2563EB;text-decoration:underline;cursor:pointer}</style>')}catch(_){}
 function bdRows(scope,date){
   return scope.map(e=>{
     const presence=bdPresence(e,date);
@@ -3512,7 +3519,7 @@ function boardView(){if(!isMgr())return '<div class="card empty">მხოლო
   const cnt=Object.fromEntries(BG.map(g=>[g[0],rows.filter(r=>r.g===g[0]).length]));
   const G=S._bdG;const vis=rows.filter(r=>(!G||(G==='u3'?u3set.has(r.unit):r.g===G))&&(!q||(empName(r.e)+' '+unitName(r.unit)+' '+posName(r.e.positionId)).toLowerCase().includes(q)));
   const onShift=cnt.work+cnt.brk+cnt.extra,planned=onShift+cnt.late+cnt.absent+cnt.wait+cnt.done;
-  const card=r=>{const g=BGM[r.g];return `<button class="bd-c" style="--c:${g[2]};--bg:${g[3]}" onclick="go('employee','${r.e.id}')"><span class="bd-av">${esc((r.e.firstName||'?')[0]+(r.e.lastName||'')[0])}</span><span class="bd-tx"><b>${esc(empName(r.e))}</b><small class="muted">${M==='obj'?`<span class="bd-chip">${g[4]} ${g[1]}</span> · `:esc(unitName(r.unit))+' · '}${esc(posName(r.e.positionId))}</small><span class="bd-st">${r.t}</span>${r.s?`<span class="bd-st muted">${r.s}</span>`:''}${r.att&&isAdmin()?`<span class="bd-st">${gmLocTag(r.att,true)}</span>`:''}</span></button>`};
+  const card=r=>{const g=BGM[r.g];return `<button class="bd-c" style="--c:${g[2]};--bg:${g[3]}" onclick="go('employee','${r.e.id}')"><span class="bd-av">${esc((r.e.firstName||'?')[0]+(r.e.lastName||'')[0])}</span><span class="bd-tx"><b>${esc(empName(r.e))}</b><small class="muted">${M==='obj'?`<span class="bd-chip">${g[4]} ${g[1]}</span> · `:esc(unitName(r.unit))+' · '}${esc(posName(r.e.positionId))}</small><span class="bd-st">${r.t}</span>${r.s?`<span class="bd-st muted">${r.s}</span>`:''}${r.att&&isAdmin()?`<span class="bd-st">${gmLocTag(r.att,true)}</span>`:''}${isAdmin()&&r.e.phone?`<span class="bd-st">${gmTelTag(r.e)}</span>`:''}</span></button>`};
 
   /* body */
   let body='';
