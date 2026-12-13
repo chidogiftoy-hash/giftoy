@@ -17,6 +17,7 @@
     <header class="gc-lhead">
       <a class="gc-ib" href="{{ $boot['back'] }}" aria-label="უკან, HR-ში">‹</a>
       <h1>ჩატები</h1>
+      @if(!empty($boot['lib']))<a class="gc-ib" id="gcLib" href="{{ $boot['lib'] }}" title="AI ბიბლიოთეკა" aria-label="AI ბიბლიოთეკა">📚<span class="gc-libn" hidden></span></a>@endif
     </header>
     <div class="gc-search"><label class="gc-sr" for="gcQ">ძებნა</label><span aria-hidden="true">⌕</span><input id="gcQ" type="search" placeholder="ფილიალის ძებნა" autocomplete="off"></div>
     <div class="gc-seg" id="gcSeg" role="tablist" aria-label="ფილტრი"></div>

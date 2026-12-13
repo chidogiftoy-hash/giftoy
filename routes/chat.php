@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Chat\ChatAiController;
 use App\Http\Controllers\Chat\ChatController;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
@@ -24,7 +25,18 @@ Route::middleware(['auth'])->group(function () {
             Route::get('/u/{unit}/poll', [ChatController::class, 'poll'])->name('poll');
             Route::post('/u/{unit}/read', [ChatController::class, 'read'])->name('read');
             Route::post('/m/{id}/react', [ChatController::class, 'react'])->whereNumber('id')->name('react');
+            // AI: შემოთავაზება და ბიბლიოთეკა
+            Route::post('/m/{id}/suggestion', [ChatAiController::class, 'suggestion'])->whereNumber('id')->name('suggestion');
+            Route::get('/lib', [ChatAiController::class, 'list'])->name('lib');
+            Route::post('/lib', [ChatAiController::class, 'save'])->name('lib.save');
+            Route::post('/lib/{id}/delete', [ChatAiController::class, 'delete'])->whereNumber('id')->name('lib.delete');
+            Route::post('/lib/test', [ChatAiController::class, 'test'])->name('lib.test');
+            Route::post('/lib/{id}/resolve', [ChatAiController::class, 'resolve'])->whereNumber('id')->name('lib.resolve');
+            Route::post('/lib/learn', [ChatAiController::class, 'learn'])->name('lib.learn');
+            Route::get('/lib/from/{id}', [ChatAiController::class, 'from'])->whereNumber('id')->name('lib.from');
+            Route::post('/ai/settings', [ChatAiController::class, 'settings'])->name('ai.settings');
         });
+        Route::get('/chat/library', [ChatAiController::class, 'page'])->name('chat.library');
     });
     Route::post('/chat/api/u/{unit}', [ChatController::class, 'send'])->middleware('throttle:gm-chat-send')->name('chat.api.send');
 });

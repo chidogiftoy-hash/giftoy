@@ -18,6 +18,12 @@ class ChatController extends Controller
     private const PAGE = 30;
     private const VISIBLE = ['sent', 'handed'];
 
+    /** ადმინები ჩატში AI-ის შემოთავაზებებსაც ხედავენ, თანამშრომელი — არა */
+    private function vis(ChatAccess $a): array
+    {
+        return $a->staff() ? array_merge(self::VISIBLE, ['suggested']) : self::VISIBLE;
+    }
+
     private function access(Request $request): ChatAccess
     {
         $a = ChatAccess::for($request->user());
@@ -47,6 +53,8 @@ class ChatController extends Controller
                 'issue' => \Illuminate\Support\Facades\Route::has('admin.tickets.create') ? route('admin.tickets.create') : null,
                 'back' => url('/hr'),
                 'open' => (string) $request->query('u', ''),
+                'teach' => \App\Services\Chat\AiAssistant::canTeach($request->user()),
+                'lib' => $a->staff() ? url('/chat/library') : null,
             ],
         ])->header('Cache-Control', 'no-store');
     }
@@ -73,6 +81,8 @@ class ChatController extends Controller
             ->where(function ($q) use ($me) { $q->whereNull('m.author_id')->orWhere('m.author_id', '!=', $me); })
             ->whereRaw('m.id > coalesce(r.last_id, 0)')
             ->groupBy('m.unit')->selectRaw('m.unit, count(*) n')->pluck('n', 'unit');
+        $sg = $a->staff() ? DB::table('gm_chat_messages')->whereIn('unit', $ids)->where('status', 'suggested')
+            ->groupBy('unit')->selectRaw('unit, count(*) n')->pluck('n', 'unit') : collect();
         $out = [];
         foreach ($units as $id => $name) {
             $m = $rows[$id] ?? null;
@@ -95,10 +105,12 @@ class ChatController extends Controller
                 'lastId' => $m ? (int) $m->id : 0,
                 'unread' => (int) ($unread[$id] ?? 0),
                 'needs' => (bool) $needs,
+                'sg' => (int) ($sg[$id] ?? 0),
             ];
         }
-        usort($out, fn ($x, $y) => [$y['needs'], $y['lastId']] <=> [$x['needs'], $x['lastId']]);
-        return response()->json(['units' => $out])->header('Cache-Control', 'no-store');
+        usort($out, fn ($x, $y) => [$y['sg'] > 0, $y['needs'], $y['lastId']] <=> [$x['sg'] > 0, $x['needs'], $x['lastId']]);
+        $libPending = $a->staff() && \App\Services\Chat\AiAssistant::canTeach($a->user) ? (int) DB::table('gm_ai_library')->where('status', 'pending')->count() : null;
+        return response()->json(['units' => $out, 'libPending' => $libPending])->header('Cache-Control', 'no-store');
     }
 
     /** ფილიალის ჩატი: ბოლო 30 (ან ?before=id-მდე წინა 30) */
@@ -106,7 +118,7 @@ class ChatController extends Controller
     {
         $a = $this->access($request);
         $this->unitOrFail($a, $unit);
-        $q = DB::table('gm_chat_messages')->where('unit', $unit)->whereIn('status', self::VISIBLE);
+        $q = DB::table('gm_chat_messages')->where('unit', $unit)->whereIn('status', $this->vis($a));
         if ($before = (int) $request->query('before', 0)) {
             $q->where('id', '<', $before);
         }
@@ -128,14 +140,18 @@ class ChatController extends Controller
         $a = $this->access($request);
         $this->unitOrFail($a, $unit);
         $after = (int) $request->query('after', 0);
-        $rows = DB::table('gm_chat_messages')->where('unit', $unit)->whereIn('status', self::VISIBLE)
+        $rows = DB::table('gm_chat_messages')->where('unit', $unit)->whereIn('status', $this->vis($a))
             ->where('id', '>', $after)->orderBy('id')->limit(100)->get();
+        // სხვა ადმინმა რომ გააგზავნოს/უარყოს შემოთავაზება — ეკრანიდან ქრება
+        $gone = $a->staff() ? DB::table('gm_chat_messages')->where('unit', $unit)->where('author_kind', 'ai')
+            ->whereIn('status', ['used', 'dismissed'])->where('updated_at', '>=', now()->subDays(2))->pluck('id')->map(fn ($x) => (int) $x)->all() : [];
         // ბოლო 2 დღის რეაქციები (სხვამ რომ დააჭიროს ✅/❌)
         $recent = DB::table('gm_chat_messages')->where('unit', $unit)->where('created_at', '>=', now()->subDays(2))->pluck('id');
         return response()->json([
             'messages' => $this->present($a, $unit, $rows),
             'rx' => $this->reactions($a, $recent->all()),
             'seen' => $this->seenBy($a, $unit),
+            'gone' => $gone,
         ])->header('Cache-Control', 'no-store');
     }
 
@@ -185,6 +201,23 @@ class ChatController extends Controller
             return $id;
         });
         $row = DB::table('gm_chat_messages')->where('id', $id)->first();
+        // თანამშრომლის კითხვაზე AI ამზადებს შემოთავაზებას — პასუხის გაგზავნის შემდეგ, რომ გამგზავნი არ დაელოდოს
+        // + ბიბლიოთეკა სწავლობს: ეს ტექსტი რომელიმე კითხვის პასუხია? (ადმინისაც და თანამშრომლისაც)
+        if ($body !== '') {
+            $isEmp = $a->role === 'employee';
+            app()->terminating(function () use ($id, $isEmp) {
+                try {
+                    if ($isEmp) {
+                        \App\Services\Chat\AiAssistant::suggestFor($id);
+                    }
+                    if (\App\Services\Chat\AiAssistant::enabled()) {
+                        \App\Services\Chat\AiLearner::learnFrom($id);
+                    }
+                } catch (\Throwable $e) {
+                    report($e);
+                }
+            });
+        }
         return response()->json(['ok' => true, 'message' => $this->present($a, $unit, collect([$row]))[0]]);
     }
 
@@ -254,7 +287,7 @@ class ChatController extends Controller
 
     // ---------------------------------------------------------------------
 
-    private function present(ChatAccess $a, string $unit, $rows): array
+    public function present(ChatAccess $a, string $unit, $rows): array
     {
         $rows = collect($rows);
         if (!$rows->count()) {
@@ -264,8 +297,33 @@ class ChatController extends Controller
         $pics = DB::table('gm_chat_photos')->whereIn('message_id', $ids)->orderBy('pos')->get()->groupBy('message_id');
         $rx = $this->reactions($a, $ids);
         $me = (int) $a->user->id;
+        // AI: წყარო ჩანაწერების სათაურები და კითხვა, რომელზეც პასუხობს (მხოლოდ ადმინებს)
+        $libT = [];
+        $qs = [];
+        if ($a->staff()) {
+            $lib = [];
+            foreach ($rows as $m) {
+                if ($m->author_kind === 'ai' && $m->source_ref) {
+                    $lib = array_merge($lib, (array) json_decode((string) $m->source_ref, true));
+                }
+            }
+            $libT = $lib ? DB::table('gm_ai_library')->whereIn('id', array_unique($lib))->pluck('title', 'id')->all() : [];
+            $rq = $rows->where('author_kind', 'ai')->where('status', 'suggested')->pluck('reply_to')->filter()->all();
+            $qs = $rq ? DB::table('gm_chat_messages')->whereIn('id', $rq)->pluck('body', 'id')->all() : [];
+        }
         $out = [];
         foreach ($rows as $m) {
+            $ai = null;
+            if ($m->author_kind === 'ai' && $a->staff()) {
+                $meta = (array) json_decode((string) $m->ai_meta, true);
+                $ai = [
+                    'src' => array_values(array_filter(array_map(fn ($i) => isset($libT[$i]) ? ['id' => (int) $i, 't' => $libT[$i]] : null, (array) json_decode((string) $m->source_ref, true)))),
+                    'mode' => $meta['mode'] ?? null,
+                    'edited' => !empty($meta['edited']),
+                    'q' => $m->status === 'suggested' ? mb_substr((string) ($qs[$m->reply_to] ?? ''), 0, 160) : null,
+                    'by' => $m->handled_by ? $a->authorName((int) $m->handled_by, 'admin') : null,
+                ];
+            }
             $out[] = [
                 'id' => (int) $m->id,
                 'a' => $m->author_id ? (int) $m->author_id : null,
@@ -283,6 +341,8 @@ class ChatController extends Controller
                     'w' => (int) $p->width, 'h' => (int) $p->height,
                 ])->values()->all(),
                 'rx' => $rx[$m->id] ?? null,
+                'ai' => $ai,
+                'rt' => $m->reply_to ? (int) $m->reply_to : null,
             ];
         }
         return $out;

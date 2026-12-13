@@ -1,0 +1,228 @@
+<?php
+
+namespace App\Services\Chat;
+
+use App\Models\User;
+use App\Services\GmFunctions;
+use App\Services\Hr\HrDirectory;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
+
+/**
+ * 2026-12-14: შიდა ჩატის AI ასისტენტი.
+ * თანამშრომლის ტექსტზე ამზადებს პასუხის შემოთავაზებას (status=suggested), რომელსაც მხოლოდ ადმინები ხედავენ;
+ * ადმინი აგზავნის (მფლობელის სახელით + 🤖), ასწორებს ან უარყოფს. შესწორებული პასუხი ბიბლიოთეკაში „დასადასტურებლად“ ჯდება.
+ *
+ * ორი რეჟიმი:
+ *  - გასაღების გარეშე: მხოლოდ ბიბლიოთეკა — ძალიან მსგავს კითხვაზე ჩანაწერის პასუხი სიტყვასიტყვით;
+ *  - გასაღებით (storage/app/gm-ai/key ან .env GM_AI_KEY): Claude ბიბლიოთეკის და ჩატის ბოლო შეტყობინებების მიხედვით წერს პასუხს.
+ *    გასაღებს მფლობელი თვითონ წერს სერვერზე; კოდი მას არსად აჩვენებს.
+ */
+class AiAssistant
+{
+    /** აშშ დოლარი 1 მლნ ტოკენზე [შემავალი, გამომავალი] — Anthropic-ის ფასები, 2026-12 */
+    public const RATES = [
+        'claude-haiku-5-5' => [0.10, 0.50],
+        'claude-sonnet-5-5' => [2.0, 10.0],
+        'claude-opus-5-5' => [4.0, 20.0],
+    ];
+    public const LIBRARY_ONLY_MIN = 0.55;   // გასაღების გარეშე: ამ ქულიდან ვთავაზობთ ჩანაწერს
+    public const CONTEXT_MIN = 0.3;         // გასაღებით: ამაზე დაბალი ქულისას AI-ს არ ვეკითხებით (ხარჯი) და ჩანაწერს არ ვუგზავნით
+
+    public static function dir(): string
+    {
+        return storage_path('app/gm-ai');
+    }
+
+    public static function key(): string
+    {
+        $k = trim((string) env('GM_AI_KEY', ''));
+        if ($k === '' && is_file(self::dir() . '/key')) {
+            $k = trim((string) @file_get_contents(self::dir() . '/key'));
+        }
+        return $k;
+    }
+
+    public static function model(): string
+    {
+        $m = trim((string) env('GM_AI_MODEL', ''));
+        if ($m === '' && is_file(self::dir() . '/model')) {
+            $m = trim((string) @file_get_contents(self::dir() . '/model'));
+        }
+        return isset(self::RATES[$m]) ? $m : 'claude-haiku-5-5';
+    }
+
+    public static function enabled(): bool
+    {
+        return !is_file(self::dir() . '/off');
+    }
+
+    public static function setEnabled(bool $on): void
+    {
+        @mkdir(self::dir(), 0770, true);
+        $on ? @unlink(self::dir() . '/off') : @file_put_contents(self::dir() . '/off', date('c'));
+    }
+
+    public static function setModel(string $m): void
+    {
+        if (isset(self::RATES[$m])) {
+            @mkdir(self::dir(), 0770, true);
+            @file_put_contents(self::dir() . '/model', $m);
+        }
+    }
+
+    /** ვისი სახელით იგზავნება AI-ის პასუხი (HR-ის დირექტორი, თუ არა — პირველი ადმინი) */
+    public static function ownerId(): ?int
+    {
+        $d = (string) (HrDirectory::cached()['directorId'] ?? '');
+        return preg_match('/^u(\d+)$/', $d, $m) ? (int) $m[1] : null;
+    }
+
+    /** ბიბლიოთეკის შევსება/დადასტურება — მხოლოდ მფლობელს */
+    public static function canTeach(?User $u): bool
+    {
+        return $u && ((int) $u->id === self::ownerId() || GmFunctions::isDirector($u));
+    }
+
+    public static function monthSpend(): float
+    {
+        return (float) DB::table('gm_ai_usage')->where('created_at', '>=', now()->startOfMonth())->sum('cost_usd');
+    }
+
+    /** თანამშრომლის შეტყობინებაზე შემოთავაზების მომზადება (პასუხის გაგზავნის შემდეგ ეშვება) */
+    public static function suggestFor(int $messageId): ?int
+    {
+        if (!self::enabled()) {
+            return null;
+        }
+        $m = DB::table('gm_chat_messages')->where('id', $messageId)->first();
+        if (!$m || $m->author_kind !== 'human' || $m->author_role !== 'employee' || $m->status !== 'sent') {
+            return null;
+        }
+        $body = trim((string) $m->body);
+        if (mb_strlen($body) < 4 || !AiLibrary::words($body)) {
+            return null;
+        }
+        if (DB::table('gm_chat_messages')->where('reply_to', $messageId)->where('author_kind', 'ai')->exists()) {
+            return null;
+        }
+        $hits = AiLibrary::search($body, 6);
+        $key = self::key();
+        $meta = ['mode' => $key !== '' ? 'ai' : 'library'];
+        if ($key !== '') {
+            $use = array_values(array_filter($hits, fn ($h) => $h['score'] >= self::CONTEXT_MIN));
+            if (!$use) {
+                return null;   // ბიბლიოთეკაში ამ თემაზე არაფერია — AI-ს არ ვეკითხებით (ხარჯი არ არის)
+            }
+            $r = self::ask($body, self::context($m), $use, $messageId, 'suggest');
+            if (!$r || $r['answer'] === '') {
+                return null;
+            }
+            $answer = $r['answer'];
+            $src = $r['src'] ?: [$use[0]['id']];
+            $meta += ['model' => $r['model'], 'in' => $r['in'], 'out' => $r['out'], 'cost' => $r['cost'], 'score' => $use[0]['score']];
+        } else {
+            if (!$hits || $hits[0]['score'] < self::LIBRARY_ONLY_MIN) {
+                return null;
+            }
+            $answer = (string) $hits[0]['row']->answer;
+            $src = [$hits[0]['id']];
+            $meta['score'] = $hits[0]['score'];
+        }
+        return DB::table('gm_chat_messages')->insertGetId([
+            'unit' => $m->unit, 'author_id' => null, 'author_kind' => 'ai', 'author_role' => 'admin',
+            'on_behalf_id' => self::ownerId(), 'body' => mb_substr($answer, 0, 2000), 'status' => 'suggested',
+            'reply_to' => $messageId, 'source_ref' => json_encode(array_values(array_unique($src))),
+            'ai_meta' => json_encode($meta, JSON_UNESCAPED_UNICODE), 'created_at' => now(), 'updated_at' => now(),
+        ]);
+    }
+
+    /** ჩატის ბოლო რამდენიმე ტექსტი (სიტუაციის გასაგებად) */
+    private static function context(object $m): array
+    {
+        $rows = DB::table('gm_chat_messages')->where('unit', $m->unit)->where('id', '<', $m->id)->where('status', 'sent')
+            ->whereNotNull('body')->orderByDesc('id')->limit(6)->get(['author_role', 'author_kind', 'body', 'created_at']);
+        $out = [];
+        foreach ($rows->reverse() as $r) {
+            $who = $r->author_kind === 'ai' ? 'ადმინი (🤖)' : ($r->author_role === 'employee' ? 'თანამშრომელი' : 'ადმინი');
+            $out[] = $who . ': ' . mb_substr(preg_replace('/\s+/u', ' ', (string) $r->body), 0, 300);
+        }
+        return $out;
+    }
+
+    /**
+     * Claude-სთან მიმართვა. აბრუნებს ['answer','src'=>[ids],'model','in','out','cost'] ან null.
+     * პასუხი „NONE“ ნიშნავს: ბიბლიოთეკა საკმარისი არ არის — ადამიანმა უნდა უპასუხოს.
+     */
+    public static function ask(string $question, array $context, array $hits, ?int $messageId, string $purpose): ?array
+    {
+        $key = self::key();
+        if ($key === '') {
+            return null;
+        }
+        $model = self::model();
+        $lib = [];
+        foreach ($hits as $h) {
+            $r = $h['row'];
+            $lib[] = '[' . $h['id'] . '] ' . $r->title . "\n" . trim((string) $r->answer);
+        }
+        $system = "შენ ხარ GIFTOY-ს (სათამაშოების მაღაზიების ქსელი) შიდა ჩატის ასისტენტი. ფილიალის თანამშრომელი წერს კითხვას, შენ ამზადებ პასუხს ხელმძღვანელობის სახელით.\n"
+            . "წესები:\n"
+            . "1. უპასუხე მხოლოდ ქვემოთ მოცემული ბიბლიოთეკის ჩანაწერების მიხედვით. არ მოიგონო ფასი, მარაგი, თარიღი ან წესი.\n"
+            . "2. თუ ჩანაწერები კითხვას პირდაპირ არ პასუხობს, ან საჭიროა კონკრეტულ შემთხვევაზე გადაწყვეტილება (თანხა, ნებართვა, გამონაკლისი), დაწერე მხოლოდ: NONE\n"
+            . "3. წერე ქართულად, მოკლედ (1–3 წინადადება), თავაზიანად და მარტივად, ისე როგორც ხელმძღვანელი წერს ჩატში. მისალმება და ხელმოწერა არ არის საჭირო.\n"
+            . "4. გაითვალისწინე ჩატის ბოლო შეტყობინებები — სიტუაცია.\n"
+            . "5. პირველ ხაზზე დაწერე გამოყენებული ჩანაწერების ნომრები ასე: SRC: 3,7 — შემდეგ ხაზიდან პასუხი.\n\n"
+            . "ბიბლიოთეკა:\n" . implode("\n\n", $lib);
+        $user = ($context ? "ჩატის ბოლო შეტყობინებები:\n" . implode("\n", $context) . "\n\n" : '') . "თანამშრომლის კითხვა:\n" . $question;
+        $t0 = microtime(true);
+        $err = null;
+        $in = $out = 0;
+        $text = '';
+        try {
+            $res = Http::withHeaders(['x-api-key' => $key, 'anthropic-version' => '2023-06-01'])
+                ->timeout(30)->connectTimeout(8)->acceptJson()
+                ->post('https://api.anthropic.com/v1/messages', [
+                    'model' => $model,
+                    'max_tokens' => 500,
+                    'system' => $system,
+                    'messages' => [['role' => 'user', 'content' => $user]],
+                ]);
+            $j = $res->json() ?: [];
+            if (!$res->successful()) {
+                $err = 'HTTP ' . $res->status() . ' ' . mb_substr((string) ($j['error']['message'] ?? ''), 0, 200);
+            } else {
+                foreach ((array) ($j['content'] ?? []) as $c) {
+                    if (($c['type'] ?? '') === 'text') {
+                        $text .= $c['text'];
+                    }
+                }
+                $in = (int) ($j['usage']['input_tokens'] ?? 0);
+                $out = (int) ($j['usage']['output_tokens'] ?? 0);
+            }
+        } catch (\Throwable $e) {
+            $err = mb_substr($e->getMessage(), 0, 250);
+        }
+        [$ri, $ro] = self::RATES[$model];
+        $cost = round(($in * $ri + $out * $ro) / 1e6, 6);
+        DB::table('gm_ai_usage')->insert([
+            'message_id' => $messageId, 'purpose' => $purpose, 'model' => $model, 'input_tokens' => $in, 'output_tokens' => $out,
+            'cost_usd' => $cost, 'ms' => (int) ((microtime(true) - $t0) * 1000), 'ok' => $err === null, 'error' => $err, 'created_at' => now(),
+        ]);
+        if ($err !== null) {
+            return null;
+        }
+        $src = [];
+        $text = trim($text);
+        if (preg_match('/^SRC:\s*([\d,\s]*)\R?/u', $text, $mm)) {
+            $src = array_values(array_filter(array_map('intval', preg_split('/[,\s]+/', $mm[1]))));
+            $text = trim(mb_substr($text, mb_strlen($mm[0])));
+        }
+        $valid = array_column($hits, 'id');
+        $src = array_values(array_intersect($src, $valid));
+        if ($text === '' || preg_match('/^NONE\b/u', $text)) {
+            $text = '';
+        }
+        return ['answer' => $text, 'src' => $src, 'model' => $model, 'in' => $in, 'out' => $out, 'cost' => $cost];
+    }
+}
