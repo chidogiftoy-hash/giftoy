@@ -40,15 +40,43 @@
     el.hidden = !n; el.textContent = n || '';
     $('gcLib').setAttribute('aria-label', 'AI ბიბლიოთეკა' + (n ? ' — ' + n + ' კითხვა დასადასტურებლად' : ''));
   }
+  // ---------------- ხმა / ვიბრაცია / სათაური ახალ შეტყობინებაზე ----------------
+  // ბრაუზერი ხმას მხოლოდ ეკრანზე პირველი შეხების შემდეგ უშვებს — ამიტომ პირველ შეხებაზე ვამზადებთ.
+  var AC = null;
+  function muted() { try { return localStorage.getItem('gm_sound') === '0'; } catch (e) { return false; } }
+  function unlock() { try { if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume(); } catch (e) {} }
+  ['pointerdown', 'keydown', 'touchstart'].forEach(function (ev) { document.addEventListener(ev, unlock, { passive: true }); });
+  function tone(f, t, len) { var o = AC.createOscillator(), g = AC.createGain(); o.type = 'sine'; o.frequency.value = f; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.4, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + len); o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t + len + 0.02); }
+  function ding() {
+    if (muted()) return;
+    window.__gcDings = (window.__gcDings || 0) + 1;
+    // „ტუნ ტუნ ტუნ“ — სამი მკაფიო, გრძელი ტონი + სამმაგი ვიბრაცია
+    try { if (AC && AC.state === 'running') { var t = AC.currentTime + 0.02; tone(988, t, 0.3); tone(988, t + 0.42, 0.3); tone(1175, t + 0.84, 0.42); } } catch (e) {}
+    try { if (navigator.vibrate) navigator.vibrate([220, 140, 220, 140, 320]); } catch (e) {}
+  }
+  var baseTitle = document.title;
+  function setTitle(n) { document.title = n ? '(' + n + ') ' + baseTitle : baseTitle; }
+  function paintMute() { var b = $('gcMute'); if (!b) return; var m = muted(); b.textContent = m ? '🔕' : '🔔'; b.setAttribute('aria-pressed', String(!m)); b.setAttribute('aria-label', m ? 'ხმა გამორთულია — ჩართვა' : 'ხმა ჩართულია — გამორთვა'); }
+  if ($('gcMute')) $('gcMute').addEventListener('click', function () { unlock(); try { localStorage.setItem('gm_sound', muted() ? '1' : '0'); } catch (e) {} paintMute(); if (!muted()) ding(); toast(muted() ? 'ხმა გამოირთო' : 'ხმა ჩაირთო'); });
+  paintMute();
+  var lastTotal = null;
+  /** სიის განახლებისას: სხვა ჩატში ახალი შეტყობინება → ხმა + შეტყობინება ზემოთ */
+  function noticeUnits(units) {
+    var total = 0, top = null;
+    units.forEach(function (u) { total += u.unread || 0; if (u.unread && u.id !== S.unit && (!top || u.lastId > top.lastId)) top = u; });
+    if (lastTotal !== null && total > lastTotal) { ding(); if (top && S.unit) toast('💬 ' + (top.title || top.name) + ': ' + (top.last || 'ახალი შეტყობინება')); }
+    lastTotal = total; setTitle(total);
+  }
+
   // ---------------- list ----------------
   function loadUnits() {
     return req('GET', API + '/units').then(function (j) {
       S.units = j.units || [];
-      libBadge(j.libPending);
+      libBadge(j.libPending); noticeUnits(S.units);
       // თანამშრომელი პირველად პირდაპირ თავისი ფილიალის ჩატში შედის (უკან — სია: საერთო არხი, ჯგუფები)
       if (!B.staff && !S.unit && !B.open && !S._autoOpened) { S._autoOpened = 1; var own = S.units.find(function (x) { return x.kind === 'branch'; }); if (own) openUnit(own.id, true); }
       paintSeg(); paintList();
-      if (B.open && !S.unit && S.units.some(function (u) { return u.id === B.open; })) { openUnit(B.open, true); }
+      if (B.open && !S.unit && S.units.some(function (u) { return u.id === B.open; })) { var o = B.open; B.open = ''; S._autoOpened = 1; openUnit(o, true); }
       if (wide.matches && !S.unit && S.units.length) { $('gcThread').classList.add('none'); $('gcThread').hidden = false; }
     }).catch(function (e) { if (e.message !== 'auth') $('gcRows').innerHTML = '<div class="gc-empty">სია ვერ ჩაიტვირთა. შეამოწმე ინტერნეტი.</div>'; });
   }
@@ -85,7 +113,7 @@
     $('gcThread').classList.remove('none'); $('gcThread').hidden = false;
     if (!wide.matches) $('gcList').hidden = true;
     $('gcBack').hidden = false;
-    try { history[replace ? 'replaceState' : 'pushState']({ u: id }, '', '?u=' + encodeURIComponent(id)); } catch (e) {}
+    try { history[replace ? 'replaceState' : 'pushState']({ u: id, p: replace ? 0 : 1 }, '', '?u=' + encodeURIComponent(id)); } catch (e) {}
     S.kind = u.kind || 'branch'; $('gcEdit').hidden = true;
     paintList(); paintChips();
     req('GET', API + '/u/' + encodeURIComponent(id)).then(function (j) {
@@ -200,6 +228,7 @@
         if (S.msgs.length !== before) changed = true;
       }
       if (j.rx) S.msgs.forEach(function (m) { var r = j.rx[m.id] || null; if (JSON.stringify(r) !== JSON.stringify(m.rx || null)) { m.rx = r; changed = true; } });
+      if (fresh.some(function (m) { return !m.mine; })) ding();
       if (fresh.length) {
         var bottom = nearBottom();
         S.msgs = S.msgs.concat(fresh);
@@ -284,7 +313,8 @@
   $('gcRows').addEventListener('click', function (e) { var b = e.target.closest('[data-u]'); if (b) openUnit(b.getAttribute('data-u')); });
   $('gcSeg').addEventListener('click', function (e) { var b = e.target.closest('[data-f]'); if (!b) return; S.filter = b.getAttribute('data-f'); paintSeg(); paintList(); });
   $('gcQ').addEventListener('input', function () { S.q = this.value.trim(); paintList(); });
-  $('gcBack').addEventListener('click', function () { if (history.state && history.state.u && !wide.matches) history.back(); else closeUnit(); });
+  // „‹“: თუ ჩატი სიიდან გავხსენით — ბრაუზერის უკან; თუ პირდაპირ ბმულით (?u=…) — სიაზე, გვერდიდან გაუსვლელად
+  $('gcBack').addEventListener('click', function () { if (history.state && history.state.u && history.state.p && !wide.matches) history.back(); else closeUnit(); });
   window.addEventListener('popstate', function (e) { if (e.state && e.state.u) { if (e.state.u !== S.unit) openUnit(e.state.u, true); } else if (S.unit) closeUnit(); });
   $('gcOlder').addEventListener('click', loadOlder);
   // ფოტო ჩატვირთვისას სიმაღლე იცვლება — თუ ბოლოში ვიყავით, ბოლოში ვრჩებით
@@ -407,6 +437,14 @@
   $('gcGArch').addEventListener('click', function () { if (confirm('დავხურო ჯგუფი? ჩატი სიიდან გაქრება ყველა წევრთან.')) gSave(true); });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !$('gcGroup').hidden) gClose(); });
 
-  S.listPoll = setInterval(function () { if (!document.hidden && (!S.unit || wide.matches)) req('GET', API + '/units').then(function (j) { S.units = j.units || []; libBadge(j.libPending); paintSeg(); paintList(); }).catch(function () {}); }, 20000);
+  // სია ყოველ 15 წამში — გახსნილი ჩატის დროსაც (სხვა ჩატში ახალი შეტყობინების ხმისთვის)
+  S.listPoll = setInterval(function () {
+    if (document.hidden) return;
+    req('GET', API + '/units').then(function (j) {
+      var mine = S.unit; S.units = j.units || [];
+      S.units.forEach(function (u) { if (u.id === mine) u.unread = 0; });   // გახსნილ ჩატს თავისი poll უვლის
+      libBadge(j.libPending); noticeUnits(S.units); paintSeg(); paintList();
+    }).catch(function () {});
+  }, 15000);
   updateSend(); paintChips(); loadUnits();
 })();
