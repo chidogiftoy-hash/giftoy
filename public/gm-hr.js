@@ -1862,10 +1862,16 @@ function install(){if(!ready()){setTimeout(install,300);return}if(window.__gmHis
   var h='<div class="gh-pk"><h2>'+esc(empName(e))+'</h2><p class="small muted">'+(typeof DOWS!=='undefined'?DOWS[dow(d)]+' ':'')+fmt(d)+'</p>'+
    (d<=td&&info?'<div class="gh-in">'+esc(info.replace(/^[^·]*·\s*/,''))+'</div>':'')+(d<=td?gmAttBox(id,d):'')+(odd?'<p class="small muted">ახლა უწერია: '+esc((curSc.start||'')+'–'+(curSc.end||''))+'</p>':'')+'<div class="gh-ops">'+
    opts.map(function(x){var o=x[0];return '<button class="gh-op '+x[1]+(isOn(o)?' on':'')+'" onclick="gmAskShift(\''+id+'\',\''+d+'\',\''+o.id+'\')"><i>'+x[2]+'</i>'+x[3]+'<small>'+esc(o.start||'')+'–'+esc(o.end||'')+'</small></button>'}).join('')+
-   (d>td&&typeof lvPropose==='function'?'<button class="gh-op v" onclick="closeModal();S._lp=null;lvPropose(\''+id+'\',\''+d+'\')"><i>შ</i>შვებულება</button>':'')+
+   /* 2026-12-13: შვებულება დღევანდელ და ამ თვის გასულ დღეებზეც (მომავალზე — როგორც იყო, შეთავაზებით) */
+   (d>td&&typeof lvPropose==='function'?'<button class="gh-op v" onclick="closeModal();S._lp=null;lvPropose(\''+id+'\',\''+d+'\')"><i>შ</i>შვებულება</button>'
+    :(typeof regModal==='function'?'<button class="gh-op v" onclick="gmVacReg(\''+id+'\',\''+d+'\')"><i>შ</i>შვებულება</button>':''))+
    '<button class="gh-op r'+(!cur?' on':'')+'" onclick="gmAskShift(\''+id+'\',\''+d+'\',\'\')"><i>–</i>დასვენება</button>'+
    '</div></div>';
   openModal(h)}catch(err){try{console.warn('gm-pick',err)}catch(x){}}};
+ /* დღევანდელი/გასული დღის შვებულება: რეგისტრაციის ფორმა თანამშრომლით და თარიღით უკვე შევსებული */
+ window.gmVacReg=function(id,d){try{closeModal();regModal('paid');var set=function(k,v){var el=document.getElementById(k);if(el){el.value=v;try{el.dispatchEvent(new Event('change'))}catch(x){}}};
+  var r0=document.getElementById('rg0');if(r0&&![].some.call(r0.options||[],function(o){return o.value===id})){var op=document.createElement('option');op.value=id;op.textContent=empName(empOf(id));r0.appendChild(op)}
+  set('rg0',id);set('rg1',d);set('rg2',d)}catch(e){try{console.warn('gm-vac',e)}catch(x){}}};
  /* ყველა ცვლილებას ჯერ კითხვა: დიახ / არა */
  window.gmYesNo=function(who,html,fn){window.__gmYes=fn;openModal('<div class="gh-pk gh-yn"><h2>შევინახო ცვლილება?</h2><p class="small muted">'+who+'</p><div class="gh-in">'+html+'</div><div class="gh-ab"><button class="btn primary" onclick="var f=window.__gmYes;window.__gmYes=null;if(f)f()">დიახ</button><button class="btn" onclick="window.__gmYes=null;closeModal()">არა</button></div></div>')};
  function schT(sc){return sc?esc((sc.start||'')+'–'+(sc.end||'')):'დასვენება'}
