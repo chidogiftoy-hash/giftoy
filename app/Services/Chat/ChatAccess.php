@@ -43,7 +43,7 @@ class ChatAccess
     }
 
     public const ALL = 'all';
-    public const ALL_NAME = 'ყველა თანამშრომელი';
+    public const ALL_NAME = 'ყველა ობიექტზე';
     private ?array $unitsCache = null;
 
     /**
@@ -62,7 +62,10 @@ class ChatAccess
             $br[$b['id']] = $b['name'];
         }
         $out = $this->staff() ? $br : (isset($br[$this->unit]) ? [$this->unit => $br[$this->unit]] : []);
-        $out[self::ALL] = self::ALL_NAME;
+        // „ყველა ობიექტზე“: იქ დაწერილი ყველა ფილიალის ჩატში მიდის, ამიტომ თანამშრომელს ცალკე არ უჩანს (თავის ფილიალში ხედავს)
+        if ($this->staff()) {
+            $out[self::ALL] = self::ALL_NAME;
+        }
         if (\Illuminate\Support\Facades\Schema::hasTable('gm_chat_groups')) {
             $gs = \Illuminate\Support\Facades\DB::table('gm_chat_groups as g')->join('gm_chat_group_members as m', 'm.group_id', '=', 'g.id')
                 ->where('m.user_id', (int) $this->user->id)->whereNull('g.archived_at')->get(['g.id', 'g.name']);
@@ -78,10 +81,16 @@ class ChatAccess
         return $unit === self::ALL ? 'all' : ($unit[0] === 'g' ? 'group' : 'branch');
     }
 
-    /** ვის შეუძლია წერა: საერთო არხში — მხოლოდ ადმინისტრაცია */
+    /** მფლობელი: „ყველა ობიექტზე“ წერს და ჯგუფებს ქმნის/მართავს მხოლოდ ის */
+    public function owner(): bool
+    {
+        return AiAssistant::canTeach($this->user);
+    }
+
+    /** ვის შეუძლია წერა: „ყველა ობიექტზე“ — მხოლოდ მფლობელი */
     public function canWrite(string $unit): bool
     {
-        return $this->can($unit) && ($unit !== self::ALL || $this->staff());
+        return $this->can($unit) && ($unit !== self::ALL || $this->owner());
     }
 
     /** ჯგუფის წევრები (users.id) */

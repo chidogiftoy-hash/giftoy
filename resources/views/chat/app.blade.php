@@ -17,7 +17,7 @@
     <header class="gc-lhead">
       <a class="gc-ib" href="{{ $boot['back'] }}" aria-label="უკან, HR-ში">‹</a>
       <h1>ჩატები</h1>
-      @if($boot['staff'])<button type="button" class="gc-ib" id="gcNew" title="ახალი ჯგუფი" aria-label="ახალი დახურული ჯგუფი">＋</button>@endif
+      @if($boot['owner'])<button type="button" class="gc-ib" id="gcNew" title="ახალი ჯგუფი" aria-label="ახალი დახურული ჯგუფი">＋</button>@endif
       @if(!empty($boot['lib']))<a class="gc-ib" id="gcLib" href="{{ $boot['lib'] }}" title="AI ბიბლიოთეკა" aria-label="AI ბიბლიოთეკა">📚<span class="gc-libn" hidden></span></a>@endif
     </header>
     <div class="gc-search"><label class="gc-sr" for="gcQ">ძებნა</label><span aria-hidden="true">⌕</span><input id="gcQ" type="search" placeholder="ფილიალის ძებნა" autocomplete="off"></div>
@@ -36,7 +36,7 @@
       <div class="gc-msgs" id="gcMsgs" role="log" aria-live="polite" aria-relevant="additions"></div>
     </div>
     <button type="button" class="gc-down" id="gcDown" hidden aria-label="ბოლო შეტყობინებებზე ჩასვლა">↓ <span></span></button>
-    <div class="gc-note" id="gcNote" hidden>📣 ამ არხში წერს მხოლოდ ადმინისტრაცია. წაიკითხე — დააჭირე შეტყობინებას და აირჩიე ✅</div>
+    <div class="gc-note" id="gcNote" hidden>📣 აქ წერს მხოლოდ მფლობელი — დაწერილი ყველა ობიექტის ჩატში მიდის</div>
     <form class="gc-compose" id="gcForm" autocomplete="off">
       <div class="gc-chips" id="gcChips"></div>
       <div class="gc-att" id="gcAtt" hidden></div>

@@ -47,6 +47,7 @@ class ChatController extends Controller
                 'name' => $me['name'] ?? trim($a->user->name . ' ' . $a->user->surname),
                 'role' => $a->role,
                 'staff' => $a->staff(),
+                'owner' => $a->owner(),
                 'unit' => $a->unit,
                 'csrf' => csrf_token(),
                 'api' => url('/chat/api'),
@@ -134,7 +135,7 @@ class ChatController extends Controller
             $people = $a->people();
             $info['names'] = array_values(array_filter(array_map(fn ($id) => (int) $id === (int) $a->user->id ? null : ($people[$id]['name'] ?? null), $mem)));
             $g = DB::table('gm_chat_groups')->where('id', (int) substr($unit, 1))->first(['created_by']);
-            $info['canEdit'] = $a->staff() || ($g && (int) $g->created_by === (int) $a->user->id);
+            $info['canEdit'] = $a->owner();
         }
         return response()->json([
             'unit' => $unit,
@@ -170,7 +171,7 @@ class ChatController extends Controller
     {
         $a = $this->access($request);
         $this->unitOrFail($a, $unit);
-        abort_unless($a->canWrite($unit), 403, 'ამ არხში მხოლოდ ადმინისტრაცია წერს.');
+        abort_unless($a->canWrite($unit), 403, '„ყველა ობიექტზე“ წერს მხოლოდ მფლობელი.');
         $request->validate([
             'body' => ['nullable', 'string', 'max:2000'],
             'key' => ['nullable', 'string', 'max:40'],
@@ -212,6 +213,25 @@ class ChatController extends Controller
             DB::table('gm_chat_reads')->upsert([['user_id' => $me, 'unit' => $unit, 'last_id' => $id, 'updated_at' => now()]], ['user_id', 'unit'], ['last_id', 'updated_at']);
             return $id;
         });
+        // „ყველა ობიექტზე“ → ასლი ყველა ფილიალის ჩატში, მფლობელის სახელით (ფოტოები იგივე ფაილებია)
+        if ($unit === ChatAccess::ALL) {
+            DB::transaction(function () use ($id, $a) {
+                $src = DB::table('gm_chat_messages')->where('id', $id)->first();
+                $pics = DB::table('gm_chat_photos')->where('message_id', $id)->get();
+                foreach ($a->directory()['branches'] as $b) {
+                    $cid = DB::table('gm_chat_messages')->insertGetId([
+                        'unit' => $b['id'], 'author_id' => $src->author_id, 'author_kind' => 'human', 'author_role' => $src->author_role,
+                        'body' => $src->body, 'status' => 'sent', 'source_ref' => json_encode(['broadcast' => $id]),
+                        'created_at' => $src->created_at, 'updated_at' => $src->created_at,
+                    ]);
+                    foreach ($pics as $p) {
+                        $r = (array) $p;
+                        unset($r['id']);
+                        DB::table('gm_chat_photos')->insert(['message_id' => $cid] + $r);
+                    }
+                }
+            });
+        }
         $row = DB::table('gm_chat_messages')->where('id', $id)->first();
         // თანამშრომლის კითხვაზე AI ამზადებს შემოთავაზებას — პასუხის გაგზავნის შემდეგ, რომ გამგზავნი არ დაელოდოს
         // + ბიბლიოთეკა სწავლობს: ეს ტექსტი რომელიმე კითხვის პასუხია? (ადმინისაც და თანამშრომლისაც)
@@ -303,7 +323,7 @@ class ChatController extends Controller
     public function people(Request $request)
     {
         $a = $this->access($request);
-        abort_unless($a->staff(), 403, 'ჯგუფს ადმინისტრაცია ქმნის.');
+        abort_unless($a->owner(), 403, 'ჩატს ქმნის და მართავს მხოლოდ მფლობელი.');
         $br = [];
         foreach ($a->directory()['branches'] as $b) {
             $br[$b['id']] = $b['name'];
@@ -328,7 +348,7 @@ class ChatController extends Controller
     public function groupSave(Request $request)
     {
         $a = $this->access($request);
-        abort_unless($a->staff(), 403, 'ჯგუფს ადმინისტრაცია ქმნის.');
+        abort_unless($a->owner(), 403, 'ჩატს ქმნის და მართავს მხოლოდ მფლობელი.');
         $d = $request->validate([
             'id' => ['nullable', 'integer'],
             'name' => ['required', 'string', 'max:80'],
@@ -420,6 +440,7 @@ class ChatController extends Controller
                 'rx' => $rx[$m->id] ?? null,
                 'ai' => $ai,
                 'rt' => $m->reply_to ? (int) $m->reply_to : null,
+                'bc' => $m->author_kind === 'human' && $m->source_ref && str_contains((string) $m->source_ref, 'broadcast'),
             ];
         }
         return $out;

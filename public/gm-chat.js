@@ -92,7 +92,7 @@
       if (S.unit !== id) return;
       S.msgs = j.messages || []; S.more = !!j.more; S.seen = j.seen || 0; S.kind = j.kind || 'branch';
       $('gcSub').textContent = j.kind === 'group' ? '🔒 ' + ((j.names || []).length ? 'შენ, ' + j.names.join(', ') : 'მხოლოდ შენ')
-        : j.kind === 'all' ? j.members + ' წევრი · საერთო არხი'
+        : j.kind === 'all' ? 'აქ დაწერილი ყველა ობიექტის ჩატში მიდის შენი სახელით'
         : (j.members ? j.members + ' თანამშრომელი · ' : '') + 'ადმინისტრაცია';
       $('gcEdit').hidden = !(j.kind === 'group' && j.canEdit);
       var cw = j.canWrite !== false; $('gcForm').hidden = !cw; $('gcNote').hidden = cw;
@@ -151,6 +151,7 @@
       rx = '<div class="gc-rx">' + (m.rx.ok ? '<span class="' + (m.rx.me === 'ok' ? 'mine' : '') + '">✅ ' + m.rx.ok + '</span>' : '') + (m.rx.no ? '<span class="' + (m.rx.me === 'no' ? 'mine' : '') + '">❌ ' + m.rx.no + '</span>' : '') + '</div>';
     }
     var tick = mine && !ai ? (m.pending ? ' · იგზავნება…' : m.failed ? ' · ვერ გაიგზავნა — <button type="button" data-retry="' + m.id + '" style="border:0;background:none;color:#b71c1c;font-weight:800;text-decoration:underline;cursor:pointer;padding:0">თავიდან</button>' : (S.seen >= m.id ? ' ✓✓' : ' ✓')) : '';
+    if (m.bc) rx = '<span class="gc-bc">📣 ყველა ობიექტზე</span>' + rx;
     html += '<div class="gc-m ' + (mine ? 'me' : 'them') + (ai ? ' ai' : '') + (m.pending ? ' pending' : '') + (m.failed ? ' failed' : '') + '" data-id="' + m.id + '">' + pics + body + rx + '<div class="gc-meta">' + esc(m.t ? hm(m.t) : '') + tick + '</div></div>';
     return html;
   }
