@@ -3501,7 +3501,8 @@ function gmTelTag(e){
   if(!e||!isAdmin())return '';
   const raw=String(e.phone||'').trim();if(!raw)return '';
   const tel=typeof tbTelHref==='function'?tbTelHref(raw):raw.replace(/[^\d+]/g,'');if(!tel)return '';
-  return `<span class="gm-tel" onclick="event.stopPropagation();location.href='tel:${tel}'">📞 ${esc(raw)}</span>`;
+  // დაფარულია: პირველი დაჭერა აჩენს ნომერს, მეორე რეკავს
+  return `<span class="gm-tel" data-num="${esc(raw)}" onclick="event.stopPropagation();if(this.dataset.shown){location.href='tel:${tel}'}else{this.dataset.shown='1';this.textContent='📞 '+this.dataset.num+' · დარეკვა'}">📞 ნომრის ნახვა</span>`;
 }
 try{if(!document.getElementById('gm-loc-css'))document.head.insertAdjacentHTML('beforeend','<style id="gm-loc-css">.gm-loc{font-weight:700;font-size:.92em}.gm-loc.in{color:#15803D}.gm-loc.out{color:#B91C1C}.gm-loc.na{color:#92400E}.gm-tel{display:inline-block;margin-top:2px;padding:4px 10px;border-radius:10px;background:#EFF6FF;color:#1D4ED8;font-weight:800;font-size:.95em;cursor:pointer}.gm-loc-map{margin-left:8px;font-weight:700;font-size:.92em;color:#2563EB;text-decoration:underline;cursor:pointer}</style>')}catch(_){}
 function bdRows(scope,date){
