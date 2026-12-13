@@ -78,7 +78,16 @@ class AiLearner
         if (!$q || DB::table('gm_ai_library')->where('source_question_id', $q->id)->exists()) {
             return null;
         }
-        return self::candidate($q, $m, $useAi);
+        // 2026-12-14: რაზეც AI-მ ერთხელ თქვა „ერთჯერადი შემთხვევაა“ — მეორედ აღარ ვეკითხებით (ფული ორჯერ არ იხარჯება)
+        $sk = 'gm-ai-skipq-' . $q->id;
+        if ($useAi && \Illuminate\Support\Facades\Cache::has($sk)) {
+            return null;
+        }
+        $r = self::candidate($q, $m, $useAi);
+        if ($r === 'skip:ai') {
+            \Illuminate\Support\Facades\Cache::put($sk, 1, 60 * 86400);
+        }
+        return $r;
     }
 
     /** კითხვა-პასუხის წყვილი → ბიბლიოთეკა (დადასტურება / ახალი / წინააღმდეგობა) */
@@ -194,13 +203,19 @@ class AiLearner
     }
 
     /** ისტორიიდან შევსება (მფლობელის ღილაკით ან ჩართვისას) */
-    public static function backfill(int $days = 30, bool $useAi = false): array
+    public static function backfill(int $days = 30, bool $useAi = false, int $budget = 0): array
     {
         $st = [];
+        $t0 = microtime(true);
         $ids = DB::table('gm_chat_messages')->where('author_kind', 'human')->where('status', 'sent')->whereNotNull('body')
             ->where('unit', 'like', 's%')   // მხოლოდ ობიექტების ჩატები
             ->where('created_at', '>=', now()->subDays($days))->orderBy('id')->pluck('id');
         foreach ($ids as $id) {
+            // 2026-12-14: დროის ლიმიტი — გრძელი მოთხოვნა ეკრანზე შეცდომით აღარ მთავრდება; დანარჩენი შემდეგ დაჭერაზე გრძელდება
+            if ($budget > 0 && microtime(true) - $t0 > $budget) {
+                $st['more'] = 1;
+                break;
+            }
             $r = self::learnFrom((int) $id, $useAi);
             if ($r !== null) {
                 $k = explode(':', $r)[0];
@@ -226,7 +241,7 @@ class AiLearner
         $in = $out = 0;
         $text = '';
         $c = AiAssistant::call(['model' => $model, 'max_tokens' => 400, 'system' => $system,
-            'messages' => [['role' => 'user', 'content' => "კითხვა:\n" . $q . "\n\nპასუხი:\n" . $a]]], $key);
+            'messages' => [['role' => 'user', 'content' => AiAssistant::mask("კითხვა:\n" . $q . "\n\nპასუხი:\n" . $a)]]], $key);
         if ($c['skip']) {
             return null;   // პაუზა ან დაკავებულია — ჩანაწერი ნედლად რჩება, გასწორება შემდეგ ჯერზე
         }

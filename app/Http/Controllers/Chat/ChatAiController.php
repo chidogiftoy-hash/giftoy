@@ -277,8 +277,9 @@ class ChatAiController extends Controller
         $this->teacher($request);
         @set_time_limit(300);
         $days = max(1, min(90, (int) $request->input('days', 30)));
-        $st = AiLearner::backfill($days, AiAssistant::key() !== '');
-        return response()->json(['ok' => true, 'new' => (int) ($st['new'] ?? 0), 'conflict' => (int) ($st['conflict'] ?? 0),
+        $ai = AiAssistant::key() !== '';
+        $st = AiLearner::backfill($days, $ai, $ai ? 60 : 0);
+        return response()->json(['ok' => true, 'more' => !empty($st['more']), 'new' => (int) ($st['new'] ?? 0), 'conflict' => (int) ($st['conflict'] ?? 0),
             'confirm' => (int) ($st['confirm'] ?? 0) + (int) ($st['same'] ?? 0), 'skip' => (int) ($st['skip'] ?? 0)]);
     }
 

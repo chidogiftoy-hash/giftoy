@@ -80,6 +80,18 @@ class ChatController extends Controller
         $unread = $this->unreadQuery($a, $ids)->groupBy('m.unit')->selectRaw('m.unit, count(*) n, max(m.id) top')->get()->keyBy('unit');
         $sg = $a->staff() ? DB::table('gm_chat_messages')->whereIn('unit', $ids)->where('status', 'suggested')
             ->groupBy('unit')->selectRaw('unit, count(*) n')->pluck('n', 'unit') : collect();
+        // 2026-12-14: „ყველა ობიექტზე“ გაგზავნილის ასლი ფილიალის ბოლო შეტყობინება ხდებოდა და უპასუხო კითხვას „პასუხი სჭირდება“
+        // ნიშანი ეკარგებოდა. ასეთ ჩატებში ნიშანს ასლების წინა ბოლო შეტყობინებით ვითვლით.
+        $ask = [];
+        if ($a->staff()) {
+            $bc = $rows->filter(fn ($r) => $r->source_ref !== null && str_contains((string) $r->source_ref, 'broadcast'))->keys()->all();
+            if ($bc) {
+                $prev = DB::table('gm_chat_messages')->whereIn('unit', $bc)->whereIn('status', self::VISIBLE)
+                    ->where(function ($w) { $w->whereNull('source_ref')->orWhere('source_ref', 'not like', '%broadcast%'); })
+                    ->groupBy('unit')->selectRaw('unit, max(id) as id')->pluck('id');
+                $ask = $prev->count() ? DB::table('gm_chat_messages')->whereIn('id', $prev->all())->get()->keyBy('unit')->all() : [];
+            }
+        }
         $out = [];
         foreach ($units as $id => $name) {
             $m = $rows[$id] ?? null;
@@ -91,9 +103,10 @@ class ChatController extends Controller
                 $snippet = ($who ? $who . ': ' : '') . $text;
             }
             $kind = ChatAccess::kind($id);
-            $needs = $kind === 'branch' && $a->staff() && $m && $m->author_kind === 'human' && $m->author_role === 'employee'
-                && $m->body !== null && trim($m->body) !== '' && strtotime($m->created_at) > time() - 3 * 86400
-                && self::wantsAnswer((string) $m->body);
+            $qm = $ask[$id] ?? $m;   // 2026-12-14: ბოლო შეტყობინება განცხადების ასლია → ვუყურებთ მის წინა შეტყობინებას
+            $needs = $kind === 'branch' && $a->staff() && $qm && $qm->author_kind === 'human' && $qm->author_role === 'employee'
+                && $qm->body !== null && trim($qm->body) !== '' && strtotime($qm->created_at) > time() - 3 * 86400
+                && self::wantsAnswer((string) $qm->body);
             $out[] = [
                 'id' => $id,
                 'name' => $name,
@@ -111,7 +124,10 @@ class ChatController extends Controller
         }
         usort($out, fn ($x, $y) => [$y['sg'] > 0, $y['needs'], $y['lastId']] <=> [$x['sg'] > 0, $x['needs'], $x['lastId']]);
         $libPending = $a->staff() && \App\Services\Chat\AiAssistant::canTeach($a->user) ? (int) DB::table('gm_ai_library')->where('status', 'pending')->count() : null;
-        return response()->json(['units' => $out, 'libPending' => $libPending, 'pulse' => $pulse])->header('Cache-Control', 'no-store');
+        // 2026-12-14: დახურული ჯგუფები მფლობელს სიის ბოლოში უჩანს — „აღდგენა“ ღილაკით
+        $arch = $a->owner() ? DB::table('gm_chat_groups')->whereNotNull('archived_at')->orderByDesc('archived_at')->limit(30)->get(['id', 'name'])
+            ->map(fn ($g) => ['id' => (int) $g->id, 'name' => (string) $g->name])->all() : [];
+        return response()->json(['units' => $out, 'libPending' => $libPending, 'pulse' => $pulse, 'archived' => $arch])->header('Cache-Control', 'no-store');
     }
 
     /** ფილიალის ჩატი: ბოლო 30 (ან ?before=id-მდე წინა 30) */
@@ -125,6 +141,8 @@ class ChatController extends Controller
             $q->where('id', '<', $before);
         }
         $rows = $q->orderByDesc('id')->limit(self::PAGE + 1)->get();
+        // 2026-12-14: სადამდე მქონდა წაკითხული (ხაზისთვის „ახალი შეტყობინებები“); null = ამ ჩატში პირველად ვარ
+        $myRead = DB::table('gm_chat_reads')->where('user_id', (int) $a->user->id)->where('unit', $unit)->value('last_id');
         $more = $rows->count() > self::PAGE;
         $rows = $rows->take(self::PAGE)->reverse()->values();
         $kind = ChatAccess::kind($unit);
@@ -132,7 +150,10 @@ class ChatController extends Controller
         $info = ['kind' => $kind, 'canWrite' => $a->canWrite($unit)];
         if ($kind === 'group') {
             $people = $a->people();
-            $info['names'] = array_values(array_filter(array_map(fn ($id) => (int) $id === (int) $a->user->id ? null : ($people[$id]['name'] ?? null), $mem)));
+            // 2026-12-14: თანამშრომელს ადმინის სახელი აქაც არ უჩანს (შეტყობინებებშიც „ადმინისტრატორი“ წერია)
+            $staff = $a->staff();
+            $info['names'] = array_values(array_unique(array_filter(array_map(fn ($id) => (int) $id === (int) $a->user->id ? null
+                : (!$staff && ($people[$id]['role'] ?? '') === 'admin' ? 'ადმინისტრატორი' : ($people[$id]['name'] ?? null)), $mem))));
             $info['canEdit'] = $a->owner();
         }
         return response()->json([
@@ -142,6 +163,7 @@ class ChatController extends Controller
             'seen' => $this->seenBy($a, $unit),
             'members' => count($mem),
             'pulse' => $pulse,
+            'myRead' => $myRead === null ? null : (int) $myRead,
         ] + $info)->header('Cache-Control', 'no-store');
     }
 
@@ -154,6 +176,18 @@ class ChatController extends Controller
         $after = (int) $request->query('after', 0);
         $rows = DB::table('gm_chat_messages')->where('unit', $unit)->whereIn('status', $this->vis($a))
             ->where('id', '>', $after)->orderBy('id')->limit(100)->get();
+        $more = $rows->count() >= 100;   // კიდევ არის — ბრაუზერი მაშინვე ითხოვს შემდეგ ნაწილს
+        // 2026-12-14: ორი ერთდროული გაგზავნისას პატარა ნომრიანი შეტყობინება შეიძლება გვიან ჩაიწეროს (ტრანზაქცია) და
+        // „ჩემს ბოლოზე დიდი ნომერი“ მას ვეღარასდროს იპოვიდა. ამიტომ ბოლო 40 წამში დაწერილ, ჩემს ბოლოზე პატარა ნომრებსაც
+        // ვაბრუნებთ (ცალკე, მაქს. 40 ცალი) — ბრაუზერი უკვე ნანახს თვითონ გამოტოვებს.
+        if ($after > 0) {
+            $late = DB::table('gm_chat_messages')->where('unit', $unit)->whereIn('status', $this->vis($a))
+                ->where('id', '<=', $after)->where('id', '>', max(0, $after - 400))->where('created_at', '>=', now()->subSeconds(40))
+                ->orderByDesc('id')->limit(40)->get();
+            if ($late->count()) {
+                $rows = $late->reverse()->values()->concat($rows);
+            }
+        }
         // სხვა ადმინმა რომ გააგზავნოს/უარყოს შემოთავაზება — ეკრანიდან ქრება
         $gone = $a->staff() ? DB::table('gm_chat_messages')->where('unit', $unit)->where('author_kind', 'ai')
             ->whereIn('status', ['used', 'dismissed'])->where('updated_at', '>=', now()->subDays(2))->pluck('id')->map(fn ($x) => (int) $x)->all() : [];
@@ -165,6 +199,7 @@ class ChatController extends Controller
             'seen' => $this->seenBy($a, $unit),
             'gone' => $gone,
             'pulse' => $pulse,
+            'more' => $more,
         ])->header('Cache-Control', 'no-store');
     }
 
@@ -188,6 +223,31 @@ class ChatController extends Controller
         abort_if($body === '' && !$files, 422, 'ცარიელი შეტყობინება.');
         $me = (int) $a->user->id;
         $key = (string) $request->input('key', '');
+        // 2026-12-14: ერთი და იგივე გაგზავნა ორჯერ ერთდროულად (ცუდი ინტერნეტი, „თავიდან“) — მეორე ელოდება პირველს
+        // და მის შედეგს იღებს; ორი ერთნაირი შეტყობინება აღარ ჩაიწერება.
+        $lock = null;
+        if ($key !== '') {
+            try {
+                $lock = \Illuminate\Support\Facades\Cache::lock('gmc-send-' . $me . '-' . md5($key), 60);
+                $lock->block(15);
+            } catch (\Throwable $e) {
+                $lock = null;   // ვერ დაველოდეთ — ვაგრძელებთ ძველი წესით (ქვემოთ მაინც მოწმდება)
+            }
+        }
+        try {
+            return $this->sendLocked($request, $a, $unit, $body, $files, $me, $key);
+        } finally {
+            try {
+                if ($lock) {
+                    $lock->release();
+                }
+            } catch (\Throwable $e) {
+            }
+        }
+    }
+
+    private function sendLocked(Request $request, ChatAccess $a, string $unit, string $body, array $files, int $me, string $key)
+    {
         if ($key !== '') {
             $dup = DB::table('gm_chat_messages')->where('author_id', $me)->where('client_key', $key)->first();
             if ($dup) {
@@ -204,6 +264,7 @@ class ChatController extends Controller
         }
         // ერთ ტრანზაქციაში: თავად შეტყობინება, ფოტოები და — „ყველა ობიექტზე“ გაგზავნისას — ასლი ყველა ფილიალის ჩატში
         // მფლობელის სახელით (ფოტოები იგივე ფაილებია). ან ყველაფერი ჩაიწერება, ან არაფერი.
+        try {
         $id = DB::transaction(function () use ($unit, $me, $a, $body, $key, $stored) {
             $now = now();
             $id = DB::table('gm_chat_messages')->insertGetId([
@@ -229,6 +290,13 @@ class ChatController extends Controller
             }
             return $id;
         });
+        } catch (\Throwable $e) {
+            // 2026-12-14: ვერ ჩაიწერა — ფოტოს ფაილები დისკზე აღარ რჩება
+            foreach ($stored as $p) {
+                ChatPhotos::forget($p);
+            }
+            throw $e;
+        }
         ChatPulse::bump();
         $row = DB::table('gm_chat_messages')->where('id', $id)->first();
         // თანამშრომლის კითხვაზე AI ამზადებს შემოთავაზებას — პასუხის გაგზავნის შემდეგ, რომ გამგზავნი არ დაელოდოს
@@ -313,7 +381,10 @@ class ChatController extends Controller
             ->leftJoin('gm_chat_reads as r', function ($j) use ($me) { $j->on('r.unit', '=', 'm.unit')->where('r.user_id', '=', $me); })
             ->whereIn('m.unit', $units)->whereIn('m.status', self::VISIBLE)
             ->where(function ($w) use ($me) { $w->whereNull('m.author_id')->orWhere('m.author_id', '!=', $me); })
-            ->whereRaw('m.id > coalesce(r.last_id, 0)');
+            ->whereRaw('m.id > coalesce(r.last_id, 0)')
+            // 2026-12-14: ჩატი, რომელიც ჯერ არასდროს გამიხსნია (ახალი თანამშრომელი/ადმინი, სხვა ფილიალში გადასვლა):
+            // წაუკითხავად ითვლება მხოლოდ ბოლო 7 დღე და არა მთელი ისტორია
+            ->where(function ($w) { $w->whereNotNull('r.last_id')->orWhere('m.created_at', '>=', now()->subDays(7)); });
         if ($a->staff()) {
             $q->where(function ($w) { $w->whereNull('m.source_ref')->orWhere('m.source_ref', 'not like', '%broadcast%'); });
         }
@@ -413,6 +484,24 @@ class ChatController extends Controller
                 }
             }
             return $id;
+        });
+        ChatPulse::bump();
+        return response()->json(['ok' => true, 'unit' => 'g' . $id]);
+    }
+
+    /** 2026-12-14: დახურული ჯგუფის აღდგენა (მხოლოდ მფლობელი) — წევრები და მიმოწერა როგორც იყო */
+    public function groupRestore(Request $request, int $id)
+    {
+        $a = $this->access($request);
+        abort_unless($a->owner(), 403, 'ჩატს ქმნის და მართავს მხოლოდ მფლობელი.');
+        $g = DB::table('gm_chat_groups')->where('id', $id)->whereNotNull('archived_at')->first();
+        abort_unless($g, 404, 'ჯგუფი ვერ მოიძებნა.');
+        $me = (int) $a->user->id;
+        DB::transaction(function () use ($id, $me) {
+            DB::table('gm_chat_groups')->where('id', $id)->update(['archived_at' => null, 'updated_at' => now()]);
+            if (!DB::table('gm_chat_group_members')->where('group_id', $id)->where('user_id', $me)->exists()) {
+                DB::table('gm_chat_group_members')->insert(['group_id' => $id, 'user_id' => $me, 'added_by' => $me, 'created_at' => now()]);
+            }
         });
         ChatPulse::bump();
         return response()->json(['ok' => true, 'unit' => 'g' . $id]);

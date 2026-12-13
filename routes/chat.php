@@ -29,6 +29,7 @@ Route::middleware(['auth'])->group(function () {
             Route::get('/people', [ChatController::class, 'people'])->name('people');
             Route::get('/groups/{id}', [ChatController::class, 'groupGet'])->whereNumber('id')->name('group');
             Route::post('/groups', [ChatController::class, 'groupSave'])->name('group.save');
+            Route::post('/groups/{id}/restore', [ChatController::class, 'groupRestore'])->whereNumber('id')->name('group.restore');
             // AI: შემოთავაზება და ბიბლიოთეკა
             Route::post('/m/{id}/suggestion', [ChatAiController::class, 'suggestion'])->whereNumber('id')->name('suggestion');
             Route::get('/lib', [ChatAiController::class, 'list'])->name('lib');

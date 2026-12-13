@@ -15,6 +15,8 @@ class ChatPhotos
     private const BIG = 1600;
     private const SMALL = 360;
     private const MIMES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
+    /** 2026-12-14: ამაზე დიდ სურათს (პიქსელებში) სერვერი არ ხსნის — მეხსიერება არ ეყოფა; ინახება როგორც არის */
+    private const MAX_PIXELS = 24000000;
 
     public static function root(): string
     {
@@ -35,7 +37,19 @@ class ChatPhotos
         $name = Str::random(24);
         @mkdir(self::root() . '/' . $dir, 0775, true);
 
-        $img = function_exists('imagecreatefromstring') ? @imagecreatefromstring($bytes) : false;
+        $huge = (int) $info[0] * (int) $info[1] > self::MAX_PIXELS;
+        $img = !$huge && function_exists('imagecreatefromstring') ? @imagecreatefromstring($bytes) : false;
+        // 2026-12-14: GIF ორიგინალად ინახება (მოძრაობა არ იკარგება); პატარა ასლი — პირველი კადრი
+        if ($img && $info['mime'] === 'image/gif') {
+            $rel = $dir . '/' . $name . '.gif';
+            $relT = $dir . '/' . $name . '_s.jpg';
+            file_put_contents(self::root() . '/' . $rel, $bytes);
+            $small = self::fit($img, self::SMALL);
+            $okT = @imagejpeg($small, self::root() . '/' . $relT, 74);
+            @imagedestroy($small);
+            @imagedestroy($img);
+            return ['path' => $rel, 'thumb' => $okT ? $relT : null, 'mime' => 'image/gif', 'width' => (int) $info[0], 'height' => (int) $info[1], 'bytes' => strlen($bytes)];
+        }
         if (!$img) {
             $ext = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp', 'image/gif' => 'gif'][$info['mime']];
             $rel = $dir . '/' . $name . '.' . $ext;
@@ -55,6 +69,17 @@ class ChatPhotos
         @imagedestroy($small);
         @imagedestroy($img);
         return ['path' => $rel, 'thumb' => $relT, 'mime' => 'image/jpeg', 'width' => $w, 'height' => $h, 'bytes' => (int) @filesize(self::root() . '/' . $rel)];
+    }
+
+    /** 2026-12-14: ვერ გაგზავნილი შეტყობინების ფაილები (storeBytes-ის შედეგი) — დისკიდან იშლება */
+    public static function forget(array $p): void
+    {
+        foreach ([$p['path'] ?? null, $p['thumb'] ?? null] as $rel) {
+            $f = $rel ? self::file((string) $rel) : null;
+            if ($f) {
+                @unlink($f);
+            }
+        }
     }
 
     /** data:image/...;base64,... (ძველი ჩატიდან). */

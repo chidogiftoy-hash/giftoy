@@ -78,7 +78,7 @@
     // ფაილი არ მუშაობს → მას წუთში ერთხელ ვამოწმებთ, რიცხვს კი ძველი რიტმით (20 წამში ერთხელ) ვითხოვთ
     if ((P.off || P.fails >= 2) && Date.now() - P.tried < 60000) { decide(null); return; }
     P.wait = true; P.tried = Date.now();
-    fetch('/chat-pulse.txt?' + (++P.n), { cache: 'no-store', credentials: 'omit' })
+    fetch('/chat-pulse.txt?' + Date.now().toString(36) + (++P.n), { cache: 'no-store', credentials: 'omit' })
       .then(function (r) { if (!r.ok) throw 0; return r.text(); })
       .then(function (t) { t = t.trim(); if (!t || t.length > 40) throw 0; P.fails = 0; P.wait = false; decide(t); })
       .catch(function () { P.fails++; P.wait = false; decide(null); });

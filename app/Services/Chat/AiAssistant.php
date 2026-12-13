@@ -225,6 +225,15 @@ class AiAssistant
         return $sid;
     }
 
+    /**
+     * 2026-12-14: AI-სთან გაგზავნამდე ტელეფონის (5XX XX XX XX), პირადი (11 ციფრი) და ბარათის ნომრები იფარება.
+     * ფასები და რაოდენობები (მოკლე რიცხვები) რჩება.
+     */
+    public static function mask(string $t): string
+    {
+        return (string) preg_replace('/(?<!\d)(?:(?:\+?995[\s\-]?)?5(?:[\s\-]?\d){8}|\d{11,}|(?:\d{4}[\s\-]){3}\d{4})(?!\d)/u', '[ნომერი]', $t);
+    }
+
     /** ჩატის ბოლო რამდენიმე ტექსტი (სიტუაციის გასაგებად) */
     private static function context(object $m): array
     {
@@ -262,7 +271,7 @@ class AiAssistant
             . "4. გაითვალისწინე ჩატის ბოლო შეტყობინებები — სიტუაცია.\n"
             . "5. პირველ ხაზზე დაწერე გამოყენებული ჩანაწერების ნომრები ასე: SRC: 3,7 — შემდეგ ხაზიდან პასუხი.\n\n"
             . "ბიბლიოთეკა:\n" . implode("\n\n", $lib);
-        $user = ($context ? "ჩატის ბოლო შეტყობინებები:\n" . implode("\n", $context) . "\n\n" : '') . "თანამშრომლის კითხვა:\n" . $question;
+        $user = self::mask(($context ? "ჩატის ბოლო შეტყობინებები:\n" . implode("\n", $context) . "\n\n" : '') . "თანამშრომლის კითხვა:\n" . $question);
         $t0 = microtime(true);
         $in = $out = 0;
         $text = '';

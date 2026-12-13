@@ -4,7 +4,7 @@
   'use strict';
   var B = window.GC_BOOT || {}, API = B.api, ME = B.me;
   var $ = function (id) { return document.getElementById(id); };
-  var S = { units: [], unit: null, msgs: [], more: false, seen: 0, filter: B.staff ? 'needs' : 'all', q: '', pending: [], polling: null, listPoll: null, loadingOlder: false, atts: [] };
+  var S = { units: [], unit: null, msgs: [], more: false, seen: 0, filter: B.staff ? 'needs' : 'all', q: '', pending: [], polling: null, listPoll: null, loadingOlder: false, atts: [], archived: [], newLine: null };
   var wide = window.matchMedia('(min-width:900px)');
   // „სიგნალის“ მდგომარეობა: tVal/lVal — რა მნიშვნელობაზეა განახლებული გახსნილი ჩატი / სია; off — სერვერი ფაილს ვერ წერს
   var P = { url: (B.pulse || '/chat-pulse.txt'), tVal: null, lVal: null, tAt: 0, lAt: 0, tBusy: false, lBusy: false, fails: 0, off: false, wait: false, tried: 0, n: 0 };
@@ -24,7 +24,7 @@
     if (body && !isForm) h['Content-Type'] = 'application/json';
     return fetch(url, { method: method, credentials: 'same-origin', headers: h, body: body ? (isForm ? body : JSON.stringify(body)) : undefined, cache: 'no-store' })
       .then(function (r) {
-        if (r.status === 401 || r.status === 419) { location.reload(); throw new Error('auth'); }
+        if (r.status === 401 || r.status === 419) { try { keepTexts(true); } catch (e) {} location.reload(); throw new Error('auth'); }
         return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok) { var e = new Error(j.message || ('HTTP ' + r.status)); e.status = r.status; throw e; } return j; });
       });
   }
@@ -42,6 +42,22 @@
   var PAL = ['#7C3AED', '#2563EB', '#DB2777', '#059669', '#B45309', '#0891B2', '#DC2626', '#4F46E5', '#9333EA', '#0D9488'];
   function color(id, role) { if (role === 'admin' || role === 'manager') return '#8F4B00'; var h = 0, s = String(id || ''); for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; return PAL[h % PAL.length]; }
   function uuid() { return (Date.now().toString(36) + Math.random().toString(36).slice(2, 10)); }
+
+  // ---------------- მონახაზი: თითო ჩატს თავისი დაუმთავრებელი ტექსტი (2026-12-14) ----------------
+  // ადრე ველში დარჩენილი ტექსტი სხვა ჩატში გადაჰყვებოდა და შეიძლებოდა სხვა ობიექტს გაგზავნოდა.
+  // ინახება ამ ჩანართში (sessionStorage) — გვერდის თავიდან ჩატვირთვისას ნაწერი არ იკარგება.
+  var DR = {};
+  try { DR = JSON.parse(sessionStorage.getItem('gm_chat_drafts_' + ME) || '{}') || {}; } catch (e) { DR = {}; }
+  function drSave() { try { sessionStorage.setItem('gm_chat_drafts_' + ME, JSON.stringify(DR)); } catch (e) {} }
+  function drKeep() { if (!S.unit) return; var t = $('gcText').value; if (t.trim()) DR[S.unit] = t.slice(0, 2000); else delete DR[S.unit]; drSave(); }
+  function drLoad() { $('gcText').value = (S.unit && DR[S.unit]) || ''; autosize(); updateSend(); }
+  /** გვერდი იხურება/თავიდან იტვირთება: ვერ გაგზავნილი (all=true: გაგზავნის პროცესში მყოფიც) ტექსტი მონახაზად რჩება */
+  function keepTexts(all) {
+    drKeep();
+    S.pending.forEach(function (x) { if (x.b && (all || x.failed) && !x._kept) { x._kept = 1; DR[x.unit] = (x.b + (DR[x.unit] ? '\n' + DR[x.unit] : '')).slice(0, 2000); } });
+    drSave();
+  }
+  window.addEventListener('pagehide', function () { try { keepTexts(false); } catch (e) {} });
 
   // ბიბლიოთეკის კითხვები მფლობელისთვის (📚 ღილაკზე რიცხვი)
   function libBadge(n) {
@@ -95,7 +111,7 @@
   // ---------------- list ----------------
   function loadUnits() {
     return req('GET', API + '/units').then(function (j) {
-      S.units = j.units || []; synced('l', j);
+      S.units = j.units || []; S.archived = j.archived || []; synced('l', j);
       libBadge(j.libPending); noticeUnits(S.units);
       // თანამშრომელი პირველად პირდაპირ თავისი ფილიალის ჩატში შედის (უკან — სია: საერთო არხი, ჯგუფები)
       if (!B.staff && !S.unit && !B.open && !S._autoOpened) { S._autoOpened = 1; var own = S.units.find(function (x) { return x.kind === 'branch'; }); if (own) openUnit(own.id, true); }
@@ -123,6 +139,12 @@
       if (B.staff && g !== prevG) { head = '<div class="gc-sec">' + LBL[g] + '</div>'; prevG = g; }
       return head + rowHtml(u);
     }).join('') : '<div class="gc-empty">ჩატი ვერ მოიძებნა</div>';
+    // 2026-12-14: დახურული ჯგუფები — მფლობელს სიის ბოლოში, „აღდგენა“ ღილაკით
+    if (B.owner && !q && S.archived && S.archived.length) {
+      $('gcRows').insertAdjacentHTML('beforeend', '<div class="gc-sec">დახურული ჯგუფები</div>' + S.archived.map(function (g) {
+        return '<div class="gc-arch"><span class="gc-code">🗄</span><span class="nm">' + esc(g.name) + '</span><button type="button" data-restore="' + g.id + '">აღდგენა</button></div>';
+      }).join(''));
+    }
   }
   function rowHtml(u) {
     {
@@ -136,7 +158,8 @@
   // ---------------- thread ----------------
   function openUnit(id, replace) {
     var u = S.units.find(function (x) { return x.id === id; }); if (!u) return;
-    S.unit = id; S.loaded = null; S.msgs = []; S.more = false; S.seen = 0; S.atts = []; paintAtt();
+    drKeep();
+    S.unit = id; S.loaded = null; S.msgs = []; S.more = false; S.seen = 0; S.atts = []; S.newLine = null; paintAtt(); drLoad();
     $('gcCode').textContent = u.code || (u.title || u.name || '—').slice(0, 2); $('gcTitle').textContent = u.title || u.name; $('gcSub').textContent = '';
     $('gcMsgs').innerHTML = '<div class="gc-empty">იტვირთება…</div>';
     $('gcThread').classList.remove('none'); $('gcThread').hidden = false;
@@ -146,20 +169,45 @@
     S.kind = u.kind || 'branch'; $('gcEdit').hidden = true;
     paintList(); paintChips();
     req('GET', API + '/u/' + encodeURIComponent(id)).then(function (j) {
-      if (S.unit !== id) return;
-      synced('t', j); S.loaded = id;
+      if (S.unit !== id) return false;
+      synced('t', j);
       S.msgs = j.messages || []; S.more = !!j.more; S.seen = j.seen || 0; S.kind = j.kind || 'branch';
+      // 2026-12-14: ხაზი „ახალი შეტყობინებები“ — პირველი წაუკითხავის წინ (თუ ამ ჩატში ადრე უკვე ვყოფილვარ)
+      S.newLine = typeof j.myRead === 'number' && S.msgs.length ? { from: j.myRead, to: S.msgs[S.msgs.length - 1].id } : null;
       $('gcSub').textContent = j.kind === 'group' ? '🔒 ' + ((j.names || []).length ? 'შენ, ' + j.names.join(', ') : 'მხოლოდ შენ')
         : j.kind === 'all' ? 'აქ დაწერილი ყველა ობიექტის ჩატში მიდის შენი სახელით'
         : (j.members ? j.members + ' თანამშრომელი · ' : '') + 'ადმინისტრაცია';
       $('gcEdit').hidden = !(j.kind === 'group' && j.canEdit);
       var cw = j.canWrite !== false; $('gcForm').hidden = !cw; $('gcNote').hidden = cw;
       paintChips();
-      paintMsgs(true); markRead(); startPoll();
-    }).catch(function (e) { if (e.message !== 'auth') $('gcMsgs').innerHTML = '<div class="gc-empty">ჩატი ვერ ჩაიტვირთა.</div>'; });
+      return fillUnread(id, 0);
+    }).then(function (go) {
+      if (S.unit !== id || go === false) return;
+      S.loaded = id;
+      paintMsgs(true);
+      // ბევრი წაუკითხავისას ჩატი პირველ ახალზე იხსნება და არა ბოლოში — შუაში არაფერი გამოგრჩება; წაკითხულად ბოლომდე ჩასვლისას ინიშნება
+      var nl = $('gcNewLine'), sc = $('gcScroll');
+      if (nl) { sc.scrollTop += nl.getBoundingClientRect().top - sc.getBoundingClientRect().top - 10; S.stick = nearBottom(); $('gcDown').hidden = S.stick; if (!S.stick) $('gcDown').querySelector('span').textContent = ''; }
+      markRead(); startPoll();
+    }).catch(function (e) {
+      if (e.message === 'auth') return;
+      if (e.status === 404 || e.status === 403) return lostUnit(id);
+      $('gcMsgs').innerHTML = '<div class="gc-empty">ჩატი ვერ ჩაიტვირთა.</div>';
+    });
   }
+  /** ბევრი წაუკითხავი: ვტვირთავთ უკან, სანამ პირველი წაუკითხავი არ გამოჩნდება (მაქს. 6 ნაწილი = 180 შეტყობინება) */
+  function fillUnread(id, n) {
+    if (S.unit !== id || !S.newLine || !S.more || !S.msgs.length || S.msgs[0].id <= S.newLine.from || n >= 6) return Promise.resolve();
+    return req('GET', API + '/u/' + encodeURIComponent(id) + '?before=' + S.msgs[0].id).then(function (j) {
+      if (S.unit !== id) return;
+      S.msgs = (j.messages || []).concat(S.msgs); S.more = !!j.more;
+      return fillUnread(id, n + 1);
+    }).catch(function () {});
+  }
+  /** ჩატი აღარ არის ჩემთვის (ჯგუფიდან ამომიღეს, სხვა ფილიალში გადამიყვანეს, ჯგუფი დაიხურა) */
+  function lostUnit(id) { if (S.unit !== id) return; toast('ეს ჩატი შენთვის აღარ არის ხელმისაწვდომი.'); closeUnit(); }
   function closeUnit() {
-    stopPoll(); S.unit = null;
+    drKeep(); stopPoll(); S.unit = null; $('gcText').value = ''; autosize(); updateSend();
     $('gcList').hidden = false;
     if (wide.matches) $('gcThread').classList.add('none'); else $('gcThread').hidden = true;
     try { history.replaceState({}, '', location.pathname); } catch (e) {}
@@ -213,11 +261,17 @@
     html += '<div class="gc-m ' + (mine ? 'me' : 'them') + (ai ? ' ai' : '') + (m.pending ? ' pending' : '') + (m.failed ? ' failed' : '') + '" data-id="' + m.id + '">' + pics + body + rx + '<div class="gc-meta">' + esc(m.t ? hm(m.t) : '') + tick + '</div></div>';
     return html;
   }
-  function allMsgs() { return S.msgs.concat(S.pending); }
+  function allMsgs() { return S.msgs.concat(S.pending.filter(function (x) { return x.unit === S.unit; })); }   // ვერ გაგზავნილი მხოლოდ თავის ჩატში ჩანს
   function paintMsgs(toBottom) {
     var sc = $('gcScroll'), wasBottom = nearBottom(), oldH = sc.scrollHeight, oldTop = sc.scrollTop;
     var list = allMsgs(), html = '';
-    for (var i = 0; i < list.length; i++) html += msgHtml(list[i], list[i - 1]);
+    // ხაზი პირველი წაუკითხავის წინ (რაც ჩატის გახსნისას ელოდა; ძველების ჩატვირთვისას ზემოთ ინაცვლებს)
+    var nl = S.newLine, nlDone = !nl;
+    for (var i = 0; i < list.length; i++) {
+      var x = list[i];
+      if (!nlDone && typeof x.id === 'number' && x.id > nl.from && x.id <= nl.to && !x.mine && x.a !== ME && x.st !== 'suggested') { html += '<div class="gc-new" id="gcNewLine">ახალი შეტყობინებები</div>'; nlDone = true; }
+      html += msgHtml(x, list[i - 1]);
+    }
     $('gcMsgs').innerHTML = html || '<div class="gc-empty">ჯერ შეტყობინება არ არის — დაიწყე საუბარი 👋</div>';
     $('gcOlder').hidden = !S.more;
     if (S.editing) { var ta = document.querySelector('.gc-sg-t'); if (ta && document.activeElement !== ta) { ta.focus(); try { ta.setSelectionRange(ta.value.length, ta.value.length); } catch (e) {} } }
@@ -244,7 +298,7 @@
   }
   function poll() {
     if (!S.unit || S.loaded !== S.unit || document.hidden || P.tBusy) return;   // ჩატი ჯერ იტვირთება → ველოდებით
-    var id = S.unit; P.tBusy = true;
+    var id = S.unit, again = false; P.tBusy = true;
     req('GET', API + '/u/' + encodeURIComponent(id) + '/poll?after=' + lastId()).then(function (j) {
       if (S.unit !== id) return;
       synced('t', j);
@@ -263,12 +317,14 @@
       if (top) { if (news(top)) ding(); if (top > noted) noted = top; }
       if (fresh.length) {
         var bottom = nearBottom();
-        S.msgs = S.msgs.concat(fresh);
+        S.msgs = S.msgs.concat(fresh).sort(function (x, y) { return x.id - y.id; });   // გვიან ჩაწერილი პატარა ნომერი თავის ადგილზე ჯდება
         paintMsgs(bottom ? true : null);
         if (!bottom) { var d = $('gcDown'); d.hidden = false; d.querySelector('span').textContent = fresh.length; }
       } else if (changed) paintMsgs(null);
       markRead();
-    }).catch(function () {}).then(function () { P.tBusy = false; P.tAt = Date.now(); });
+      if (j.more) again = true;   // 100-ზე მეტი ახალი — დანარჩენს მაშინვე ვითხოვთ
+    }).catch(function (e) { if (e && (e.status === 404 || e.status === 403)) lostUnit(id); })
+      .then(function () { P.tBusy = false; P.tAt = Date.now(); if (again && S.unit === id) setTimeout(poll, 150); });
   }
   function startPoll() { P.tAt = Date.now(); }   // გახსნილ ჩატს „სიგნალი“ უვლის (იხ. ბოლოში: tick)
   function stopPoll() { P.tBusy = false; }
@@ -278,6 +334,7 @@
     // ტელეფონის დიდი ფოტო (და iPhone-ის HEIC) ბრაუზერშივე მცირდება 1600px JPEG-მდე — ატვირთვა სწრაფია
     return new Promise(function (res) {
       if (!/^image\//.test(file.type) && !/\.(heic|heif)$/i.test(file.name)) return res(null);
+      if (file.type === 'image/gif' && file.size <= 15 * 1024 * 1024) return res({ blob: file, url: URL.createObjectURL(file) });   // მოძრავი GIF არ იკუმშება
       var url = URL.createObjectURL(file), img = new Image();
       img.onload = function () {
         var k = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight));
@@ -309,7 +366,7 @@
     var unit = item.unit, fd = new FormData();
     if (item.b) fd.append('body', item.b);
     fd.append('key', item.key);
-    (item.blobs || []).forEach(function (b, i) { fd.append('photos[]', b, 'photo' + i + '.jpg'); });
+    (item.blobs || []).forEach(function (b, i) { fd.append('photos[]', b, 'photo' + i + (b.type === 'image/gif' ? '.gif' : '.jpg')); });
     item.pending = true; item.failed = false; paintMsgs(true);
     req('POST', API + '/u/' + encodeURIComponent(unit), fd, true).then(function (j) {
       S.pending = S.pending.filter(function (x) { return x !== item; });
@@ -318,7 +375,12 @@
     }).catch(function (e) {
       if (e.message === 'auth') return;
       item.pending = false; item.failed = true; if (S.unit === unit) paintMsgs(null);
-      toast(e.status === 422 && e.message ? e.message : 'ვერ გაიგზავნა. შეამოწმე ინტერნეტი და დააჭირე „თავიდან“.');
+      toast(e.status === 422 && e.message ? e.message
+        : e.status === 403 || e.status === 404 ? 'ვერ გაიგზავნა: ამ ჩატში ვეღარ წერ.'
+        : e.status === 429 ? 'ძალიან ხშირად აგზავნი. დაელოდე ნახევარი წუთი და დააჭირე „თავიდან“.'
+        : e.status === 413 ? 'ვერ გაიგზავნა: ფოტოები ძალიან დიდია.'
+        : e.status >= 500 ? 'ვერ გაიგზავნა: სერვერის შეცდომა. დააჭირე „თავიდან“.'
+        : 'ვერ გაიგზავნა. შეამოწმე ინტერნეტი და დააჭირე „თავიდან“.');
     });
   }
 
@@ -339,22 +401,53 @@
   // ---------------- viewer ----------------
   var V = { list: [], i: 0, back: null };
   function vShow() { var v = $('gcViewer'); v.querySelector('img').src = V.list[V.i]; v.querySelector('.vc').textContent = V.list.length > 1 ? (V.i + 1) + ' / ' + V.list.length : ''; v.querySelector('.vp').hidden = v.querySelector('.vn').hidden = V.list.length < 2; }
-  function vClose() { var v = $('gcViewer'); v.hidden = true; v.querySelector('img').removeAttribute('src'); if (V.back) try { V.back.focus(); } catch (e) {} }
+  function vHide() { var v = $('gcViewer'); if (v.hidden) return; v.hidden = true; v.querySelector('img').removeAttribute('src'); if (V.back) try { V.back.focus(); } catch (e) {} }
+  // 2026-12-14: ტელეფონის „უკან“ ღილაკი გახსნილ ფოტოს/ფანჯარას ხურავს და ჩატიდან აღარ აგდებს.
+  // ფანჯრის გახსნისას ისტორიაში ერთი ჩანაწერი ემატება; დახურვა = ერთი ნაბიჯი უკან.
+  function modalPush(tag) { try { var st = {}, cur = history.state || {}; for (var k in cur) st[k] = cur[k]; st.m = tag; history.pushState(st, '', location.href); } catch (e) {} }
+  function modalPop(tag, hide) {
+    return new Promise(function (res) {
+      if (history.state && history.state.m === tag) {
+        S._popWait = res; try { history.back(); } catch (e) {}
+        setTimeout(function () { if (S._popWait === res) { S._popWait = null; hide(); res(); } }, 500);
+      } else { hide(); res(); }
+    });
+  }
+  function vClose() { return modalPop('v', vHide); }
 
   // ---------------- events ----------------
-  $('gcRows').addEventListener('click', function (e) { var b = e.target.closest('[data-u]'); if (b) openUnit(b.getAttribute('data-u')); });
+  $('gcRows').addEventListener('click', function (e) {
+    var rs = e.target.closest('[data-restore]');
+    if (rs) {
+      if (rs.disabled) return; rs.disabled = true;
+      req('POST', API + '/groups/' + rs.getAttribute('data-restore') + '/restore', {}).then(function (j) {
+        toast('ჯგუფი აღდგა.');
+        return req('GET', API + '/units').then(function (r) { S.units = r.units || []; S.archived = r.archived || []; paintList(); openUnit(j.unit); });
+      }).catch(function (er) { rs.disabled = false; toast(er.message || 'ვერ აღდგა.'); });
+      return;
+    }
+    var b = e.target.closest('[data-u]'); if (b) openUnit(b.getAttribute('data-u'));
+  });
   $('gcSeg').addEventListener('click', function (e) { var b = e.target.closest('[data-f]'); if (!b) return; S.filter = b.getAttribute('data-f'); paintSeg(); paintList(); });
   $('gcQ').addEventListener('input', function () { S.q = this.value.trim(); paintList(); });
   // „‹“: თუ ჩატი სიიდან გავხსენით — ბრაუზერის უკან; თუ პირდაპირ ბმულით (?u=…) — სიაზე, გვერდიდან გაუსვლელად
   $('gcBack').addEventListener('click', function () { if (history.state && history.state.u && history.state.p && !wide.matches) history.back(); else closeUnit(); });
-  window.addEventListener('popstate', function (e) { if (e.state && e.state.u) { if (e.state.u !== S.unit) openUnit(e.state.u, true); } else if (S.unit) closeUnit(); });
+  window.addEventListener('popstate', function (e) {
+    var modal = false;
+    if (!$('gcViewer').hidden) { vHide(); modal = true; }
+    if (!$('gcGroup').hidden) { gHide(); modal = true; }
+    if (S._popWait) { var r = S._popWait; S._popWait = null; r(); modal = true; }
+    if (e.state && e.state.m) return;                       // „წინ“ ღილაკით დახურულ ფანჯარაზე — არაფერი
+    if (e.state && e.state.u) { if (e.state.u !== S.unit) openUnit(e.state.u, true); } else if (S.unit && !modal) closeUnit();
+  });
   $('gcOlder').addEventListener('click', loadOlder);
   // ფოტო ჩატვირთვისას სიმაღლე იცვლება — თუ ბოლოში ვიყავით, ბოლოში ვრჩებით
   $('gcMsgs').addEventListener('load', function () { if (S.stick) { var sc = $('gcScroll'); sc.scrollTop = sc.scrollHeight; } }, true);
   $('gcScroll').addEventListener('scroll', function () { S.stick = nearBottom(); }, { passive: true });
   $('gcScroll').addEventListener('scroll', function () { if (this.scrollTop < 120) loadOlder(); if (nearBottom()) { $('gcDown').hidden = true; markRead(); } closePick(); }, { passive: true });
   $('gcDown').addEventListener('click', function () { var sc = $('gcScroll'); sc.scrollTop = sc.scrollHeight; this.hidden = true; markRead(); });
-  $('gcText').addEventListener('input', function () { autosize(); updateSend(); });
+  var drT = null;
+  $('gcText').addEventListener('input', function () { autosize(); updateSend(); clearTimeout(drT); drT = setTimeout(drKeep, 400); });
   $('gcText').addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.shiftKey && (wide.matches || e.ctrlKey || e.metaKey)) { e.preventDefault(); $('gcForm').requestSubmit(); } });
   $('gcFile').addEventListener('change', function () { addFiles(this.files); this.value = ''; });
   $('gcAtt').addEventListener('click', function (e) { var b = e.target.closest('[data-rm]'); if (!b) return; var a = S.atts.splice(+b.getAttribute('data-rm'), 1)[0]; try { URL.revokeObjectURL(a.url); } catch (x) {} paintAtt(); updateSend(); });
@@ -367,7 +460,7 @@
     var item = { id: 'p' + uuid(), key: uuid(), unit: S.unit, b: t || null, mine: true, a: ME, k: 'human', t: new Date().toISOString(),
       pics: S.atts.map(function (a, i) { return { local: a.url, s: a.url, f: a.url, i: i }; }), blobs: S.atts.map(function (a) { return a.blob; }) };
     S.pending.push(item); S.atts = []; paintAtt();
-    $('gcText').value = ''; autosize(); updateSend();
+    $('gcText').value = ''; autosize(); updateSend(); clearTimeout(drT); drKeep();
     send(item);
   });
   $('gcMsgs').addEventListener('input', function (e) { if (e.target.classList.contains('gc-sg-t')) S.editText = e.target.value; });
@@ -399,7 +492,7 @@
     var p = e.target.closest('[data-pic]');
     if (p) {
       var k = p.getAttribute('data-pic').split(':'), m = allMsgs().find(function (x) { return String(x.id) === k[0]; });
-      if (m) { V.list = m.pics.map(function (x) { return x.local || x.f; }); V.i = +k[1]; V.back = p; $('gcViewer').hidden = false; vShow(); $('gcViewer').querySelector('.vx').focus(); }
+      if (m) { V.list = m.pics.map(function (x) { return x.local || x.f; }); V.i = +k[1]; V.back = p; $('gcViewer').hidden = false; modalPush('v'); vShow(); $('gcViewer').querySelector('.vx').focus(); }
       return;
     }
     var b = e.target.closest('[data-mid]');
@@ -443,19 +536,20 @@
     G.id = groupId || null; G.sel = {}; G.q = ''; $('gcGQ').value = '';
     $('gcGroupT').textContent = G.id ? 'ჯგუფის შეცვლა' : 'ახალი დახურული ჯგუფი';
     $('gcGArch').hidden = !G.id; $('gcGName').value = G.id ? $('gcTitle').textContent : '';
-    $('gcGList').innerHTML = '<div class="gc-empty">იტვირთება…</div>'; $('gcGroup').hidden = false;
+    $('gcGList').innerHTML = '<div class="gc-empty">იტვირთება…</div>'; $('gcGroup').hidden = false; modalPush('g');
     var pp = G.people ? Promise.resolve() : req('GET', API + '/people').then(function (j) { G.people = j.people; G.me = j.me; });
     var gg = G.id ? req('GET', API + '/groups/' + G.id).then(function (j) { $('gcGName').value = j.name; j.members.forEach(function (m) { G.sel[m] = true; }); }) : Promise.resolve();
-    Promise.all([pp, gg]).then(gPaint).catch(function (e) { toast(e.message); $('gcGroup').hidden = true; });
+    Promise.all([pp, gg]).then(gPaint).catch(function (e) { toast(e.message); gClose(); });
     setTimeout(function () { $('gcGName').focus(); }, 30);
   }
-  function gClose() { $('gcGroup').hidden = true; }
+  function gHide() { $('gcGroup').hidden = true; }
+  function gClose() { return modalPop('g', gHide); }
   function gSave(archive) {
     var members = Object.keys(G.sel).filter(function (k) { return G.sel[k]; }).map(Number);
     return req('POST', API + '/groups', { id: G.id, name: $('gcGName').value.trim(), members: members, archive: archive ? 1 : 0 }).then(function (j) {
-      gClose(); toast(archive ? 'ჯგუფი დაიხურა.' : G.id ? 'ჯგუფი განახლდა.' : 'ჯგუფი შეიქმნა.');
-      return req('GET', API + '/units').then(function (r) {
-        S.units = r.units || []; S.filter = 'all'; paintSeg(); paintList();
+      toast(archive ? 'ჯგუფი დაიხურა.' : G.id ? 'ჯგუფი განახლდა.' : 'ჯგუფი შეიქმნა.');
+      return gClose().then(function () { return req('GET', API + '/units'); }).then(function (r) {
+        S.units = r.units || []; S.archived = r.archived || []; S.filter = 'all'; paintSeg(); paintList();
         if (archive) closeUnit(); else openUnit(j.unit, true);
       });
     }).catch(function (e) { toast(e.message); });
@@ -478,8 +572,9 @@
     if (P.lBusy) return; P.lBusy = true;
     req('GET', API + '/units').then(function (j) {
       synced('l', j);
-      var mine = S.unit; S.units = j.units || [];
-      if (!document.hidden) S.units.forEach(function (u) { if (u.id === mine) u.unread = 0; });   // გახსნილ ჩატს თავისი განახლება უვლის
+      var mine = S.unit; S.units = j.units || []; S.archived = j.archived || [];
+      // გახსნილ ჩატს თავისი განახლება უვლის; თუ ზემოთ ვარ აწეული და ახალი არ მინახავს — რიცხვი რჩება
+      if (!document.hidden && nearBottom()) S.units.forEach(function (u) { if (u.id === mine) u.unread = 0; });
       libBadge(j.libPending); noticeUnits(S.units); paintSeg(); paintList();
     }).catch(function () {}).then(function () { P.lBusy = false; P.lAt = Date.now(); });
   }
@@ -493,7 +588,11 @@
       var la = now - P.lAt;
       // ჩანართი არ ჩანს (სხვა ჩანართზე ან პროგრამაში ხარ): მხოლოდ სია — ხმისთვის და სათაურის რიცხვისთვის, უფრო იშვიათად
       if (hid ? (blind ? la >= 60000 : (v !== null && v !== P.lVal && la >= 5000) || la >= 300000)
-              : (blind ? la >= 15000 : (v !== null && v !== P.lVal) || la >= 60000)) refreshList();
+              : (blind ? la >= 15000 : (v !== null && v !== P.lVal) || la >= 60000)) {
+        // 2026-12-14: გახსნილ ჩატში სია მეორეხარისხოვანია — ყველა ეკრანი ერთ წამში რომ არ მივარდეს სერვერს, 0.2–1.7 წმ-ით ვფანტავთ
+        if (S.unit && !hid && !blind) { if (!P.lJit) P.lJit = setTimeout(function () { P.lJit = null; refreshList(); }, 200 + Math.random() * 1500); }
+        else refreshList();
+      }
     }
   }
   function tick() {
@@ -501,7 +600,7 @@
     // ფაილი არ მუშაობს (სერვერმა თქვა ან ორჯერ ვერ წავიკითხეთ) → მას წუთში ერთხელ ვამოწმებთ, ჩატი კი ძველი რიტმით მიდის
     if ((P.off || P.fails >= 2) && Date.now() - P.tried < 60000) { decide(null); return; }
     P.wait = true; P.tried = Date.now();
-    fetch(P.url + '?' + (++P.n), { cache: 'no-store', credentials: 'omit' })
+    fetch(P.url + '?' + Date.now().toString(36) + (++P.n), { cache: 'no-store', credentials: 'omit' })   // უნიკალური მისამართი: შუალედური ქეში ძველს ვერ დააბრუნებს
       .then(function (r) { if (!r.ok) throw 0; return r.text(); })
       .then(function (t) { t = t.trim(); if (!t || t.length > 40) throw 0; P.fails = 0; P.wait = false; decide(t); })
       .catch(function () { P.fails++; P.wait = false; decide(null); });

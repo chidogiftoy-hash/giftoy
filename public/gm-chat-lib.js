@@ -168,7 +168,7 @@
     var b = e.target.closest('#glLearn'); if (!b || b.disabled) return;
     b.disabled = true; b.textContent = 'ვკითხულობ ჩატს…';
     req('POST', API + '/lib/learn', { days: 30 }).then(function (j) {
-      toast('ახალი კითხვა: ' + j.new + ' · წინააღმდეგობა: ' + j.conflict + ' · დადასტურდა: ' + j.confirm); S.tab = 'pending'; S._autoTab = 1; return load();
+      toast('ახალი კითხვა: ' + j.new + ' · წინააღმდეგობა: ' + j.conflict + ' · დადასტურდა: ' + j.confirm + (j.more ? ' · ჯერ ყველა არ წაკითხულა — დააჭირე კიდევ ერთხელ' : '')); S.tab = 'pending'; S._autoTab = 1; return load();
     }).catch(function (er) { toast(er.message); }).then(function () { var x = $('glLearn'); if (x) { x.disabled = false; x.textContent = '💬 ჩატიდან სწავლა'; } });
   });
   $('glAi').addEventListener('change', function (e) {
