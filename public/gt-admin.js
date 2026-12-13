@@ -2,7 +2,8 @@
    1) heartbeat while the tab is on screen (who is in the panel now)
    2) notice before the 8-hour login ends, then back to the login page
    3) director's home screen: "in the panel now" / "signed in" tiles with the list of people
-   4) home tiles follow the chosen interface (appearance only) */
+   4) home tiles follow the chosen interface (appearance only)
+   5) loads gm-chat-pill.js: the internal chat's unread pill and sound on every panel page */
 (function () {
   if (window.__gtAdmin) return;
   window.__gtAdmin = 1;
@@ -376,6 +377,14 @@
       }
     } catch (e) {}
   }
+
+  // 2026-12-13: შიდა ჩატის ღილაკი „💬 ჩატი · N“ და ხმა ახალ შეტყობინებაზე — პანელის ყველა გვერდზე (ჩატის გვერდის გარდა)
+  try {
+    if (!window.__gmChatPill && !document.getElementById('gm-chat-pill-js') && !/^\/chat(\/|$)/.test(location.pathname)) {
+      var cp = document.createElement('script'); cp.id = 'gm-chat-pill-js'; cp.src = '/gm-chat-pill.js?v=20261213a'; cp.defer = true;
+      (document.head || document.documentElement).appendChild(cp);
+    }
+  } catch (e) {}
 
   ping(true);
   setInterval(tick, 20000);

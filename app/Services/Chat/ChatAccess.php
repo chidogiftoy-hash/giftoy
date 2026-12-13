@@ -66,12 +66,10 @@ class ChatAccess
         if ($this->staff()) {
             $out[self::ALL] = self::ALL_NAME;
         }
-        if (\Illuminate\Support\Facades\Schema::hasTable('gm_chat_groups')) {
-            $gs = \Illuminate\Support\Facades\DB::table('gm_chat_groups as g')->join('gm_chat_group_members as m', 'm.group_id', '=', 'g.id')
-                ->where('m.user_id', (int) $this->user->id)->whereNull('g.archived_at')->get(['g.id', 'g.name']);
-            foreach ($gs as $g) {
-                $out['g' . $g->id] = $g->name;
-            }
+        $gs = \Illuminate\Support\Facades\DB::table('gm_chat_groups as g')->join('gm_chat_group_members as m', 'm.group_id', '=', 'g.id')
+            ->where('m.user_id', (int) $this->user->id)->whereNull('g.archived_at')->get(['g.id', 'g.name']);
+        foreach ($gs as $g) {
+            $out['g' . $g->id] = $g->name;
         }
         return $this->unitsCache = $out;
     }

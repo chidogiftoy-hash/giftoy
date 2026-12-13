@@ -3487,24 +3487,16 @@ try{document.addEventListener('visibilitychange',function(){if(!document.hidden)
 })();
 ;(function(){/* 2026-12-14: ფილიალის შიდა ჩატი გადავიდა ცალკე გვერდზე (/chat, gm-chat.js).
    HR-ში „შიდა ჩატის“ ნებისმიერი გახსნა (სია, შეტყობინება, მთავარი გვერდი) ახალ გვერდზე გადადის.
-   წაუკითხავები: ყოველ 20 წამში /chat/api/unread — ახალზე ხმა (gmDing) და ქვედა მარჯვენა ღილაკი „💬 ჩატი · N“. */
+   წაუკითხავები, ხმა და ქვედა მარჯვენა ღილაკი „💬 ჩატი · N“ — gm-chat-pill.js (2026-12-13). */
 try{
   var hooked=false;
   function hook(){if(hooked||typeof render!=='function'||typeof S!=='object'||!S)return;hooked=true;
     var _r=render;render=function(){try{if(S&&S._chIntra){S._chIntra=false;location.assign('/chat');return}}catch(e){}return _r.apply(this,arguments)};
     try{if(S._chIntra){S._chIntra=false;location.assign('/chat')}}catch(e){}}
   var hw=setInterval(function(){hook();if(hooked)clearInterval(hw)},150);
-  var last=null,pill=null;
-  function paint(n){if(!document.body)return;
-    if(!pill){pill=document.createElement('a');pill.id='gm-chat-pill';pill.href='/chat';
-      pill.setAttribute('style','position:fixed;right:14px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:9000;display:none;align-items:center;gap:6px;min-height:46px;padding:0 16px;border-radius:23px;background:#6d4fd1;color:#fff;font-weight:800;font-size:15px;text-decoration:none;box-shadow:0 8px 22px rgba(60,30,140,.35);font-family:inherit');
-      document.body.appendChild(pill)}
-    pill.textContent='💬 ჩატი · '+n;pill.setAttribute('aria-label','შიდა ჩატი — '+n+' წაუკითხავი');pill.style.display=n>0?'inline-flex':'none'}
-  function tick(){if(document.hidden)return;
-    fetch('/chat/api/unread',{credentials:'same-origin',cache:'no-store',headers:{'Accept':'application/json'}}).then(function(r){return r.ok?r.json():null}).then(function(j){
-      if(!j||typeof j.unread!=='number')return;var n=j.unread;
-      if(last!==null&&n>last&&typeof window.gmDing==='function')window.gmDing(false);
-      last=n;paint(n)}).catch(function(){})}
-  setTimeout(tick,1500);setInterval(tick,20000);
-  document.addEventListener('visibilitychange',function(){if(!document.hidden)tick()});
+  // 2026-12-13: ღილაკი „💬 ჩატი · N“ და ხმა („ტუნ ტუნ ტუნ“ + ვიბრაცია) — საერთო სკრიპტი gm-chat-pill.js
+  // (იგივე მუშაობს ადმინ-პანელის გვერდებზე; სერვერს მხოლოდ ცვლილებისას ეკითხება — /chat-pulse.txt).
+  if(!window.__gmChatPill&&!document.getElementById('gm-chat-pill-js')){
+    var sc=document.createElement('script');sc.id='gm-chat-pill-js';sc.src='/gm-chat-pill.js?v=20261213a';sc.defer=true;
+    (document.head||document.documentElement).appendChild(sc)}
 }catch(e){}})();

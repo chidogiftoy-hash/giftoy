@@ -19,7 +19,8 @@
     return req('GET', API + '/lib').then(function (j) {
       S.items = j.items || []; S.ai = j.ai; S.polishing = j.polishing || 0; paintAi(); paintSeg(); paintList();
       // AI ასწორებს ფონურად — რამდენიმე წამში ვაახლებთ
-      if (S.polishing && !S._pt) { S._pt = setTimeout(function () { S._pt = null; load(); }, 12000); }
+      // გასწორების მოლოდინში გვერდი თვითონ ახლდება — მაქს. 10-ჯერ (2 წუთი), უსასრულოდ არა
+      if (S.polishing && !S._pt && (S._ptN = (S._ptN || 0) + 1) <= 10) { S._pt = setTimeout(function () { S._pt = null; load(); }, 12000); }
     })
       .catch(function (e) { $('glList').innerHTML = '<div class="gc-empty">' + esc(e.message) + '</div>'; });
   }
@@ -40,6 +41,12 @@
       '<div class="gl-kpi"><b>' + (st.used || 0) + '</b><span>გაიგზავნა</span></div>' +
       '<div class="gl-kpi"><b>' + (st.dismissed || 0) + '</b><span>არ გამოდგა</span></div>' +
       '<div class="gl-kpi"><b>' + money(a.month || 0) + '</b><span>ხარჯი ამ თვეში · ' + (a.calls || 0) + ' მიმართვა</span></div></div>';
+    // 2026-12-13: AI ვერ პასუხობს (გასაღები, ბალანსი, კავშირი) — რომ ჩუმად არ გაჩერდეს
+    if (a.error) {
+      var et = ''; try { et = new Intl.DateTimeFormat('ka-GE', { timeZone: 'Asia/Tbilisi', hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date(a.error.at)); } catch (e) {}
+      h += '<div class="gl-err" role="alert">⚠ AI-მ ბოლო მიმართვაზე ვერ უპასუხა' + (et ? ' (' + et + ')' : '') + ': <b>' + esc(a.error.why) + '</b>.' +
+        (a.error.paused ? ' 10 წუთით შეჩერებულია, მერე თვითონ სცდის თავიდან.' : '') + ' ჩატი ჩვეულებრივად მუშაობს.</div>';
+    }
     if (B.teach) {
       h += '<div class="gl-key"><div class="gl-key-h">🔑 Claude-ის გასაღები: ' + (a.key ? '<b class="on">ჩაწერილია ✓</b>' : '<b>არ არის</b>') + '</div>' +
         (S.keyOpen ? '<form id="glKeyF" autocomplete="off"><ol class="gl-steps"><li>შედი <b>platform.claude.com</b>-ზე (Anthropic-ის ანგარიში)</li><li>Settings → <b>API keys</b> → Create key</li><li>Billing → <b>Buy credits</b> (მაგ. $5 — თვეებს ეყოფა)</li><li>გასაღები ჩააკოპირე და აქ ჩასვი</li></ol>' +

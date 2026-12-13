@@ -36,3 +36,5 @@ auth.json
 /public/stock.json
 /public/categories.json
 /public/hr-pulse.txt
+/public/chat-pulse.txt
+/public/chat-pulse.txt.*

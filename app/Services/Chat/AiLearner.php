@@ -38,6 +38,13 @@ class AiLearner
         return false;
     }
 
+    /** ობიექტის ჩატის ჩვეულებრივი შეტყობინება (არა ჯგუფი, არა „ყველა ობიექტზე“ და არა მისი ასლი) */
+    public static function learnable(object $m): bool
+    {
+        return (bool) preg_match('/^s\d+$/', (string) $m->unit)
+            && !($m->source_ref !== null && str_contains((string) $m->source_ref, 'broadcast'));
+    }
+
     public static function isAnswer(string $t): bool
     {
         return mb_strlen(trim($t)) >= 15 && count(AiLibrary::words($t)) >= 3;
@@ -50,12 +57,17 @@ class AiLearner
         if (!$m || $m->author_kind !== 'human' || $m->status !== 'sent' || !self::isAnswer((string) $m->body) || self::isQuestion((string) $m->body)) {
             return null;
         }
+        // 2026-12-13: სწავლა მხოლოდ ობიექტების ჩატებიდან. დახურული ჯგუფი (g…) პირადია, „ყველა ობიექტზე“ (all) და მისი
+        // ასლები ობიექტებში განცხადებაა და არა ვინმეს კითხვის პასუხი.
+        if (!self::learnable($m)) {
+            return null;
+        }
         $from = date('Y-m-d H:i:s', strtotime($m->created_at) - self::WINDOW_H * 3600);
         $prev = DB::table('gm_chat_messages')->where('unit', $m->unit)->where('id', '<', $m->id)->where('created_at', '>=', $from)
             ->where('status', 'sent')->orderByDesc('id')->limit(8)->get();
         $q = null;
         foreach ($prev as $p) {
-            if ($p->author_kind !== 'human' || (int) $p->author_id === (int) $m->author_id || $p->body === null) {
+            if ($p->author_kind !== 'human' || (int) $p->author_id === (int) $m->author_id || $p->body === null || !self::learnable($p)) {
                 continue;
             }
             if (self::isQuestion((string) $p->body)) {
@@ -129,28 +141,53 @@ class AiLearner
      * დასადასტურებელი ჩანაწერების გასწორება AI-ით (გასაღების ჩაწერის შემდეგ — ძველებიც): ორთოგრაფია, გრამატიკა, მკაფიო აზრი.
      * ორიგინალი raw_answer-ში რჩება, მფლობელი ირჩევს.
      */
-    public static function polishPending(int $limit = 15): int
+    public static function polishPending(int $limit = 8): int
     {
-        if (AiAssistant::key() === '' || !AiAssistant::enabled()) {
+        if (AiAssistant::key() === '' || !AiAssistant::enabled() || AiAssistant::paused()) {
+            return 0;
+        }
+        // ერთ დროს მხოლოდ ერთი გასწორება: ბიბლიოთეკის გვერდის ხშირი გახსნა ერთსა და იმავე ჩანაწერებს ორჯერ არ უნდა აგზავნიდეს
+        $lock = \Illuminate\Support\Facades\Cache::lock('gm-ai-polish', 150);
+        if (!$lock->get()) {
             return 0;
         }
         $n = 0;
-        foreach (DB::table('gm_ai_library')->where('status', 'pending')->where('polished', false)->orderBy('id')->limit($limit)->get() as $r) {
-            $d = self::distill((string) $r->question, (string) $r->answer, (int) ($r->source_message_id ?: 0));
-            if ($d === null) {
-                continue;   // კავშირის შეცდომა — შემდეგ ჯერზე
-            }
-            $up = ['polished' => true, 'updated_at' => now()];
-            if ($d === false) {
-                $up['ai_note'] = 'AI-ს აზრით ერთჯერადი შემთხვევაა, არა წესი';
-            } else {
-                $up += ['raw_answer' => $r->raw_answer ?? $r->answer, 'answer' => $d['answer'], 'kind' => $r->conflict_with ? $r->kind : $d['kind']];
-                if (!$r->conflict_with && $r->origin !== 'manual') {
-                    $up['title'] = $d['title'];
+        try {
+            foreach (DB::table('gm_ai_library')->where('status', 'pending')->where('polished', false)->orderBy('id')->limit($limit)->get() as $r) {
+                if (AiAssistant::paused()) {
+                    break;   // ზედიზედ შეცდომები — ვჩერდებით, დანარჩენი შემდეგ ჯერზე
                 }
+                // ერთ ჩანაწერზე მაქს. 3 ცდა 6 საათში: AI რომ გაუგებარ პასუხს აბრუნებდეს, ფული უსასრულოდ არ დაიხარჯოს —
+                // ამის შემდეგ ჩანაწერი ორიგინალი ტექსტით რჩება დასადასტურებლად
+                $tk = 'gm-ai-polish-try-' . $r->id;
+                $tries = (int) \Illuminate\Support\Facades\Cache::get($tk, 0);
+                if ($tries >= 3) {
+                    $n += DB::table('gm_ai_library')->where('id', $r->id)->where('status', 'pending')->where('polished', false)
+                        ->update(['polished' => true, 'ai_note' => 'AI-მ ვერ გაასწორა — ტექსტი ორიგინალია', 'updated_at' => now()]);
+                    continue;
+                }
+                \Illuminate\Support\Facades\Cache::put($tk, $tries + 1, 21600);
+                $d = self::distill((string) $r->question, (string) $r->answer, (int) ($r->source_message_id ?: 0));
+                if ($d === null) {
+                    continue;   // კავშირის შეცდომა ან გაუგებარი პასუხი — შემდეგ ჯერზე
+                }
+                $up = ['polished' => true, 'updated_at' => now()];
+                if ($d === false) {
+                    $up['ai_note'] = 'AI-ს აზრით ერთჯერადი შემთხვევაა, არა წესი';
+                } else {
+                    $up += ['raw_answer' => $r->raw_answer ?? $r->answer, 'answer' => $d['answer'], 'kind' => $r->conflict_with ? $r->kind : $d['kind']];
+                    if (!$r->conflict_with && $r->origin !== 'manual') {
+                        $up['title'] = $d['title'];
+                    }
+                }
+                // მხოლოდ თუ ამასობაში მფლობელმა არ უპასუხა (დაადასტურა/უარყო/შეცვალა)
+                $n += DB::table('gm_ai_library')->where('id', $r->id)->where('status', 'pending')->where('polished', false)->update($up);
             }
-            DB::table('gm_ai_library')->where('id', $r->id)->update($up);
-            $n++;
+        } finally {
+            try {
+                $lock->release();
+            } catch (\Throwable $e) {
+            }
         }
         AiLibrary::forget();
         return $n;
@@ -161,6 +198,7 @@ class AiLearner
     {
         $st = [];
         $ids = DB::table('gm_chat_messages')->where('author_kind', 'human')->where('status', 'sent')->whereNotNull('body')
+            ->where('unit', 'like', 's%')   // მხოლოდ ობიექტების ჩატები
             ->where('created_at', '>=', now()->subDays($days))->orderBy('id')->pluck('id');
         foreach ($ids as $id) {
             $r = self::learnFrom((int) $id, $useAi);
@@ -186,24 +224,19 @@ class AiLearner
             . "kind: rule — სამუშაო წესი; product — მარაგი/პროდუქტი; price — ფასი/ფასდაკლება; exchange — გაცვლა/დაბრუნება/გასწორება; other — სხვა.";
         $t0 = microtime(true);
         $in = $out = 0;
-        $err = null;
         $text = '';
-        try {
-            $res = Http::withHeaders(['x-api-key' => $key, 'anthropic-version' => '2023-06-01'])->timeout(30)->connectTimeout(8)->acceptJson()
-                ->post('https://api.anthropic.com/v1/messages', ['model' => $model, 'max_tokens' => 400, 'system' => $system,
-                    'messages' => [['role' => 'user', 'content' => "კითხვა:\n" . $q . "\n\nპასუხი:\n" . $a]]]);
-            $j = $res->json() ?: [];
-            if ($res->successful()) {
-                foreach ((array) ($j['content'] ?? []) as $c) {
-                    $text .= ($c['type'] ?? '') === 'text' ? $c['text'] : '';
-                }
-                $in = (int) ($j['usage']['input_tokens'] ?? 0);
-                $out = (int) ($j['usage']['output_tokens'] ?? 0);
-            } else {
-                $err = 'HTTP ' . $res->status();
+        $c = AiAssistant::call(['model' => $model, 'max_tokens' => 400, 'system' => $system,
+            'messages' => [['role' => 'user', 'content' => "კითხვა:\n" . $q . "\n\nპასუხი:\n" . $a]]], $key);
+        if ($c['skip']) {
+            return null;   // პაუზა ან დაკავებულია — ჩანაწერი ნედლად რჩება, გასწორება შემდეგ ჯერზე
+        }
+        $err = $c['ok'] ? null : mb_substr((string) $c['err'], 0, 250);
+        if ($c['ok']) {
+            foreach ((array) ($c['json']['content'] ?? []) as $part) {
+                $text .= ($part['type'] ?? '') === 'text' ? $part['text'] : '';
             }
-        } catch (\Throwable $e) {
-            $err = mb_substr($e->getMessage(), 0, 250);
+            $in = (int) ($c['json']['usage']['input_tokens'] ?? 0);
+            $out = (int) ($c['json']['usage']['output_tokens'] ?? 0);
         }
         [$ri, $ro] = AiAssistant::RATES[$model];
         DB::table('gm_ai_usage')->insert(['message_id' => $messageId, 'purpose' => 'learn', 'model' => $model, 'input_tokens' => $in, 'output_tokens' => $out,

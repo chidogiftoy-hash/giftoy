@@ -6,6 +6,15 @@
   var $ = function (id) { return document.getElementById(id); };
   var S = { units: [], unit: null, msgs: [], more: false, seen: 0, filter: B.staff ? 'needs' : 'all', q: '', pending: [], polling: null, listPoll: null, loadingOlder: false, atts: [] };
   var wide = window.matchMedia('(min-width:900px)');
+  // „სიგნალის“ მდგომარეობა: tVal/lVal — რა მნიშვნელობაზეა განახლებული გახსნილი ჩატი / სია; off — სერვერი ფაილს ვერ წერს
+  var P = { url: (B.pulse || '/chat-pulse.txt'), tVal: null, lVal: null, tAt: 0, lAt: 0, tBusy: false, lBusy: false, fails: 0, off: false, wait: false, tried: 0, n: 0 };
+  function synced(k, j) {
+    if (j && typeof j.pulse === 'string') {
+      var was = P.off; P.off = j.pulse === ''; P[k + 'Val'] = j.pulse;
+      if (was && !P.off) { P.fails = 0; P.tried = 0; }     // სიგნალი აღდგა — ფაილს მაშინვე ვცდით
+    }
+    P[k + 'At'] = Date.now();
+  }
 
   // ---------------- helpers ----------------
   function esc(s) { var d = document.createElement('div'); d.textContent = s == null ? '' : String(s); return d.innerHTML; }
@@ -59,19 +68,34 @@
   function paintMute() { var b = $('gcMute'); if (!b) return; var m = muted(); b.textContent = m ? '🔕' : '🔔'; b.setAttribute('aria-pressed', String(!m)); b.setAttribute('aria-label', m ? 'ხმა გამორთულია — ჩართვა' : 'ხმა ჩართულია — გამორთვა'); }
   if ($('gcMute')) $('gcMute').addEventListener('click', function () { unlock(); try { localStorage.setItem('gm_sound', muted() ? '1' : '0'); } catch (e) {} paintMute(); if (!muted()) ding(); toast(muted() ? 'ხმა გამოირთო' : 'ხმა ჩაირთო'); });
   paintMute();
-  var lastTotal = null;
-  /** სიის განახლებისას: სხვა ჩატში ახალი შეტყობინება → ხმა + შეტყობინება ზემოთ */
+  // ერთი შეტყობინება — ერთი ხმა, რამდენი ჩანართიც არ უნდა იყოს გახსნილი (ჩატი + პანელი + HR):
+  // ბოლო „გახმოვანებული“ შეტყობინების ნომერი საერთოა ამ ბრაუზერის ყველა ჩანართისთვის.
+  var dingMem = 0;
+  function dingId() { try { return Math.max(dingMem, +localStorage.getItem('gm_ding_id') || 0); } catch (e) { return dingMem; } }
+  function news(id, quiet) {
+    id = +id || 0; if (!id || id <= dingId()) return false;
+    dingMem = id; try { localStorage.setItem('gm_ding_id', String(id)); } catch (e) {}
+    return !quiet;
+  }
+  var lastTotal = null, noted = 0;
+  /** სიის განახლებისას: სხვა ჩატში ახალი შეტყობინება → ხმა + შეტყობინება ზემოთ (u.top — ბოლო წაუკითხავის ნომერი) */
   function noticeUnits(units) {
     var total = 0, top = null;
-    units.forEach(function (u) { total += u.unread || 0; if (u.unread && u.id !== S.unit && (!top || u.lastId > top.lastId)) top = u; });
-    if (lastTotal !== null && total > lastTotal) { ding(); if (top && S.unit) toast('💬 ' + (top.title || top.name) + ': ' + (top.last || 'ახალი შეტყობინება')); }
+    units.forEach(function (u) { total += u.unread || 0; if (u.unread && (u.id !== S.unit || document.hidden) && (!top || (u.top || 0) > (top.top || 0))) top = u; });
+    var id = top ? (top.top || 0) : 0;
+    if (lastTotal === null) news(id, true);                 // გვერდი ახლა გაიხსნა — რაც უკვე ელოდა, ხმას არ იღებს
+    else if (id > noted) {
+      if (news(id)) ding();
+      if (S.unit && top.id !== S.unit && !document.hidden) toast('💬 ' + (top.title || top.name) + ': ' + (top.last || 'ახალი შეტყობინება'));
+    }
+    if (id > noted) noted = id;
     lastTotal = total; setTitle(total);
   }
 
   // ---------------- list ----------------
   function loadUnits() {
     return req('GET', API + '/units').then(function (j) {
-      S.units = j.units || [];
+      S.units = j.units || []; synced('l', j);
       libBadge(j.libPending); noticeUnits(S.units);
       // თანამშრომელი პირველად პირდაპირ თავისი ფილიალის ჩატში შედის (უკან — სია: საერთო არხი, ჯგუფები)
       if (!B.staff && !S.unit && !B.open && !S._autoOpened) { S._autoOpened = 1; var own = S.units.find(function (x) { return x.kind === 'branch'; }); if (own) openUnit(own.id, true); }
@@ -112,7 +136,7 @@
   // ---------------- thread ----------------
   function openUnit(id, replace) {
     var u = S.units.find(function (x) { return x.id === id; }); if (!u) return;
-    S.unit = id; S.msgs = []; S.more = false; S.seen = 0; S.atts = []; paintAtt();
+    S.unit = id; S.loaded = null; S.msgs = []; S.more = false; S.seen = 0; S.atts = []; paintAtt();
     $('gcCode').textContent = u.code || (u.title || u.name || '—').slice(0, 2); $('gcTitle').textContent = u.title || u.name; $('gcSub').textContent = '';
     $('gcMsgs').innerHTML = '<div class="gc-empty">იტვირთება…</div>';
     $('gcThread').classList.remove('none'); $('gcThread').hidden = false;
@@ -123,6 +147,7 @@
     paintList(); paintChips();
     req('GET', API + '/u/' + encodeURIComponent(id)).then(function (j) {
       if (S.unit !== id) return;
+      synced('t', j); S.loaded = id;
       S.msgs = j.messages || []; S.more = !!j.more; S.seen = j.seen || 0; S.kind = j.kind || 'branch';
       $('gcSub').textContent = j.kind === 'group' ? '🔒 ' + ((j.names || []).length ? 'შენ, ' + j.names.join(', ') : 'მხოლოდ შენ')
         : j.kind === 'all' ? 'აქ დაწერილი ყველა ობიექტის ჩატში მიდის შენი სახელით'
@@ -218,10 +243,11 @@
     var u = S.units.find(function (x) { return x.id === S.unit; }); if (u) { u.unread = 0; paintList(); }
   }
   function poll() {
-    if (!S.unit || document.hidden) return;
-    var id = S.unit;
+    if (!S.unit || S.loaded !== S.unit || document.hidden || P.tBusy) return;   // ჩატი ჯერ იტვირთება → ველოდებით
+    var id = S.unit; P.tBusy = true;
     req('GET', API + '/u/' + encodeURIComponent(id) + '/poll?after=' + lastId()).then(function (j) {
       if (S.unit !== id) return;
+      synced('t', j);
       var known = {}; S.msgs.forEach(function (m) { known[m.id] = 1; });
       var fresh = (j.messages || []).filter(function (m) { return !known[m.id]; });
       var changed = fresh.length > 0 || (j.seen || 0) !== S.seen;
@@ -233,7 +259,8 @@
         if (S.msgs.length !== before) changed = true;
       }
       if (j.rx) S.msgs.forEach(function (m) { var r = j.rx[m.id] || null; if (JSON.stringify(r) !== JSON.stringify(m.rx || null)) { m.rx = r; changed = true; } });
-      if (fresh.some(function (m) { return !m.mine; })) ding();
+      var top = 0; fresh.forEach(function (m) { if (!m.mine && m.id > top) top = m.id; });
+      if (top) { if (news(top)) ding(); if (top > noted) noted = top; }
       if (fresh.length) {
         var bottom = nearBottom();
         S.msgs = S.msgs.concat(fresh);
@@ -241,10 +268,10 @@
         if (!bottom) { var d = $('gcDown'); d.hidden = false; d.querySelector('span').textContent = fresh.length; }
       } else if (changed) paintMsgs(null);
       markRead();
-    }).catch(function () {});
+    }).catch(function () {}).then(function () { P.tBusy = false; P.tAt = Date.now(); });
   }
-  function startPoll() { stopPoll(); S.polling = setInterval(poll, 4000); }
-  function stopPoll() { if (S.polling) clearInterval(S.polling); S.polling = null; }
+  function startPoll() { P.tAt = Date.now(); }   // გახსნილ ჩატს „სიგნალი“ უვლის (იხ. ბოლოში: tick)
+  function stopPoll() { P.tBusy = false; }
 
   // ---------------- send ----------------
   function shrink(file) {
@@ -397,7 +424,7 @@
     if (e.key === 'Escape') { if (!$('gcViewer').hidden) vClose(); else if (pickFor) closePick(); }
     if (!$('gcViewer').hidden && V.list.length > 1 && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) { V.i = (V.i + (e.key === 'ArrowRight' ? 1 : -1) + V.list.length) % V.list.length; vShow(); }
   });
-  document.addEventListener('visibilitychange', function () { if (!document.hidden) { if (S.unit) poll(); else loadUnits(); } });
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) { if (S.unit) poll(); refreshList(); } });
   // ფოტოს ჩასმა (კომპიუტერზე Ctrl+V)
   $('gcText').addEventListener('paste', function (e) { var f = Array.prototype.filter.call((e.clipboardData || {}).files || [], function (x) { return /^image\//.test(x.type); }); if (f.length) { e.preventDefault(); addFiles(f); } });
 
@@ -442,14 +469,44 @@
   $('gcGArch').addEventListener('click', function () { if (confirm('დავხურო ჯგუფი? ჩატი სიიდან გაქრება ყველა წევრთან.')) gSave(true); });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !$('gcGroup').hidden) gClose(); });
 
-  // სია ყოველ 15 წამში — გახსნილი ჩატის დროსაც (სხვა ჩატში ახალი შეტყობინების ხმისთვის)
-  S.listPoll = setInterval(function () {
-    if (document.hidden) return;
+  // ---------------- „სიგნალი“: სერვერს მხოლოდ მაშინ ვეკითხებით, როცა რამე შეიცვალა ----------------
+  // სერვერი ყოველ ცვლილებაზე (შეტყობინება, ✅/❌, „ნახა“, AI) პატარა ფაილს /chat-pulse.txt ცვლის. მას ვკითხულობთ
+  // (ჩვეულებრივი ფაილია — PHP-ს და ბაზას არ ეხება): გახსნილ ჩატში 3 წამში ერთხელ, სიაში 5 წამში, დამალულ ჩანართში 15 წამში —
+  // და ჩატს/სიას მხოლოდ ცვლილებისას ვითხოვთ. დაზღვევა: წუთში ერთხელ მაინც.
+  // თუ ფაილი მიუწვდომელია ან სერვერი მას ვერ წერს — ძველი რიტმი: გახსნილი ჩატი 3 წამში, სია 15 წამში ერთხელ.
+  function refreshList() {
+    if (P.lBusy) return; P.lBusy = true;
     req('GET', API + '/units').then(function (j) {
+      synced('l', j);
       var mine = S.unit; S.units = j.units || [];
-      S.units.forEach(function (u) { if (u.id === mine) u.unread = 0; });   // გახსნილ ჩატს თავისი poll უვლის
+      if (!document.hidden) S.units.forEach(function (u) { if (u.id === mine) u.unread = 0; });   // გახსნილ ჩატს თავისი განახლება უვლის
       libBadge(j.libPending); noticeUnits(S.units); paintSeg(); paintList();
-    }).catch(function () {});
-  }, 15000);
+    }).catch(function () {}).then(function () { P.lBusy = false; P.lAt = Date.now(); });
+  }
+  function decide(v) {
+    var now = Date.now(), blind = P.off || P.fails >= 2, hid = document.hidden;
+    if (S.unit && !hid && !P.tBusy) {
+      var ta = now - P.tAt;
+      if (blind ? ta >= 2500 : ((v !== null && v !== P.tVal) || ta >= 60000)) poll();
+    }
+    if (!P.lBusy) {
+      var la = now - P.lAt;
+      // ჩანართი არ ჩანს (სხვა ჩანართზე ან პროგრამაში ხარ): მხოლოდ სია — ხმისთვის და სათაურის რიცხვისთვის, უფრო იშვიათად
+      if (hid ? (blind ? la >= 60000 : (v !== null && v !== P.lVal && la >= 5000) || la >= 300000)
+              : (blind ? la >= 15000 : (v !== null && v !== P.lVal) || la >= 60000)) refreshList();
+    }
+  }
+  function tick() {
+    if (P.wait) return;
+    // ფაილი არ მუშაობს (სერვერმა თქვა ან ორჯერ ვერ წავიკითხეთ) → მას წუთში ერთხელ ვამოწმებთ, ჩატი კი ძველი რიტმით მიდის
+    if ((P.off || P.fails >= 2) && Date.now() - P.tried < 60000) { decide(null); return; }
+    P.wait = true; P.tried = Date.now();
+    fetch(P.url + '?' + (++P.n), { cache: 'no-store', credentials: 'omit' })
+      .then(function (r) { if (!r.ok) throw 0; return r.text(); })
+      .then(function (t) { t = t.trim(); if (!t || t.length > 40) throw 0; P.fails = 0; P.wait = false; decide(t); })
+      .catch(function () { P.fails++; P.wait = false; decide(null); });
+  }
+  function loop() { tick(); S.listPoll = setTimeout(loop, document.hidden ? 15000 : (S.unit ? 3000 : 5000)); }
+  S.listPoll = setTimeout(loop, 3000);
   updateSend(); paintChips(); loadUnits();
 })();

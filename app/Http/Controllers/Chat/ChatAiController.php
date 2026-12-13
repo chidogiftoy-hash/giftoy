@@ -44,6 +44,7 @@ class ChatAiController extends Controller
             $n = DB::table('gm_chat_messages')->where('id', $id)->where('status', 'suggested')
                 ->update(['status' => 'dismissed', 'handled_by' => $me, 'updated_at' => now()]);
             abort_unless($n, 409, 'ეს შემოთავაზება უკვე დამუშავდა.');
+            \App\Services\Chat\ChatPulse::bump();
             return response()->json(['ok' => true]);
         }
         $body = trim((string) $request->input('body', ''));
@@ -82,6 +83,7 @@ class ChatAiController extends Controller
             DB::table('gm_chat_reads')->upsert([['user_id' => $me, 'unit' => $s->unit, 'last_id' => $newId, 'updated_at' => now()]], ['user_id', 'unit'], ['last_id', 'updated_at']);
             return $newId;
         });
+        \App\Services\Chat\ChatPulse::bump();
         $row = DB::table('gm_chat_messages')->where('id', $newId)->first();
         return response()->json(['ok' => true, 'message' => app(ChatController::class)->present($a, $s->unit, collect([$row]))[0]]);
     }
@@ -109,11 +111,11 @@ class ChatAiController extends Controller
             ->mapWithKeys(fn ($u) => [$u->id => trim($u->name . ' ' . $u->surname)]);
         $key = AiAssistant::key() !== '';
         // გასაღების არსებობისას დასადასტურებლებს AI ასწორებს (პასუხის გაგზავნის შემდეგ, რომ გვერდი არ დააყოვნოს)
-        $toPolish = $key && AiAssistant::enabled() ? $rows->where('status', 'pending')->where('polished', false)->count() : 0;
+        $toPolish = $key && AiAssistant::enabled() && !AiAssistant::paused() ? $rows->where('status', 'pending')->where('polished', false)->count() : 0;
         if ($toPolish) {
             app()->terminating(function () {
                 try {
-                    AiLearner::polishPending(15);
+                    AiLearner::polishPending();
                 } catch (\Throwable $e) {
                     report($e);
                 }
@@ -151,6 +153,7 @@ class ChatAiController extends Controller
             'ai' => [
                 'enabled' => AiAssistant::enabled(), 'key' => $key, 'model' => AiAssistant::model(), 'models' => array_keys(AiAssistant::RATES),
                 'month' => round(AiAssistant::monthSpend(), 4),
+                'error' => $key ? AiAssistant::lastError() : null,
                 'calls' => (int) DB::table('gm_ai_usage')->where('created_at', '>=', now()->startOfMonth())->count(),
                 'stats' => [
                     'suggested' => (int) DB::table('gm_chat_messages')->where('author_kind', 'ai')->where('created_at', '>=', now()->subDays(30))->whereIn('status', ['suggested', 'used', 'dismissed'])->count(),
@@ -294,7 +297,7 @@ class ChatAiController extends Controller
         abort_unless(preg_match('/^sk-ant-[A-Za-z0-9_\-]{20,200}$/', $key), 422, 'გასაღები ასე იწყება: sk-ant-… — შეამოწმე, მთლიანად ჩაკოპირდა თუ არა.');
         $t0 = microtime(true);
         try {
-            $res = \Illuminate\Support\Facades\Http::withHeaders(['x-api-key' => $key, 'anthropic-version' => '2023-06-01'])->timeout(20)->connectTimeout(8)->acceptJson()
+            $res = \Illuminate\Support\Facades\Http::withHeaders(['x-api-key' => $key, 'anthropic-version' => '2023-06-01'])->timeout(AiAssistant::TIMEOUT)->connectTimeout(AiAssistant::CONNECT)->acceptJson()
                 ->post('https://api.anthropic.com/v1/messages', ['model' => AiAssistant::model(), 'max_tokens' => 5,
                     'messages' => [['role' => 'user', 'content' => 'გამარჯობა']]]);
         } catch (\Throwable $e) {
@@ -314,6 +317,7 @@ class ChatAiController extends Controller
         $f = AiAssistant::dir() . '/key';
         file_put_contents($f, $key, LOCK_EX);
         @chmod($f, 0600);
+        AiAssistant::resume();   // ახალი გასაღები — ძველი შეცდომების პაუზა აღარ მოქმედებს
         return response()->json(['ok' => true, 'key' => true]);
     }
 
@@ -326,6 +330,7 @@ class ChatAiController extends Controller
         if ($request->filled('model')) {
             AiAssistant::setModel((string) $request->input('model'));
         }
+        AiAssistant::resume();   // პარამეტრი შეიცვალა — ვცდით თავიდან
         return response()->json(['ok' => true, 'enabled' => AiAssistant::enabled(), 'model' => AiAssistant::model()]);
     }
 }

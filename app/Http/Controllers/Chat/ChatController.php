@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Chat;
 use App\Http\Controllers\Controller;
 use App\Services\Chat\ChatAccess;
 use App\Services\Chat\ChatPhotos;
+use App\Services\Chat\ChatPulse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -64,9 +65,10 @@ class ChatController extends Controller
     public function units(Request $request)
     {
         $a = $this->access($request);
+        $pulse = ChatPulse::read();   // მოთხოვნის დასაწყისში: ამის შემდეგ მომხდარ ცვლილებას ბრაუზერი სიგნალით დაინახავს
         $units = $a->units();
         if (!$units) {
-            return response()->json(['units' => []]);
+            return response()->json(['units' => [], 'pulse' => $pulse]);
         }
         $ids = array_keys($units);
         $me = (int) $a->user->id;
@@ -75,13 +77,7 @@ class ChatController extends Controller
         $rows = $last->count() ? DB::table('gm_chat_messages')->whereIn('id', $last->values())->get()->keyBy('unit') : collect();
         $pics = $rows->count() ? DB::table('gm_chat_photos')->whereIn('message_id', $rows->pluck('id'))->groupBy('message_id')
             ->selectRaw('message_id, count(*) n')->pluck('n', 'message_id') : collect();
-        $reads = DB::table('gm_chat_reads')->where('user_id', $me)->whereIn('unit', $ids)->pluck('last_id', 'unit');
-        $unread = DB::table('gm_chat_messages as m')
-            ->leftJoin('gm_chat_reads as r', function ($j) use ($me) { $j->on('r.unit', '=', 'm.unit')->where('r.user_id', '=', $me); })
-            ->whereIn('m.unit', $ids)->whereIn('m.status', self::VISIBLE)
-            ->where(function ($q) use ($me) { $q->whereNull('m.author_id')->orWhere('m.author_id', '!=', $me); })
-            ->whereRaw('m.id > coalesce(r.last_id, 0)')
-            ->groupBy('m.unit')->selectRaw('m.unit, count(*) n')->pluck('n', 'unit');
+        $unread = $this->unreadQuery($a, $ids)->groupBy('m.unit')->selectRaw('m.unit, count(*) n, max(m.id) top')->get()->keyBy('unit');
         $sg = $a->staff() ? DB::table('gm_chat_messages')->whereIn('unit', $ids)->where('status', 'suggested')
             ->groupBy('unit')->selectRaw('unit, count(*) n')->pluck('n', 'unit') : collect();
         $out = [];
@@ -107,14 +103,15 @@ class ChatController extends Controller
                 'last' => $snippet,
                 'at' => $m ? date('c', strtotime($m->created_at)) : null,
                 'lastId' => $m ? (int) $m->id : 0,
-                'unread' => (int) ($unread[$id] ?? 0),
+                'unread' => (int) ($unread[$id]->n ?? 0),
+                'top' => (int) ($unread[$id]->top ?? 0),   // ბოლო წაუკითხავის ნომერი (ხმა ერთ შეტყობინებაზე ერთხელ)
                 'needs' => (bool) $needs,
                 'sg' => (int) ($sg[$id] ?? 0),
             ];
         }
         usort($out, fn ($x, $y) => [$y['sg'] > 0, $y['needs'], $y['lastId']] <=> [$x['sg'] > 0, $x['needs'], $x['lastId']]);
         $libPending = $a->staff() && \App\Services\Chat\AiAssistant::canTeach($a->user) ? (int) DB::table('gm_ai_library')->where('status', 'pending')->count() : null;
-        return response()->json(['units' => $out, 'libPending' => $libPending])->header('Cache-Control', 'no-store');
+        return response()->json(['units' => $out, 'libPending' => $libPending, 'pulse' => $pulse])->header('Cache-Control', 'no-store');
     }
 
     /** ფილიალის ჩატი: ბოლო 30 (ან ?before=id-მდე წინა 30) */
@@ -122,6 +119,7 @@ class ChatController extends Controller
     {
         $a = $this->access($request);
         $this->unitOrFail($a, $unit);
+        $pulse = ChatPulse::read();
         $q = DB::table('gm_chat_messages')->where('unit', $unit)->whereIn('status', $this->vis($a));
         if ($before = (int) $request->query('before', 0)) {
             $q->where('id', '<', $before);
@@ -135,7 +133,6 @@ class ChatController extends Controller
         if ($kind === 'group') {
             $people = $a->people();
             $info['names'] = array_values(array_filter(array_map(fn ($id) => (int) $id === (int) $a->user->id ? null : ($people[$id]['name'] ?? null), $mem)));
-            $g = DB::table('gm_chat_groups')->where('id', (int) substr($unit, 1))->first(['created_by']);
             $info['canEdit'] = $a->owner();
         }
         return response()->json([
@@ -144,6 +141,7 @@ class ChatController extends Controller
             'messages' => $this->present($a, $unit, $rows),
             'seen' => $this->seenBy($a, $unit),
             'members' => count($mem),
+            'pulse' => $pulse,
         ] + $info)->header('Cache-Control', 'no-store');
     }
 
@@ -152,6 +150,7 @@ class ChatController extends Controller
     {
         $a = $this->access($request);
         $this->unitOrFail($a, $unit);
+        $pulse = ChatPulse::read();
         $after = (int) $request->query('after', 0);
         $rows = DB::table('gm_chat_messages')->where('unit', $unit)->whereIn('status', $this->vis($a))
             ->where('id', '>', $after)->orderBy('id')->limit(100)->get();
@@ -165,6 +164,7 @@ class ChatController extends Controller
             'rx' => $this->reactions($a, $recent->all()),
             'seen' => $this->seenBy($a, $unit),
             'gone' => $gone,
+            'pulse' => $pulse,
         ])->header('Cache-Control', 'no-store');
     }
 
@@ -202,37 +202,34 @@ class ChatController extends Controller
             }
             $stored[] = $p;
         }
+        // ერთ ტრანზაქციაში: თავად შეტყობინება, ფოტოები და — „ყველა ობიექტზე“ გაგზავნისას — ასლი ყველა ფილიალის ჩატში
+        // მფლობელის სახელით (ფოტოები იგივე ფაილებია). ან ყველაფერი ჩაიწერება, ან არაფერი.
         $id = DB::transaction(function () use ($unit, $me, $a, $body, $key, $stored) {
+            $now = now();
             $id = DB::table('gm_chat_messages')->insertGetId([
                 'unit' => $unit, 'author_id' => $me, 'author_kind' => 'human', 'author_role' => $a->role,
                 'body' => $body !== '' ? $body : null, 'status' => 'sent', 'client_key' => $key !== '' ? $key : null,
-                'created_at' => now(), 'updated_at' => now(),
+                'created_at' => $now, 'updated_at' => $now,
             ]);
             foreach ($stored as $i => $p) {
-                DB::table('gm_chat_photos')->insert($p + ['message_id' => $id, 'pos' => $i, 'created_at' => now()]);
+                DB::table('gm_chat_photos')->insert($p + ['message_id' => $id, 'pos' => $i, 'created_at' => $now]);
             }
-            DB::table('gm_chat_reads')->upsert([['user_id' => $me, 'unit' => $unit, 'last_id' => $id, 'updated_at' => now()]], ['user_id', 'unit'], ['last_id', 'updated_at']);
-            return $id;
-        });
-        // „ყველა ობიექტზე“ → ასლი ყველა ფილიალის ჩატში, მფლობელის სახელით (ფოტოები იგივე ფაილებია)
-        if ($unit === ChatAccess::ALL) {
-            DB::transaction(function () use ($id, $a) {
-                $src = DB::table('gm_chat_messages')->where('id', $id)->first();
-                $pics = DB::table('gm_chat_photos')->where('message_id', $id)->get();
+            DB::table('gm_chat_reads')->upsert([['user_id' => $me, 'unit' => $unit, 'last_id' => $id, 'updated_at' => $now]], ['user_id', 'unit'], ['last_id', 'updated_at']);
+            if ($unit === ChatAccess::ALL) {
                 foreach ($a->directory()['branches'] as $b) {
                     $cid = DB::table('gm_chat_messages')->insertGetId([
-                        'unit' => $b['id'], 'author_id' => $src->author_id, 'author_kind' => 'human', 'author_role' => $src->author_role,
-                        'body' => $src->body, 'status' => 'sent', 'source_ref' => json_encode(['broadcast' => $id]),
-                        'created_at' => $src->created_at, 'updated_at' => $src->created_at,
+                        'unit' => $b['id'], 'author_id' => $me, 'author_kind' => 'human', 'author_role' => $a->role,
+                        'body' => $body !== '' ? $body : null, 'status' => 'sent', 'source_ref' => json_encode(['broadcast' => $id]),
+                        'created_at' => $now, 'updated_at' => $now,
                     ]);
-                    foreach ($pics as $p) {
-                        $r = (array) $p;
-                        unset($r['id']);
-                        DB::table('gm_chat_photos')->insert(['message_id' => $cid] + $r);
+                    foreach ($stored as $i => $p) {
+                        DB::table('gm_chat_photos')->insert($p + ['message_id' => $cid, 'pos' => $i, 'created_at' => $now]);
                     }
                 }
-            });
-        }
+            }
+            return $id;
+        });
+        ChatPulse::bump();
         $row = DB::table('gm_chat_messages')->where('id', $id)->first();
         // თანამშრომლის კითხვაზე AI ამზადებს შემოთავაზებას — პასუხის გაგზავნის შემდეგ, რომ გამგზავნი არ დაელოდოს
         // + ბიბლიოთეკა სწავლობს: ეს ტექსტი რომელიმე კითხვის პასუხია? (ადმინისაც და თანამშრომლისაც)
@@ -243,8 +240,8 @@ class ChatController extends Controller
                     if ($isEmp) {
                         \App\Services\Chat\AiAssistant::suggestFor($id);
                     }
-                    if (\App\Services\Chat\AiAssistant::enabled()) {
-                        \App\Services\Chat\AiLearner::learnFrom($id);
+                    if (\App\Services\Chat\AiAssistant::enabled() && \App\Services\Chat\AiLearner::learnFrom($id) !== null) {
+                        ChatPulse::bump();   // 📚 ნიშანი (დასადასტურებელი) მფლობელთან მაშინვე გამოჩნდეს
                     }
                 } catch (\Throwable $e) {
                     report($e);
@@ -267,6 +264,7 @@ class ChatController extends Controller
         } else {
             DB::table('gm_chat_reactions')->upsert([['message_id' => $id, 'user_id' => $me, 'value' => $v, 'created_at' => now()]], ['message_id', 'user_id'], ['value', 'created_at']);
         }
+        ChatPulse::bump();
         return response()->json(['ok' => true, 'rx' => $this->reactions($a, [$id])[$id] ?? null]);
     }
 
@@ -282,25 +280,44 @@ class ChatController extends Controller
             $cur = (int) DB::table('gm_chat_reads')->where('user_id', $me)->where('unit', $unit)->value('last_id');
             if ($last > $cur) {
                 DB::table('gm_chat_reads')->upsert([['user_id' => $me, 'unit' => $unit, 'last_id' => $last, 'updated_at' => now()]], ['user_id', 'unit'], ['last_id', 'updated_at']);
+                ChatPulse::bump();   // გამგზავნს ✓✓ მაშინვე აენთოს
             }
         }
         return response()->json(['ok' => true]);
     }
 
-    /** ყველა ჩატის წაუკითხავი ჯამი (HR-ის ღილაკისთვის) */
+    /** ყველა ჩატის წაუკითხავი ჯამი (ღილაკისთვის „💬 ჩატი · N“ HR-ში და პანელში) */
     public function unread(Request $request)
     {
+        $pulse = ChatPulse::read();
         $a = ChatAccess::for($request->user());
-        if (!$a || !$a->units()) {
-            return response()->json(['unread' => 0])->header('Cache-Control', 'no-store');
+        $units = $a ? $a->units() : [];
+        if (!$units) {
+            // off: ამ ანგარიშს ჩატი არ აქვს — ღილაკის სკრიპტი კითხვას წყვეტს
+            return response()->json(['unread' => 0, 'top' => 0, 'pulse' => $pulse, 'off' => true])->header('Cache-Control', 'private, no-store');
         }
+        // top — ბოლო წაუკითხავი შეტყობინების ნომერი: ბრაუზერი ერთ შეტყობინებაზე ხმას მხოლოდ ერთხელ გამოსცემს
+        $r = $this->unreadQuery($a, array_keys($units))->selectRaw('count(*) n, max(m.id) top')->first();
+        return response()->json(['unread' => (int) ($r->n ?? 0), 'top' => (int) ($r->top ?? 0), 'pulse' => $pulse])->header('Cache-Control', 'private, no-store');
+    }
+
+    /**
+     * წაუკითხავი შეტყობინებები (სხვისი დაწერილი, ჩემი „ნანახის“ შემდეგ).
+     * ადმინისტრაციას „ყველა ობიექტზე“ გაგზავნილის ასლები ფილიალების ჩატებში წაუკითხავად არ ეთვლება —
+     * იგივე ტექსტი მათ „ყველა ობიექტზე“ ჩატში უკვე აქვთ (თორემ ერთი განცხადება 27 წაუკითხავ ჩატს აჩენდა).
+     */
+    private function unreadQuery(ChatAccess $a, array $units)
+    {
         $me = (int) $a->user->id;
-        $n = DB::table('gm_chat_messages as m')
+        $q = DB::table('gm_chat_messages as m')
             ->leftJoin('gm_chat_reads as r', function ($j) use ($me) { $j->on('r.unit', '=', 'm.unit')->where('r.user_id', '=', $me); })
-            ->whereIn('m.unit', array_keys($a->units()))->whereIn('m.status', self::VISIBLE)
-            ->where(function ($q) use ($me) { $q->whereNull('m.author_id')->orWhere('m.author_id', '!=', $me); })
-            ->whereRaw('m.id > coalesce(r.last_id, 0)')->count();
-        return response()->json(['unread' => $n])->header('Cache-Control', 'private, no-store');
+            ->whereIn('m.unit', $units)->whereIn('m.status', self::VISIBLE)
+            ->where(function ($w) use ($me) { $w->whereNull('m.author_id')->orWhere('m.author_id', '!=', $me); })
+            ->whereRaw('m.id > coalesce(r.last_id, 0)');
+        if ($a->staff()) {
+            $q->where(function ($w) { $w->whereNull('m.source_ref')->orWhere('m.source_ref', 'not like', '%broadcast%'); });
+        }
+        return $q;
     }
 
     public function photo(Request $request, int $id, string $size = 'f')
@@ -397,6 +414,7 @@ class ChatController extends Controller
             }
             return $id;
         });
+        ChatPulse::bump();
         return response()->json(['ok' => true, 'unit' => 'g' . $id]);
     }
 
@@ -482,9 +500,24 @@ class ChatController extends Controller
         return $out;
     }
 
-    /** სხვების მიერ ნანახი ბოლო id (ჩემი შეტყობინების ✓✓-სთვის) */
+    /**
+     * ✓✓: „მეორე მხარის“ მიერ ნანახი ბოლო id.
+     *  - ფილიალის ჩატი, ვუყურებ ადმინისტრაციიდან → ითვლება მხოლოდ ამ ობიექტის თანამშრომლების ნახვა
+     *    (სხვა ადმინმა რომ გახსნას ჩატი, ✓✓ არ უნდა აინთოს);
+     *  - ფილიალის ჩატი, ვუყურებ თანამშრომელი → ითვლება ადმინისტრაციის ნახვა;
+     *  - ჯგუფი და „ყველა ობიექტზე“ → ნებისმიერი სხვა წევრის ნახვა.
+     */
     private function seenBy(ChatAccess $a, string $unit): int
     {
-        return (int) DB::table('gm_chat_reads')->where('unit', $unit)->where('user_id', '!=', (int) $a->user->id)->max('last_id');
+        $q = DB::table('gm_chat_reads')->where('unit', $unit)->where('user_id', '!=', (int) $a->user->id);
+        if (ChatAccess::kind($unit) === 'branch') {
+            $staff = $a->staff();
+            $ids = array_keys(array_filter($a->people(), fn ($p) => $staff ? ($p['role'] === 'employee' && $p['unit'] === $unit) : $p['role'] !== 'employee'));
+            if (!$ids) {
+                return 0;
+            }
+            $q->whereIn('user_id', $ids);
+        }
+        return (int) $q->max('last_id');
     }
 }

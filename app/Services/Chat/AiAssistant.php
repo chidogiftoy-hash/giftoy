@@ -5,6 +5,7 @@ namespace App\Services\Chat;
 use App\Models\User;
 use App\Services\GmFunctions;
 use App\Services\Hr\HrDirectory;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 
@@ -84,6 +85,91 @@ class AiAssistant
         return $u && ((int) $u->id === self::ownerId() || GmFunctions::isDirector($u));
     }
 
+    // ---- 2026-12-13: დაცვა — ნელმა ან გათიშულმა AI-მ საიტი არ უნდა შეანელოს ----
+    const SLOTS = 2;          // ერთდროულად მაქს. ამდენი მიმართვა AI-ზე (PHP-ს სულ 20 პროცესი აქვს)
+    const TIMEOUT = 15;       // წამი პასუხზე
+    const CONNECT = 5;        // წამი დაკავშირებაზე
+    const FAILS = 3;          // ამდენი ზედიზედ შეცდომის შემდეგ — პაუზა
+    const PAUSE = 600;        // წამი
+
+    /** ზედიზედ შეცდომების გამო AI დროებით შეჩერებულია? */
+    public static function paused(): bool
+    {
+        return (int) Cache::get('gm-ai-fails', 0) >= self::FAILS;
+    }
+
+    public static function resume(): void
+    {
+        Cache::forget('gm-ai-fails');
+    }
+
+    /**
+     * ერთი მიმართვა Anthropic-ზე. აბრუნებს ['ok','skip','err','json'].
+     * skip=true: არ დარეკილა (პაუზაა ან ორივე ადგილი დაკავებულია) — ხარჯი და ლოდინი არ არის.
+     */
+    public static function call(array $payload, ?string $key = null): array
+    {
+        $key = $key ?? self::key();
+        if ($key === '') {
+            return ['ok' => false, 'skip' => true, 'err' => 'nokey', 'json' => []];
+        }
+        if (self::paused()) {
+            return ['ok' => false, 'skip' => true, 'err' => 'paused', 'json' => []];
+        }
+        $lock = null;
+        for ($i = 0; $i < self::SLOTS; $i++) {
+            $l = Cache::lock('gm-ai-slot-' . $i, self::TIMEOUT + self::CONNECT + 5);
+            if ($l->get()) {
+                $lock = $l;
+                break;
+            }
+        }
+        if (!$lock) {
+            return ['ok' => false, 'skip' => true, 'err' => 'busy', 'json' => []];
+        }
+        $err = null;
+        $j = [];
+        try {
+            $res = Http::withHeaders(['x-api-key' => $key, 'anthropic-version' => '2023-06-01'])
+                ->timeout(self::TIMEOUT)->connectTimeout(self::CONNECT)->acceptJson()
+                ->post('https://api.anthropic.com/v1/messages', $payload);
+            $j = $res->json() ?: [];
+            if (!$res->successful()) {
+                $err = 'HTTP ' . $res->status() . ' ' . mb_substr((string) ($j['error']['message'] ?? ''), 0, 200);
+            }
+        } catch (\Throwable $e) {
+            $err = mb_substr($e->getMessage(), 0, 250);
+        } finally {
+            try {
+                $lock->release();
+            } catch (\Throwable $e) {
+            }
+        }
+        if ($err === null) {
+            Cache::forget('gm-ai-fails');
+        } else {
+            Cache::put('gm-ai-fails', (int) Cache::get('gm-ai-fails', 0) + 1, self::PAUSE);
+        }
+        return ['ok' => $err === null, 'skip' => false, 'err' => $err, 'json' => $j];
+    }
+
+    /** ბოლო მიმართვა ვერ შესრულდა? (ბიბლიოთეკის გვერდის წითელი წარწერისთვის) — ტექსტი ან null */
+    public static function lastError(): ?array
+    {
+        $r = DB::table('gm_ai_usage')->orderByDesc('id')->first(['ok', 'error', 'created_at']);
+        if (!$r || $r->ok || strtotime((string) $r->created_at) < time() - 86400) {
+            return null;
+        }
+        $e = (string) $r->error;
+        $why = str_contains($e, 'HTTP 401') ? 'გასაღები არასწორია ან გაუქმებულია'
+            : (str_contains($e, 'credit') ? 'Anthropic-ის ანგარიშზე ბალანსი ამოიწურა'
+            : (str_contains($e, 'HTTP 429') ? 'Anthropic-ის ლიმიტი ამოიწურა (ძალიან ხშირი მიმართვა)'
+            : (str_contains($e, 'HTTP 404') ? 'არჩეული მოდელი ამ გასაღებით მიუწვდომელია'
+            : (str_contains($e, 'HTTP 5') ? 'Anthropic-ის სერვისი დროებით არ მუშაობს'
+            : (str_contains($e, 'HTTP ') ? 'Anthropic-მა მოთხოვნა არ მიიღო' : 'Anthropic-თან კავშირი ვერ დამყარდა ან პასუხი დაიგვიანა')))));
+        return ['why' => $why, 'at' => date('c', strtotime((string) $r->created_at)), 'paused' => self::paused()];
+    }
+
     public static function monthSpend(): float
     {
         return (float) DB::table('gm_ai_usage')->where('created_at', '>=', now()->startOfMonth())->sum('cost_usd');
@@ -129,12 +215,14 @@ class AiAssistant
             $src = [$hits[0]['id']];
             $meta['score'] = $hits[0]['score'];
         }
-        return DB::table('gm_chat_messages')->insertGetId([
+        $sid = DB::table('gm_chat_messages')->insertGetId([
             'unit' => $m->unit, 'author_id' => null, 'author_kind' => 'ai', 'author_role' => 'admin',
             'on_behalf_id' => self::ownerId(), 'body' => mb_substr($answer, 0, 2000), 'status' => 'suggested',
             'reply_to' => $messageId, 'source_ref' => json_encode(array_values(array_unique($src))),
             'ai_meta' => json_encode($meta, JSON_UNESCAPED_UNICODE), 'created_at' => now(), 'updated_at' => now(),
         ]);
+        ChatPulse::bump();   // ადმინისტრაციის ეკრანზე შემოთავაზება მაშინვე გამოჩნდეს
+        return $sid;
     }
 
     /** ჩატის ბოლო რამდენიმე ტექსტი (სიტუაციის გასაგებად) */
@@ -176,32 +264,21 @@ class AiAssistant
             . "ბიბლიოთეკა:\n" . implode("\n\n", $lib);
         $user = ($context ? "ჩატის ბოლო შეტყობინებები:\n" . implode("\n", $context) . "\n\n" : '') . "თანამშრომლის კითხვა:\n" . $question;
         $t0 = microtime(true);
-        $err = null;
         $in = $out = 0;
         $text = '';
-        try {
-            $res = Http::withHeaders(['x-api-key' => $key, 'anthropic-version' => '2023-06-01'])
-                ->timeout(30)->connectTimeout(8)->acceptJson()
-                ->post('https://api.anthropic.com/v1/messages', [
-                    'model' => $model,
-                    'max_tokens' => 500,
-                    'system' => $system,
-                    'messages' => [['role' => 'user', 'content' => $user]],
-                ]);
-            $j = $res->json() ?: [];
-            if (!$res->successful()) {
-                $err = 'HTTP ' . $res->status() . ' ' . mb_substr((string) ($j['error']['message'] ?? ''), 0, 200);
-            } else {
-                foreach ((array) ($j['content'] ?? []) as $c) {
-                    if (($c['type'] ?? '') === 'text') {
-                        $text .= $c['text'];
-                    }
+        $c = self::call(['model' => $model, 'max_tokens' => 500, 'system' => $system, 'messages' => [['role' => 'user', 'content' => $user]]], $key);
+        if ($c['skip']) {
+            return null;   // პაუზა ან ორივე ადგილი დაკავებულია — არ ველოდებით, შემოთავაზება ამჯერად არ იქნება
+        }
+        $err = $c['err'];
+        if ($c['ok']) {
+            foreach ((array) ($c['json']['content'] ?? []) as $part) {
+                if (($part['type'] ?? '') === 'text') {
+                    $text .= $part['text'];
                 }
-                $in = (int) ($j['usage']['input_tokens'] ?? 0);
-                $out = (int) ($j['usage']['output_tokens'] ?? 0);
             }
-        } catch (\Throwable $e) {
-            $err = mb_substr($e->getMessage(), 0, 250);
+            $in = (int) ($c['json']['usage']['input_tokens'] ?? 0);
+            $out = (int) ($c['json']['usage']['output_tokens'] ?? 0);
         }
         [$ri, $ro] = self::RATES[$model];
         $cost = round(($in * $ri + $out * $ro) / 1e6, 6);
