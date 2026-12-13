@@ -161,7 +161,7 @@ class OrderDiscrepancyController extends Controller
     private function dqLines(int $orderId)
     {
         $q = OrderDiscrepancy::query()->where('order_id', $orderId)
-            ->with(['product'])->withCount(['photos', 'comments']);
+            ->with(['product', 'photos', 'comments.user', 'senderUser', 'receiverUser', 'reporter', 'orderDetail']);
         if (currentUser()->hasRole('თანამშრომელი')) {
             $q->where('reported_by', currentUser()->id)->where('status', '!=', 'resolved');
         }
@@ -241,7 +241,13 @@ class OrderDiscrepancyController extends Controller
             }
         }
 
+        // თვლის ცდები (დაფიქსირებამდე, დამფიქსირებლის) და შემდგომი შესწორებები — ყველაფერი გარეთ
+        $attempts = OrderDetailUserAttempt::query()->with('user')
+            ->whereIn('order_detail_id', $lines->pluck('order_detail_id')->filter()->unique()->values())
+            ->orderBy('id')->get()->groupBy('order_detail_id');
+
         return view('admin.pages.orders.discrepancies.order', [
+            'attempts' => $attempts,
             'order' => $model, 'lines' => $lines, 'open' => $open, 'excel' => $excel, 'excelOk' => $excelOk,
             'stockNames' => $stockNames, 'first' => $first, 'finishedLog' => $finishedLog,
             'back' => $request->input('back'),

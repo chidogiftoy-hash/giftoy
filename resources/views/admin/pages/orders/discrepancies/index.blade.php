@@ -13,7 +13,7 @@
     $tabUrl = fn ($t) => route('admin.discrepancies.index', array_merge($q, $t ? ['tab' => $t] : []));
     $here = request()->fullUrl();
 @endphp
-<div class="dq">
+<div class="dq dq-listw">
     <div class="dq-top">
         <h1 class="dq-h1">უზუსტობები</h1>
         <button type="button" class="dq-fbtn" id="dqFilterOpen" aria-haspopup="dialog">ფილტრი @if($filters)<i>{{ $filters }}</i>@endif</button>
@@ -39,7 +39,24 @@
         <div class="dq-toast" role="status"><span aria-hidden="true">✓</span>{{ session('dq_done') }}</div>
     @endif
 
+    {{-- კომპიუტერზე: ფილტრი ერთ ზოლზე --}}
+    <form method="GET" action="{{ route('admin.discrepancies.index') }}" class="dq-fbar" aria-label="ფილტრი">
+        @if($closed)<input type="hidden" name="tab" value="closed">@endif
+        <div class="dq-search"><span aria-hidden="true">⌕</span><label class="visually-hidden" for="dqSearchD">ძებნა</label><input id="dqSearchD" type="search" name="search" value="{{ request('search') }}" placeholder="შეკვეთა, დასახელება ან შტრიხკოდი" autocomplete="off"></div>
+        <label class="visually-hidden" for="dqSenderD">გამგზავნი საწყობი</label>
+        <select id="dqSenderD" name="sender_stock_id" onchange="this.form.submit()"><option value="">გამგზავნი: ყველა</option>@foreach($stocks as $s)<option value="{{ $s->id }}" @selected((string) request('sender_stock_id') === (string) $s->id)>{{ $s->title ?: $s->address }}</option>@endforeach</select>
+        <label class="visually-hidden" for="dqReceiverD">მიმღები საწყობი</label>
+        <select id="dqReceiverD" name="receiver_stock_id" onchange="this.form.submit()"><option value="">მიმღები: ყველა</option>@foreach($stocks as $s)<option value="{{ $s->id }}" @selected((string) request('receiver_stock_id') === (string) $s->id)>{{ $s->title ?: $s->address }}</option>@endforeach</select>
+        <div class="dq-seg" role="radiogroup" aria-label="თარიღი">
+            @foreach(['' => 'ყველა', '1' => 'დღეს', '7' => '7 დღე', '30' => '30 დღე'] as $v => $tt)
+                <label class="dq-chip {{ (string) request('days') === (string) $v ? 'on' : '' }}"><input type="radio" name="days" value="{{ $v }}" @checked((string) request('days') === (string) $v) onchange="this.form.submit()">{{ $tt }}</label>
+            @endforeach
+        </div>
+        @if($filters || request('search'))<a class="dq-btn b2" href="{{ route('admin.discrepancies.index', $closed ? ['tab' => 'closed'] : []) }}">გასუფთავება</a>@endif
+    </form>
+
     <div class="dq-list">
+        <div class="dq-thead" aria-hidden="true"><span>შეკვეთა</span><span>საიდან → სად</span><span>მინუსი</span><span>პლუსი</span><span>ეტაპი</span><span>თარიღი</span><span></span></div>
         @forelse($orders as $row)
             @php
                 $oid = (int) $row->order_id;
@@ -51,14 +68,16 @@
                 <div class="r1"><span class="no">შეკვეთა #{{ $om->order_number ?? $oid }}</span><span class="tm">{{ $when->format('d.m · H:i') }}</span></div>
                 <div class="route"><span>{{ $stockNames[$row->sender_stock_id] ?? '—' }}</span><span aria-hidden="true">→</span><span>{{ $stockNames[$row->receiver_stock_id] ?? '—' }}</span></div>
                 <div class="nums">
-                    @if($row->minus_n)<span class="pill mi">− {{ $row->minus_n }}</span>@endif
-                    @if($row->plus_n)<span class="pill pl">+ {{ $row->plus_n }}</span>@endif
+                    <span class="c-mi">@if($row->minus_n)<span class="pill mi">− {{ $row->minus_n }}</span>@else<span class="dash" aria-hidden="true">—</span>@endif</span>
+                    <span class="c-pl">@if($row->plus_n)<span class="pill pl">+ {{ $row->plus_n }}</span>@else<span class="dash" aria-hidden="true">—</span>@endif</span>
                     <span class="grow"></span>
+                    <span class="c-st">
                     @if($closed)
                         <span class="pill rs">დასრულებული</span>
                     @else
                         <span class="pill {{ $st[1] }}">{{ $st[0] }}</span>
                     @endif
+                    </span>
                     <span class="arrow" aria-hidden="true">›</span>
                 </div>
             </a>
