@@ -113,11 +113,13 @@ class BladeCareerController extends Controller
     }
     public function home() {return view('career.public.index',['vacancies'=>$this->publicVacancies(),'branches'=>$this->branches()]);}
     public function detail($id) {
+        abort(404); // 2026-12-13: მფლობელის თხოვნით კარიერა გარედან დახურულია (ვაკანსიები და განაცხადი არ ჩანს)
         $v=$this->vacancy($this->resolvedState(),$id);
         abort_unless(($v['status']??'')==='published' && empty($v['hidden']),404);
         return view('career.public.detail',['vacancy'=>$v,'branches'=>$this->branches()]);
     }
     public function applicationForm($id) {
+        abort(404); // 2026-12-13: მფლობელის თხოვნით კარიერა გარედან დახურულია (ვაკანსიები და განაცხადი არ ჩანს)
         $v=$this->vacancy($this->resolvedState(),$id);
         abort_unless(($v['status']??'')==='published' && empty($v['hidden']),404);
         return view('career.public.apply',['vacancy'=>$v,'branches'=>$this->branches()]);
@@ -173,7 +175,8 @@ class BladeCareerController extends Controller
         } catch(\Throwable $e) {if($cvPath) Storage::disk('local')->delete($cvPath);throw $e;}
         return redirect()->route('career.done')->with('career_success',true);
     }
-    public function done(Request $request) { if (!$request->session()->get('career_success')) return redirect()->route('career.index'); return view('career.public.done'); }
+    public function done(Request $request) { abort(404); // 2026-12-13: მფლობელის თხოვნით კარიერა გარედან დახურულია (ვაკანსიები და განაცხადი არ ჩანს)
+        if (!$request->session()->get('career_success')) return redirect()->route('career.index'); return view('career.public.done'); }
     public function dashboard(Request $request) {
         $this->requireStaff($request);$s=$this->visibleState($request);foreach($s['vacancies'] as &$vv){$vv=$this->resolveVacancy($s,$vv);}unset($vv);
         return view('career.admin.dashboard',['state'=>$s,'branches'=>$this->branches(),'editor'=>$this->canEdit($request)]);

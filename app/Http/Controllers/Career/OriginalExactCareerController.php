@@ -44,6 +44,7 @@ class OriginalExactCareerController extends BladeCareerController
 
     public function originalPublic(Request $request)
     {
+        abort(404); // 2026-12-13: მფლობელის თხოვნით კარიერა გარედან დახურულია (ვაკანსიები და განაცხადი არ ჩანს)
         [$s,$revision]=$this->stored();
         // No confidential candidate records or evaluation questions to anonymous browsers.
         $s['cands']=[];
@@ -269,6 +270,7 @@ class OriginalExactCareerController extends BladeCareerController
 
     public function originalApply(Request $request,$id)
     {
+        abort(404); // 2026-12-13: მფლობელის თხოვნით კარიერა გარედან დახურულია (ვაკანსიები და განაცხადი არ ჩანს)
         [$s]=$this->stored();
         $v=collect($s['vacancies'])->first(fn($v)=>(string)($v['id']??'')===(string)$id);
         abort_unless($v && ($v['status']??'')==='published' && empty($v['hidden']) && empty($v['linkOff']),404);

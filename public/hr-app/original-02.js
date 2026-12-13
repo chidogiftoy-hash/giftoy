@@ -3484,10 +3484,23 @@ const bdAway=g=>/leave|sick|trip|decret/.test(g);
 const bdLateIn=r=>Boolean(r.li)&&(r.g==='work'||r.g==='brk'||r.g==='extra');
 const BD_SECS=[BG.find(g=>g[0]==='late'),['lateIn','დაგვიანებით მოვიდა','#B45309','#FEF3C7','⏱'],...BG.filter(g=>g[0]!=='late')];
 const bdOrd=r=>r.g==='late'?0:bdLateIn(r)?1:2+BG.findIndex(g=>g[0]===r.g);
+/* 2026-12-13: მოსვლის ადგილი (მხოლოდ ადმინისთვის): ფილიალში / გარეთ, მეტრები, GPS-ის სიზუსტე, რუკა */
+function gmLocTag(a,inButton){
+  if(!a||!a.in||!isAdmin())return '';
+  const m=a.inDist!=null?a.inDist:((String(a.note||'').match(/ობიექტამდე (\d+) მ/)||[])[1]??null);
+  const dm=m!=null?' · '+m+' მ':'',acc=a.accuracy!=null&&a.accuracy!==''?' (±'+Math.round(a.accuracy)+' მ)':'';
+  const k=a.inOffice===true?'in':a.inOffice===false?'out':'na';
+  const t=k==='in'?'ფილიალში'+dm:k==='out'?'ფილიალს გარეთ'+dm:(a.inLat!=null?'რადიუსი ვერ დადასტურდა'+dm:'GPS მიუწვდომელია');
+  const u=a.inLat!=null?gmap(a.inLat,a.inLng):'';
+  const map=!u?'':inButton?`<span class="gm-loc-map" onclick="event.stopPropagation();window.open('${u}','_blank','noopener')">რუკა</span>`:`<a class="gm-loc-map" target="_blank" rel="noopener" href="${u}">რუკა</a>`;
+  return `<span class="gm-loc ${k}">📍 ${t}${k==='in'?'':acc}</span>${map}`;
+}
+window.gmLocTag=gmLocTag;
+try{if(!document.getElementById('gm-loc-css'))document.head.insertAdjacentHTML('beforeend','<style id="gm-loc-css">.gm-loc{font-weight:700;font-size:.92em}.gm-loc.in{color:#15803D}.gm-loc.out{color:#B91C1C}.gm-loc.na{color:#92400E}.gm-loc-map{margin-left:8px;font-weight:700;font-size:.92em;color:#2563EB;text-decoration:underline;cursor:pointer}</style>')}catch(_){}
 function bdRows(scope,date){
   return scope.map(e=>{
     const presence=bdPresence(e,date);
-    return {e,unit:presence.unit,counted:Boolean(presence.last||presence.sh),...bdStatus(e,date,presence)};
+    return {e,unit:presence.unit,att:presence.open||presence.last,counted:Boolean(presence.last||presence.sh),...bdStatus(e,date,presence)};
   });
 }
 function countsForDay(row){return row.counted&&!bdAway(row.g)&&row.g!=='rest'}
@@ -3499,7 +3512,7 @@ function boardView(){if(!isMgr())return '<div class="card empty">მხოლო
   const cnt=Object.fromEntries(BG.map(g=>[g[0],rows.filter(r=>r.g===g[0]).length]));
   const G=S._bdG;const vis=rows.filter(r=>(!G||(G==='u3'?u3set.has(r.unit):r.g===G))&&(!q||(empName(r.e)+' '+unitName(r.unit)+' '+posName(r.e.positionId)).toLowerCase().includes(q)));
   const onShift=cnt.work+cnt.brk+cnt.extra,planned=onShift+cnt.late+cnt.absent+cnt.wait+cnt.done;
-  const card=r=>{const g=BGM[r.g];return `<button class="bd-c" style="--c:${g[2]};--bg:${g[3]}" onclick="go('employee','${r.e.id}')"><span class="bd-av">${esc((r.e.firstName||'?')[0]+(r.e.lastName||'')[0])}</span><span class="bd-tx"><b>${esc(empName(r.e))}</b><small class="muted">${M==='obj'?`<span class="bd-chip">${g[4]} ${g[1]}</span> · `:esc(unitName(r.unit))+' · '}${esc(posName(r.e.positionId))}</small><span class="bd-st">${r.t}</span>${r.s?`<span class="bd-st muted">${r.s}</span>`:''}</span></button>`};
+  const card=r=>{const g=BGM[r.g];return `<button class="bd-c" style="--c:${g[2]};--bg:${g[3]}" onclick="go('employee','${r.e.id}')"><span class="bd-av">${esc((r.e.firstName||'?')[0]+(r.e.lastName||'')[0])}</span><span class="bd-tx"><b>${esc(empName(r.e))}</b><small class="muted">${M==='obj'?`<span class="bd-chip">${g[4]} ${g[1]}</span> · `:esc(unitName(r.unit))+' · '}${esc(posName(r.e.positionId))}</small><span class="bd-st">${r.t}</span>${r.s?`<span class="bd-st muted">${r.s}</span>`:''}${r.att&&isAdmin()?`<span class="bd-st">${gmLocTag(r.att,true)}</span>`:''}</span></button>`};
 
   /* body */
   let body='';
