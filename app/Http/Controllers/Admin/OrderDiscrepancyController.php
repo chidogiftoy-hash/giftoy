@@ -37,102 +37,244 @@ class OrderDiscrepancyController extends Controller
          'message' => "დასრულდა {$updated} საკითხი.",
      ]);
  }
-    public function index(Request $request)
+    /** სიის საერთო ფილტრები (ძებნა, საწყობები, თარიღი) და თანამშრომლის შეზღუდვა. */
+    private function dqBase(Request $request)
     {
-//        $request->validate([
-//            'search' => ['nullable', 'string', 'max:100'],
-//            'status' => [
-//                'nullable',
-//                Rule::in(['pending', 'in_review', 'resolved', 'rejected','done'])
-//            ],
-//            'sender_stock_id' => ['nullable', 'integer'],
-//            'receiver_stock_id' => ['nullable', 'integer'],
-//            'date_from' => ['nullable', 'date'],
-//            'date_to' => ['nullable', 'date', 'after_or_equal:date_from'],
-//        ]);
-
-        $query = OrderDiscrepancy::query()
-            ->with([
-                'product',
-                'order',
-                'reporter',
-                'senderStock',
-                'receiverStock',
-                'senderUser',
-                'receiverUser',
-            ]);
-        if(currentUser()->hasRole('თანამშრომელი')){
-            $query->where('reported_by',currentUser()->id)->where('status', '!=','resolved');
+        $q = OrderDiscrepancy::query();
+        if (currentUser()->hasRole('თანამშრომელი')) {
+            $q->where('reported_by', currentUser()->id)->where('status', '!=', 'resolved');
         }
         if ($request->filled('search')) {
-            $search = trim($request->search);
-
-            $query->where(function ($q) use ($search) {
-                $q->whereHas('product', function ($productQuery) use ($search) {
-                    $productQuery
-                        ->where('title', 'like', "%{$search}%")
-                        ->orWhere('barcode', 'like', "%{$search}%");
+            $search = trim((string) $request->search);
+            $q->where(function ($w) use ($search) {
+                $w->whereHas('product', function ($p) use ($search) {
+                    $p->where('title', 'like', "%{$search}%")->orWhere('barcode', 'like', "%{$search}%");
+                })->orWhereHas('order', function ($o) use ($search) {
+                    $o->where('order_number', 'like', "%{$search}%");
                 });
-
                 if (ctype_digit($search)) {
-                    $q->orWhere('order_id', (int) $search)
-                        ->orWhere('id', (int) $search);
+                    $w->orWhere('order_id', (int) $search);
                 }
             });
         }
-        $statuses = $request->has('status')
-            ? (array) $request->input('status', [])
-            : ['pending', 'done'];
-
-        $statuses = array_intersect(
-            $statuses,
-            ['pending', 'done', 'resolved', 'rejected']
-        );
-
-        if (!empty($statuses)) {
-            $query->whereIn('status', $statuses);
-        }
-
         if ($request->filled('sender_stock_id')) {
-            $query->where('sender_stock_id', $request->sender_stock_id);
+            $q->where('sender_stock_id', (int) $request->sender_stock_id);
         }
-
         if ($request->filled('receiver_stock_id')) {
-            $query->where('receiver_stock_id', $request->receiver_stock_id);
+            $q->where('receiver_stock_id', (int) $request->receiver_stock_id);
         }
-
+        $days = (int) $request->input('days');
+        if (in_array($days, [1, 7, 30], true)) {
+            $q->where('created_at', '>=', now()->subDays($days - 1)->startOfDay());
+        }
         if ($request->filled('date_from')) {
-            $query->whereDate('created_at', '>=', $request->date_from);
+            $q->whereDate('created_at', '>=', $request->date_from);
         }
-
         if ($request->filled('date_to')) {
-            $query->whereDate('created_at', '<=', $request->date_to);
+            $q->whereDate('created_at', '<=', $request->date_to);
         }
+        return $q;
+    }
 
-        // სტატისტიკა ითვლის მიმდინარე ფილტრებით მოძიებულ საკითხებს.
-        $statistics = (clone $query)
-            ->reorder()
-            ->selectRaw('COUNT(*) as total')
-            ->selectRaw("SUM(CASE WHEN status = 'pending' THEN 1 ELSE 0 END) as pending")
-            ->selectRaw("SUM(CASE WHEN status = 'done' THEN 1 ELSE 0 END) as done")
-            ->selectRaw("SUM(CASE WHEN status = 'resolved' THEN 1 ELSE 0 END) as resolved")
-            ->selectRaw("SUM(CASE WHEN status = 'rejected' THEN 1 ELSE 0 END) as rejected")
-            ->first();
+    /** შეკვეთის ეტაპი: new → view → excel (ექსელი ითვლება, თუ ბოლო ცვლილების შემდეგაა ჩამოტვირთული). */
+    private function dqStages(array $orderIds, array $changedAt, array $kinds = []): array
+    {
+        $out = [];
+        if (!$orderIds || !\Illuminate\Support\Facades\Schema::hasTable('order_discrepancy_reviews')) {
+            return $out;
+        }
+        $rows = DB::table('order_discrepancy_reviews')->whereIn('order_id', $orderIds)
+            ->whereIn('action', ['view', 'xlm', 'xlp'])
+            ->select('order_id', 'action', DB::raw('MAX(created_at) as at'))
+            ->groupBy('order_id', 'action')->get();
+        foreach ($rows as $r) {
+            $out[$r->order_id][$r->action] = $r->at;
+        }
+        $st = [];
+        foreach ($orderIds as $id) {
+            $x = $out[$id] ?? [];
+            $need = $kinds[$id] ?? ['xlm', 'xlp'];
+            $ok = (bool) $need;
+            foreach ($need as $k) {
+                if (empty($x[$k]) || (!empty($changedAt[$id]) && $x[$k] < $changedAt[$id])) {
+                    $ok = false;
+                }
+            }
+            if ($ok) {
+                $st[$id] = 'excel';
+            } elseif (!empty($x['view'])) {
+                $st[$id] = 'view';
+            } else {
+                $st[$id] = 'new';
+            }
+        }
+        return $st;
+    }
 
-        $discrepancies = $query
-            ->latest('id')
-            ->paginate(15)
+    public function index(Request $request)
+    {
+        $worker = currentUser()->hasRole('თანამშრომელი');
+        $closed = $request->input('tab') === 'closed' && !$worker;
+        $openSql = "status IN ('pending','done')";
+        $cnt = $closed ? '1=1' : $openSql;
+
+        $agg = $this->dqBase($request)->reorder()
+            ->select('order_id')
+            ->selectRaw("SUM(CASE WHEN {$cnt} THEN 1 ELSE 0 END) as n")
+            ->selectRaw("SUM(CASE WHEN {$cnt} AND actual_quantity < expected_quantity THEN 1 ELSE 0 END) as minus_n")
+            ->selectRaw("SUM(CASE WHEN {$cnt} AND actual_quantity > expected_quantity THEN 1 ELSE 0 END) as plus_n")
+            ->selectRaw("MAX(CASE WHEN {$openSql} THEN updated_at END) as changed_at")
+            ->selectRaw('MAX(created_at) as last_at')
+            ->selectRaw('MAX(resolved_at) as resolved_at')
+            ->selectRaw('MAX(sender_stock_id) as sender_stock_id')
+            ->selectRaw('MAX(receiver_stock_id) as receiver_stock_id')
+            ->groupBy('order_id');
+        $openHaving = "SUM(CASE WHEN {$openSql} THEN 1 ELSE 0 END) > 0";
+        $closedHaving = "SUM(CASE WHEN {$openSql} THEN 1 ELSE 0 END) = 0";
+
+        $openCount = DB::query()->fromSub((clone $agg)->havingRaw($openHaving), 'g')->count();
+
+        $orders = (clone $agg)
+            ->havingRaw($closed ? $closedHaving : $openHaving)
+            ->orderByRaw($closed ? 'MAX(resolved_at) DESC' : 'MAX(created_at) DESC')
+            ->paginate(20)
             ->withQueryString();
 
-        $stocks = Stock::query()
-            ->orderBy('id')
-            ->get();
+        $ids = $orders->getCollection()->pluck('order_id')->map(fn ($v) => (int) $v)->all();
+        $changed = $orders->getCollection()->mapWithKeys(fn ($r) => [(int) $r->order_id => $r->changed_at])->all();
+        $kinds = $orders->getCollection()->mapWithKeys(fn ($r) => [(int) $r->order_id => array_values(array_filter([$r->minus_n ? 'xlm' : null, $r->plus_n ? 'xlp' : null]))])->all();
+        $stages = $closed ? [] : $this->dqStages($ids, $changed, $kinds);
+        $orderModels = \App\Models\Order::query()->whereIn('id', $ids)->get(['id', 'order_number'])->keyBy('id');
+
+        $stocks = Stock::query()->orderBy('id')->get();
+        $stockNames = $stocks->mapWithKeys(fn ($s) => [$s->id => ($s->title ?: $s->address ?: ('#' . $s->id))])->all();
+
+        $filters = collect(['sender_stock_id', 'receiver_stock_id', 'days', 'date_from', 'date_to'])
+            ->filter(fn ($k) => $request->filled($k))->count();
 
         return view('admin.pages.orders.discrepancies.index', compact(
-            'discrepancies',
-            'statistics',
-            'stocks'
+            'orders', 'stages', 'orderModels', 'stocks', 'stockNames', 'closed', 'openCount', 'filters', 'worker'
         ));
+    }
+
+    /** ერთი შეკვეთის ხაზები: ნახვა → ექსელი → დასრულება */
+    private function dqLines(int $orderId)
+    {
+        $q = OrderDiscrepancy::query()->where('order_id', $orderId)
+            ->with(['product'])->withCount(['photos', 'comments']);
+        if (currentUser()->hasRole('თანამშრომელი')) {
+            $q->where('reported_by', currentUser()->id)->where('status', '!=', 'resolved');
+        }
+        return $q->orderBy('id')->get();
+    }
+
+    private function dqLog(int $orderId, string $action, int $lines = 0): void
+    {
+        if (\Illuminate\Support\Facades\Schema::hasTable('order_discrepancy_reviews')) {
+            DB::table('order_discrepancy_reviews')->insert([
+                'order_id' => $orderId, 'user_id' => currentUser()->id, 'action' => $action,
+                'lines' => $lines, 'created_at' => now(),
+            ]);
+        }
+    }
+
+    /** ბოლო ჩამოტვირთვა თითო ფაილზე: xlm = მინუსები, xlp = პლუსები */
+    private function dqLastExcel(int $orderId): array
+    {
+        $out = [];
+        if (!\Illuminate\Support\Facades\Schema::hasTable('order_discrepancy_reviews')) {
+            return $out;
+        }
+        foreach (['xlm', 'xlp'] as $k) {
+            $r = DB::table('order_discrepancy_reviews')->where('order_id', $orderId)->where('action', $k)->orderByDesc('id')->first();
+            if ($r) {
+                $u = $r->user_id ? \App\Models\User::find($r->user_id) : null;
+                $out[$k] = ['at' => (string) $r->created_at, 'by' => $u ? ($u->full_name ?? $u->name ?? '') : ''];
+            }
+        }
+        return $out;
+    }
+
+    /** ექსელი მზადაა: ყველა საჭირო ფაილი ბოლო ცვლილების შემდეგაა ჩამოტვირთული */
+    private function dqExcelOk($open, array $excel): bool
+    {
+        $need = [];
+        if ($open->filter(fn ($l) => $l->actual_quantity < $l->expected_quantity)->isNotEmpty()) $need[] = 'xlm';
+        if ($open->filter(fn ($l) => $l->actual_quantity > $l->expected_quantity)->isNotEmpty()) $need[] = 'xlp';
+        $changed = (string) $open->max('updated_at');
+        foreach ($need as $k) {
+            if (empty($excel[$k]) || ($changed !== '' && $excel[$k]['at'] < $changed)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    public function order(Request $request, $order)
+    {
+        $model = \App\Models\Order::findOrFail((int) $order);
+        $lines = $this->dqLines($model->id);
+        abort_if($lines->isEmpty(), 404);
+        $open = $lines->whereIn('status', ['pending', 'done']);
+
+        if ($open->isNotEmpty() && \Illuminate\Support\Facades\Schema::hasTable('order_discrepancy_reviews')) {
+            $recent = DB::table('order_discrepancy_reviews')->where('order_id', $model->id)
+                ->where('user_id', currentUser()->id)->where('action', 'view')
+                ->where('created_at', '>=', now()->subMinutes(30))->exists();
+            if (!$recent) {
+                $this->dqLog($model->id, 'view', $open->count());
+            }
+        }
+
+        $excel = $this->dqLastExcel($model->id);
+        $excelOk = $open->isNotEmpty() && $this->dqExcelOk($open, $excel);
+        $first = $lines->first();
+        $stockIds = array_filter([$first->sender_stock_id, $first->receiver_stock_id]);
+        $stockNames = Stock::whereIn('id', $stockIds)->get()
+            ->mapWithKeys(fn ($s) => [$s->id => ($s->title ?: $s->address ?: ('#' . $s->id))])->all();
+        $finishedLog = null;
+        if ($open->isEmpty() && \Illuminate\Support\Facades\Schema::hasTable('order_discrepancy_reviews')) {
+            $f = DB::table('order_discrepancy_reviews')->where('order_id', $model->id)->where('action', 'finish')->orderByDesc('id')->first();
+            if ($f) {
+                $u = $f->user_id ? \App\Models\User::find($f->user_id) : null;
+                $finishedLog = ['at' => $f->created_at, 'by' => $u ? ($u->full_name ?? $u->name ?? '') : ''];
+            }
+        }
+
+        return view('admin.pages.orders.discrepancies.order', [
+            'order' => $model, 'lines' => $lines, 'open' => $open, 'excel' => $excel, 'excelOk' => $excelOk,
+            'stockNames' => $stockNames, 'first' => $first, 'finishedLog' => $finishedLog,
+            'back' => $request->input('back'),
+        ]);
+    }
+
+    public function orderExcel(Request $request, $order)
+    {
+        $kind = $request->input('kind') === 'p' ? 'xlp' : 'xlm';
+        $model = \App\Models\Order::findOrFail((int) $order);
+        $open = $this->dqLines($model->id)->whereIn('status', ['pending', 'done']);
+        abort_if($open->isEmpty(), 422, 'დასამუშავებელი ხაზი აღარაა.');
+        $this->dqLog($model->id, $kind, $open->count());
+        $u = currentUser();
+        return response()->json(['ok' => 1, 'by' => $u->full_name ?? $u->name ?? '', 'at' => now()->format('H:i'),
+            'ready' => $this->dqExcelOk($open, $this->dqLastExcel($model->id))]);
+    }
+
+    public function orderFinish($order)
+    {
+        $model = \App\Models\Order::findOrFail((int) $order);
+        $open = $this->dqLines($model->id)->whereIn('status', ['pending', 'done']);
+        if ($open->isEmpty()) {
+            return response()->json(['ok' => 1, 'updated' => 0]);
+        }
+        if (!$this->dqExcelOk($open, $this->dqLastExcel($model->id))) {
+            return response()->json(['ok' => 0, 'message' => 'ჯერ ჩამოტვირთე ექსელი (რაოდენობა შეიცვალა ან ექსელი არ ჩამოტვირთულა).'], 422);
+        }
+        $updated = OrderDiscrepancy::whereIn('id', $open->pluck('id'))->whereIn('status', ['pending', 'done'])
+            ->update(['status' => 'resolved', 'resolved_at' => now(), 'updated_at' => now()]);
+        $this->dqLog($model->id, 'finish', $updated);
+        session()->flash('dq_done', 'შეკვეთა #' . ($model->order_number ?: $model->id) . ' დასრულდა და სიიდან გავიდა');
+        return response()->json(['ok' => 1, 'updated' => $updated]);
     }
 
     public function storeComment(Request $request, OrderDiscrepancy $discrepancy)

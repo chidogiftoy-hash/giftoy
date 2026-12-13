@@ -544,6 +544,10 @@ Route::prefix('documents')->name('documents.')->group(function () {
                 '/',
                 [OrderDiscrepancyController::class, 'index']
             )->name('index');
+            // 2026-12-13: შეკვეთად — ნახვა → ექსელი → დასრულება
+            Route::get('/order/{order}', [OrderDiscrepancyController::class, 'order'])->whereNumber('order')->name('order');
+            Route::post('/order/{order}/excel', [OrderDiscrepancyController::class, 'orderExcel'])->whereNumber('order')->name('order.excel');
+            Route::post('/order/{order}/finish', [OrderDiscrepancyController::class, 'orderFinish'])->whereNumber('order')->name('order.finish');
             Route::patch('/bulk-resolve', [OrderDiscrepancyController::class, 'bulkResolve'])
                 ->name('bulk-resolve');
             Route::get(

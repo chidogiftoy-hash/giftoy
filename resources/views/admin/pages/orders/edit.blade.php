@@ -2774,6 +2774,15 @@ document.addEventListener('keydown', function (event) { if (event.key === 'Escap
 #gm-stm .dt{width:10px;height:10px;border-radius:50%}
 #gm-stm hr{height:1px;margin:4px 16px;border:0;background:#e6e1f0}
 .gm-stm-hit{position:absolute;inset:0;z-index:2;background:transparent;border:0;cursor:pointer}
+#gm-cnl{position:fixed;inset:0;z-index:100000;display:flex;flex-direction:column;justify-content:flex-end;background:rgba(20,16,40,.38);font-family:inherit}
+#gm-cnl .rp{padding:10px 18px calc(22px + env(safe-area-inset-bottom));border-radius:28px 28px 0 0;background:#fff;box-shadow:0 -10px 30px rgba(30,20,60,.18);display:flex;flex-direction:column;gap:10px}
+#gm-cnl .rh{width:44px;height:5px;margin:0 auto 8px;border-radius:3px;background:#cfc6ef}
+#gm-cnl .rt{margin:0 2px;font-size:22px;font-weight:800;color:#14121f}
+#gm-cnl .rs{margin:-4px 2px 4px;font-size:14px;color:#5a5470}
+#gm-cnl .rr{display:flex;gap:8px}
+#gm-cnl .rr button{flex:1;min-height:50px;border-radius:12px;font:inherit;font-size:16px;font-weight:800;cursor:pointer}
+#gm-cnl .rno{border:1.5px solid #d9d2ee;background:#fff;color:#14121f}
+#gm-cnl .ryes{border:0;background:#c62828;color:#fff}
 </style>
 <script>
 (function () {
@@ -2804,10 +2813,34 @@ document.addEventListener('keydown', function (event) { if (event.key === 'Escap
             try { if (window.jQuery) window.jQuery(sel).trigger('change'); } catch (x) {}
             // „გამზადებული“ — მაშინვე ქვემოდან „დარჩენილია ასაგროვებელი: სწორია?“
             if (v === '3' && sel.form && typeof sel.form.requestSubmit === 'function') { sel.form.__gmPrev = prev; sel.form.requestSubmit(); }
+            // „გაუქმებული“ — მაშინვე ქვემოდან „ნამდვილად აუქმებ?“
+            if (v === '1' && sel.form) { sel.form.__gmPrev = prev; cnl(sel.form); }
         });
         document.body.appendChild(bg); document.body.appendChild(m);
         var f = m.querySelector('button.on') || m.querySelector('button:not([disabled])'); if (f) try { f.focus(); } catch (x) {}
     }
+    // გაუქმების კითხვა: „არა“ — სტატუსი ბრუნდება, „კი“ — ინახება
+    function cnl(form) {
+        var old = document.getElementById('gm-cnl'); if (old) old.remove();
+        var o = document.createElement('div'); o.id = 'gm-cnl'; o.setAttribute('role', 'dialog'); o.setAttribute('aria-modal', 'true'); o.setAttribute('aria-labelledby', 'gm-cnl-t');
+        o.innerHTML = '<div class="rp"><div class="rh"></div><div class="rt" id="gm-cnl-t">ნამდვილად აუქმებ შეკვეთას?</div><div class="rs">შეკვეთა გადავა „გაუქმებულში“.</div><div class="rr"><button type="button" class="rno">არა</button><button type="button" class="ryes">კი, გაუქმება</button></div></div>';
+        function key(e) { if (e.key === 'Escape') undo(); }
+        function undo() { o.remove(); document.removeEventListener('keydown', key, true); var sl = form.querySelector('select[name="status"]'); if (sl && form.__gmPrev !== undefined) { sl.value = form.__gmPrev; sl.dispatchEvent(new Event('change', {bubbles: true})); try { if (window.jQuery) window.jQuery(sl).trigger('change'); } catch (x) {} } form.__gmPrev = undefined; }
+        o.addEventListener('click', function (e) { if (e.target === o || (e.target.closest && e.target.closest('.rno'))) undo(); });
+        o.querySelector('.ryes').addEventListener('click', function () { this.disabled = true; this.textContent = 'ინახება…'; form.__gmCnlOk = 1; HTMLFormElement.prototype.submit.call(form); });
+        document.addEventListener('keydown', key, true);
+        document.body.appendChild(o);
+        try { o.querySelector('.rno').focus(); } catch (x) {}
+    }
+    // „შენახვით“ გაუქმებაც (ჩვეულებრივი სიიდან) — იგივე კითხვა
+    var ORIG = '{{ (int) $order->status }}';
+    document.addEventListener('submit', function (e) {
+        var f = e.target, sl = f && f.querySelector ? f.querySelector('select[name="status"]') : null;
+        if (!sl || sl.value !== '1' || ORIG === '1' || f.__gmCnlOk || !/\/update$/.test(f.getAttribute('action') || '')) return;
+        e.preventDefault(); e.stopImmediatePropagation();
+        if (f.__gmPrev === undefined) f.__gmPrev = ORIG;
+        cnl(f);
+    }, true);
     function hook() {
         var sel = document.querySelector('form[action$="/update"] select[name="status"]');
         if (!sel || sel.__gmStm) return !!(sel && sel.__gmStm);
