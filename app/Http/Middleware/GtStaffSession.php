@@ -17,6 +17,8 @@ use Illuminate\Http\Response;
  *  3. Adds /gt-admin.js to panel pages (heartbeat, "session ends soon" notice, the home-screen tiles).
  *     The tag is added to the finished HTML here; panel layouts stay untouched.
  *
+ * 2026-12-13: ტელეფონი + კომპიუტერი ერთად: ტელეფონის სესიას მხოლოდ ახალი ტელეფონის შესვლა ასრულებს (gt-staff-latest.json: "uid:m").
+ *
  * Customers are never affected. Every step is wrapped: a failure in here must not take a page down.
  * To switch the whole feature off, remove the pushMiddlewareToGroup line in routes/gt.php.
  */
@@ -106,9 +108,12 @@ class GtStaffSession
             $session->forget(self::SEEN);
             // a new login: remember its device and make it the account's newest login
             $tok = bin2hex(random_bytes(8));
-            $session->put(self::DEV, self::mobile($request) ? 'm' : 'd');
+            $newDev = self::mobile($request) ? 'm' : 'd';
+            $session->put(self::DEV, $newDev);
             $session->put(self::TOK, $tok);
-            self::setLatest($uid, $tok);
+            // 2026-12-13: ტელეფონი და კომპიუტერი ერთდროულად შეიძლება — „ბოლო შესვლა“ ცალ-ცალკე ითვლება.
+            // ტელეფონს მხოლოდ სხვა ტელეფონზე (ან სხვა ბრაუზერში ტელეფონზე) შესვლა თიშავს, კომპიუტერზე შესვლა — აღარ.
+            self::setLatest($uid . ':' . $newDev, $tok);
         }
         $dev = (string) $session->get(self::DEV, '');
         if ($dev === '') {
@@ -117,9 +122,9 @@ class GtStaffSession
             $session->put(self::DEV, $dev);
         }
         if ($dev === 'm') {
-            // phone: no 8-hour limit. Signed out only when the same account logs in somewhere else (another phone or a computer).
+            // phone: no 8-hour limit. Signed out only when the same account logs in on another phone (2026-12-13: a computer login no longer counts).
             $tok = (string) $session->get(self::TOK, '');
-            $latest = self::latest($uid);
+            $latest = self::latest($uid . ':m');
             if ($latest !== '' && $latest !== $tok) {
                 return [$uid, true, 'other'];
             }
@@ -243,7 +248,7 @@ class GtStaffSession
         return storage_path('app/gt-staff-latest.json');
     }
 
-    public static function latest(int $uid): string
+    public static function latest(string $uid): string
     {
         static $memo = null;
         if ($memo === null) {
@@ -266,7 +271,7 @@ class GtStaffSession
         return (string) ($memo[$uid] ?? '');
     }
 
-    private static function setLatest(int $uid, string $tok): void
+    private static function setLatest(string $uid, string $tok): void
     {
         $h = @fopen(self::latestFile(), 'c+');
         if (! $h) {
