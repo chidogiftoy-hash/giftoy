@@ -3445,9 +3445,9 @@ function bdStatus(e,d,presence=bdPresence(e,d)){
   }
   const sc=sh&&byId('schedules',sh.scheduleId),st=sc?.start?sc.start+'–'+sc.end:'';
   const worked=a=>{const m=Math.max(0,Math.round(((a.out?new Date(a.out):now)-new Date(a.in))/6e4-brUsed(a)));return `${Math.floor(m/60)}:${String(Math.round(m%60)).padStart(2,'0')}`};
-  if(open){const lm=lateMin(open);const base=`${st?st+' · ':''}მოვიდა ${hhmm(open.in)}${lm>lateGrace()?` · <b class="bd-red">${lm} წთ დაგვიანება</b>`:''} · ნამუშ. ${worked(open)}`;
-    if(brOpen(open)){const b=(open.breaks||[]).find(x=>!x.to);const al=brAllow(open);const u=Math.round(brUsed(open));return {g:'brk',t:`${hhmm(b.from)}-დან · ${al?`${u} / ${al} წთ`:u+' წთ'}${al&&u>al?` · <b class="bd-red">გადააჭარბა ${u-al} წთ</b>`:''}`,s:base}}
-    if(open.kind==='extra'||!sh)return {g:'extra',t:base};return {g:'work',t:base}}
+  if(open){const lm=lateMin(open);const li=lm>lateGrace()?lm:0;const base=`${st?st+' · ':''}მოვიდა ${hhmm(open.in)}${lm>lateGrace()?` · <b class="bd-red">${lm} წთ დაგვიანება</b>`:''} · ნამუშ. ${worked(open)}`;
+    if(brOpen(open)){const b=(open.breaks||[]).find(x=>!x.to);const al=brAllow(open);const u=Math.round(brUsed(open));return {g:'brk',li,t:`${hhmm(b.from)}-დან · ${al?`${u} / ${al} წთ`:u+' წთ'}${al&&u>al?` · <b class="bd-red">გადააჭარბა ${u-al} წთ</b>`:''}`,s:base}}
+    if(open.kind==='extra'||!sh)return {g:'extra',li,t:base};return {g:'work',li,t:base}}
   if(sh&&sc?.start&&sc.end){const S0=new Date(d+'T'+sc.start+':00+04:00');let E0=new Date(d+'T'+sc.end+':00+04:00');if(sc&&sc.end<=sc.start)E0=new Date(E0.getTime()+864e5);
     if(last&&last.out)return {g:'done',t:`${st} · ${hhmm(last.in)}–${hhmm(last.out)} · ნამუშ. ${worked(last)}${last.contOk?' · გადაბმულად':''}`};
     if(d>td||(d===td&&now<S0))return {g:'wait',t:`ცვლა ${st}${d===td?` · ${Math.max(0,Math.round((S0-now)/6e4))} წთ-ში`:''}`};
@@ -3480,6 +3480,10 @@ function refreshTimedPage(){
 setInterval(refreshTimedPage,30000);
 const BGM=Object.fromEntries(BG.map(g=>[g[0],g]));
 const bdAway=g=>/leave|sick|trip|decret/.test(g);
+/* 2026-12-13: კონტროლი — ზემოთ ჯერ „აგვიანებს“, მერე „დაგვიანებით მოვიდა“ (მუშაობს/შესვენებაზე, მაგრამ დაგვიანებით მოსული), მერე დანარჩენი */
+const bdLateIn=r=>Boolean(r.li)&&(r.g==='work'||r.g==='brk'||r.g==='extra');
+const BD_SECS=[BG.find(g=>g[0]==='late'),['lateIn','დაგვიანებით მოვიდა','#B45309','#FEF3C7','⏱'],...BG.filter(g=>g[0]!=='late')];
+const bdOrd=r=>r.g==='late'?0:bdLateIn(r)?1:2+BG.findIndex(g=>g[0]===r.g);
 function bdRows(scope,date){
   return scope.map(e=>{
     const presence=bdPresence(e,date);
@@ -3500,10 +3504,10 @@ function boardView(){if(!isMgr())return '<div class="card empty">მხოლო
   /* body */
   let body='';
   if(M==='obj'||G==='u3'){const us=[...new Set(vis.map(r=>r.unit))].sort((a,b)=>(u3set.has(b)-u3set.has(a))||unitName(a).localeCompare(unitName(b)));
-    body=us.map(u=>{const L=vis.filter(r=>r.unit===u).sort((a,b)=>BG.findIndex(g=>g[0]===a.g)-BG.findIndex(g=>g[0]===b.g)||empName(a.e).localeCompare(empName(b.e)));const n=bdDayCount(rowsAll,u);
+    body=us.map(u=>{const L=vis.filter(r=>r.unit===u).sort((a,b)=>bdOrd(a)-bdOrd(b)||empName(a.e).localeCompare(empName(b.e)));const n=bdDayCount(rowsAll,u);
       const mix=BG.map(g=>{const k=L.filter(r=>r.g===g[0]).length;return k?`<span class="bd-q" style="--c:${g[2]};--bg:${g[3]}">${g[4]} ${k} ${g[1]}</span>`:''}).join('');
       return `<section class="bd-sec bd-obj ${u3set.has(u)?'u3':''}"><h2><span class="bd-dot">🏬</span>${esc(unitName(u))}<span class="bd-n">${L.length}</span>${n>=3?`<span class="bd-3">⚠ ${n} კადრი ცვლაში ${d===td?'დღეს':fmt(d)}</span>`:`<span class="bd-n2">${n} ცვლაში</span>`}</h2><div class="bd-qs">${mix}</div><div class="bd-grid">${L.map(card).join('')}</div></section>`}).join('')}
-  else body=BG.map(([k,l,c,bg,ic])=>{const L=vis.filter(r=>r.g===k).sort((a,b)=>unitName(a.unit).localeCompare(unitName(b.unit))||empName(a.e).localeCompare(empName(b.e)));if(!L.length)return '';return `<section class="bd-sec" style="--c:${c};--bg:${bg}"><h2><span class="bd-dot">${ic}</span>${l}<span class="bd-n">${L.length}</span></h2><div class="bd-grid">${L.map(card).join('')}</div></section>`}).join('');
+  else body=BD_SECS.map(([k,l,c,bg,ic])=>{const L=vis.filter(r=>k==='lateIn'?bdLateIn(r):r.g===k&&!bdLateIn(r)).sort((a,b)=>unitName(a.unit).localeCompare(unitName(b.unit))||empName(a.e).localeCompare(empName(b.e)));if(!L.length)return '';return `<section class="bd-sec" style="--c:${c};--bg:${bg}"><h2><span class="bd-dot">${ic}</span>${l}<span class="bd-n">${L.length}</span></h2><div class="bd-grid">${L.map(card).join('')}</div></section>`}).join('');
   const uOpts=units.map(id=>[id,unitName(id)]).sort((a,b)=>a[1].localeCompare(b[1]));
   return `<div class="page-head"><h1>კონტროლი</h1><div class="bd-dt"><button class="btn sm" onclick="S._bdD=addDays('${d}',-1);render()" aria-label="წინა დღე">‹</button><input type="date" class="sx-in" value="${d}" onchange="S._bdD=this.value;render()"><button class="btn sm" onclick="S._bdD=addDays('${d}',1);render()" aria-label="შემდეგი დღე">›</button>${d!==td?`<button class="btn sm" onclick="S._bdD=null;render()">დღეს</button>`:''}</div></div>
 
