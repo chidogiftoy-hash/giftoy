@@ -730,4 +730,5 @@ require __DIR__.'/career.php';
 require __DIR__.'/cash.php';
 require __DIR__.'/invoices.php';
 require __DIR__.'/hr.php';
+require __DIR__.'/chat.php';
 require __DIR__.'/gt.php';

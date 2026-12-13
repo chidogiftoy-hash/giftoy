@@ -278,13 +278,11 @@ if (is_string($result["body"])) { $result["body"] = preg_replace_callback("#([A-
         foreach ($data->employees as $e) { if (is_object($e) && ($e->id ?? null) === $employeeId) { $unit = $e->unitId ?? null; break; } }
         $convs = [];
         foreach ((is_array($data->chatconv ?? null) ? $data->chatconv : []) as $c) { if (is_object($c) && isset($c->id)) { $convs[] = (string) $c->id; } }
-        $rows = \Illuminate\Support\Facades\DB::table('hr_chat_messages')->where(function ($q) use ($me, $unit, $convs) {
-            $q->where(function ($a) use ($me, $unit) {
-                $a->where('kind', 'ig');
-                if (($me->role ?? 'employee') === 'employee') { $a->where('unit', (string) $unit)->whereNotNull('unit'); }
-            });
-            if ($convs) { $q->orWhere(function ($b) use ($convs) { $b->where('kind', 'conv')->whereIn('conv_id', $convs); }); }
-        })->orderBy('sent_at')->get(['id', 'kind', 'payload']);
+        // 2026-12-14: ფილიალის შიდა ჩატი (kind=ig) გადავიდა /chat-ზე (gm_chat_messages) — HR-ს აღარ ეგზავნება.
+        // ძველი ჩანაწერები hr_chat_messages-ში ასლად რჩება.
+        if (!$convs) { return 0; }
+        $rows = \Illuminate\Support\Facades\DB::table('hr_chat_messages')->where('kind', 'conv')->whereIn('conv_id', $convs)
+            ->orderBy('sent_at')->get(['id', 'kind', 'payload']);
         if (!count($rows)) { return 0; }
         $have = [];
         foreach (['igmsg', 'chatmsg'] as $t) {
