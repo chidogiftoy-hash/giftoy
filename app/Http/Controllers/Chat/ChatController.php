@@ -140,7 +140,7 @@ class ChatController extends Controller
             }
             $kind = ChatAccess::kind($id);
             $qm = $ask[$id] ?? $m;   // 2026-12-14: ბოლო შეტყობინება განცხადების ასლია → ვუყურებთ მის წინა შეტყობინებას
-            $needs = $kind === 'branch' && $a->staff() && $qm && $qm->author_kind === 'human' && $qm->author_role === 'employee'
+            $needs = $kind === 'branch' && $a->staff() && $qm && empty($qm->demand_id) && $qm->author_kind === 'human' && $qm->author_role === 'employee'
                 && $qm->body !== null && trim($qm->body) !== '' && strtotime($qm->created_at) > time() - 3 * 86400
                 && self::wantsAnswer((string) $qm->body);
             $out[] = [
@@ -230,7 +230,7 @@ class ChatController extends Controller
             try {
                 $mod = DB::table('gm_chat_messages')->where('unit', $unit)->where('id', '<=', $after)->where('updated_at', '>=', now()->subDays(2))
                     ->whereIn('status', $this->threadVis($a))
-                    ->where(function ($w) { $w->whereNotNull('edited_at')->orWhere('status', 'deleted'); })->orderBy('id')->limit(200)->get();
+                    ->where(function ($w) { $w->whereNotNull('edited_at')->orWhere('status', 'deleted')->orWhereNotNull('demand_id'); })->orderBy('id')->limit(200)->get();
             } catch (\Throwable $e) {
                 $mod = collect();   // სვეტები ჯერ არ დამატებულა (ატვირთვის წამები) — ჩატი ჩვეულებრივად აგრძელებს
             }
@@ -402,6 +402,14 @@ class ChatController extends Controller
                 // პირველი შესწორებისას ორიგინალი ინახება (ისტორიისთვის)
                 DB::table('gm_chat_messages')->whereIn('id', $ids)->whereNull('orig_body')->update(['orig_body' => DB::raw('body')]);
                 DB::table('gm_chat_messages')->whereIn('id', $ids)->update($set);
+                // მოთხოვნადი პროდუქტის შესწორება სიაშიც სწორდება (ნივთის მიბმა იხსნება — ტექსტი შეიცვალა)
+                if (!empty($m->demand_id)) {
+                    $stock = (int) substr((string) $m->unit, 1);
+                    DB::table('requested_products')->where('id', $m->demand_id)->update([
+                        'description' => mb_substr($body, 0, 2000), 'product_id' => null,
+                        'service_record' => json_encode(self::demandRecord($body, $stock, null)), 'updated_at' => $now,
+                    ]);
+                }
             });
             ChatPulse::bump();
         }
@@ -428,6 +436,10 @@ class ChatController extends Controller
             // წაშლილ კითხვაზე მომზადებული AI-ის შემოთავაზება აღარ არის საჭირო
             DB::table('gm_chat_messages')->whereIn('reply_to', $ids)->where('author_kind', 'ai')->where('status', 'suggested')
                 ->update(['status' => 'dismissed', 'handled_by' => $me, 'updated_at' => $now]);
+            // მოთხოვნადი პროდუქტის შეტყობინება წაიშალა → სიიდანაც ქრება (შეცდომით ჩაწერილი)
+            if (!empty($m->demand_id)) {
+                DB::table('requested_products')->where('id', $m->demand_id)->delete();
+            }
             // 2026-12-14: ჩატის თვითონ გაგზავნილი პასუხი წაიშალა = პასუხი არასწორი იყო → მთვლელი ნულდება,
             // ისევ 3 უცვლელი გაგზავნაა საჭირო, სანამ თვითონ გააგზავნის
             if ($m->author_kind === 'ai' && !empty(((array) json_decode((string) $m->ai_meta, true))['auto'])) {
@@ -613,6 +625,121 @@ class ChatController extends Controller
         return response()->json(['ok' => true, 'unit' => 'g' . $id]);
     }
 
+    // ---------------- მოთხოვნადი პროდუქტი ჩატიდან (2026-12-14) ----------------
+    // თანამშრომელი ჩატში ღილაკით „📦 მოთხოვნადი“ წერს, რა მოითხოვა მყიდველმა და არ გვაქვს. შეტყობინება ჩატში ნიშნით რჩება
+    // და იმავე წამს იწერება პანელის „მოთხოვნად პროდუქციაში“ (requested_products) ამ ობიექტით — იგივე ჩანაწერი,
+    // რასაც პანელის ფანჯარა ქმნის. ჩვეულებრივი შეტყობინება სიაში არ ხვდება: გამიჯნვა ღილაკით ხდება.
+
+    private static function demandRecord(string $term, int $stock, ?int $productId): ?array
+    {
+        try {
+            return \App\Services\DemandInventory::capture($term, $stock, null, $productId);
+        } catch (\Throwable $e) {
+            report($e);
+            return null;   // ნაშთის სურათი ვერ აიღო — ჩანაწერი მაინც იქმნება
+        }
+    }
+
+    private function demandStock(string $unit): int
+    {
+        abort_unless(preg_match('/^s(\d+)$/', $unit, $mm), 422, 'მოთხოვნადი პროდუქტი მხოლოდ ობიექტის ჩატში იწერება.');
+        abort_unless(DB::table('stocks')->where('id', (int) $mm[1])->exists(), 422, 'ობიექტი ვერ მოიძებნა.');
+        return (int) $mm[1];
+    }
+
+    private function canDemand(ChatAccess $a, object $m): bool
+    {
+        return $a->staff() && empty($m->demand_id) && $m->status === 'sent' && $m->author_kind === 'human' && $m->author_id
+            && preg_match('/^s\d+$/', (string) $m->unit) && !($m->source_ref && str_contains((string) $m->source_ref, 'broadcast'))
+            && $m->body !== null && trim((string) $m->body) !== '' && mb_strlen((string) $m->body) <= 200;
+    }
+
+    /** ნივთის მოძებნა სახელით ან კოდით (არასავალდებულო მიბმა) */
+    public function demandProducts(Request $request)
+    {
+        $a = $this->access($request);
+        $q = trim((string) $request->query('q', ''));
+        if (mb_strlen($q) < 2) {
+            return response()->json(['items' => []]);
+        }
+        $rows = \App\Models\Product::query()->when(!$a->staff(), fn ($x) => $x->where('is_hidden', 0))
+            ->gmSearch(mb_substr($q, 0, 80))->orderBy('title')->orderBy('id')->limit(6)->get(['id', 'title', 'barcode']);
+        return response()->json(['items' => $rows->map(fn ($p) => ['id' => (int) $p->id, 't' => (string) $p->title, 'c' => (string) $p->barcode])->values()])
+            ->header('Cache-Control', 'no-store');
+    }
+
+    public function demand(Request $request, string $unit)
+    {
+        $a = $this->access($request);
+        abort_unless($a->canWrite($unit), 403);
+        $stock = $this->demandStock($unit);
+        $request->validate(['body' => ['required', 'string', 'max:200'], 'product_id' => ['nullable', 'integer'], 'key' => ['nullable', 'string', 'max:40']],
+            ['body.required' => 'ჩაწერე ნივთის სახელი ან კოდი.', 'body.max' => 'ძალიან გრძელია — ჩაწერე მხოლოდ ნივთის სახელი ან კოდი.']);
+        $body = trim(preg_replace('/\s+/u', ' ', (string) $request->input('body')));
+        abort_if($body === '', 422, 'ჩაწერე ნივთის სახელი ან კოდი.');
+        $me = (int) $a->user->id;
+        $key = (string) $request->input('key', '');
+        if ($key !== '') {
+            $dup = DB::table('gm_chat_messages')->where('author_id', $me)->where('client_key', $key)->first();
+            if ($dup) {
+                return response()->json(['ok' => true, 'message' => $this->present($a, $unit, collect([$dup]))[0]]);
+            }
+        }
+        $product = null;
+        if ($request->filled('product_id')) {
+            $product = \App\Models\Product::query()->when(!$a->staff(), fn ($x) => $x->where('is_hidden', 0))->find((int) $request->input('product_id'), ['id', 'title', 'barcode']);
+        }
+        $term = $product ? (string) $product->title : $body;
+        $text = $product ? trim($product->title . ($product->barcode ? ' · ' . $product->barcode : '')) : $body;
+        $id = DB::transaction(function () use ($a, $unit, $stock, $me, $term, $text, $product, $key) {
+            $now = now();
+            $rid = DB::table('requested_products')->insertGetId([
+                'user_id' => $me, 'stock_id' => $stock, 'description' => $term, 'product_id' => $product?->id,
+                'service_record' => json_encode(self::demandRecord($term, $stock, $product?->id)), 'created_at' => $now, 'updated_at' => $now,
+            ]);
+            $id = DB::table('gm_chat_messages')->insertGetId([
+                'unit' => $unit, 'author_id' => $me, 'author_kind' => 'human', 'author_role' => $a->role, 'body' => mb_substr($text, 0, 2000),
+                'status' => 'sent', 'client_key' => $key !== '' ? $key : null, 'demand_id' => $rid, 'created_at' => $now, 'updated_at' => $now,
+            ]);
+            DB::table('gm_chat_reads')->upsert([['user_id' => $me, 'unit' => $unit, 'last_id' => $id, 'updated_at' => $now]], ['user_id', 'unit'], ['last_id', 'updated_at']);
+            return $id;
+        });
+        ChatPulse::bump();
+        $row = DB::table('gm_chat_messages')->where('id', $id)->first();
+        // ჩატი მაშინვე პასუხობს ნაშთით: გვაქვს თუ არა, სად და რამდენი
+        $rid = \App\Services\Chat\StockAnswer::post($row, $stock, $product?->id, $term);
+        $reply = $rid ? DB::table('gm_chat_messages')->where('id', $rid)->first() : null;
+        return response()->json(['ok' => true, 'message' => $this->present($a, $unit, collect([$row]))[0],
+            'reply' => $reply ? $this->present($a, $unit, collect([$reply]))[0] : null]);
+    }
+
+    /** უკვე დაწერილი შეტყობინების ჩაწერა მოთხოვნად პროდუქტებში (ადმინისტრაცია; ავტორად რჩება დამწერი) */
+    public function toDemand(Request $request, int $id)
+    {
+        $a = $this->access($request);
+        $m = DB::table('gm_chat_messages')->where('id', $id)->first();
+        abort_unless($m && $a->can($m->unit), 404);
+        abort_unless($this->canDemand($a, $m), 403, 'ამ შეტყობინებას მოთხოვნადში ვერ ჩაწერ.');
+        $stock = $this->demandStock((string) $m->unit);
+        $term = trim(preg_replace('/\s+/u', ' ', (string) $m->body));
+        DB::transaction(function () use ($m, $id, $stock, $term) {
+            $now = now();
+            $n = DB::table('gm_chat_messages')->where('id', $id)->whereNull('demand_id')->lockForUpdate()->count();
+            abort_unless($n, 409, 'უკვე ჩაწერილია.');
+            $rid = DB::table('requested_products')->insertGetId([
+                'user_id' => (int) $m->author_id, 'stock_id' => $stock, 'description' => $term, 'product_id' => null,
+                'service_record' => json_encode(self::demandRecord($term, $stock, null)), 'created_at' => $m->created_at, 'updated_at' => $now,
+            ]);
+            DB::table('gm_chat_messages')->where('id', $id)->update(['demand_id' => $rid, 'updated_at' => $now]);
+            // ამ შეტყობინებაზე მომზადებული AI-ის შემოთავაზება აღარ არის საჭირო
+            DB::table('gm_chat_messages')->where('reply_to', $id)->where('author_kind', 'ai')->where('status', 'suggested')->update(['status' => 'dismissed', 'updated_at' => $now]);
+        });
+        ChatPulse::bump();
+        $row = DB::table('gm_chat_messages')->where('id', $id)->first();
+        \App\Services\Chat\StockAnswer::post($row, $stock, null, $term);   // პასუხი ნაშთით — ჩატში მოვა ჩვეულებრივი განახლებით
+        return response()->json(['ok' => true, 'message' => $this->present($a, $m->unit, collect([$row]))[0]]);
+    }
+
     /** 2026-12-14: დახურული ჯგუფის აღდგენა (მხოლოდ მფლობელი) — წევრები და მიმოწერა როგორც იყო */
     public function groupRestore(Request $request, int $id)
     {
@@ -725,7 +852,8 @@ class ChatController extends Controller
                 'bc' => $m->author_kind === 'human' && $m->source_ref && str_contains((string) $m->source_ref, 'broadcast'),
                 'q' => $m->reply_to && $m->status !== 'suggested' ? ($quotes[(int) $m->reply_to] ?? null) : null,
                 'ed' => !empty($m->edited_at),
-                'can' => ['e' => $this->canEdit($a, $m), 'd' => $this->canDelete($a, $m)],
+                'dm' => !empty($m->demand_id),   // მოთხოვნადი პროდუქტი (სიაშიც ჩაწერილია)
+                'can' => ['e' => $this->canEdit($a, $m), 'd' => $this->canDelete($a, $m), 'dm' => $this->canDemand($a, $m)],
             ];
         }
         return $out;

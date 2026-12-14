@@ -172,3 +172,16 @@ a{color:inherit}
 /* 2026-12-14: შემოთავაზება წესის გარეშე და გაგზავნების მთვლელი */
 .gc-sg-warn{margin:6px 0;padding:6px 10px;border-radius:8px;background:#fde8e6;color:#a3261c;font-size:12.5px;font-weight:800}
 .gc-sg-cnt{font-size:12px;color:#5a5470;margin-top:2px}
+/* 2026-12-14: მოთხოვნადი პროდუქტი ჩატიდან */
+.gc-chips .dm{border-color:#f0cf8a;color:#7a4b00;background:#fff8e8}
+.gc-compose.demand .gc-ctx{border-left-color:#d9930a;background:#fff8e8}
+.gc-compose.demand .gc-ctx .ci,.gc-compose.demand .gc-ctx .ct b{color:#7a4b00}
+.gc-dm{margin-bottom:8px;border:1px solid #f0dfb5;border-radius:12px;background:#fff;overflow:hidden;max-height:230px;overflow-y:auto}
+.gc-dm[hidden]{display:none}
+.gc-dm-h{padding:8px 12px;font-size:12px;color:#7a6a45;background:#fffaf0;border-bottom:1px solid #f3e7c8}
+.gc-dm button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;min-height:44px;padding:8px 12px;border:0;border-bottom:1px solid #f6f0e0;background:#fff;text-align:left;cursor:pointer;font:inherit}
+.gc-dm button:last-child{border-bottom:0}
+.gc-dm button b{font-size:14px;color:#2a1830;font-weight:700}
+.gc-dm button span{font-size:12px;color:#6f6987}
+.gc-b.dm{background:#fff8e8!important;border:1px solid #f0cf8a!important;color:#3d2a05!important}
+.gc-dmt{display:block;width:max-content;max-width:100%;margin-bottom:4px;padding:2px 8px;border-radius:8px;background:#f6dfa6;color:#6a4200;font-size:11.5px;font-weight:800}

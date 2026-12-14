@@ -49,7 +49,7 @@
   var DR = {};
   try { DR = JSON.parse(sessionStorage.getItem('gm_chat_drafts_' + ME) || '{}') || {}; } catch (e) { DR = {}; }
   function drSave() { try { sessionStorage.setItem('gm_chat_drafts_' + ME, JSON.stringify(DR)); } catch (e) {} }
-  function drKeep() { if (!S.unit || (S.ctx && S.ctx.mode === 'edit')) return;   // შესწორების ტექსტი მონახაზი არ არის
+  function drKeep() { if (!S.unit || (S.ctx && (S.ctx.mode === 'edit' || S.ctx.mode === 'demand'))) return;   // შესწორების ტექსტი მონახაზი არ არის
     var t = $('gcText').value; if (t.trim()) DR[S.unit] = t.slice(0, 2000); else delete DR[S.unit]; drSave(); }
   function drLoad() { $('gcText').value = (S.unit && DR[S.unit]) || ''; autosize(); updateSend(); }
   /** გვერდი იხურება/თავიდან იტვირთება: ვერ გაგზავნილი (all=true: გაგზავნის პროცესში მყოფიც) ტექსტი მონახაზად რჩება */
@@ -217,6 +217,7 @@
   function paintChips() {
     if (S.kind && S.kind !== 'branch') { $('gcChips').innerHTML = ''; return; }   // ანგარიში/საკითხი — მხოლოდ ფილიალის ჩატში
     var c = '<button type="button" data-chip="report">📷 ანგარიში</button>';
+    if (S.canWrite) c += '<button type="button" class="dm" data-chip="demand">📦 მოთხოვნადი</button>';   // რა მოითხოვა მყიდველმა და არ გვაქვს
     if (B.issue) c += '<a class="hot" href="' + esc(B.issue) + '">⚠ საკითხი</a>';
     $('gcChips').innerHTML = c;
   }
@@ -259,7 +260,7 @@
         return '<button type="button" class="gc-pic" data-pic="' + m.id + ':' + i + '" aria-label="ფოტო ' + (i + 1) + ' — გადიდება"' + ar + '><img loading="lazy" src="' + esc(p.local || p.s) + '" alt=""></button>';
       }).join('') + '</div>';
     }
-    var body = m.b ? '<button type="button" class="gc-b" data-mid="' + m.id + '">' + esc(m.b) + (ai ? '<span class="gc-tag" style="display:block;width:max-content">🤖 ავტომატური პასუხი</span>' : '') + '</button>' : '';
+    var body = m.b ? '<button type="button" class="gc-b' + (m.dm ? ' dm' : '') + '" data-mid="' + m.id + '">' + (m.dm ? '<span class="gc-dmt">📦 მოთხოვნადი პროდუქტი</span>' : '') + esc(m.b) + (ai ? '<span class="gc-tag" style="display:block;width:max-content">🤖 ავტომატური პასუხი</span>' : '') + '</button>' : '';
     var rx = '';
     if (m.rx && (m.rx.ok || m.rx.no)) {
       rx = '<div class="gc-rx">' + (m.rx.ok ? '<span class="' + (m.rx.me === 'ok' ? 'mine' : '') + '">✅ ' + m.rx.ok + '</span>' : '') + (m.rx.no ? '<span class="' + (m.rx.me === 'no' ? 'mine' : '') + '">❌ ' + m.rx.no + '</span>' : '') + '</div>';
@@ -374,7 +375,7 @@
     box.hidden = !S.atts.length;
     box.innerHTML = S.atts.map(function (a, i) { return '<div><img src="' + a.url + '" alt=""><button type="button" data-rm="' + i + '" aria-label="ფოტოს მოშორება">×</button></div>'; }).join('');
   }
-  function updateSend() { $('gcSend').disabled = !$('gcText').value.trim() && (!S.atts.length || !!(S.ctx && S.ctx.mode === 'edit')); }
+  function updateSend() { $('gcSend').disabled = !$('gcText').value.trim() && (!S.atts.length || !!(S.ctx && (S.ctx.mode === 'edit' || S.ctx.mode === 'demand'))); }
   function autosize() { var t = $('gcText'); t.style.height = 'auto'; t.style.height = Math.min(140, t.scrollHeight) + 'px'; }
   function send(item) {
     var unit = item.unit, fd = new FormData();
@@ -408,6 +409,7 @@
     if (S.canWrite) acts += '<button type="button" class="act" data-act="reply"><i aria-hidden="true">↩</i>პასუხი</button>';
     if (can.e) acts += '<button type="button" class="act" data-act="edit"><i aria-hidden="true">✏</i>შესწორება</button>';
     if (m.b && navigator.clipboard) acts += '<button type="button" class="act" data-act="copy"><i aria-hidden="true">📋</i>კოპირება</button>';
+    if (can.dm) acts += '<button type="button" class="act" data-act="demand"><i aria-hidden="true">📦</i>მოთხოვნადში</button>';
     if (can.d) acts += '<button type="button" class="act del" data-act="del"><i aria-hidden="true">🗑</i>წაშლა</button>';
     p.innerHTML = '<div class="rxrow"><button type="button" data-rx="ok" aria-pressed="' + (me === 'ok') + '" aria-label="✅ თანხმობა">✅</button><button type="button" data-rx="no" aria-pressed="' + (me === 'no') + '" aria-label="❌ არა">❌</button>' +
       (B.teach && B.lib && m.b ? '<button type="button" data-lib="' + m.id + '" aria-label="ბიბლიოთეკაში დამატება" title="ბიბლიოთეკაში დამატება">📚</button>' : '') + '</div>' +
@@ -430,9 +432,21 @@
     var sc = $('gcScroll'), atBottom = nearBottom();
     el.hidden = !c;
     if (atBottom) sc.scrollTop = sc.scrollHeight;            // ზოლმა ჩატი აწია — ბოლო შეტყობინება ისევ ჩანდეს
-    var plus = document.querySelector('.gc-plus'); if (plus) plus.hidden = !!(c && c.mode === 'edit');
+    var solo = !!(c && (c.mode === 'edit' || c.mode === 'demand'));   // ამ რეჟიმებში ფოტო არ ემატება
+    var plus = document.querySelector('.gc-plus'); if (plus) plus.hidden = solo;
     $('gcForm').classList.toggle('editing', !!(c && c.mode === 'edit'));
+    $('gcForm').classList.toggle('demand', !!(c && c.mode === 'demand'));
+    $('gcText').setAttribute('placeholder', c && c.mode === 'demand' ? 'ნივთის სახელი ან კოდი…' : 'შეტყობინება…');
+    $('gcText').setAttribute('maxlength', c && c.mode === 'demand' ? '200' : '2000');
+    dmHide();
     if (!c) return;
+    if (c.mode === 'demand') {
+      el.querySelector('.ci').textContent = '📦';
+      el.querySelector('.ct b').textContent = 'მოთხოვნადი პროდუქტი';
+      el.querySelector('.ct span').textContent = c.pt ? '✓ ' + c.pt + (c.pc ? ' · ' + c.pc : '') : 'ჩაიწერება სიაში ამ ობიექტით';
+      $('gcSend').setAttribute('aria-label', 'მოთხოვნადში ჩაწერა');
+      return;
+    }
     el.querySelector('.ci').textContent = c.mode === 'edit' ? '✏' : '↩';
     el.querySelector('.ct b').textContent = c.mode === 'edit' ? 'შესწორება' : 'პასუხი: ' + (c.n || '');
     el.querySelector('.ct span').textContent = (c.pic ? '📷 ' : '') + (snip(c.b) || (c.pic ? 'ფოტო' : ''));
@@ -440,7 +454,7 @@
   }
   function clearCtx(keepText) {
     var was = S.ctx; setCtx(null);
-    if (was && was.mode === 'edit' && !keepText) { $('gcText').value = (S.unit && DR[S.unit]) || ''; autosize(); }   // შესწორების დასრულებისას მონახაზი ბრუნდება
+    if (was && (was.mode === 'edit' || was.mode === 'demand') && !keepText) { $('gcText').value = (S.unit && DR[S.unit]) || ''; autosize(); }   // შესწორების დასრულებისას მონახაზი ბრუნდება
     updateSend();
   }
   /** სერვერიდან მოსული შესწორებული/წაშლილი შეტყობინება → ეკრანზე ჩანაცვლება; true თუ რამე შეიცვალა */
@@ -448,7 +462,7 @@
     var i = -1; S.msgs.some(function (m, k) { if (m.id === x.id) { i = k; return true; } return false; });
     if (i < 0) return false;
     var o = S.msgs[i];
-    if (o.st === x.st && o.b === x.b && !!o.ed === !!x.ed) return false;
+    if (o.st === x.st && o.b === x.b && !!o.ed === !!x.ed && !!o.dm === !!x.dm) return false;
     S.msgs[i] = x;
     // ციტატები, რომლებიც ამ შეტყობინებას იმეორებს
     S.msgs.forEach(function (m) { if (m.q && m.q.id === x.id) { if (x.st === 'deleted') { m.q.gone = true; m.q.b = null; m.q.pic = false; } else m.q.b = snip(x.b) || null; } });
@@ -473,6 +487,11 @@
     var m = S.msgs.find(function (x) { return x.id === id; }); if (!m) return;
     if (act === 'reply') { if (S.ctx && S.ctx.mode === 'edit') { $('gcText').value = (S.unit && DR[S.unit]) || ''; autosize(); } setCtx({ mode: 'reply', id: id, n: m.n, b: m.b, pic: !!(m.pics && m.pics.length) }); updateSend(); $('gcText').focus(); return; }
     if (act === 'edit') { clearTimeout(drT); drKeep(); setCtx({ mode: 'edit', id: id, b: m.b }); S.atts = []; paintAtt(); var t = $('gcText'); t.value = m.b || ''; autosize(); updateSend(); t.focus(); try { t.setSelectionRange(t.value.length, t.value.length); } catch (e) {} return; }
+    if (act === 'demand') {
+      req('POST', API + '/m/' + id + '/demand', {}).then(function (j) { if (j.message) applyMod(j.message); paintMsgs(null); toast('ჩაიწერა მოთხოვნად პროდუქტებში.'); })
+        .catch(function (e) { if (e.message !== 'auth') toast(e.status ? e.message : 'ვერ ჩაიწერა. შეამოწმე ინტერნეტი.'); });
+      return;
+    }
     if (act === 'copy') { navigator.clipboard.writeText(m.b || '').then(function () { toast('დაკოპირდა.'); }).catch(function () { toast('ვერ დაკოპირდა.'); }); return; }
     if (act === 'del') {
       if (!confirm(S.kind === 'all' ? 'წავშალო? შეტყობინება წაიშლება ყველა ობიექტის ჩატიდან.' : 'წავშალო ეს შეტყობინება?')) return;
@@ -530,11 +549,47 @@
   $('gcScroll').addEventListener('scroll', function () { if (this.scrollTop < 120) loadOlder(); if (nearBottom()) { $('gcDown').hidden = true; markRead(); } closePick(); }, { passive: true });
   $('gcDown').addEventListener('click', function () { var sc = $('gcScroll'); sc.scrollTop = sc.scrollHeight; this.hidden = true; markRead(); });
   var drT = null;
-  $('gcText').addEventListener('input', function () { autosize(); updateSend(); clearTimeout(drT); drT = setTimeout(drKeep, 400); });
+  $('gcText').addEventListener('input', function () { autosize(); updateSend(); clearTimeout(drT); drT = setTimeout(drKeep, 400); dmType(); });
+  // ---------------- მოთხოვნადი პროდუქტი: ნივთის მოძებნა სახელით/კოდით (არასავალდებულო) ----------------
+  var dmT = null, dmSeq = 0;
+  function dmHide() { var el = $('gcDm'); if (el) { el.hidden = true; el.innerHTML = ''; } }
+  function dmType() {
+    if (!(S.ctx && S.ctx.mode === 'demand')) return;
+    var q = $('gcText').value.trim();
+    if (S.ctx.pid && S.ctx.pt !== q) { S.ctx.pid = null; S.ctx.pt = null; S.ctx.pc = null; $('gcCtx').querySelector('.ct span').textContent = 'ჩაიწერება სიაში ამ ობიექტით'; }
+    clearTimeout(dmT);
+    if (q.length < 2 || S.ctx.pid) { dmHide(); return; }
+    dmT = setTimeout(function () {
+      var my = ++dmSeq;
+      req('GET', API + '/demand/products?q=' + encodeURIComponent(q)).then(function (j) {
+        if (my !== dmSeq || !(S.ctx && S.ctx.mode === 'demand')) return;
+        var items = j.items || [], el = $('gcDm'); if (!el) return;
+        if (!items.length) { dmHide(); return; }
+        el.innerHTML = '<div class="gc-dm-h">გვაქვს კატალოგში? აირჩიე, ან გააგზავნე როგორც წერია</div>' + items.map(function (p) {
+          return '<button type="button" data-pid="' + p.id + '" data-pt="' + esc(p.t) + '" data-pc="' + esc(p.c || '') + '"><b>' + esc(p.t) + '</b>' + (p.c ? '<span>' + esc(p.c) + '</span>' : '') + '</button>';
+        }).join('');
+        el.hidden = false;
+      }).catch(function () {});
+    }, 300);
+  }
+  if ($('gcDm')) $('gcDm').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-pid]'); if (!b || !(S.ctx && S.ctx.mode === 'demand')) return;
+    S.ctx.pid = +b.getAttribute('data-pid'); S.ctx.pt = b.getAttribute('data-pt'); S.ctx.pc = b.getAttribute('data-pc');
+    $('gcText').value = S.ctx.pt; autosize(); updateSend(); dmHide();
+    $('gcCtx').querySelector('.ct span').textContent = '✓ ' + S.ctx.pt + (S.ctx.pc ? ' · ' + S.ctx.pc : '');
+    $('gcText').focus();
+  });
   $('gcText').addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.shiftKey && (wide.matches || e.ctrlKey || e.metaKey)) { e.preventDefault(); $('gcForm').requestSubmit(); } });
   $('gcFile').addEventListener('change', function () { addFiles(this.files); this.value = ''; });
   $('gcAtt').addEventListener('click', function (e) { var b = e.target.closest('[data-rm]'); if (!b) return; var a = S.atts.splice(+b.getAttribute('data-rm'), 1)[0]; try { URL.revokeObjectURL(a.url); } catch (x) {} paintAtt(); updateSend(); });
-  $('gcChips').addEventListener('click', function (e) { if (e.target.closest('[data-chip=report]')) $('gcFile').click(); });
+  $('gcChips').addEventListener('click', function (e) {
+    if (e.target.closest('[data-chip=report]')) $('gcFile').click();
+    if (e.target.closest('[data-chip=demand]')) {
+      if (S.ctx && S.ctx.mode === 'demand') { clearCtx(); return; }
+      if (!(S.ctx && S.ctx.mode === 'edit')) { clearTimeout(drT); drKeep(); }
+      setCtx({ mode: 'demand' }); S.atts = []; paintAtt(); $('gcText').value = ''; autosize(); updateSend(); $('gcText').focus();
+    }
+  });
   $('gcForm').addEventListener('submit', function (e) {
     e.preventDefault();
     if (!S.unit) return;
@@ -545,6 +600,21 @@
       if (t === (c.b || '')) return;
       req('POST', API + '/m/' + eid + '/edit', { body: t }).then(function (j) { if (j.message) applyMod(j.message); paintMsgs(null); toast('შესწორდა.'); })
         .catch(function (e) { if (e.message !== 'auth') toast(e.status ? e.message : 'ვერ შესწორდა. შეამოწმე ინტერნეტი.'); });
+      return;
+    }
+    if (c && c.mode === 'demand') {
+      if (!t) { toast('ჩაწერე ნივთის სახელი ან კოდი.'); return; }
+      if (S._dmBusy) return; S._dmBusy = true; $('gcSend').disabled = true;
+      var unit = S.unit, pid = c.pid && c.pt === t ? c.pid : null;   // ნივთი მიბმულია მხოლოდ მაშინ, თუ ტექსტი არჩევის მერე არ შეცვლილა
+      req('POST', API + '/u/' + encodeURIComponent(unit) + '/demand', { body: t, product_id: pid, key: uuid() }).then(function (j) {
+        clearCtx();
+        if (S.unit === unit) {
+          [j.message, j.reply].forEach(function (x) { if (x && !S.msgs.some(function (y) { return y.id === x.id; })) S.msgs.push(x); });
+          paintMsgs(true);
+        }
+        toast(j.reply ? 'ჩაიწერა. ნაშთი ნახე პასუხში.' : 'ჩაიწერა მოთხოვნად პროდუქტებში.');
+      }).catch(function (e) { if (e.message !== 'auth') toast(e.status ? e.message : 'ვერ ჩაიწერა. შეამოწმე ინტერნეტი.'); })
+        .then(function () { S._dmBusy = false; updateSend(); });
       return;
     }
     if (!t && !S.atts.length) return;

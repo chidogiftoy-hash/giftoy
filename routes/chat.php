@@ -31,6 +31,9 @@ Route::middleware(['auth'])->group(function () {
             Route::get('/people', [ChatController::class, 'people'])->name('people');
             Route::get('/groups/{id}', [ChatController::class, 'groupGet'])->whereNumber('id')->name('group');
             Route::post('/groups', [ChatController::class, 'groupSave'])->name('group.save');
+            Route::get('/demand/products', [ChatController::class, 'demandProducts'])->middleware('throttle:120,1')->name('demand.products');
+            Route::post('/u/{unit}/demand', [ChatController::class, 'demand'])->where('unit', '[a-z0-9]+')->middleware('throttle:gm-chat-send')->name('demand');
+            Route::post('/m/{id}/demand', [ChatController::class, 'toDemand'])->whereNumber('id')->name('demand.from');
             Route::post('/groups/{id}/restore', [ChatController::class, 'groupRestore'])->whereNumber('id')->name('group.restore');
             // AI: შემოთავაზება და ბიბლიოთეკა
             Route::post('/m/{id}/suggestion', [ChatAiController::class, 'suggestion'])->whereNumber('id')->name('suggestion');

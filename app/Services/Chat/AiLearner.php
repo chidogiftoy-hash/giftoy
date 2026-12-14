@@ -42,6 +42,7 @@ class AiLearner
     public static function learnable(object $m): bool
     {
         return (bool) preg_match('/^s\d+$/', (string) $m->unit)
+            && empty($m->demand_id)   // მოთხოვნადი პროდუქტის ჩანაწერი არც კითხვაა და არც პასუხი
             && !($m->source_ref !== null && str_contains((string) $m->source_ref, 'broadcast'));
     }
 

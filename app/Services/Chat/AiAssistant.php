@@ -256,8 +256,8 @@ class AiAssistant
             return null;
         }
         $m = DB::table('gm_chat_messages')->where('id', $messageId)->first();
-        if (!$m || $m->author_kind !== 'human' || $m->author_role !== 'employee' || $m->status !== 'sent') {
-            return null;
+        if (!$m || $m->author_kind !== 'human' || $m->author_role !== 'employee' || $m->status !== 'sent' || !empty($m->demand_id)) {
+            return null;   // მოთხოვნადი პროდუქტის ჩანაწერს პასუხი არ სჭირდება
         }
         $body = trim((string) $m->body);
         if (mb_strlen($body) < 4 || !AiLibrary::words($body)) {
