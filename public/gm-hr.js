@@ -3598,16 +3598,27 @@ var tries=0,iv=setInterval(function(){tries++;if(tries>200){clearInterval(iv);re
  function build(){var m={},dup={};(col.employees||[]).forEach(function(e){if(!e||e.id===S.emp.id)return;var t=String(e.phone||'').replace(/[^\d+]/g,'');if(t.length<6)return;
    [nm(e),((e.lastName||'')+' '+(e.firstName||'')).replace(/\s+/g,' ').trim()].forEach(function(n){if(!n||n.indexOf(' ')<0)return;if(m[n]&&m[n]!==t)dup[n]=1;m[n]=t})});
   Object.keys(dup).forEach(function(n){delete m[n]});MAP=m;mapAt=Date.now()}
+ /* 2026-12-15: ჯერ ჩანს ვის ურეკავ და რა ნომერზე, ზარი იწყება მხოლოდ „დარეკვაზე“ დაჭერით */
+ function telFmt(t){var d=t.replace(/^\+?995/,'');return d.length===9?(t.charAt(0)==='+'||/^995/.test(t)?'+995 ':'')+d.slice(0,3)+' '+d.slice(3,5)+' '+d.slice(5,7)+' '+d.slice(7):t}
+ function callBox(name,tel){var old=document.getElementById('gm-callbox');if(old)old.remove();var b=document.createElement('div');b.id='gm-callbox';
+  b.setAttribute('style','position:fixed;inset:0;z-index:100000;background:rgba(20,16,35,.5);display:flex;align-items:flex-end;justify-content:center;padding:14px;box-sizing:border-box');
+  var esc2=function(v){return String(v).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})};
+  b.innerHTML='<div role="dialog" aria-modal="true" style="width:100%;max-width:420px;background:#fff;border-radius:22px;padding:18px 16px calc(16px + env(safe-area-inset-bottom));font-family:inherit;text-align:center;box-shadow:0 10px 40px rgba(0,0,0,.25)">'
+   +'<div style="font-size:13px;color:#6f6987">ურეკავ</div><div style="font-size:20px;font-weight:800;color:#1f1a2e;margin:2px 0 4px">'+esc2(name)+'</div><div style="font-size:22px;font-weight:800;color:#3b2a8f;letter-spacing:.5px;margin-bottom:14px">'+esc2(telFmt(tel))+'</div>'
+   +'<a id="gm-callgo" href="tel:'+esc2(tel)+'" style="display:flex;align-items:center;justify-content:center;min-height:54px;border-radius:16px;background:#22a447;color:#fff;font-weight:800;font-size:17px;text-decoration:none">📞 დარეკვა</a>'
+   +'<button type="button" id="gm-callno" style="width:100%;min-height:48px;margin-top:10px;border-radius:16px;border:1px solid #e0daf2;background:#f7f4fd;color:#3d3757;font:inherit;font-weight:800;font-size:15px">გაუქმება</button></div>';
+  document.body.appendChild(b);
+  b.addEventListener('click',function(e){if(e.target===b||e.target.id==='gm-callno'){e.preventDefault();b.remove();return}e.stopPropagation();if(e.target.id==='gm-callgo')setTimeout(function(){b.remove()},600)})}
  var t=0;
  function scan(){t=0;try{if(!isAdmin())return;if(!MAP||Date.now()-mapAt>60000)build();if(!MAP)return;
    var w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT,null),n,todo=[];
    while((n=w.nextNode())){var v=n.nodeValue;if(!v||v.length<5||v.length>60)continue;var k=v.replace(/\s+/g,' ').trim();var tel=MAP[k];if(!tel)continue;
     var p=n.parentNode;if(!p||p.nodeType!==1)continue;var tag=p.tagName;if(tag==='SCRIPT'||tag==='STYLE'||tag==='OPTION'||tag==='TEXTAREA'||tag==='TITLE')continue;
-    if(p.closest('a[href^="tel:"],select,button,.gm-nocall,#gm-chat-pill'))continue;
+    if(p.closest('a[href^="tel:"],select,button,.gm-nocall,#gm-chat-pill,#gm-callbox'))continue;
     var nx=n.previousSibling;if(nx&&nx.nodeType===1&&nx.classList&&nx.classList.contains('gm-call'))continue;
     todo.push([n,tel,k])}
-   todo.forEach(function(x){var a=document.createElement('a');a.className='gm-call';a.href='tel:'+x[1];a.textContent='📞';a.setAttribute('aria-label','დარეკვა: '+x[2]);a.setAttribute('title','დარეკვა');
-    a.addEventListener('click',function(e){e.stopPropagation()});x[0].parentNode.insertBefore(a,x[0])})}catch(e){}}   /* სახელის წინ — გრძელი სახელის შემოკლებისას ღილაკი არ იჭრება */
+   todo.forEach(function(x){var a=document.createElement('a');a.className='gm-call';a.setAttribute('role','button');a.setAttribute('tabindex','0');a.textContent='📞';a.setAttribute('aria-label','დარეკვა: '+x[2]);a.setAttribute('title','დარეკვა');
+    a.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();callBox(x[2],x[1])});x[0].parentNode.insertBefore(a,x[0])})}catch(e){}}   /* სახელის წინ — გრძელი სახელის შემოკლებისას ღილაკი არ იჭრება */
  function ask(){if(!t)t=setTimeout(scan,250)}
  var _r=render;render=function(){var r=_r.apply(this,arguments);ask();return r};
  try{new MutationObserver(function(ms){for(var i=0;i<ms.length;i++){var a=ms[i].addedNodes;for(var j=0;j<a.length;j++){if(a[j].nodeType===1&&!(a[j].classList&&a[j].classList.contains('gm-call'))){ask();return}}}}).observe(document.body,{childList:true,subtree:true})}catch(e){}
