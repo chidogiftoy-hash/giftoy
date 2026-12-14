@@ -381,7 +381,7 @@
   // 2026-12-13: შიდა ჩატის ღილაკი „💬 ჩატი · N“ და ხმა ახალ შეტყობინებაზე — პანელის ყველა გვერდზე (ჩატის გვერდის გარდა)
   try {
     if (!window.__gmChatPill && !document.getElementById('gm-chat-pill-js') && !/^\/chat(\/|$)/.test(location.pathname)) {
-      var cp = document.createElement('script'); cp.id = 'gm-chat-pill-js'; cp.src = '/gm-chat-pill.js?v=20261214d'; cp.defer = true;
+      var cp = document.createElement('script'); cp.id = 'gm-chat-pill-js'; cp.src = '/gm-chat-pill.js?v=20261215a'; cp.defer = true;
       (document.head || document.documentElement).appendChild(cp);
     }
   } catch (e) {}

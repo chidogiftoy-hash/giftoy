@@ -3505,7 +3505,7 @@ try{
   // 2026-12-13: ღილაკი „💬 ჩატი · N“ და ხმა („ტუნ ტუნ ტუნ“ + ვიბრაცია) — საერთო სკრიპტი gm-chat-pill.js
   // (იგივე მუშაობს ადმინ-პანელის გვერდებზე; სერვერს მხოლოდ ცვლილებისას ეკითხება — /chat-pulse.txt).
   if(!window.__gmChatPill&&!document.getElementById('gm-chat-pill-js')){
-    var sc=document.createElement('script');sc.id='gm-chat-pill-js';sc.src='/gm-chat-pill.js?v=20261214d';sc.defer=true;
+    var sc=document.createElement('script');sc.id='gm-chat-pill-js';sc.src='/gm-chat-pill.js?v=20261215a';sc.defer=true;
     (document.head||document.documentElement).appendChild(sc)}
 }catch(e){}})();
 
@@ -3608,7 +3608,9 @@ var tries=0,iv=setInterval(function(){tries++;if(tries>200){clearInterval(iv);re
    +'<a id="gm-callgo" href="tel:'+esc2(tel)+'" style="display:flex;align-items:center;justify-content:center;min-height:54px;border-radius:16px;background:#22a447;color:#fff;font-weight:800;font-size:17px;text-decoration:none">📞 დარეკვა</a>'
    +'<button type="button" id="gm-callno" style="width:100%;min-height:48px;margin-top:10px;border-radius:16px;border:1px solid #e0daf2;background:#f7f4fd;color:#3d3757;font:inherit;font-weight:800;font-size:15px">გაუქმება</button></div>';
   document.body.appendChild(b);
-  b.addEventListener('click',function(e){if(e.target===b||e.target.id==='gm-callno'){e.preventDefault();b.remove();return}e.stopPropagation();if(e.target.id==='gm-callgo')setTimeout(function(){b.remove()},600)})}
+  /* „დარეკვას“ ბმულს სკრიპტი საერთოდ არ ეხება — ზარს მხოლოდ მომხმარებლის დაჭერა იწყებს; ფანჯარა იხურება, როცა გვერდი ზარის შემდეგ ბრუნდება */
+  b.addEventListener('click',function(e){if(e.target&&e.target.id==='gm-callgo')return;if(e.target===b||e.target.id==='gm-callno'){e.preventDefault();b.remove();return}e.stopPropagation()});
+  var back=function(){if(document.visibilityState==='visible'&&b.__went){document.removeEventListener('visibilitychange',back);b.remove()}else if(document.visibilityState==='hidden')b.__went=1};document.addEventListener('visibilitychange',back)}
  var t=0;
  function scan(){t=0;try{if(!isAdmin())return;if(!MAP||Date.now()-mapAt>60000)build();if(!MAP)return;
    var w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT,null),n,todo=[];

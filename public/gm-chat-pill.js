@@ -15,7 +15,8 @@
   // ---- ხმა ----
   function muted() { try { return localStorage.getItem('gm_sound') === '0'; } catch (e) { return false; } }
   // ბრაუზერი ხმას მხოლოდ გვერდზე პირველი შეხების შემდეგ უშვებს
-  function unlock() { try { if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume(); chimeLoad(); } catch (e) {} chimeElInit(); }
+  function unlock(ev) { try { if (ev && ev.target && ev.target.closest && ev.target.closest('#gm-callbox')) return;   // ზარის ფანჯარაში დაჭერას არ ვეხებით
+    if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume(); chimeLoad(); } catch (e) {} chimeElInit(); }
   // 2026-12-14: ახალი შეტყობინების მელოდია (/gm-chime.mp3). თუ ფაილი ვერ ჩაიტვირთა — ძველი სამი ტონი.
   var chimeBuf = null, chimeTry = 0;
   function chimeLoad() {
