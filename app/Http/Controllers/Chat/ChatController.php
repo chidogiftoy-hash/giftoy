@@ -42,6 +42,7 @@ class ChatController extends Controller
     private function canEdit(ChatAccess $a, object $m): bool
     {
         return $m->author_kind === 'human' && $m->status === 'sent' && (int) $m->author_id === (int) $a->user->id
+            && !\App\Services\Chat\ChatPresence::is($m)   // „მოვედი“ ავტომატური ჩანაწერია
             && trim((string) $m->body) !== '' && ($a->owner() || $this->fresh($m));
     }
 
@@ -53,6 +54,9 @@ class ChatController extends Controller
         }
         if ($a->owner()) {
             return true;
+        }
+        if (\App\Services\Chat\ChatPresence::is($m)) {
+            return false;   // „მოვედი“-ს მხოლოდ მფლობელი შლის
         }
         $me = (int) $a->user->id;
         if ($m->author_kind === 'human') {
@@ -118,12 +122,20 @@ class ChatController extends Controller
             ->groupBy('unit')->selectRaw('unit, count(*) n')->pluck('n', 'unit') : collect();
         // 2026-12-14: „ყველა ობიექტზე“ გაგზავნილის ასლი ფილიალის ბოლო შეტყობინება ხდებოდა და უპასუხო კითხვას „პასუხი სჭირდება“
         // ნიშანი ეკარგებოდა. ასეთ ჩატებში ნიშანს ასლების წინა ბოლო შეტყობინებით ვითვლით.
+        $onBy = [];
+        if ($a->staff()) {
+            try {
+                $onBy = DB::table('gm_chat_presence')->where('day', now()->toDateString())->whereNull('out_at')->groupBy('unit')->selectRaw('unit, count(*) as n')->pluck('n', 'unit')->all();
+            } catch (\Throwable $e) {
+                $onBy = [];
+            }
+        }
         $ask = [];
         if ($a->staff()) {
-            $bc = $rows->filter(fn ($r) => $r->source_ref !== null && str_contains((string) $r->source_ref, 'broadcast'))->keys()->all();
+            $bc = $rows->filter(fn ($r) => $r->source_ref !== null && (str_contains((string) $r->source_ref, 'broadcast') || str_contains((string) $r->source_ref, 'presence')))->keys()->all();
             if ($bc) {
                 $prev = DB::table('gm_chat_messages')->whereIn('unit', $bc)->whereIn('status', self::VISIBLE)
-                    ->where(function ($w) { $w->whereNull('source_ref')->orWhere('source_ref', 'not like', '%broadcast%'); })
+                    ->where(function ($w) { $w->whereNull('source_ref')->orWhere(fn ($x) => $x->where('source_ref', 'not like', '%broadcast%')->where('source_ref', 'not like', '%presence%')); })
                     ->groupBy('unit')->selectRaw('unit, max(id) as id')->pluck('id');
                 $ask = $prev->count() ? DB::table('gm_chat_messages')->whereIn('id', $prev->all())->get()->keyBy('unit')->all() : [];
             }
@@ -140,7 +152,7 @@ class ChatController extends Controller
             }
             $kind = ChatAccess::kind($id);
             $qm = $ask[$id] ?? $m;   // 2026-12-14: ბოლო შეტყობინება განცხადების ასლია → ვუყურებთ მის წინა შეტყობინებას
-            $needs = $kind === 'branch' && $a->staff() && $qm && empty($qm->demand_id) && $qm->author_kind === 'human' && $qm->author_role === 'employee'
+            $needs = $kind === 'branch' && $a->staff() && $qm && empty($qm->demand_id) && !\App\Services\Chat\ChatPresence::is($qm) && $qm->author_kind === 'human' && $qm->author_role === 'employee'
                 && $qm->body !== null && trim($qm->body) !== '' && strtotime($qm->created_at) > time() - 3 * 86400
                 && self::wantsAnswer((string) $qm->body);
             $out[] = [
@@ -155,6 +167,7 @@ class ChatController extends Controller
                 'unread' => (int) ($unread[$id]->n ?? 0),
                 'top' => (int) ($unread[$id]->top ?? 0),   // ბოლო წაუკითხავის ნომერი (ხმა ერთ შეტყობინებაზე ერთხელ)
                 'needs' => (bool) $needs,
+                'on' => $kind === 'branch' && $a->staff() ? (int) ($onBy[$id] ?? 0) : null,   // რამდენია ახლა მაღაზიაში
                 'sg' => (int) ($sg[$id] ?? 0),
             ];
         }
@@ -183,7 +196,7 @@ class ChatController extends Controller
         $rows = $rows->take(self::PAGE)->reverse()->values();
         $kind = ChatAccess::kind($unit);
         $mem = $a->members($unit);
-        $info = ['kind' => $kind, 'canWrite' => $a->canWrite($unit)];
+        $info = ['kind' => $kind, 'canWrite' => $a->canWrite($unit), 'pres' => \App\Services\Chat\ChatPresence::forUnit($a, $unit)];
         if ($kind === 'group') {
             $people = $a->people();
             // 2026-12-14: თანამშრომელს ადმინის სახელი აქაც არ უჩანს (შეტყობინებებშიც „ადმინისტრატორი“ წერია)
@@ -246,6 +259,7 @@ class ChatController extends Controller
             'seen' => $this->seenBy($a, $unit),
             'gone' => $gone,
             'mod' => $this->present($a, $unit, $mod),
+            'pres' => \App\Services\Chat\ChatPresence::forUnit($a, $unit),
             'pulse' => $pulse,
             'more' => $more,
         ])->header('Cache-Control', 'no-store');
@@ -649,7 +663,7 @@ class ChatController extends Controller
 
     private function canDemand(ChatAccess $a, object $m): bool
     {
-        return $a->staff() && empty($m->demand_id) && $m->status === 'sent' && $m->author_kind === 'human' && $m->author_id
+        return $a->staff() && empty($m->demand_id) && !\App\Services\Chat\ChatPresence::is($m) && $m->status === 'sent' && $m->author_kind === 'human' && $m->author_id
             && preg_match('/^s\d+$/', (string) $m->unit) && !($m->source_ref && str_contains((string) $m->source_ref, 'broadcast'))
             && $m->body !== null && trim((string) $m->body) !== '' && mb_strlen((string) $m->body) <= 200;
     }
@@ -711,6 +725,20 @@ class ChatController extends Controller
         $reply = $rid ? DB::table('gm_chat_messages')->where('id', $rid)->first() : null;
         return response()->json(['ok' => true, 'message' => $this->present($a, $unit, collect([$row]))[0],
             'reply' => $reply ? $this->present($a, $unit, collect([$reply]))[0] : null]);
+    }
+
+    /** 2026-12-14: დასწრების გვერდი ატყობინებს „მოვედი/წავედი“ — მხოლოდ საკუთარ თავზე, მხოლოდ ფილიალის თანამშრომელი. */
+    public function presence(Request $request)
+    {
+        $a = $this->access($request);
+        $state = (string) $request->input('state');
+        abort_unless(in_array($state, ['in', 'out'], true), 422);
+        $me = (int) $a->user->id;
+        $p = $a->people()[$me] ?? null;
+        if (!$p || $p['role'] !== 'employee' || !preg_match('/^s\d+$/', (string) $p['unit'])) {
+            return response()->json(['ok' => true, 'skipped' => true]);
+        }
+        return response()->json(\App\Services\Chat\ChatPresence::set($me, (string) $p['unit'], 'employee', $state));
     }
 
     /** უკვე დაწერილი შეტყობინების ჩაწერა მოთხოვნად პროდუქტებში (ადმინისტრაცია; ავტორად რჩება დამწერი) */
@@ -852,6 +880,7 @@ class ChatController extends Controller
                 'bc' => $m->author_kind === 'human' && $m->source_ref && str_contains((string) $m->source_ref, 'broadcast'),
                 'q' => $m->reply_to && $m->status !== 'suggested' ? ($quotes[(int) $m->reply_to] ?? null) : null,
                 'ed' => !empty($m->edited_at),
+                'pr' => \App\Services\Chat\ChatPresence::is($m),   // „მოვედი“ (დასწრებიდან)
                 'dm' => !empty($m->demand_id),   // მოთხოვნადი პროდუქტი (სიაშიც ჩაწერილია)
                 'can' => ['e' => $this->canEdit($a, $m), 'd' => $this->canDelete($a, $m), 'dm' => $this->canDemand($a, $m)],
             ];

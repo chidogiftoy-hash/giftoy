@@ -2894,6 +2894,8 @@ function hook(){try{if(typeof empModal!=='function'||typeof saveEmp!=='function'
    var r=+val('xg2')||null;if(r!=null)r=Math.max(20,Math.min(2000,r));
    S._gmGeo={geoLat:p?p.lat:null,geoLng:p?p.lng:null,geoRadius:p?r:null,autoAtt:!!(document.getElementById('xg3')||{}).checked}}}catch(x){}return oS.apply(this,arguments)};
  var oD=dbSet;dbSet=async function(c,id,data){if(c==='employees'&&S._gmGeo){data=Object.assign({},data,S._gmGeo);S._gmGeo=null}return oD.apply(this,arguments.length>2?[c,id,data].concat([].slice.call(arguments,3)):arguments)};
+ /* 2026-12-14: მოსვლა/წასვლა → ჩატი („✅ მოვედი“ და „აქტიურია“ სახელის გვერდით). მხოლოდ საკუთარი, დღევანდელი, არა ხელით ჩაწერილი. */
+ var oP=dbSet,gmPrLast='';dbSet=async function(c,id,data){var r=await oP.apply(this,arguments);try{if(c==='attendance'&&data&&S.emp&&data.employeeId===S.emp.id&&!data.manual&&data.date===todayISO()&&data.in){var st=data.out?'out':'in';if(st!==gmPrLast){gmPrLast=st;var mm=document.cookie.match(/(?:^|;\s*)XSRF-TOKEN=([^;]+)/);fetch('/chat/api/presence',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','Accept':'application/json','X-Requested-With':'XMLHttpRequest','X-XSRF-TOKEN':mm?decodeURIComponent(mm[1]):''},body:JSON.stringify({state:st})}).catch(function(){gmPrLast=''})}}}catch(x){}return r};
  return true}catch(x){return false}}
 if(!hook()){var n=0,iv=setInterval(function(){if(hook()||++n>80)clearInterval(iv)},250)}
 })();

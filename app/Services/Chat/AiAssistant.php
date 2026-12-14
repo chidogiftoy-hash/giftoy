@@ -256,7 +256,7 @@ class AiAssistant
             return null;
         }
         $m = DB::table('gm_chat_messages')->where('id', $messageId)->first();
-        if (!$m || $m->author_kind !== 'human' || $m->author_role !== 'employee' || $m->status !== 'sent' || !empty($m->demand_id)) {
+        if (!$m || $m->author_kind !== 'human' || $m->author_role !== 'employee' || $m->status !== 'sent' || !empty($m->demand_id) || ChatPresence::is($m)) {
             return null;   // მოთხოვნადი პროდუქტის ჩანაწერს პასუხი არ სჭირდება
         }
         $body = trim((string) $m->body);

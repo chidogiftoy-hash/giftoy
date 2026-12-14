@@ -151,7 +151,7 @@
     {
       var cnt = (u.sg ? '<span class="gc-flag ai">🤖 ' + u.sg + '</span>' : '') + (u.unread ? '<span class="gc-cnt' + (u.needs ? ' q' : '') + '">' + u.unread + '</span>' : (u.needs && !u.sg ? '<span class="gc-flag">პასუხი</span>' : ''));
       return '<button type="button" class="gc-row' + (u.unread ? ' un' : '') + '" data-u="' + esc(u.id) + '"' + (S.unit === u.id ? ' aria-current="true"' : '') + '>' +
-        '<span class="gc-code">' + esc(u.code || (u.title || u.name || '—').slice(0, 2)) + '</span><span style="min-width:0"><span class="nm" style="display:block">' + esc(u.title || u.name) + '</span><span class="lm" style="display:block">' + esc(u.last || 'შეტყობინება ჯერ არ არის') + '</span></span>' +
+        '<span class="gc-code">' + esc(u.code || (u.title || u.name || '—').slice(0, 2)) + '</span><span style="min-width:0"><span class="nm" style="display:block">' + esc(u.title || u.name) + (u.on ? '<span class="gc-onb">🟢 ' + u.on + '</span>' : '') + '</span><span class="lm" style="display:block">' + esc(u.last || 'შეტყობინება ჯერ არ არის') + '</span></span>' +
         '<span class="rt">' + esc(when(u.at)) + cnt + '</span></button>';
     }
   }
@@ -172,7 +172,7 @@
     req('GET', API + '/u/' + encodeURIComponent(id)).then(function (j) {
       if (S.unit !== id) return false;
       synced('t', j);
-      S.msgs = j.messages || []; S.more = !!j.more; S.seen = j.seen || 0; S.kind = j.kind || 'branch';
+      S.msgs = j.messages || []; S.more = !!j.more; S.seen = j.seen || 0; S.kind = j.kind || 'branch'; setPres(j.pres);
       // 2026-12-14: ხაზი „ახალი შეტყობინებები“ — პირველი წაუკითხავის წინ (თუ ამ ჩატში ადრე უკვე ვყოფილვარ)
       S.newLine = typeof j.myRead === 'number' && S.msgs.length ? { from: j.myRead, to: S.msgs[S.msgs.length - 1].id } : null;
       $('gcSub').textContent = j.kind === 'group' ? '🔒 ' + ((j.names || []).length ? 'შენ, ' + j.names.join(', ') : 'მხოლოდ შენ')
@@ -252,7 +252,7 @@
     }
     if (ai && B.staff) html += '<div class="gc-who" style="color:#1f6b2a;align-self:flex-end;margin-right:6px">🤖 ' + esc(m.n || '') + (m.ai && m.ai.auto ? ' · ჩატმა თვითონ გააგზავნა' : '') + (m.ai && m.ai.by ? ' · გააგზავნა ' + esc(m.ai.by) : '') + (m.ai && m.ai.edited ? ' · შესწორებით' : '') + '</div>';
     var showWho = !mine && (!prev || prev.a !== m.a || prev.k !== m.k || day(prev.t) !== d || (Date.parse(m.t) - Date.parse(prev.t)) > 10 * 60000);
-    if (showWho) html += '<div class="gc-who" style="color:' + color(m.a, m.r) + '">' + (m.r === 'admin' || m.r === 'manager' ? '👑 ' : '') + esc(m.n || '') + '</div>';
+    if (showWho) html += '<div class="gc-who" style="color:' + color(m.a, m.r) + '">' + (m.r === 'admin' || m.r === 'manager' ? '👑 ' : '') + esc(m.n || '') + presHtml(m) + '</div>';
     var pics = '';
     if (m.pics && m.pics.length) {
       pics = '<div class="gc-pics n' + Math.min(m.pics.length, 4) + '">' + m.pics.map(function (p, i) {
@@ -260,7 +260,7 @@
         return '<button type="button" class="gc-pic" data-pic="' + m.id + ':' + i + '" aria-label="ფოტო ' + (i + 1) + ' — გადიდება"' + ar + '><img loading="lazy" src="' + esc(p.local || p.s) + '" alt=""></button>';
       }).join('') + '</div>';
     }
-    var body = m.b ? '<button type="button" class="gc-b' + (m.dm ? ' dm' : '') + '" data-mid="' + m.id + '">' + (m.dm ? '<span class="gc-dmt">📦 მოთხოვნადი პროდუქტი</span>' : '') + esc(m.b) + (ai ? '<span class="gc-tag" style="display:block;width:max-content">🤖 ავტომატური პასუხი</span>' : '') + '</button>' : '';
+    var body = m.b ? '<button type="button" class="gc-b' + (m.dm ? ' dm' : '') + (m.pr ? ' pr' : '') + '" data-mid="' + m.id + '">' + (m.dm ? '<span class="gc-dmt">📦 მოთხოვნადი პროდუქტი</span>' : '') + esc(m.b) + (ai ? '<span class="gc-tag" style="display:block;width:max-content">🤖 ავტომატური პასუხი</span>' : '') + '</button>' : '';
     var rx = '';
     if (m.rx && (m.rx.ok || m.rx.no)) {
       rx = '<div class="gc-rx">' + (m.rx.ok ? '<span class="' + (m.rx.me === 'ok' ? 'mine' : '') + '">✅ ' + m.rx.ok + '</span>' : '') + (m.rx.no ? '<span class="' + (m.rx.me === 'no' ? 'mine' : '') + '">❌ ' + m.rx.no + '</span>' : '') + '</div>';
@@ -327,6 +327,7 @@
         if (S.msgs.length !== before) changed = true;
       }
       if (j.mod && j.mod.length) j.mod.forEach(function (x) { if (applyMod(x)) changed = true; });
+      if ('pres' in j && setPres(j.pres)) changed = true;
       if (j.rx) S.msgs.forEach(function (m) { if (m.st === 'deleted') return; var r = j.rx[m.id] || null; if (JSON.stringify(r) !== JSON.stringify(m.rx || null)) { m.rx = r; changed = true; } });
       var top = 0; fresh.forEach(function (m) { if (!m.mine && m.id > top) top = m.id; });
       if (top) { if (news(top)) ding(); if (top > noted) noted = top; }
@@ -458,6 +459,17 @@
     updateSend();
   }
   /** სერვერიდან მოსული შესწორებული/წაშლილი შეტყობინება → ეკრანზე ჩანაცვლება; true თუ რამე შეიცვალა */
+  // 2026-12-14: სახელის გვერდით — „აქტიურია“ (დასწრებიდან) და „დარეკვა“
+  function presHtml(m) {
+    var p = S.pres; if (!p || m.k !== 'human') return '';
+    if (m.r === 'employee') {
+      var on = p.on && p.on[m.a], tel = p.tel && p.tel[m.a];
+      return '<span class="gc-on' + (on ? '' : ' off') + '"' + (on ? ' title="მოვიდა ' + esc(on) + '"' : '') + '><i></i>' + (on ? 'აქტიურია' : 'არ არის აქტიური') + '</span>'
+        + (tel ? '<a class="gc-call" href="tel:' + esc(tel) + '">📞 დარეკვა</a>' : '');
+    }
+    return p.hot ? '<a class="gc-call" href="tel:' + esc(p.hot) + '">📞 ცხელი ხაზი</a>' : '';
+  }
+  function setPres(p) { var a = JSON.stringify(p || null); if (a === S._presJ) return false; S._presJ = a; S.pres = p || null; return true; }
   function applyMod(x) {
     var i = -1; S.msgs.some(function (m, k) { if (m.id === x.id) { i = k; return true; } return false; });
     if (i < 0) return false;
