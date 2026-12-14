@@ -229,6 +229,7 @@
   function openUnit(id, replace) {
     var u = S.units.find(function (x) { return x.id === id; }); if (!u) return;
     drKeep();
+    paintIss(null);
     S.unit = id; S.loaded = null; S.msgs = []; S.more = false; S.seen = 0; S.atts = []; S.newLine = null; paintAtt(); S.canWrite = false; clearCtx(); drLoad();
     $('gcCode').textContent = u.code || (u.title || u.name || '—').slice(0, 2); $('gcTitle').textContent = u.title || u.name; $('gcSub').textContent = '';
     $('gcMsgs').innerHTML = '<div class="gc-empty">იტვირთება…</div>';
@@ -241,7 +242,7 @@
     req('GET', API + '/u/' + encodeURIComponent(id)).then(function (j) {
       if (S.unit !== id) return false;
       synced('t', j);
-      S.msgs = j.messages || []; S.more = !!j.more; S.seen = j.seen || 0; S.kind = j.kind || 'branch'; setPres(j.pres);
+      S.msgs = j.messages || []; S.more = !!j.more; S.seen = j.seen || 0; S.kind = j.kind || 'branch'; setPres(j.pres); paintIss(j.iss);
       // 2026-12-14: ხაზი „ახალი შეტყობინებები“ — პირველი წაუკითხავის წინ (თუ ამ ჩატში ადრე უკვე ვყოფილვარ)
       S.newLine = typeof j.myRead === 'number' && S.msgs.length ? { from: j.myRead, to: S.msgs[S.msgs.length - 1].id } : null;
       $('gcSub').textContent = j.kind === 'group' ? '🔒 ' + ((j.names || []).length ? 'შენ, ' + j.names.join(', ') : 'მხოლოდ შენ')
@@ -537,6 +538,16 @@
         + (tel ? '<a class="gc-call" href="tel:' + esc(tel) + '">📞 დარეკვა</a>' : '');
     }
     return p.hot ? '<a class="gc-call" href="tel:' + esc(p.hot) + '">📞 ცხელი ხაზი</a>' : '';
+  }
+  // 2026-12-14: ობიექტის მიმდინარე საკითხები — ზოლი ჩატის თავში
+  function paintIss(i) {
+    var el = $('gcIss'); if (!el) return;
+    if (!i || !i.n) { el.hidden = true; el.innerHTML = ''; return; }
+    var parts = []; if (i.wait) parts.push('მოლოდინში ' + i.wait); if (i.work) parts.push('მუშავდება ' + i.work);
+    el.innerHTML = '<b>' + i.n + '</b><span class="t">მიმდინარე საკითხი' + '</span><span class="d">' + esc(parts.join(' · ')) + '</span><i aria-hidden="true">›</i>';
+    if (i.url) el.setAttribute('href', i.url); else el.removeAttribute('href');
+    el.setAttribute('aria-label', 'მიმდინარე საკითხები: ' + i.n);
+    el.hidden = false;
   }
   function setPres(p) { var a = JSON.stringify(p || null); if (a === S._presJ) return false; S._presJ = a; S.pres = p || null; return true; }
   function applyMod(x) {

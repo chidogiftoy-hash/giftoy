@@ -38,6 +38,7 @@
       <div class="gc-tt"><h2 id="gcTitle"></h2><div class="gc-sub" id="gcSub"></div></div>
       <button type="button" class="gc-ib" id="gcEdit" hidden aria-label="ჯგუფის წევრები და სახელი">⚙</button>
     </header>
+    <a class="gc-iss" id="gcIss" hidden></a>
     <div class="gc-scroll" id="gcScroll" tabindex="-1">
       <div class="gc-older" id="gcOlder" hidden><button type="button">ძველი შეტყობინებები</button></div>
       <div class="gc-msgs" id="gcMsgs" role="log" aria-live="polite" aria-relevant="additions"></div>

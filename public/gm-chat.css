@@ -200,3 +200,10 @@ a{color:inherit}
 .gc-pushbar span{flex:1;min-width:160px}
 .gc-pushbar button{min-height:40px;padding:0 12px;border-radius:12px;border:1px solid #d0c6ee;background:#fff;color:#4a36b0;font:inherit;font-weight:800;font-size:13px;cursor:pointer}
 .gc-pushbar button.main{flex:1;background:#6d4fd1;color:#fff;border-color:#6d4fd1;min-height:44px;font-size:14px}
+/* 2026-12-14: მიმდინარე საკითხების ზოლი ჩატის თავში */
+.gc-iss{display:flex;align-items:center;gap:10px;margin:8px 12px 6px;padding:8px 12px;border-radius:14px;background:#fff4f2;border:1px solid #f3c9c2;color:#7a1d14;text-decoration:none;font-size:13.5px}
+.gc-iss[hidden]{display:none}
+.gc-iss b{min-width:28px;height:28px;padding:0 8px;box-sizing:border-box;border-radius:14px;background:#d33a2c;color:#fff;font-weight:800;font-size:14px;display:inline-flex;align-items:center;justify-content:center}
+.gc-iss .t{font-weight:800}
+.gc-iss .d{flex:1;min-width:0;color:#9a4a40;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gc-iss i{font-style:normal;font-size:20px;color:#b9655b;line-height:1}

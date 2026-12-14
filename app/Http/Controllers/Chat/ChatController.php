@@ -196,7 +196,7 @@ class ChatController extends Controller
         $rows = $rows->take(self::PAGE)->reverse()->values();
         $kind = ChatAccess::kind($unit);
         $mem = $a->members($unit);
-        $info = ['kind' => $kind, 'canWrite' => $a->canWrite($unit), 'pres' => \App\Services\Chat\ChatPresence::forUnit($a, $unit)];
+        $info = ['kind' => $kind, 'canWrite' => $a->canWrite($unit), 'pres' => \App\Services\Chat\ChatPresence::forUnit($a, $unit), 'iss' => $this->openIssues($a, $unit)];
         if ($kind === 'group') {
             $people = $a->people();
             // 2026-12-14: თანამშრომელს ადმინის სახელი აქაც არ უჩანს (შეტყობინებებშიც „ადმინისტრატორი“ წერია)
@@ -725,6 +725,33 @@ class ChatController extends Controller
         $reply = $rid ? DB::table('gm_chat_messages')->where('id', $rid)->first() : null;
         return response()->json(['ok' => true, 'message' => $this->present($a, $unit, collect([$row]))[0],
             'reply' => $reply ? $this->present($a, $unit, collect([$reply]))[0] : null]);
+    }
+
+    /**
+     * 2026-12-14: ამ ობიექტის მიმდინარე საკითხები (დასრულებული და შესრულებული არ ითვლება).
+     * ადმინისტრაცია ხედავს ობიექტის ყველა თანამშრომლის საკითხს; თანამშრომელი — მხოლოდ იმას, რომელშიც თვითონ არის.
+     */
+    private function openIssues(ChatAccess $a, string $unit): ?array
+    {
+        if (ChatAccess::kind($unit) !== 'branch' || !preg_match('/^s\d+$/', $unit)) {
+            return null;
+        }
+        try {
+            $ids = $a->staff() ? $a->members($unit) : [(int) $a->user->id];
+            if (!$ids) {
+                return ['n' => 0, 'wait' => 0, 'work' => 0, 'url' => null];
+            }
+            $q = \App\Models\Ticket::query()->whereIn('tickets.status', ['pending', 'preparing', 'show_user'])
+                ->whereHas('users', fn ($u) => $u->whereIn('users.id', $ids));
+            \App\Models\Ticket::gmNotBug($q);
+            $by = $q->get(['tickets.id', 'tickets.status'])->countBy('status');
+            $wait = (int) ($by['pending'] ?? 0);
+            $work = (int) ($by['preparing'] ?? 0) + (int) ($by['show_user'] ?? 0);
+            return ['n' => $wait + $work, 'wait' => $wait, 'work' => $work,
+                'url' => $a->staff() && \Illuminate\Support\Facades\Route::has('admin.tickets.index') ? route('admin.tickets.index') : '/hr'];
+        } catch (\Throwable $e) {
+            return null;
+        }
     }
 
     /** 2026-12-14: Web Push — გასაღები და მდგომარეობა ამ მომხმარებლისთვის. */
