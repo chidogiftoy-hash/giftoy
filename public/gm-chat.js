@@ -93,6 +93,24 @@
     try { if (AC && AC.state === 'running' && !chime()) { var t = AC.currentTime + 0.02; tone(988, t, 0.3); tone(988, t + 0.42, 0.3); tone(1175, t + 0.84, 0.42); } } catch (e) {}
     try { if (navigator.vibrate) navigator.vibrate([220, 140, 220, 140, 320]); } catch (e) {}
   }
+  // 2026-12-14: iPhone-ზე კლავიატურის გახსნისას Safari გვერდს ზემოთ სწევს და სათაური („უკან“ ღილაკით) ეკრანს სცდება.
+  // სათაურს ხილული ეკრანის თავზე ვამაგრებთ; შეტყობინების ველის ადგილი არ იცვლება.
+  (function () {
+    var vv = window.visualViewport; if (!vv) return;
+    var raf = 0;
+    function pin() {
+      raf = 0;
+      var y = Math.max(0, Math.round(vv.offsetTop || 0));
+      ['.gc-thead', '.gc-lhead'].forEach(function (q) {
+        var h = document.querySelector(q); if (!h) return;
+        if (y > 0) { h.style.transform = 'translateY(' + y + 'px)'; h.style.position = 'relative'; h.style.zIndex = '30'; }
+        else if (h.style.transform) { h.style.transform = ''; h.style.zIndex = ''; h.style.position = ''; }
+      });
+    }
+    function ask() { if (!raf) raf = requestAnimationFrame(pin); }
+    vv.addEventListener('scroll', ask); vv.addEventListener('resize', ask);
+    window.addEventListener('scroll', ask, { passive: true });
+  })();
   var baseTitle = document.title;
   function setTitle(n) { document.title = n ? '(' + n + ') ' + baseTitle : baseTitle; }
   function paintMute() { var b = $('gcMute'); if (!b) return; var m = muted(); b.textContent = m ? '🔕' : '🔔'; b.setAttribute('aria-pressed', String(!m)); b.setAttribute('aria-label', m ? 'ხმა გამორთულია — ჩართვა' : 'ხმა ჩართულია — გამორთვა'); }
