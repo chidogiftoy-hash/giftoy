@@ -3532,12 +3532,17 @@ var tries=0,iv=setInterval(function(){tries++;if(tries>200){clearInterval(iv);re
  var oCard=rqCard;
  rqCard=function(a){try{if(!a||a.type!=='overtime')return oCard(a);var e=empOf(a.employeeId)||{},st=STATUS[a.status]||[a.status,'n'],why=otWhy(a);
    var acts='';if(a.status==='pending'&&canApprove(a))acts='<div class="gm-ot-a" onclick="event.stopPropagation()"><button class="btn gm-ot-ok" onclick="gmOtOk(\''+a.id+'\')">✓ დადასტურება · '+fH(a.hours)+'</button><div class="gm-ot-2"><button class="btn gm-ot-ed" onclick="gmOtEdit(\''+a.id+'\')">✎ დროის შეცვლა</button><button class="btn gm-ot-no" onclick="rejectLegal(\''+a.id+'\')">✕ უარყოფა</button></div></div>';
+   else if((a.status==='approved'||a.status==='rejected')&&(isAdmin()||a.decidedBy===S.emp.id))acts='<div class="gm-ot-a" onclick="event.stopPropagation()"><button class="btn gm-ot-ed" style="min-height:46px;border-radius:14px;font-weight:800;justify-content:center" onclick="gmOtUndo(\''+a.id+'\')">↩ დაბრუნება მოლოდინში</button></div>';
    return '<article class="rq-c gm-ot" onclick="appModal(\''+a.id+'\')"><div class="gm-ot-h"><b>'+esc(empName(e))+'</b><span class="rq-st '+st[1]+'">'+st[0]+'</span></div>'
     +'<div class="gm-ot-s">'+esc(unitName(e.unitId)||'')+' · '+rqDate(a.from,a.to)+'</div>'
     +'<div class="gm-ot-big"><span>ზეგანაკვეთური</span><b>'+fH(a.hours)+'</b></div>'
     +'<div class="gm-ot-tl">'+otRows(a).map(function(r){return '<div'+(r[2]?' class="g"':'')+'><i>'+r[0]+'</i><span>'+esc(r[1])+'</span></div>'}).join('')+'</div>'
     +(why?'<div class="gm-ot-why"><i>მიზეზი:</i> '+esc(why)+'</div>':'')+acts+'</article>'}catch(x){return oCard(a)}};
- window.gmOtOk=function(id){var a=byId('applications',id);if(!a||a.status!=='pending')return;if(S._gmOtBusy)return;S._gmOtBusy=1;Promise.resolve(decide(id,'approved')).catch(function(){}).then(function(){S._gmOtBusy=0})};
+ /* 2026-12-15: შემთხვევითი დაჭერისგან დაცვა — დადასტურებას თანხმობა სჭირდება; გადაწყვეტილის უკან დაბრუნება ერთი ღილაკით */
+ window.gmOtOk=function(id){var a=byId('applications',id);if(!a||a.status!=='pending')return;var e=empOf(a.employeeId)||{};
+  askYes('დავადასტურო ზეგანაკვეთური? '+empName(e)+' · '+fH(a.hours),function(){if(S._gmOtBusy)return;S._gmOtBusy=1;Promise.resolve(decide(id,'approved')).catch(function(){}).then(function(){S._gmOtBusy=0})})};
+ window.gmOtUndo=function(id){var a=byId('applications',id);if(!a||(a.status!=='approved'&&a.status!=='rejected'))return;var e=empOf(a.employeeId)||{};
+  askYes('დავაბრუნო მოლოდინში? '+empName(e)+' · '+fH(a.hours)+' (ახლა: '+((STATUS[a.status]||[a.status])[0])+')',function(){if(S._gmOtBusy)return;S._gmOtBusy=1;Promise.resolve(restoreApp(id)).catch(function(){toast('ვერ დაბრუნდა. სცადე თავიდან.')}).then(function(){S._gmOtBusy=0;try{closeModal()}catch(x){}})})};
  window.gmOtEdit=function(id){var a=byId('applications',id);if(!a)return;var e=empOf(a.employeeId)||{};S._otM=Math.max(15,Math.round((+a.hours||0.25)*60));S._otM0=S._otM;
   var info=otRows(a).filter(function(r){return !r[2]&&r[0]!=='ცვლა'&&r[0]!=='დრო'}).map(function(r){return r[0]+' '+r[1]}).join(' · ');
   openModal('<div class="gm-ot-m"><h2>'+esc(empName(e))+' — ზეგანაკვეთური</h2><p class="gm-ot-ms">'+rqDate(a.from,a.to)+(info?' · '+esc(info):'')+'</p>'
@@ -3559,7 +3564,7 @@ var tries=0,iv=setInterval(function(){tries++;if(tries>200){clearInterval(iv);re
    +'<label class="gm-ot-l" for="gmXtC">კომენტარი</label><textarea id="gmXtC" class="gm-xt-ta" rows="2" placeholder="'+(S._xtWhy==='სხვა'?'დაწერე მიზეზი…':'სურვილისამებრ…')+'" oninput="S._xtDraft=this.value">'+esc(S._xtDraft||'')+'</textarea>'
    +'<p class="gm-ot-nt">'+(past?'გაეგზავნება მენეჯერს. ჩაითვლება მხოლოდ მისი დადასტურების შემდეგ.':'ჩაითვლება მხოლოდ მენეჯერის დადასტურების შემდეგ. თუ დასრულება დაგავიწყდა, მენეჯერი დროს ჩაასწორებს.')+'</p>'
    +'<div class="gm-xt-b"><button class="btn" onclick="gmXtClose()">✕ არა</button><button class="btn gm-ot-ok" id="gmXtGo" onclick="gmXtGo()">'+(past?'✓ დაფიქსირება':'▶ დაწყება · '+now)+'</button></div></div>'}
- function xtRange(){var f=S._xtFrom,t=S._xtTo;if(!f||!t)return null;var d=todayISO(),a=new Date(d+'T'+f+':00+04:00'),b=new Date(d+'T'+t+':00+04:00');return {a:a,b:b,min:(b-a)/60000}}
+ function xtRange(){var f=S._xtFrom,t=S._xtTo;if(!f||!t)return null;var d=todayISO(),a=new Date(d+'T'+f+':00+04:00'),b=new Date(d+'T'+t+':00+04:00');if(b<=a&&b.getTime()<=Date.now()+60000)a=new Date(a.getTime()-86400000);/* შუაღამეზე გადასული სამუშაო: დაწყება გუშინ იყო */return {a:a,b:b,min:(b-a)/60000}}
  window.gmXtSum=function(){var el=document.getElementById('gmXtS'),go=document.getElementById('gmXtGo');if(!el)return;var r=xtRange();if(!r){el.textContent='მიუთითე დაწყება და დასრულება';el.className='gm-xt-sum w';if(go)go.textContent='✓ დაფიქსირება';return}
   if(r.min<=0){el.textContent='დასრულება დაწყებაზე გვიან უნდა იყოს';el.className='gm-xt-sum bad';if(go)go.textContent='✓ დაფიქსირება';return}
   el.textContent='სულ '+fM(r.min);el.className='gm-xt-sum';if(go)go.textContent='✓ დაფიქსირება · '+fM(r.min)};
@@ -3571,7 +3576,7 @@ var tries=0,iv=setInterval(function(){tries++;if(tries>200){clearInterval(iv);re
   var note=(w==='სხვა'?c:w+(c?' — '+c:''));
   if(S._xtMode!=='past'){if(attOpen()){toast('ჯერ დაასრულე მიმდინარე სამუშაო');return}S._extraH=null;S._xtH=null;S._extraNote=note;S._startKind='extra';S._xtDraft='';S._xtWhy=null;closeModal();window._ciReal();return}
   var r=xtRange();if(!r){toast('მიუთითე დაწყება და დასრულება');return}if(r.min<=0){toast('დასრულება დაწყებაზე გვიან უნდა იყოს');return}if(r.b.getTime()>Date.now()+60000){toast('დასრულების დრო ჯერ არ დამდგარა');return}if(r.min>720){toast('12 საათზე მეტი ერთად ვერ ჩაიწერება');return}
-  var d=todayISO(),clash=col.attendance.find(function(x){if(x.employeeId!==S.emp.id||x.date!==d||!x.in)return false;var i=new Date(x.in).getTime(),o=x.out?new Date(x.out).getTime():Date.now();return r.a.getTime()<o&&i<r.b.getTime()});
+  var d=new Date(r.a.getTime()+4*3600000).toISOString().slice(0,10),clash=col.attendance.find(function(x){if(x.employeeId!==S.emp.id||!x.in)return false;var i=new Date(x.in).getTime(),o=x.out?new Date(x.out).getTime():Date.now();return r.a.getTime()<o&&i<r.b.getTime()});
   if(clash){toast('ეს დრო ემთხვევა უკვე დაფიქსირებულ სამუშაოს ('+hhmm(clash.in)+'–'+(clash.out?hhmm(clash.out):'ახლა')+')');return}
   if(S._gmXtBusy)return;S._gmXtBusy=1;
   try{var row={id:uid(),employeeId:S.emp.id,unitId:S.emp.unitId||null,kind:'extra',date:d,in:r.a.toISOString(),out:r.b.toISOString(),breaks:[],note:'დრო თანამშრომელმა ხელით მიუთითა',selfTimed:true,otNote:note};
@@ -3587,7 +3592,7 @@ var tries=0,iv=setInterval(function(){tries++;if(tries>200){clearInterval(iv);re
 (function(){
 var tries=0,iv=setInterval(function(){tries++;if(tries>200){clearInterval(iv);return}
  if(typeof render!=='function'||typeof isAdmin!=='function'||typeof col!=='object'||!col||typeof S!=='object'||!S||!S.emp)return;clearInterval(iv);
- if(!document.getElementById('gm-call-css')){var st=document.createElement('style');st.id='gm-call-css';st.textContent='a.gm-call{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;margin-left:6px;border-radius:13px;background:#e8f6ec;border:1px solid #bfe5c9;font-size:13px;line-height:1;text-decoration:none;vertical-align:middle;flex:0 0 auto}a.gm-call:active{transform:scale(.92)}@media print{a.gm-call{display:none}}';document.head.appendChild(st)}
+ if(!document.getElementById('gm-call-css')){var st=document.createElement('style');st.id='gm-call-css';st.textContent='a.gm-call{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;margin:0 6px 0 0;border-radius:12px;background:#e8f6ec;border:1px solid #bfe5c9;font-size:13px;line-height:1;text-decoration:none;vertical-align:middle;flex:0 0 auto}a.gm-call:active{transform:scale(.92)}@media print{a.gm-call{display:none}}';document.head.appendChild(st)}
  var MAP=null,mapAt=0;
  function nm(e){var a=((e.firstName||'')+' '+(e.lastName||'')).replace(/\s+/g,' ').trim();return a}
  function build(){var m={},dup={};(col.employees||[]).forEach(function(e){if(!e||e.id===S.emp.id)return;var t=String(e.phone||'').replace(/[^\d+]/g,'');if(t.length<6)return;
@@ -3599,10 +3604,10 @@ var tries=0,iv=setInterval(function(){tries++;if(tries>200){clearInterval(iv);re
    while((n=w.nextNode())){var v=n.nodeValue;if(!v||v.length<5||v.length>60)continue;var k=v.replace(/\s+/g,' ').trim();var tel=MAP[k];if(!tel)continue;
     var p=n.parentNode;if(!p||p.nodeType!==1)continue;var tag=p.tagName;if(tag==='SCRIPT'||tag==='STYLE'||tag==='OPTION'||tag==='TEXTAREA'||tag==='TITLE')continue;
     if(p.closest('a[href^="tel:"],select,button,.gm-nocall,#gm-chat-pill'))continue;
-    var nx=n.nextSibling;if(nx&&nx.nodeType===1&&nx.classList&&nx.classList.contains('gm-call'))continue;
+    var nx=n.previousSibling;if(nx&&nx.nodeType===1&&nx.classList&&nx.classList.contains('gm-call'))continue;
     todo.push([n,tel,k])}
    todo.forEach(function(x){var a=document.createElement('a');a.className='gm-call';a.href='tel:'+x[1];a.textContent='📞';a.setAttribute('aria-label','დარეკვა: '+x[2]);a.setAttribute('title','დარეკვა');
-    a.addEventListener('click',function(e){e.stopPropagation()});x[0].parentNode.insertBefore(a,x[0].nextSibling)})}catch(e){}}
+    a.addEventListener('click',function(e){e.stopPropagation()});x[0].parentNode.insertBefore(a,x[0])})}catch(e){}}   /* სახელის წინ — გრძელი სახელის შემოკლებისას ღილაკი არ იჭრება */
  function ask(){if(!t)t=setTimeout(scan,250)}
  var _r=render;render=function(){var r=_r.apply(this,arguments);ask();return r};
  try{new MutationObserver(function(ms){for(var i=0;i<ms.length;i++){var a=ms[i].addedNodes;for(var j=0;j<a.length;j++){if(a[j].nodeType===1&&!(a[j].classList&&a[j].classList.contains('gm-call'))){ask();return}}}}).observe(document.body,{childList:true,subtree:true})}catch(e){}
