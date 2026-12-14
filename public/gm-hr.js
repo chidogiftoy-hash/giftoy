@@ -3582,3 +3582,29 @@ var tries=0,iv=setInterval(function(){tries++;if(tries>200){clearInterval(iv);re
   catch(x){toast('ვერ შეინახა. სცადე თავიდან.')}finally{S._gmXtBusy=0}};
  extraStart=function(){S._xtMode=attOpen()?'past':'now';xtOpen()};
 },150)})();
+
+/* ===== 2026-12-15: ადმინისტრატორს — ზარის ღილაკი თანამშრომლის სახელის გვერდით, ყველგან ===== */
+(function(){
+var tries=0,iv=setInterval(function(){tries++;if(tries>200){clearInterval(iv);return}
+ if(typeof render!=='function'||typeof isAdmin!=='function'||typeof col!=='object'||!col||typeof S!=='object'||!S||!S.emp)return;clearInterval(iv);
+ if(!document.getElementById('gm-call-css')){var st=document.createElement('style');st.id='gm-call-css';st.textContent='a.gm-call{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;margin-left:6px;border-radius:13px;background:#e8f6ec;border:1px solid #bfe5c9;font-size:13px;line-height:1;text-decoration:none;vertical-align:middle;flex:0 0 auto}a.gm-call:active{transform:scale(.92)}@media print{a.gm-call{display:none}}';document.head.appendChild(st)}
+ var MAP=null,mapAt=0;
+ function nm(e){var a=((e.firstName||'')+' '+(e.lastName||'')).replace(/\s+/g,' ').trim();return a}
+ function build(){var m={},dup={};(col.employees||[]).forEach(function(e){if(!e||e.id===S.emp.id)return;var t=String(e.phone||'').replace(/[^\d+]/g,'');if(t.length<6)return;
+   [nm(e),((e.lastName||'')+' '+(e.firstName||'')).replace(/\s+/g,' ').trim()].forEach(function(n){if(!n||n.indexOf(' ')<0)return;if(m[n]&&m[n]!==t)dup[n]=1;m[n]=t})});
+  Object.keys(dup).forEach(function(n){delete m[n]});MAP=m;mapAt=Date.now()}
+ var t=0;
+ function scan(){t=0;try{if(!isAdmin())return;if(!MAP||Date.now()-mapAt>60000)build();if(!MAP)return;
+   var w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT,null),n,todo=[];
+   while((n=w.nextNode())){var v=n.nodeValue;if(!v||v.length<5||v.length>60)continue;var k=v.replace(/\s+/g,' ').trim();var tel=MAP[k];if(!tel)continue;
+    var p=n.parentNode;if(!p||p.nodeType!==1)continue;var tag=p.tagName;if(tag==='SCRIPT'||tag==='STYLE'||tag==='OPTION'||tag==='TEXTAREA'||tag==='TITLE')continue;
+    if(p.closest('a[href^="tel:"],select,button,.gm-nocall,#gm-chat-pill'))continue;
+    var nx=n.nextSibling;if(nx&&nx.nodeType===1&&nx.classList&&nx.classList.contains('gm-call'))continue;
+    todo.push([n,tel,k])}
+   todo.forEach(function(x){var a=document.createElement('a');a.className='gm-call';a.href='tel:'+x[1];a.textContent='📞';a.setAttribute('aria-label','დარეკვა: '+x[2]);a.setAttribute('title','დარეკვა');
+    a.addEventListener('click',function(e){e.stopPropagation()});x[0].parentNode.insertBefore(a,x[0].nextSibling)})}catch(e){}}
+ function ask(){if(!t)t=setTimeout(scan,250)}
+ var _r=render;render=function(){var r=_r.apply(this,arguments);ask();return r};
+ try{new MutationObserver(function(ms){for(var i=0;i<ms.length;i++){var a=ms[i].addedNodes;for(var j=0;j<a.length;j++){if(a[j].nodeType===1&&!(a[j].classList&&a[j].classList.contains('gm-call'))){ask();return}}}}).observe(document.body,{childList:true,subtree:true})}catch(e){}
+ ask();
+},200)})();
