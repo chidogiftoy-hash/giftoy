@@ -70,7 +70,7 @@
   // ბრაუზერი ხმას მხოლოდ ეკრანზე პირველი შეხების შემდეგ უშვებს — ამიტომ პირველ შეხებაზე ვამზადებთ.
   var AC = null;
   function muted() { try { return localStorage.getItem('gm_sound') === '0'; } catch (e) { return false; } }
-  function unlock() { try { if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume(); chimeLoad(); } catch (e) {} }
+  function unlock() { try { if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume(); chimeLoad(); } catch (e) {} chimeElInit(); }
   // 2026-12-14: ახალი შეტყობინების მელოდია (/gm-chime.mp3). თუ ფაილი ვერ ჩაიტვირთა — ძველი სამი ტონი.
   var chimeBuf = null, chimeTry = 0;
   function chimeLoad() {
@@ -79,7 +79,22 @@
       .then(function (b) { return new Promise(function (ok, no) { try { var p = AC.decodeAudioData(b, ok, no); if (p && p.then) p.then(ok, no); } catch (e) { no(e); } }); })
       .then(function (buf) { chimeBuf = buf; chimeTry = 9; }).catch(function () {});
   }
+  // iPhone-ის ჩუმი რეჟიმი WebAudio-ს ახშობს, ჩვეულებრივ <audio>-ს — არა. ამიტომ ჯერ <audio>-ით ვუკრავთ (პირველ შეხებაზე „იხსნება“).
+  var chimeEl = null, chimeElOk = false;
+  function chimeElInit() {
+    if (chimeEl) return;
+    try {
+      var el = new Audio('/gm-chime.mp3?v=1'); el.preload = 'auto'; el.muted = true; chimeEl = el;
+      var p = el.play();
+      if (p && p.then) p.then(function () { el.pause(); el.currentTime = 0; el.muted = false; chimeElOk = true; }).catch(function () { chimeEl = null; });
+      else { el.pause(); el.muted = false; chimeElOk = true; }
+    } catch (e) { chimeEl = null; }
+  }
   function chime() {
+    if (chimeElOk && chimeEl) {
+      try { chimeEl.muted = false; chimeEl.currentTime = 0; var p = chimeEl.play(); if (p && p.catch) p.catch(function () { chimeElOk = false; chimeEl = null; }); window.__gmChime = (window.__gmChime || 0) + 1; window.__gmChimeEl = (window.__gmChimeEl || 0) + 1; return true; } catch (e) { chimeElOk = false; }
+    }
+    if (!AC || AC.state !== 'running') return false;
     if (!chimeBuf) { chimeLoad(); return false; }
     try { var s = AC.createBufferSource(), g = AC.createGain(); s.buffer = chimeBuf; g.gain.value = 0.9; s.connect(g); g.connect(AC.destination); s.start(AC.currentTime + 0.02); window.__gmChime = (window.__gmChime || 0) + 1; return true; } catch (e) { return false; }
   }
@@ -90,7 +105,7 @@
     if (muted()) return;
     window.__gcDings = (window.__gcDings || 0) + 1;
     // „ტუნ ტუნ ტუნ“ — სამი მკაფიო, გრძელი ტონი + სამმაგი ვიბრაცია
-    try { if (AC && AC.state === 'running' && !chime()) { var t = AC.currentTime + 0.02; tone(988, t, 0.3); tone(988, t + 0.42, 0.3); tone(1175, t + 0.84, 0.42); } } catch (e) {}
+    try { if (!chime() && AC && AC.state === 'running') { var t = AC.currentTime + 0.02; tone(988, t, 0.3); tone(988, t + 0.42, 0.3); tone(1175, t + 0.84, 0.42); } } catch (e) {}
     try { if (navigator.vibrate) navigator.vibrate([220, 140, 220, 140, 320]); } catch (e) {}
   }
   // 2026-12-14: iPhone-ზე კლავიატურის გახსნისას Safari გვერდს ზემოთ სწევს და სათაური („უკან“ ღილაკით) ეკრანს სცდება.
