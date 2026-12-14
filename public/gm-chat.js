@@ -235,7 +235,7 @@
     {
       var cnt = (u.sg ? '<span class="gc-flag ai">🤖 ' + u.sg + '</span>' : '') + (u.unread ? '<span class="gc-cnt' + (u.needs ? ' q' : '') + '">' + u.unread + '</span>' : (u.needs && !u.sg ? '<span class="gc-flag">პასუხი</span>' : ''));
       return '<button type="button" class="gc-row' + (u.unread ? ' un' : '') + '" data-u="' + esc(u.id) + '"' + (S.unit === u.id ? ' aria-current="true"' : '') + '>' +
-        '<span class="gc-code">' + esc(u.code || (u.title || u.name || '—').slice(0, 2)) + '</span><span style="min-width:0"><span class="nm" style="display:block">' + esc(u.title || u.name) + (u.on ? '<span class="gc-onb">🟢 ' + u.on + '</span>' : '') + '</span><span class="lm" style="display:block">' + esc(u.last || 'შეტყობინება ჯერ არ არის') + '</span></span>' +
+        '<span class="gc-code"' + ubg(u) + '>' + esc(u.code || (u.title || u.name || '—').slice(0, 2)) + '</span><span style="min-width:0"><span class="nm" style="display:block">' + esc(u.title || u.name) + (u.on ? '<span class="gc-onb">🟢 ' + u.on + '</span>' : '') + '</span><span class="lm" style="display:block">' + esc(u.last || 'შეტყობინება ჯერ არ არის') + '</span></span>' +
         '<span class="rt">' + esc(when(u.at)) + cnt + '</span></button>';
     }
   }
@@ -246,7 +246,7 @@
     drKeep();
     paintIss(null);
     S.unit = id; S.loaded = null; S.msgs = []; S.more = false; S.seen = 0; S.atts = []; S.newLine = null; paintAtt(); S.canWrite = false; clearCtx(); drLoad();
-    $('gcCode').textContent = u.code || (u.title || u.name || '—').slice(0, 2); $('gcTitle').textContent = u.title || u.name; $('gcSub').textContent = '';
+    $('gcCode').textContent = u.code || (u.title || u.name || '—').slice(0, 2); $('gcCode').style.background = (typeof u.ci === 'number') ? UCOL[u.ci % UCOL.length] : ''; $('gcTitle').textContent = u.title || u.name; $('gcSub').textContent = '';
     $('gcMsgs').innerHTML = '<div class="gc-empty">იტვირთება…</div>';
     $('gcThread').classList.remove('none'); $('gcThread').hidden = false;
     if (!wide.matches) $('gcList').hidden = true;
@@ -564,6 +564,11 @@
     el.setAttribute('aria-label', 'მიმდინარე საკითხები: ' + i.n);
     el.hidden = false;
   }
+  // 2026-12-15: ობიექტების ფერები (30 განსხვავებული, თეთრ ასოებთან წასაკითხი)
+  var UCOL = ['#c0392b', '#1f6fd0', '#1e8e4a', '#8e44ad', '#d35400', '#0f8f8a', '#b83280', '#5b6c0a', '#3b3fb5', '#a8530b',
+    '#0e7490', '#9b1c4d', '#2f855a', '#6b46c1', '#b7791f', '#2c5282', '#c53030', '#276749', '#805ad5', '#975a16',
+    '#0987a0', '#97266d', '#4c7a0f', '#434190', '#9c4221', '#086f83', '#702459', '#22543d', '#553c9a', '#744210'];
+  function ubg(u) { return (u && typeof u.ci === 'number') ? ' style="background:' + UCOL[u.ci % UCOL.length] + '"' : ''; }
   function setPres(p) { var a = JSON.stringify(p || null); if (a === S._presJ) return false; S._presJ = a; S.pres = p || null; return true; }
   function applyMod(x) {
     var i = -1; S.msgs.some(function (m, k) { if (m.id === x.id) { i = k; return true; } return false; });

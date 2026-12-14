@@ -122,6 +122,15 @@ class ChatController extends Controller
             ->groupBy('unit')->selectRaw('unit, count(*) n')->pluck('n', 'unit') : collect();
         // 2026-12-14: „ყველა ობიექტზე“ გაგზავნილის ასლი ფილიალის ბოლო შეტყობინება ხდებოდა და უპასუხო კითხვას „პასუხი სჭირდება“
         // ნიშანი ეკარგებოდა. ასეთ ჩატებში ნიშანს ასლების წინა ბოლო შეტყობინებით ვითვლით.
+        // 2026-12-15: ყველა ობიექტს თავისი ფერი — ნომერი ობიექტის რიგია ყველა ფილიალს შორის (ახალი ფილიალი ძველების ფერს არ ცვლის)
+        $colorIx = [];
+        try {
+            $bids = array_map(fn ($b) => (string) $b['id'], $a->directory()['branches']);
+            usort($bids, fn ($x, $y) => (int) substr($x, 1) <=> (int) substr($y, 1));
+            $colorIx = array_flip($bids);
+        } catch (\Throwable $e) {
+            $colorIx = [];
+        }
         $onBy = [];
         if ($a->staff()) {
             try {
@@ -168,6 +177,7 @@ class ChatController extends Controller
                 'top' => (int) ($unread[$id]->top ?? 0),   // ბოლო წაუკითხავის ნომერი (ხმა ერთ შეტყობინებაზე ერთხელ)
                 'needs' => (bool) $needs,
                 'on' => $kind === 'branch' && $a->staff() ? (int) ($onBy[$id] ?? 0) : null,   // რამდენია ახლა მაღაზიაში
+                'ci' => $kind === 'branch' ? ($colorIx[$id] ?? null) : null,   // ობიექტის ფერის ნომერი (მუდმივი: ობიექტების რიგით)
                 'sg' => (int) ($sg[$id] ?? 0),
             ];
         }
