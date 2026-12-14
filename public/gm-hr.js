@@ -3505,7 +3505,7 @@ try{
   // 2026-12-13: ღილაკი „💬 ჩატი · N“ და ხმა („ტუნ ტუნ ტუნ“ + ვიბრაცია) — საერთო სკრიპტი gm-chat-pill.js
   // (იგივე მუშაობს ადმინ-პანელის გვერდებზე; სერვერს მხოლოდ ცვლილებისას ეკითხება — /chat-pulse.txt).
   if(!window.__gmChatPill&&!document.getElementById('gm-chat-pill-js')){
-    var sc=document.createElement('script');sc.id='gm-chat-pill-js';sc.src='/gm-chat-pill.js?v=20261214a';sc.defer=true;
+    var sc=document.createElement('script');sc.id='gm-chat-pill-js';sc.src='/gm-chat-pill.js?v=20261214b';sc.defer=true;
     (document.head||document.documentElement).appendChild(sc)}
 }catch(e){}})();
 

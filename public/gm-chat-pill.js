@@ -37,8 +37,30 @@
   }
 
   // ---- ღილაკი ----
+  // 2026-12-14: სადაც ზედა ზოლში ჩატის ღილაკია (HR), რიცხვი იქ ჩანს და ქვედა მცურავი ღილაკი აღარ გამოდის
+  var topN = 0;
+  function topBtns() { var out = []; try { document.querySelectorAll('.tb-mid .tb-chat').forEach(function (b) { if (b.offsetParent !== null) out.push(b); }); } catch (e) {} return out; }
+  function topPaint() {
+    var bs = topBtns(); if (!bs.length) return false;
+    if (!document.getElementById('gm-pill-top-css')) {
+      var st = document.createElement('style'); st.id = 'gm-pill-top-css';
+      st.textContent = 'html:root body .tb-mid .tb-chat[data-gm-u]{position:relative;overflow:visible!important;border-color:#c9bdf3!important;color:#6d4fd1!important}'
+        + 'html:root body .tb-mid .tb-chat[data-gm-u]::after{content:attr(data-gm-u)!important;position:absolute;top:-7px;right:-7px;min-width:20px;height:20px;padding:0 5px;box-sizing:border-box;border-radius:10px;background:#6d4fd1!important;color:#fff;font:800 12px/20px system-ui,sans-serif;text-align:center;box-shadow:0 0 0 2px #fff;z-index:2}';
+      (document.head || document.documentElement).appendChild(st);
+    }
+    bs.forEach(function (b) {
+      if (topN > 0) { if (b.getAttribute('data-gm-u') !== String(topN)) b.setAttribute('data-gm-u', topN > 99 ? '99+' : String(topN)); b.setAttribute('aria-label', 'შიდა ჩატი — ' + topN + ' წაუკითხავი'); }
+      else if (b.hasAttribute('data-gm-u')) b.removeAttribute('data-gm-u');
+    });
+    return true;
+  }
+  // ზედა ჩატის ღილაკი ყოველთვის შიდა ჩატს ხსნის
+  document.addEventListener('click', function (e) { var b = e.target && e.target.closest ? e.target.closest('.tb-mid .tb-chat') : null; if (!b) return; e.preventDefault(); e.stopPropagation(); location.assign('/chat'); }, true);
+  setInterval(function () { if (topPaint() && pill) pill.style.display = 'none'; else if (pill && topN > 0 && pill.style.display === 'none') pill.style.display = 'inline-flex'; }, 1000);
   function paint(n) {
     if (!document.body) return;
+    topN = n;
+    if (topPaint()) { if (pill) pill.style.display = 'none'; return; }
     if (!pill) {
       if (!n) return;
       pill = document.getElementById('gm-chat-pill') || document.createElement('a');
