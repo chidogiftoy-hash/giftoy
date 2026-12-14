@@ -151,6 +151,10 @@ class ChatController extends Controller
         }
         $out = [];
         foreach ($units as $id => $name) {
+            // 2026-12-15: ობიექტი, რომელზეც თანამშრომელი არავინაა, სიაში არ ჩანს (თუ იქ წაუკითხავი არ ელოდება)
+            if ($a->staff() && ChatAccess::kind($id) === 'branch' && !$a->members((string) $id) && empty($unread[$id]->n)) {
+                continue;
+            }
             $m = $rows[$id] ?? null;
             $n = (int) ($pics[$m->id ?? 0] ?? 0);
             $snippet = '';
