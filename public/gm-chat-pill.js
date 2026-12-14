@@ -15,7 +15,20 @@
   // ---- ხმა ----
   function muted() { try { return localStorage.getItem('gm_sound') === '0'; } catch (e) { return false; } }
   // ბრაუზერი ხმას მხოლოდ გვერდზე პირველი შეხების შემდეგ უშვებს
-  function unlock() { try { if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume(); } catch (e) {} }
+  function unlock() { try { if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume(); chimeLoad(); } catch (e) {} }
+  // 2026-12-14: ახალი შეტყობინების მელოდია (/gm-chime.mp3). თუ ფაილი ვერ ჩაიტვირთა — ძველი სამი ტონი.
+  var chimeBuf = null, chimeTry = 0;
+  function chimeLoad() {
+    if (chimeBuf || chimeTry > 2 || !AC || !window.fetch) return; chimeTry++;
+    fetch('/gm-chime.mp3?v=1').then(function (r) { if (!r.ok) throw 0; return r.arrayBuffer(); })
+      .then(function (b) { return new Promise(function (ok, no) { try { var p = AC.decodeAudioData(b, ok, no); if (p && p.then) p.then(ok, no); } catch (e) { no(e); } }); })
+      .then(function (buf) { chimeBuf = buf; chimeTry = 9; }).catch(function () {});
+  }
+  function chime() {
+    if (!chimeBuf) { chimeLoad(); return false; }
+    try { var s = AC.createBufferSource(), g = AC.createGain(); s.buffer = chimeBuf; g.gain.value = 0.9; s.connect(g); g.connect(AC.destination); s.start(AC.currentTime + 0.02); window.__gmChime = (window.__gmChime || 0) + 1; return true; } catch (e) { return false; }
+  }
+
   ['pointerdown', 'keydown', 'touchstart'].forEach(function (ev) { document.addEventListener(ev, unlock, { passive: true, capture: true }); });
   function tone(f, t, len) {
     var o = AC.createOscillator(), g = AC.createGain(); o.type = 'sine'; o.frequency.value = f;
@@ -25,7 +38,7 @@
   function ding() {
     if (muted()) return;
     window.__gmPillDings = (window.__gmPillDings || 0) + 1;
-    try { if (AC && AC.state === 'running') { var t = AC.currentTime + 0.02; tone(988, t, 0.3); tone(988, t + 0.42, 0.3); tone(1175, t + 0.84, 0.42); } } catch (e) {}
+    try { if (AC && AC.state === 'running' && !chime()) { var t = AC.currentTime + 0.02; tone(988, t, 0.3); tone(988, t + 0.42, 0.3); tone(1175, t + 0.84, 0.42); } } catch (e) {}
     try { if (navigator.vibrate) navigator.vibrate([220, 140, 220, 140, 320]); } catch (e) {}
   }
   // ერთი შეტყობინება — ერთი ხმა ყველა გახსნილ ჩანართზე (ნომერი საერთოა: localStorage gm_ding_id)
