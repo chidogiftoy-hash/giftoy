@@ -33,6 +33,10 @@ Route::middleware(['auth'])->group(function () {
             Route::post('/groups', [ChatController::class, 'groupSave'])->name('group.save');
             Route::get('/demand/products', [ChatController::class, 'demandProducts'])->middleware('throttle:120,1')->name('demand.products');
             Route::post('/u/{unit}/demand', [ChatController::class, 'demand'])->where('unit', '[a-z0-9]+')->middleware('throttle:gm-chat-send')->name('demand');
+            Route::get('/push', [ChatController::class, 'pushInfo'])->name('push');
+            Route::post('/push/sub', [ChatController::class, 'pushSub'])->middleware('throttle:20,1')->name('push.sub');
+            Route::post('/push/off', [ChatController::class, 'pushOff'])->middleware('throttle:20,1')->name('push.off');
+            Route::post('/push/test', [ChatController::class, 'pushTest'])->middleware('throttle:6,1')->name('push.test');
             Route::post('/presence', [ChatController::class, 'presence'])->middleware('throttle:30,1')->name('presence');
             Route::post('/m/{id}/demand', [ChatController::class, 'toDemand'])->whereNumber('id')->name('demand.from');
             Route::post('/groups/{id}/restore', [ChatController::class, 'groupRestore'])->whereNumber('id')->name('group.restore');

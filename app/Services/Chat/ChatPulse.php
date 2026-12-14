@@ -33,6 +33,10 @@ class ChatPulse
     public static function bump(): void
     {
         try {
+            ChatPush::later();   // Web Push: პასუხის შემდეგ, ერთხელ მოთხოვნაზე
+        } catch (\Throwable $e) {
+        }
+        try {
             $f = self::file();
             $v = sprintf('%.4f-%04x', microtime(true), random_int(0, 65535));
             // ჯერ დროებით ფაილში, მერე გადარქმევა — მკითხველი ცარიელ ან ნახევარ ფაილს ვერასდროს ხედავს.

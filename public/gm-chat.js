@@ -111,6 +111,44 @@
     vv.addEventListener('scroll', ask); vv.addEventListener('resize', ask);
     window.addEventListener('scroll', ask, { passive: true });
   })();
+  // 2026-12-14: Web Push — შეტყობინება დახურულ საიტზე და ჩაკეტილ ტელეფონზე (ჯერ საცდელად, სერვერი წყვეტს ვის უჩანს)
+  (function () {
+    var bar = $('gcPushBar'); if (!bar) return;
+    var sup = ('serviceWorker' in navigator) && ('PushManager' in window) && ('Notification' in window);
+    var ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    var alone = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+    var KEY = null, busy = false;
+    function u8(b) { var s = atob((b + '==='.slice((b.length + 3) % 4)).replace(/-/g, '+').replace(/_/g, '/')), a = new Uint8Array(s.length); for (var i = 0; i < s.length; i++) a[i] = s.charCodeAt(i); return a; }
+    function show(html) { bar.innerHTML = html; bar.hidden = !html; }
+    function reg() { return navigator.serviceWorker.register('/gm-sw.js', { scope: '/' }).then(function () { return navigator.serviceWorker.ready; }); }
+    function save(sub) { var j = sub.toJSON(); return req('POST', API + '/push/sub', { endpoint: j.endpoint, keys: j.keys }); }
+    function paint() {
+      if (!KEY) { show(''); return; }
+      if (ios && !alone) { show('<span>📲 ჩაკეტილ ტელეფონზე შეტყობინებისთვის: Safari-ში „გაზიარება“ → „მთავარ ეკრანზე დამატება“, შემდეგ ჩატი იქიდან გახსენი.</span>'); return; }
+      if (!sup) { show(''); return; }
+      if (Notification.permission === 'denied') { show('<span>🔕 შეტყობინებები დაბლოკილია ამ მოწყობილობის პარამეტრებში.</span>'); return; }
+      navigator.serviceWorker.getRegistration('/').then(function (r) { return r ? r.pushManager.getSubscription() : null; }).then(function (sub) {
+        if (sub && Notification.permission === 'granted') { save(sub).catch(function () {}); show('<span>🔔 შეტყობინებები ჩართულია</span><button type="button" data-p="test">ტესტი</button><button type="button" data-p="off">გამორთვა</button>'); }
+        else show('<button type="button" class="main" data-p="on">🔔 შეტყობინებების ჩართვა</button>');
+      }).catch(function () { show('<button type="button" class="main" data-p="on">🔔 შეტყობინებების ჩართვა</button>'); });
+    }
+    bar.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-p]'); if (!b || busy) return; var act = b.getAttribute('data-p'); busy = true;
+      var done = function () { busy = false; paint(); };
+      if (act === 'on') {
+        reg().then(function (r) { return Notification.requestPermission().then(function (p) { if (p !== 'granted') throw new Error('denied'); return r.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: u8(KEY) }); }); })
+          .then(save).then(function () { toast('შეტყობინებები ჩაირთო. დააჭირე „ტესტს“ შესამოწმებლად.'); })
+          .catch(function (x) { toast(x && x.message === 'denied' ? 'ნებართვა არ მიეცა.' : 'ვერ ჩაირთო ამ მოწყობილობაზე.'); }).then(done);
+      } else if (act === 'test') {
+        req('POST', API + '/push/test', {}).then(function (j) { toast(j.sent ? 'გაიგზავნა ' + j.sent + ' მოწყობილობაზე. რამდენიმე წამში უნდა მოვიდეს.' : 'ვერ გაიგზავნა. გამორთე და თავიდან ჩართე.'); }).catch(function () { toast('ვერ გაიგზავნა.'); }).then(done);
+      } else if (act === 'off') {
+        navigator.serviceWorker.getRegistration('/').then(function (r) { return r ? r.pushManager.getSubscription() : null; })
+          .then(function (sub) { if (!sub) return; var ep = sub.endpoint; return sub.unsubscribe().then(function () { return req('POST', API + '/push/off', { endpoint: ep }); }); })
+          .catch(function () {}).then(done);
+      } else busy = false;
+    });
+    req('GET', API + '/push').then(function (j) { if (j && j.on && j.key) { KEY = j.key; paint(); } }).catch(function () {});
+  })();
   var baseTitle = document.title;
   function setTitle(n) { document.title = n ? '(' + n + ') ' + baseTitle : baseTitle; }
   function paintMute() { var b = $('gcMute'); if (!b) return; var m = muted(); b.textContent = m ? '🔕' : '🔔'; b.setAttribute('aria-pressed', String(!m)); b.setAttribute('aria-label', m ? 'ხმა გამორთულია — ჩართვა' : 'ხმა ჩართულია — გამორთვა'); }

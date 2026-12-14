@@ -727,6 +727,50 @@ class ChatController extends Controller
             'reply' => $reply ? $this->present($a, $unit, collect([$reply]))[0] : null]);
     }
 
+    /** 2026-12-14: Web Push — გასაღები და მდგომარეობა ამ მომხმარებლისთვის. */
+    public function pushInfo(Request $request)
+    {
+        $a = $this->access($request);
+        if (!\App\Services\Chat\ChatPush::allowed($a)) {
+            return response()->json(['on' => false]);
+        }
+        $v = \App\Services\Chat\ChatPush::vapid();
+        return response()->json(['on' => (bool) $v, 'key' => $v['pub'] ?? null,
+            'devices' => DB::table('gm_chat_push_subs')->where('user_id', (int) $a->user->id)->count()]);
+    }
+
+    public function pushSub(Request $request)
+    {
+        $a = $this->access($request);
+        abort_unless(\App\Services\Chat\ChatPush::allowed($a), 403);
+        $ep = (string) $request->input('endpoint');
+        $k = (string) $request->input('keys.p256dh');
+        $au = (string) $request->input('keys.auth');
+        abort_unless(preg_match('#^https://[a-z0-9.-]+(:\d+)?/#i', $ep) && strlen($ep) <= 1000 && strlen(\App\Services\Chat\ChatPush::unb64($k)) === 65 && strlen(\App\Services\Chat\ChatPush::unb64($au)) >= 16, 422);
+        $now = now();
+        DB::table('gm_chat_push_subs')->upsert([[ 'user_id' => (int) $a->user->id, 'endpoint_hash' => sha1($ep), 'endpoint' => $ep, 'p256dh' => $k, 'auth' => $au,
+            'ua' => mb_substr((string) $request->userAgent(), 0, 160), 'fails' => 0, 'created_at' => $now, 'updated_at' => $now ]],
+            ['endpoint_hash'], ['user_id', 'p256dh', 'auth', 'ua', 'fails', 'updated_at']);
+        return response()->json(['ok' => true]);
+    }
+
+    public function pushOff(Request $request)
+    {
+        $a = $this->access($request);
+        DB::table('gm_chat_push_subs')->where('user_id', (int) $a->user->id)->where('endpoint_hash', sha1((string) $request->input('endpoint')))->delete();
+        return response()->json(['ok' => true]);
+    }
+
+    /** საცდელი შეტყობინება ამ მომხმარებლის ყველა მოწყობილობაზე. */
+    public function pushTest(Request $request)
+    {
+        $a = $this->access($request);
+        abort_unless(\App\Services\Chat\ChatPush::allowed($a), 403);
+        $subs = DB::table('gm_chat_push_subs')->where('user_id', (int) $a->user->id)->get();
+        [$ok, $gone] = \App\Services\Chat\ChatPush::send($subs, ['title' => 'Giftoy ჩატი', 'body' => 'შეტყობინებები ჩართულია ✓', 'url' => '/chat', 'tag' => 'gm-test', 'id' => 0]);
+        return response()->json(['ok' => true, 'sent' => $ok, 'devices' => $subs->count(), 'removed' => $gone]);
+    }
+
     /** 2026-12-14: დასწრების გვერდი ატყობინებს „მოვედი/წავედი“ — მხოლოდ საკუთარ თავზე, მხოლოდ ფილიალის თანამშრომელი. */
     public function presence(Request $request)
     {

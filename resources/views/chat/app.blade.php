@@ -5,6 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="csrf-token" content="{{ $boot['csrf'] }}">
 <meta name="theme-color" content="#ffffff">
+<link rel="manifest" href="/gm-app.webmanifest">
+<link rel="apple-touch-icon" href="/gm-app-180.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Giftoy">
 <title>ჩატები</title>
 {{-- 2026-12-14: შიდა ჩატი ცალკე სერვისად. სტილი და კოდი: public/gm-chat.css, public/gm-chat.js --}}
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -22,6 +27,7 @@
       @if(!empty($boot['lib']))<a class="gc-ib" id="gcLib" href="{{ $boot['lib'] }}" title="AI ბიბლიოთეკა" aria-label="AI ბიბლიოთეკა">📚<span class="gc-libn" hidden></span></a>@endif
     </header>
     <div class="gc-search"><label class="gc-sr" for="gcQ">ძებნა</label><span aria-hidden="true">⌕</span><input id="gcQ" type="search" placeholder="ფილიალის ძებნა" autocomplete="off"></div>
+    <div class="gc-pushbar" id="gcPushBar" hidden></div>
     <div class="gc-seg" id="gcSeg" role="tablist" aria-label="ფილტრი"></div>
     <div class="gc-rows" id="gcRows"><div class="gc-empty">იტვირთება…</div></div>
   </section>
