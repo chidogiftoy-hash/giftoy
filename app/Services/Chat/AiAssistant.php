@@ -176,6 +176,80 @@ class AiAssistant
     }
 
     /** თანამშრომლის შეტყობინებაზე შემოთავაზების მომზადება (პასუხის გაგზავნის შემდეგ ეშვება) */
+    /** რამდენი უცვლელი გაგზავნის შემდეგ პასუხობს ჩატი თვითონ */
+    public const AUTO_AFTER = 3;
+    /** თვითონ გაგზავნისთვის კითხვა თითქმის სრულად უნდა ემთხვეოდეს ნასწავლს */
+    public const AUTO_MIN = 0.8;
+
+    /**
+     * ბიბლიოთეკაში ძიება მონახაზისთვის: დადასტურებული + ჩატიდან ნასწავლი (დაუდასტურებელი).
+     * წინააღმდეგობისას: მფლობელის დადასტურებული წესი იმარჯვებს (ახალი ვარიანტი ელოდება მის გადაწყვეტილებას);
+     * ორ დაუდასტურებელს შორის — უფრო ახალი (შესწორებული).
+     */
+    public static function usable(string $body, int $limit = 6): array
+    {
+        $hits = AiLibrary::search($body, $limit + 4, 'usable');
+        $byId = [];
+        foreach ($hits as $h) {
+            $byId[$h['id']] = $h;
+        }
+        $drop = [];
+        foreach ($hits as $h) {
+            $c = (int) ($h['row']->conflict_with ?? 0);
+            if (!$c || $h['row']->status !== 'pending') {
+                continue;
+            }
+            $old = $byId[$c] ?? null;
+            $oldStatus = $old ? $old['row']->status : DB::table('gm_ai_library')->where('id', $c)->value('status');
+            if ($oldStatus === 'active') {
+                $drop[$h['id']] = true;
+            } elseif ($old) {
+                $drop[$c] = true;
+            }
+        }
+        return array_slice(array_values(array_filter($hits, fn ($h) => empty($drop[$h['id']]))), 0, $limit);
+    }
+
+    /** შეუძლია თუ არა ჩატს ამ პასუხის თვითონ გაგზავნა ამ კითხვაზე */
+    public static function autoOk(array $hit, string $body): bool
+    {
+        $r = $hit['row'];
+        if ((int) ($r->same_count ?? 0) < self::AUTO_AFTER || !empty($r->auto_off) || $hit['score'] < self::AUTO_MIN) {
+            return false;
+        }
+        if (count(AiLibrary::words($body)) < 2 || !AiLearner::isQuestion($body)) {
+            return false;   // ერთსიტყვიანი ან არაკითხვა — ადამიანმა ნახოს
+        }
+        $q = trim((string) $r->question) !== '' ? (string) $r->question : (string) $r->title;
+        return AiLibrary::cover($q, $body) >= 0.6;   // ნასწავლი კითხვაც უნდა „ჯდებოდეს“ ამაში, არა მხოლოდ პირიქით
+    }
+
+    private static function autoSend(object $m, array $hit): ?int
+    {
+        $r = $hit['row'];
+        $id = DB::transaction(function () use ($m, $hit, $r) {
+            // ერთ კითხვას ერთი პასუხი (ორი ერთდროული მოთხოვნა)
+            if (DB::table('gm_chat_messages')->where('reply_to', $m->id)->where('author_kind', 'ai')->lockForUpdate()->exists()) {
+                return null;
+            }
+            $n = (int) ($r->auto_count ?? 0) + 1;
+            $id = DB::table('gm_chat_messages')->insertGetId([
+                'unit' => $m->unit, 'author_id' => null, 'author_kind' => 'ai', 'author_role' => 'admin',
+                'on_behalf_id' => self::ownerId(), 'body' => mb_substr((string) $r->answer, 0, 2000), 'status' => 'sent',
+                'reply_to' => $m->id, 'source_ref' => json_encode([$hit['id']]),
+                'ai_meta' => json_encode(['mode' => 'auto', 'auto' => true, 'n' => $n, 'score' => $hit['score'], 'same' => (int) $r->same_count], JSON_UNESCAPED_UNICODE),
+                'created_at' => now(), 'updated_at' => now(),
+            ]);
+            DB::table('gm_ai_library')->where('id', $hit['id'])->update(['auto_count' => DB::raw('auto_count + 1'), 'uses' => DB::raw('uses + 1'), 'last_used_at' => now()]);
+            return $id;
+        });
+        if ($id) {
+            AiLibrary::forget();
+            ChatPulse::bump();
+        }
+        return $id;
+    }
+
     public static function suggestFor(int $messageId): ?int
     {
         if (!self::enabled()) {
@@ -192,28 +266,46 @@ class AiAssistant
         if (DB::table('gm_chat_messages')->where('reply_to', $messageId)->where('author_kind', 'ai')->exists()) {
             return null;
         }
-        $hits = AiLibrary::search($body, 6);
+        $hits = self::usable($body);
         $key = self::key();
-        $meta = ['mode' => $key !== '' ? 'ai' : 'library'];
-        if ($key !== '') {
+        $top = $hits[0] ?? null;
+        // 1) პასუხი 3-ჯერ უცვლელად გაიგზავნა და კითხვა იგივეა → მე-4-ჯერ ჩატი თვითონ პასუხობს
+        if ($top && self::autoOk($top, $body)) {
+            return self::autoSend($m, $top);
+        }
+        $meta = ['mode' => 'library'];
+        if ($top && $top['score'] >= self::LIBRARY_ONLY_MIN) {
+            // 2) ბიბლიოთეკაში ამ კითხვაზე პასუხი დევს → სიტყვა-სიტყვით ის (AI-ს არ ვეკითხებით: ხარჯი არ არის და
+            //    „იგივე პასუხი“ მართლა იგივეა — ასე ითვლება გაგზავნები)
+            $answer = (string) $top['row']->answer;
+            $src = [$top['id']];
+            $meta += ['score' => $top['score'], 'same' => (int) ($top['row']->same_count ?? 0)];
+        } elseif ($key !== '') {
             $use = array_values(array_filter($hits, fn ($h) => $h['score'] >= self::CONTEXT_MIN));
-            if (!$use) {
-                return null;   // ბიბლიოთეკაში ამ თემაზე არაფერია — AI-ს არ ვეკითხებით (ხარჯი არ არის)
+            if ($use) {
+                // 3) მსგავსი წესები არის → AI მათგან აწყობს პასუხს
+                $r = self::ask($body, self::context($m), $use, $messageId, 'suggest');
+                if (!$r || $r['answer'] === '') {
+                    return null;
+                }
+                $answer = $r['answer'];
+                $src = $r['src'] ?: [$use[0]['id']];
+                $meta = ['mode' => 'ai', 'model' => $r['model'], 'in' => $r['in'], 'out' => $r['out'], 'cost' => $r['cost'], 'score' => $use[0]['score']];
+            } else {
+                // 4) წესი არ არის → სავარაუდო პასუხი წითელი ნიშნით (მფლობელის გადაწყვეტილება, 2026-12-14). მხოლოდ კითხვაზე.
+                if (!AiLearner::isQuestion($body)) {
+                    return null;
+                }
+                $r = self::ask($body, self::context($m), [], $messageId, 'suggest-norule');
+                if (!$r || $r['answer'] === '') {
+                    return null;
+                }
+                $answer = $r['answer'];
+                $src = [];
+                $meta = ['mode' => 'ai', 'norule' => true, 'model' => $r['model'], 'in' => $r['in'], 'out' => $r['out'], 'cost' => $r['cost']];
             }
-            $r = self::ask($body, self::context($m), $use, $messageId, 'suggest');
-            if (!$r || $r['answer'] === '') {
-                return null;
-            }
-            $answer = $r['answer'];
-            $src = $r['src'] ?: [$use[0]['id']];
-            $meta += ['model' => $r['model'], 'in' => $r['in'], 'out' => $r['out'], 'cost' => $r['cost'], 'score' => $use[0]['score']];
         } else {
-            if (!$hits || $hits[0]['score'] < self::LIBRARY_ONLY_MIN) {
-                return null;
-            }
-            $answer = (string) $hits[0]['row']->answer;
-            $src = [$hits[0]['id']];
-            $meta['score'] = $hits[0]['score'];
+            return null;   // გასაღების გარეშე ჩატი მხოლოდ ბიბლიოთეკის მზა პასუხს გთავაზობს
         }
         $sid = DB::table('gm_chat_messages')->insertGetId([
             'unit' => $m->unit, 'author_id' => null, 'author_kind' => 'ai', 'author_role' => 'admin',
@@ -267,10 +359,21 @@ class AiAssistant
             . "წესები:\n"
             . "1. უპასუხე მხოლოდ ქვემოთ მოცემული ბიბლიოთეკის ჩანაწერების მიხედვით. არ მოიგონო ფასი, მარაგი, თარიღი ან წესი.\n"
             . "2. თუ ჩანაწერები კითხვას პირდაპირ არ პასუხობს, ან საჭიროა კონკრეტულ შემთხვევაზე გადაწყვეტილება (თანხა, ნებართვა, გამონაკლისი), დაწერე მხოლოდ: NONE\n"
-            . "3. წერე ქართულად, მოკლედ (1–3 წინადადება), თავაზიანად და მარტივად, ისე როგორც ხელმძღვანელი წერს ჩატში. მისალმება და ხელმოწერა არ არის საჭირო.\n"
+            . "3. წერე ქართულად, მოკლედ (1–3 წინადადება, ზედმეტი სიტყვის გარეშე, მაგრამ ამომწურავად: რა უნდა გააკეთოს თანამშრომელმა), თავაზიანად და მარტივად, ისე როგორც ხელმძღვანელი წერს ჩატში. მისალმება და ხელმოწერა არ არის საჭირო.\n"
             . "4. გაითვალისწინე ჩატის ბოლო შეტყობინებები — სიტუაცია.\n"
             . "5. პირველ ხაზზე დაწერე გამოყენებული ჩანაწერების ნომრები ასე: SRC: 3,7 — შემდეგ ხაზიდან პასუხი.\n\n"
             . "ბიბლიოთეკა:\n" . implode("\n\n", $lib);
+        if (!$hits) {
+            // წესი ბიბლიოთეკაში არ არის: სავარაუდო პასუხი, რომელსაც ადმინი აუცილებლად ამოწმებს (ეკრანზე წითელი ნიშნით)
+            $system = "შენ ხარ GIFTOY-ს (სათამაშოების მაღაზიების ქსელი) შიდა ჩატის ასისტენტი. ფილიალის თანამშრომელი წერს კითხვას. "
+                . "ამ თემაზე კომპანიის წესი ჯერ ჩაწერილი არ არის, ამიტომ ამზადებ მხოლოდ სავარაუდო პასუხის მონახაზს ხელმძღვანელისთვის — ის შეამოწმებს და გაგზავნის.\n\n"
+                . "წესები:\n"
+                . "1. არ მოიგონო ფასი, ნაშთი, თარიღი, თანხა, ხელფასი, შვებულების დღეები ან კომპანიის წესი. რაც არ იცი, იმის ადგილას დაწერე კვადრატულ ფრჩხილებში, რა არის ჩასაწერი, მაგ. [თანხა], [თარიღი].\n"
+                . "2. დაწერე ის, რასაც გონიერი ხელმძღვანელი უპასუხებდა: მოკლედ (1–3 წინადადება), ქართულად, თავაზიანად, მისალმებისა და ხელმოწერის გარეშე.\n"
+                . "3. თუ კითხვა ბუნდოვანია, მონახაზი იყოს ერთი დამაზუსტებელი კითხვა.\n"
+                . "4. გაითვალისწინე ჩატის ბოლო შეტყობინებები — სიტუაცია.\n"
+                . "5. პირველ ხაზზე დაწერე ზუსტად SRC: (მეტი არაფერი), შემდეგ ხაზიდან — პასუხი.";
+        }
         $user = self::mask(($context ? "ჩატის ბოლო შეტყობინებები:\n" . implode("\n", $context) . "\n\n" : '') . "თანამშრომლის კითხვა:\n" . $question);
         $t0 = microtime(true);
         $in = $out = 0;

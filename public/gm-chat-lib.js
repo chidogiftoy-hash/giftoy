@@ -17,7 +17,7 @@
   function money(x) { return '$' + (x < 0.01 && x > 0 ? x.toFixed(4) : x.toFixed(2)); }
   function load() {
     return req('GET', API + '/lib').then(function (j) {
-      S.items = j.items || []; S.ai = j.ai; S.polishing = j.polishing || 0; paintAi(); paintSeg(); paintList();
+      S.items = j.items || []; S.autoAfter = j.autoAfter || 3; S.ai = j.ai; S.polishing = j.polishing || 0; paintAi(); paintSeg(); paintList();
       // AI ასწორებს ფონურად — რამდენიმე წამში ვაახლებთ
       // გასწორების მოლოდინში გვერდი თვითონ ახლდება — მაქს. 10-ჯერ (2 წუთი), უსასრულოდ არა
       if (S.polishing && !S._pt && (S._ptN = (S._ptN || 0) + 1) <= 10) { S._pt = setTimeout(function () { S._pt = null; load(); }, 12000); }
@@ -89,7 +89,7 @@
             (x.raw ? '<button type="button" data-r="raw" data-id="' + x.id + '">ორიგინალი დარჩეს</button>' : '') +
             '<button type="button" data-a="edit" data-id="' + x.id + '">✎ შევასწორებ</button><button type="button" class="del" data-r="reject" data-id="' + x.id + '">✕ არა</button></div>';
         }
-        return '<article class="gl-it pending">' + head + (from ? '<div class="gl-from">' + from + (x.seen > 1 ? ' · ' + x.seen + '-ჯერ შეხვდა' : '') + '</div>' : '') + body + acts + '</article>';
+        return '<article class="gl-it pending">' + head + cntHtml(x) + (from ? '<div class="gl-from">' + from + (x.seen > 1 ? ' · ' + x.seen + '-ჯერ შეხვდა' : '') + '</div>' : '') + body + acts + '</article>';
       }
       var acts2 = '';
       if (B.teach) {
@@ -98,8 +98,19 @@
       }
       return '<article class="gl-it ' + x.status + '">' + head +
         (x.question ? '<div class="gl-q">' + esc(x.question) + '</div>' : '') + '<div class="gl-a">' + esc(x.answer) + '</div>' +
-        '<div class="gl-meta"><span>გამოყენდა ' + x.uses + '-ჯერ</span>' + (x.seen > 1 ? '<span>ჩატში დადასტურდა ' + x.seen + '-ჯერ</span>' : '') + (x.by ? '<span>' + esc(x.by) + '</span>' : '') + (x.tags ? '<span>🏷 ' + esc(x.tags) + '</span>' : '') + '</div>' + acts2 + '</article>';
+        cntHtml(x) + '<div class="gl-meta"><span>გამოყენდა ' + x.uses + '-ჯერ</span>' + (x.seen > 1 ? '<span>ჩატში დადასტურდა ' + x.seen + '-ჯერ</span>' : '') + (x.by ? '<span>' + esc(x.by) + '</span>' : '') + (x.tags ? '<span>🏷 ' + esc(x.tags) + '</span>' : '') + '</div>' + acts2 + '</article>';
     }).join('') : '<div class="gc-empty">' + esc(empty) + '</div>';
+  }
+  // ---- გაგზავნების მთვლელი (2026-12-14): უცვლელად 3-ჯერ გაგზავნილ პასუხს ჩატი მე-4-ჯერ თვითონ აგზავნის
+  function cntHtml(x) {
+    if (!x.same && !x.autoN) return '';
+    var need = (S.autoAfter || 3), t = 'გაგზავნილია უცვლელად: <b>' + x.same + '</b>' + (x.autoN ? ' · ჩატმა თვითონ გააგზავნა: <b>' + x.autoN + '</b>' : '');
+    var st = x.auto ? '<span class="gl-auto on">თვითონ აგზავნის</span>'
+      : x.autoOff && x.same >= need ? '<span class="gl-auto off">თვითონ გაგზავნა გამორთულია</span>'
+      : x.same < need ? '<span class="gl-auto">კიდევ ' + (need - x.same) + ' და თვითონ გააგზავნის</span>' : '';
+    var btn = B.teach && x.same >= need && (x.status === 'active' || x.status === 'pending')
+      ? '<button type="button" data-a="auto" data-on="' + (x.autoOff ? 1 : 0) + '" data-id="' + x.id + '">' + (x.autoOff ? 'თვითონ გაგზავნოს' : 'აღარ გაგზავნოს თვითონ') + '</button>' : '';
+    return '<div class="gl-cnt">' + st + '<span>' + t + '</span>' + btn + '</div>';
   }
   // ---- editor
   var sheet = $('glSheet'), form = $('glForm'), lastFocus = null;
@@ -144,6 +155,10 @@
     var a = b.getAttribute('data-a');
     if (a === 'edit') openEdit(x);
     else if (a === 'approve') { openEdit(Object.assign({}, x, { status: 'active' })); Array.prototype.forEach.call(form.status, function (r) { r.checked = r.value === 'active'; }); }
+    else if (a === 'auto') {
+      var on = b.getAttribute('data-on') === '1'; b.disabled = true;
+      req('POST', API + '/lib/' + x.id + '/auto', { on: on }).then(function () { toast(on ? 'ჩაირთო: ამ პასუხს ჩატი თვითონ გააგზავნის.' : 'გამოირთო: ამ პასუხს ჩატი მხოლოდ შემოგთავაზებს.'); return load(); }).catch(function (er) { b.disabled = false; toast(er.message); });
+    }
     else if (a === 'off') setStatus(x, 'off').then(function () { toast('გამოირთო.'); });
     else if (a === 'on') setStatus(x, 'active').then(function () { toast('ჩაირთო.'); });
     else if (a === 'del') { if (confirm('წავშალო ეს ვარიანტი?')) req('POST', API + '/lib/' + x.id + '/delete').then(load).catch(function (er) { toast(er.message); }); }

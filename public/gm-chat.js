@@ -225,10 +225,12 @@
     var src = (ai.src || []).map(function (x) { return esc(x.t); }).join(' · ');
     return '<div class="gc-m me sg" data-id="' + m.id + '"><div class="gc-sg" data-sid="' + m.id + '">' +
       '<div class="gc-sg-h">🤖 შემოთავაზება <span>· ხედავს მხოლოდ ადმინისტრაცია</span></div>' +
+      (ai.norule ? '<div class="gc-sg-warn">წესი ბიბლიოთეკაში არ არის — სავარაუდო პასუხია, შეამოწმე გაგზავნამდე</div>' : '') +
       (ai.q ? '<div class="gc-sg-q">კითხვა: „' + esc(ai.q) + '“</div>' : '') +
       (ed ? '<textarea class="gc-sg-t" maxlength="2000" aria-label="პასუხის შესწორება">' + esc(S.editText != null ? S.editText : m.b) + '</textarea>'
           : '<div class="gc-sg-b">' + esc(m.b) + '</div>') +
       (src ? '<div class="gc-sg-src">📚 ' + src + '</div>' : '') +
+      (!ai.norule && ai.same != null ? '<div class="gc-sg-cnt">უცვლელად გაგზავნილია ' + ai.same + '-ჯერ' + (ai.same < 3 ? ' · კიდევ ' + (3 - ai.same) + ' და ჩატი თვითონ უპასუხებს' : '') + '</div>' : '') +
       '<div class="gc-sg-a">' + (ed
         ? '<button type="button" class="pri" data-sa="send">✓ გაგზავნა</button><button type="button" data-sa="cancel">გაუქმება</button>'
         : '<button type="button" class="pri" data-sa="send">✓ გაგზავნა</button><button type="button" data-sa="edit">✎ შესწორება</button><button type="button" class="no" data-sa="dismiss">✕ არ გამოდგება</button>') +
@@ -247,7 +249,7 @@
       if (!mine && (!prev || prev.a !== m.a || prev.k !== m.k || day(prev.t) !== d)) html += '<div class="gc-who" style="color:' + color(m.a, m.r) + '">' + (m.r === 'admin' || m.r === 'manager' ? '👑 ' : '') + esc(m.n || '') + '</div>';
       return html + '<div class="gc-m ' + (mine ? 'me' : 'them') + ' del" data-id="' + m.id + '"><div class="gc-del">🚫 ' + (m.del === 'admin' ? 'წაშალა ადმინისტრაციამ' : 'შეტყობინება წაიშალა') + '</div><div class="gc-meta">' + esc(m.t ? hm(m.t) : '') + '</div></div>';
     }
-    if (ai && B.staff) html += '<div class="gc-who" style="color:#1f6b2a;align-self:flex-end;margin-right:6px">🤖 ' + esc(m.n || '') + (m.ai && m.ai.by ? ' · გააგზავნა ' + esc(m.ai.by) : '') + (m.ai && m.ai.edited ? ' · შესწორებით' : '') + '</div>';
+    if (ai && B.staff) html += '<div class="gc-who" style="color:#1f6b2a;align-self:flex-end;margin-right:6px">🤖 ' + esc(m.n || '') + (m.ai && m.ai.auto ? ' · ჩატმა თვითონ გააგზავნა' : '') + (m.ai && m.ai.by ? ' · გააგზავნა ' + esc(m.ai.by) : '') + (m.ai && m.ai.edited ? ' · შესწორებით' : '') + '</div>';
     var showWho = !mine && (!prev || prev.a !== m.a || prev.k !== m.k || day(prev.t) !== d || (Date.parse(m.t) - Date.parse(prev.t)) > 10 * 60000);
     if (showWho) html += '<div class="gc-who" style="color:' + color(m.a, m.r) + '">' + (m.r === 'admin' || m.r === 'manager' ? '👑 ' : '') + esc(m.n || '') + '</div>';
     var pics = '';

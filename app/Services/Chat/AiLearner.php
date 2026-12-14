@@ -119,8 +119,9 @@ class AiLearner
         if ($act && $act[0]['score'] >= 0.5) {
             $e = $act[0]['row'];
             if (AiLibrary::sameAnswer((string) $e->answer, $answer) || AiLibrary::sameAnswer((string) $e->answer, $raw)) {
-                DB::table('gm_ai_library')->where('id', $e->id)->update(['seen' => DB::raw('seen + 1'), 'last_used_at' => now()]);
-                return 'confirm:' . $e->id;
+                DB::table('gm_ai_library')->where('id', $e->id)->update(['seen' => DB::raw('seen + 1'), 'same_count' => DB::raw('same_count + 1'), 'last_used_at' => now()]);
+                AiLibrary::forget();
+                return 'confirm:' . $e->id;   // ხელით დაწერილი იგივე პასუხიც გაგზავნად ითვლება
             }
             // იგივე წინააღმდეგობა უკვე ელოდება პასუხს — მეორედ არ ვეკითხებით
             foreach (DB::table('gm_ai_library')->where('status', 'pending')->where('conflict_with', $e->id)->get(['id', 'answer', 'raw_answer']) as $p) {
@@ -130,18 +131,19 @@ class AiLearner
                 }
             }
             DB::table('gm_ai_library')->insert($base + ['kind' => $e->kind, 'title' => $e->title, 'question' => $question, 'answer' => $answer,
-                'status' => 'pending', 'conflict_with' => $e->id, 'created_at' => now()]);
+                'status' => 'pending', 'conflict_with' => $e->id, 'same_count' => 1, 'created_at' => now()]);
             AiLibrary::forget();
             return 'conflict:' . $e->id;
         }
         // იგივე უკვე ელოდება დადასტურებას
         $pen = AiLibrary::search($question, 1, 'pending');
         if ($pen && $pen[0]['score'] >= 0.7 && AiLibrary::sameAnswer((string) $pen[0]['row']->answer, $answer)) {
-            DB::table('gm_ai_library')->where('id', $pen[0]['id'])->update(['seen' => DB::raw('seen + 1')]);
+            DB::table('gm_ai_library')->where('id', $pen[0]['id'])->update(['seen' => DB::raw('seen + 1'), 'same_count' => DB::raw('same_count + 1')]);
+            AiLibrary::forget();
             return 'same:' . $pen[0]['id'];
         }
         $id = DB::table('gm_ai_library')->insertGetId($base + ['kind' => $kind, 'title' => $title, 'question' => $question, 'answer' => $answer,
-            'status' => 'pending', 'created_at' => now()]);
+            'status' => 'pending', 'same_count' => 1, 'created_at' => now()]);   // ხელით დაწერილი პასუხი = 1-ელი გაგზავნა
         AiLibrary::forget();
         return 'new:' . $id;
     }

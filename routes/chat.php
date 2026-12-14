@@ -40,6 +40,7 @@ Route::middleware(['auth'])->group(function () {
             Route::post('/lib/test', [ChatAiController::class, 'test'])->name('lib.test');
             Route::post('/lib/{id}/resolve', [ChatAiController::class, 'resolve'])->whereNumber('id')->name('lib.resolve');
             Route::post('/lib/learn', [ChatAiController::class, 'learn'])->name('lib.learn');
+            Route::post('/lib/{id}/auto', [ChatAiController::class, 'auto'])->whereNumber('id')->name('lib.auto');
             Route::get('/lib/from/{id}', [ChatAiController::class, 'from'])->whereNumber('id')->name('lib.from');
             Route::post('/ai/settings', [ChatAiController::class, 'settings'])->name('ai.settings');
             Route::post('/ai/key', [ChatAiController::class, 'key'])->middleware('throttle:10,1')->name('ai.key');

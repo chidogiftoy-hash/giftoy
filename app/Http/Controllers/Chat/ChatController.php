@@ -428,6 +428,15 @@ class ChatController extends Controller
             // წაშლილ კითხვაზე მომზადებული AI-ის შემოთავაზება აღარ არის საჭირო
             DB::table('gm_chat_messages')->whereIn('reply_to', $ids)->where('author_kind', 'ai')->where('status', 'suggested')
                 ->update(['status' => 'dismissed', 'handled_by' => $me, 'updated_at' => $now]);
+            // 2026-12-14: ჩატის თვითონ გაგზავნილი პასუხი წაიშალა = პასუხი არასწორი იყო → მთვლელი ნულდება,
+            // ისევ 3 უცვლელი გაგზავნაა საჭირო, სანამ თვითონ გააგზავნის
+            if ($m->author_kind === 'ai' && !empty(((array) json_decode((string) $m->ai_meta, true))['auto'])) {
+                $src = array_map('intval', (array) json_decode((string) $m->source_ref, true));
+                if ($src) {
+                    DB::table('gm_ai_library')->whereIn('id', $src)->update(['same_count' => 0]);
+                    \App\Services\Chat\AiLibrary::forget();
+                }
+            }
         });
         ChatPulse::bump();
         $row = DB::table('gm_chat_messages')->where('id', $id)->first();
@@ -687,6 +696,9 @@ class ChatController extends Controller
                     'src' => array_values(array_filter(array_map(fn ($i) => isset($libT[$i]) ? ['id' => (int) $i, 't' => $libT[$i]] : null, (array) json_decode((string) $m->source_ref, true)))),
                     'mode' => $meta['mode'] ?? null,
                     'edited' => !empty($meta['edited']),
+                    'auto' => !empty($meta['auto']),          // ჩატმა თვითონ გააგზავნა (პასუხი 3-ჯერ უცვლელად იყო გაგზავნილი)
+                    'norule' => !empty($meta['norule']),      // წესი ბიბლიოთეკაში არ არის — სავარაუდო მონახაზი
+                    'same' => isset($meta['same']) ? (int) $meta['same'] : null,
                     'q' => $m->status === 'suggested' ? mb_substr((string) ($qs[$m->reply_to] ?? ''), 0, 160) : null,
                     'by' => $m->handled_by ? $a->authorName((int) $m->handled_by, 'admin') : null,
                 ];

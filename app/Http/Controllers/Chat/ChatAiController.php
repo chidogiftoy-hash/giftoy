@@ -33,6 +33,18 @@ class ChatAiController extends Controller
     }
 
     /** შემოთავაზება: send (შეიძლება შესწორებული ტექსტით) | dismiss */
+    /** 2026-12-14: ერთი პასუხის „თვითონ გაგზავნის“ ჩართვა/გამორთვა (მხოლოდ მფლობელი) */
+    public function auto(Request $request, int $id)
+    {
+        $this->staff($request);
+        abort_unless(AiAssistant::canTeach($request->user()), 403, 'ამას მხოლოდ მფლობელი ცვლის.');
+        $request->validate(['on' => ['required', 'boolean']]);
+        $n = DB::table('gm_ai_library')->where('id', $id)->update(['auto_off' => !$request->boolean('on'), 'updated_by' => (int) $request->user()->id]);
+        abort_unless($n || DB::table('gm_ai_library')->where('id', $id)->exists(), 404, 'ჩანაწერი ვერ მოიძებნა.');
+        AiLibrary::forget();
+        return response()->json(['ok' => true]);
+    }
+
     public function suggestion(Request $request, int $id)
     {
         $a = $this->staff($request);
@@ -67,6 +79,22 @@ class ChatAiController extends Controller
             if ($src) {
                 DB::table('gm_ai_library')->whereIn('id', $src)->update(['uses' => DB::raw('uses + 1'), 'last_used_at' => now()]);
             }
+            // 2026-12-14: გაგზავნების დათვლა. უცვლელად გაგზავნა = +1 (3-ის შემდეგ ჩატი თვითონ პასუხობს);
+            // შესწორება = ძველი პასუხის მთვლელი ნულდება, ახალი ვარიანტი 1-დან იწყებს.
+            if (count($src) === 1) {
+                DB::table('gm_ai_library')->where('id', $src[0])->update($edited ? ['same_count' => 0] : ['same_count' => DB::raw('same_count + 1')]);
+            }
+            // წესის გარეშე დაწერილი მონახაზი უცვლელად გაიგზავნა → ეს პასუხი ახლა ნასწავლია (1-ელი გაგზავნა)
+            if (!$src && !$edited && $s->reply_to) {
+                $q0 = (string) DB::table('gm_chat_messages')->where('id', $s->reply_to)->value('body');
+                if (trim($q0) !== '') {
+                    DB::table('gm_ai_library')->insert([
+                        'kind' => 'other', 'title' => mb_substr(preg_replace('/\s+/u', ' ', $q0), 0, 120), 'question' => $q0, 'answer' => $body,
+                        'status' => 'pending', 'origin' => 'draft', 'unit' => $s->unit, 'source_question_id' => $s->reply_to, 'source_message_id' => $newId,
+                        'created_by' => $me, 'same_count' => 1, 'created_at' => now(), 'updated_at' => now(),
+                    ]);
+                }
+            }
             // შესწორება = სწავლა: ახალი ვარიანტი მფლობელს დასადასტურებლად
             if ($edited && $s->reply_to) {
                 $q = (string) DB::table('gm_chat_messages')->where('id', $s->reply_to)->value('body');
@@ -76,13 +104,14 @@ class ChatAiController extends Controller
                     DB::table('gm_ai_library')->insert([
                         'kind' => $old->kind ?? 'other', 'title' => $old->title ?? mb_substr(preg_replace('/\s+/u', ' ', $q), 0, 120), 'question' => $q, 'answer' => $body,
                         'status' => 'pending', 'origin' => 'edit', 'unit' => $s->unit, 'source_question_id' => $s->reply_to, 'source_message_id' => $newId,
-                        'conflict_with' => $old ? $old->id : null, 'created_by' => $me, 'created_at' => now(), 'updated_at' => now(),
+                        'conflict_with' => $old ? $old->id : null, 'created_by' => $me, 'same_count' => 1, 'created_at' => now(), 'updated_at' => now(),
                     ]);
                 }
             }
             DB::table('gm_chat_reads')->upsert([['user_id' => $me, 'unit' => $s->unit, 'last_id' => $newId, 'updated_at' => now()]], ['user_id', 'unit'], ['last_id', 'updated_at']);
             return $newId;
         });
+        AiLibrary::forget();
         \App\Services\Chat\ChatPulse::bump();
         $row = DB::table('gm_chat_messages')->where('id', $newId)->first();
         return response()->json(['ok' => true, 'message' => app(ChatController::class)->present($a, $s->unit, collect([$row]))[0]]);
@@ -138,6 +167,9 @@ class ChatAiController extends Controller
             'items' => $rows->map(fn ($r) => [
                 'id' => (int) $r->id, 'kind' => $r->kind, 'title' => $r->title, 'question' => (string) $r->question, 'answer' => $r->answer,
                 'tags' => (string) $r->tags, 'status' => $r->status, 'uses' => (int) $r->uses,
+                // გაგზავნების დათვლა: უცვლელად გაგზავნილი / თვითონ გაგზავნილი / თვითონ გაგზავნა ჩართულია?
+                'same' => (int) ($r->same_count ?? 0), 'autoN' => (int) ($r->auto_count ?? 0), 'autoOff' => !empty($r->auto_off),
+                'auto' => (int) ($r->same_count ?? 0) >= AiAssistant::AUTO_AFTER && empty($r->auto_off) && in_array($r->status, ['active', 'pending'], true),
                 'last' => $r->last_used_at ? date('c', strtotime($r->last_used_at)) : null,
                 'by' => $names[$r->updated_by ?: $r->created_by] ?? null, 'at' => date('c', strtotime($r->updated_at)),
                 'src' => $r->source_message_id ? (int) $r->source_message_id : null,
@@ -149,6 +181,7 @@ class ChatAiController extends Controller
                 'conflict' => $r->conflict_with && isset($byId[$r->conflict_with]) ? ['id' => (int) $r->conflict_with, 'title' => $byId[$r->conflict_with]->title, 'answer' => $byId[$r->conflict_with]->answer] : null,
             ])->values(),
             'pending' => $rows->where('status', 'pending')->count(),
+            'autoAfter' => AiAssistant::AUTO_AFTER,
             'polishing' => $toPolish,
             'ai' => [
                 'enabled' => AiAssistant::enabled(), 'key' => $key, 'model' => AiAssistant::model(), 'models' => array_keys(AiAssistant::RATES),
@@ -180,6 +213,11 @@ class ChatAiController extends Controller
         $row = ['kind' => $d['kind'], 'title' => trim($d['title']), 'question' => trim((string) ($d['question'] ?? '')) ?: null, 'answer' => trim($d['answer']),
             'tags' => trim((string) ($d['tags'] ?? '')) ?: null, 'status' => $d['status'], 'updated_by' => $me, 'updated_at' => now()];
         if (!empty($d['id'])) {
+            // 2026-12-14: პასუხის ტექსტი შეიცვალა → ეს უკვე სხვა პასუხია, გაგზავნების მთვლელი თავიდან იწყება
+            $was = DB::table('gm_ai_library')->where('id', $d['id'])->value('answer');
+            if ($was !== null && AiLibrary::norm((string) $was) !== AiLibrary::norm($row['answer'])) {
+                $row['same_count'] = 0;
+            }
             abort_unless(DB::table('gm_ai_library')->where('id', $d['id'])->update($row) || DB::table('gm_ai_library')->where('id', $d['id'])->exists(), 404);
             $id = (int) $d['id'];
         } else {
