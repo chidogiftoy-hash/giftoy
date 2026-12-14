@@ -2895,7 +2895,7 @@ function hook(){try{if(typeof empModal!=='function'||typeof saveEmp!=='function'
    S._gmGeo={geoLat:p?p.lat:null,geoLng:p?p.lng:null,geoRadius:p?r:null,autoAtt:!!(document.getElementById('xg3')||{}).checked}}}catch(x){}return oS.apply(this,arguments)};
  var oD=dbSet;dbSet=async function(c,id,data){if(c==='employees'&&S._gmGeo){data=Object.assign({},data,S._gmGeo);S._gmGeo=null}return oD.apply(this,arguments.length>2?[c,id,data].concat([].slice.call(arguments,3)):arguments)};
  /* 2026-12-14: მოსვლა/წასვლა → ჩატი („✅ მოვედი“ და „აქტიურია“ სახელის გვერდით). მხოლოდ საკუთარი, დღევანდელი, არა ხელით ჩაწერილი. */
- var oP=dbSet,gmPrLast='';dbSet=async function(c,id,data){var r=await oP.apply(this,arguments);try{if(c==='attendance'&&data&&S.emp&&data.employeeId===S.emp.id&&!data.manual&&data.date===todayISO()&&data.in){var st=data.out?'out':'in';if(st!==gmPrLast){gmPrLast=st;var mm=document.cookie.match(/(?:^|;\s*)XSRF-TOKEN=([^;]+)/);fetch('/chat/api/presence',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','Accept':'application/json','X-Requested-With':'XMLHttpRequest','X-XSRF-TOKEN':mm?decodeURIComponent(mm[1]):''},body:JSON.stringify({state:st})}).catch(function(){gmPrLast=''})}}}catch(x){}return r};
+ var oP=dbSet,gmPrLast='';dbSet=async function(c,id,data){var r=await oP.apply(this,arguments);try{if(c==='attendance'&&data&&S.emp&&data.employeeId===S.emp.id&&!data.manual&&data.date===todayISO()&&data.in&&!data.selfTimed){var st=data.out?'out':'in';if(st!==gmPrLast){gmPrLast=st;var mm=document.cookie.match(/(?:^|;\s*)XSRF-TOKEN=([^;]+)/);fetch('/chat/api/presence',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','Accept':'application/json','X-Requested-With':'XMLHttpRequest','X-XSRF-TOKEN':mm?decodeURIComponent(mm[1]):''},body:JSON.stringify({state:st})}).catch(function(){gmPrLast=''})}}}catch(x){}return r};
  return true}catch(x){return false}}
 if(!hook()){var n=0,iv=setInterval(function(){if(hook()||++n>80)clearInterval(iv)},250)}
 })();
@@ -3508,3 +3508,77 @@ try{
     var sc=document.createElement('script');sc.id='gm-chat-pill-js';sc.src='/gm-chat-pill.js?v=20261214a';sc.defer=true;
     (document.head||document.documentElement).appendChild(sc)}
 }catch(e){}})();
+
+/* ===== 2026-12-14: ზეგანაკვეთური — გასაგები ბარათი მენეჯერთან, „დროის შეცვლა“, და „დამატებითი სამუშაო“ დროის მითითებით ===== */
+(function(){
+var tries=0,iv=setInterval(function(){tries++;if(tries>200){clearInterval(iv);return}
+ if(typeof rqCard!=='function'||typeof extraStart!=='function'||typeof otCreate!=='function'||typeof saveEditApp!=='function')return;clearInterval(iv);
+ var WHY=['მარაგის მიღება','ინვენტარიზაცია','კოლეგის ჩანაცვლება','რიგი იყო','სხვა'];
+ function fH(h){var m=Math.round((+h||0)*60);if(m<60)return m+' წთ';var r=m%60;return Math.floor(m/60)+' სთ'+(r?' '+r+' წთ':'')}
+ function fM(m){m=Math.max(0,Math.round(m));if(m<60)return m+' წთ';var r=m%60;return Math.floor(m/60)+' სთ'+(r?' '+r+' წთ':'')}
+ window.gmOtFmt=fH;
+ function otAtt(a){return col.attendance.find(function(x){return x.otAppId===a.id||x.otExtraId===a.id})||(a.attId?byId('attendance',a.attId):null)}
+ function otWhy(a){return (a.reason||'').replace(/^დამატებითი სამუშაო — /,'').replace(/ · დაწყება.*$/,'').replace(/ · \d\d:\d\d–.*$/,'').trim()}
+ function otRows(a){var rows=[],at=otAtt(a),sc=null;try{sc=todayShift(a.employeeId,a.from)}catch(_){}
+  if(at&&at.in){var br=0;try{br=brMin(at)||0}catch(_){}
+   if(isExtra(at)){rows.push(['ცვლა',sc&&sc.start?sc.start+' – '+sc.end:'ამ დღეს ცვლა არ ჰქონდა']);
+    if(at.out){var w=(new Date(at.out)-new Date(at.in))/60000;rows.push(['იმუშავა',hhmm(at.in)+' – '+hhmm(at.out)+' ('+fM(w)+')']);if(br)rows.push(['შესვენება',fM(br)])}
+    else rows.push(['დაიწყო',hhmm(at.in)+' · ჯერ მუშაობს']);
+    if(at.selfTimed)rows.push(['დრო','თანამშრომელმა ხელით მიუთითა'])}
+   else{if(sc&&sc.start)rows.push(['ცვლა',sc.start+' – '+sc.end]);rows.push(['მოვიდა',hhmm(at.in)]);
+    if(at.out){rows.push(['წავიდა',hhmm(at.out)]);if(sc&&sc.end){var ex=(new Date(at.out)-new Date(a.from+'T'+sc.end+':00+04:00'))/60000;if(ex>0&&ex<960)rows.push(['ცვლის შემდეგ',fM(ex)])}}
+    else rows.push(['წავიდა','ჯერ მუშაობს'])}}
+  rows.push(['ჩაითვლება',fH(a.hours),1]);return rows}
+ var oCard=rqCard;
+ rqCard=function(a){try{if(!a||a.type!=='overtime')return oCard(a);var e=empOf(a.employeeId)||{},st=STATUS[a.status]||[a.status,'n'],why=otWhy(a);
+   var acts='';if(a.status==='pending'&&canApprove(a))acts='<div class="gm-ot-a" onclick="event.stopPropagation()"><button class="btn gm-ot-ok" onclick="gmOtOk(\''+a.id+'\')">✓ დადასტურება · '+fH(a.hours)+'</button><div class="gm-ot-2"><button class="btn gm-ot-ed" onclick="gmOtEdit(\''+a.id+'\')">✎ დროის შეცვლა</button><button class="btn gm-ot-no" onclick="rejectLegal(\''+a.id+'\')">✕ უარყოფა</button></div></div>';
+   return '<article class="rq-c gm-ot" onclick="appModal(\''+a.id+'\')"><div class="gm-ot-h"><b>'+esc(empName(e))+'</b><span class="rq-st '+st[1]+'">'+st[0]+'</span></div>'
+    +'<div class="gm-ot-s">'+esc(unitName(e.unitId)||'')+' · '+rqDate(a.from,a.to)+'</div>'
+    +'<div class="gm-ot-big"><span>ზეგანაკვეთური</span><b>'+fH(a.hours)+'</b></div>'
+    +'<div class="gm-ot-tl">'+otRows(a).map(function(r){return '<div'+(r[2]?' class="g"':'')+'><i>'+r[0]+'</i><span>'+esc(r[1])+'</span></div>'}).join('')+'</div>'
+    +(why?'<div class="gm-ot-why"><i>მიზეზი:</i> '+esc(why)+'</div>':'')+acts+'</article>'}catch(x){return oCard(a)}};
+ window.gmOtOk=function(id){var a=byId('applications',id);if(!a||a.status!=='pending')return;if(S._gmOtBusy)return;S._gmOtBusy=1;Promise.resolve(decide(id,'approved')).catch(function(){}).then(function(){S._gmOtBusy=0})};
+ window.gmOtEdit=function(id){var a=byId('applications',id);if(!a)return;var e=empOf(a.employeeId)||{};S._otM=Math.max(15,Math.round((+a.hours||0.25)*60));S._otM0=S._otM;
+  var info=otRows(a).filter(function(r){return !r[2]&&r[0]!=='ცვლა'&&r[0]!=='დრო'}).map(function(r){return r[0]+' '+r[1]}).join(' · ');
+  openModal('<div class="gm-ot-m"><h2>'+esc(empName(e))+' — ზეგანაკვეთური</h2><p class="gm-ot-ms">'+rqDate(a.from,a.to)+(info?' · '+esc(info):'')+'</p>'
+   +'<input type="hidden" id="ef" value="'+esc(a.from)+'"><input type="hidden" id="eh" value="'+(S._otM/60)+'">'
+   +'<label class="gm-ot-l">რამდენი ჩაითვალოს</label><div class="gm-ot-st"><button type="button" onclick="gmOtStep(-15)">−15</button><b id="gmOtV">'+fM(S._otM)+'</b><button type="button" onclick="gmOtStep(15)">+15</button></div>'
+   +'<div class="gm-ot-ch">'+[15,30,45,60,90,120].map(function(m){return '<button type="button" data-m="'+m+'" class="'+(m===S._otM?'on':'')+'" onclick="gmOtSet('+m+')">'+fM(m)+'</button>'}).join('')+'</div>'
+   +'<label class="gm-ot-l" for="er">მიზეზი</label><input id="er" class="gm-ot-in" type="text" value="'+esc(a.reason||'')+'">'
+   +'<p class="gm-ot-nt" id="gmOtN"></p><button class="btn gm-ot-ok" id="gmOtB" onclick="saveEditApp(\''+id+'\',1)">✓ დადასტურება · '+fM(S._otM)+'</button></div>')};
+ window.gmOtSet=function(m){m=Math.max(15,Math.min(720,m));S._otM=m;var h=document.getElementById('eh');if(h)h.value=m/60;var v=document.getElementById('gmOtV');if(v)v.textContent=fM(m);var b=document.getElementById('gmOtB');if(b)b.textContent='✓ დადასტურება · '+fM(m);
+  document.querySelectorAll('.gm-ot-ch button').forEach(function(x){x.classList.toggle('on',+x.dataset.m===m)});var n=document.getElementById('gmOtN');if(n)n.textContent=m!==S._otM0?'თანამშრომელი დაინახავს, რომ '+fM(S._otM0)+'-ის ნაცვლად '+fM(m)+' დაუდასტურე.':''};
+ window.gmOtStep=function(d){gmOtSet((S._otM||15)+d)};
+ /* --- თანამშრომელი: დამატებითი სამუშაო --- */
+ function xtHtml(){var past=S._xtMode==='past',now=hhmm(Date.now());
+  return '<div class="gm-xt"><h2>დამატებითი სამუშაო</h2><p class="gm-xt-now">დღეს · ახლა <b class="num">'+now+'</b></p>'
+   +'<div class="gm-xt-seg"><button type="button" class="'+(past?'':'on')+'" onclick="gmXtMode(\'now\')">▶ ახლა ვიწყებ</button><button type="button" class="'+(past?'on':'')+'" onclick="gmXtMode(\'past\')">🕒 უკვე ვიმუშავე</button></div>'
+   +(past?'<label class="gm-ot-l">რომლიდან რომლამდე? <b>*</b></label><div class="gm-xt-tm"><label><small>დაწყება</small><input type="time" id="gmXtF" value="'+esc(S._xtFrom||'')+'" oninput="S._xtFrom=this.value;gmXtSum()"></label><span>→</span><label><small>დასრულება</small><input type="time" id="gmXtT" value="'+esc(S._xtTo||'')+'" oninput="S._xtTo=this.value;gmXtSum()"></label></div><div class="gm-xt-sum" id="gmXtS"></div>'
+        :'<div class="gm-xt-big"><small>დაწყება</small><b class="num">'+now+'</b><small>დასრულებას დააფიქსირებ ღილაკით „დასრულება“</small></div>')
+   +'<label class="gm-ot-l">რატომ? <b>*</b></label><div class="gm-xt-ch">'+WHY.map(function(w,i){return '<button type="button" class="'+(S._xtWhy===w?'on':'')+'" onclick="gmXtWhy('+i+')">'+w+'</button>'}).join('')+'</div>'
+   +'<label class="gm-ot-l" for="gmXtC">კომენტარი</label><textarea id="gmXtC" class="gm-xt-ta" rows="2" placeholder="'+(S._xtWhy==='სხვა'?'დაწერე მიზეზი…':'სურვილისამებრ…')+'" oninput="S._xtDraft=this.value">'+esc(S._xtDraft||'')+'</textarea>'
+   +'<p class="gm-ot-nt">'+(past?'გაეგზავნება მენეჯერს. ჩაითვლება მხოლოდ მისი დადასტურების შემდეგ.':'ჩაითვლება მხოლოდ მენეჯერის დადასტურების შემდეგ. თუ დასრულება დაგავიწყდა, მენეჯერი დროს ჩაასწორებს.')+'</p>'
+   +'<div class="gm-xt-b"><button class="btn" onclick="gmXtClose()">✕ არა</button><button class="btn gm-ot-ok" id="gmXtGo" onclick="gmXtGo()">'+(past?'✓ დაფიქსირება':'▶ დაწყება · '+now)+'</button></div></div>'}
+ function xtRange(){var f=S._xtFrom,t=S._xtTo;if(!f||!t)return null;var d=todayISO(),a=new Date(d+'T'+f+':00+04:00'),b=new Date(d+'T'+t+':00+04:00');return {a:a,b:b,min:(b-a)/60000}}
+ window.gmXtSum=function(){var el=document.getElementById('gmXtS'),go=document.getElementById('gmXtGo');if(!el)return;var r=xtRange();if(!r){el.textContent='მიუთითე დაწყება და დასრულება';el.className='gm-xt-sum w';if(go)go.textContent='✓ დაფიქსირება';return}
+  if(r.min<=0){el.textContent='დასრულება დაწყებაზე გვიან უნდა იყოს';el.className='gm-xt-sum bad';if(go)go.textContent='✓ დაფიქსირება';return}
+  el.textContent='სულ '+fM(r.min);el.className='gm-xt-sum';if(go)go.textContent='✓ დაფიქსირება · '+fM(r.min)};
+ function xtOpen(){openModal(xtHtml());setTimeout(function(){if(S._xtMode==='past')gmXtSum()},0)}
+ window.gmXtMode=function(m){S._xtMode=m;xtOpen()};
+ window.gmXtWhy=function(i){S._xtWhy=WHY[i];xtOpen()};
+ window.gmXtClose=function(){S._xtDraft='';S._xtWhy=null;S._xtFrom=S._xtTo='';closeModal()};
+ window.gmXtGo=async function(){var c=(S._xtDraft||'').trim(),w=S._xtWhy;if(!w){toast('აირჩიე მიზეზი');return}if(w==='სხვა'&&c.length<3){toast('დაწერე მიზეზი კომენტარში');var el=document.getElementById('gmXtC');if(el)el.focus();return}
+  var note=(w==='სხვა'?c:w+(c?' — '+c:''));
+  if(S._xtMode!=='past'){if(attOpen()){toast('ჯერ დაასრულე მიმდინარე სამუშაო');return}S._extraH=null;S._xtH=null;S._extraNote=note;S._startKind='extra';S._xtDraft='';S._xtWhy=null;closeModal();window._ciReal();return}
+  var r=xtRange();if(!r){toast('მიუთითე დაწყება და დასრულება');return}if(r.min<=0){toast('დასრულება დაწყებაზე გვიან უნდა იყოს');return}if(r.b.getTime()>Date.now()+60000){toast('დასრულების დრო ჯერ არ დამდგარა');return}if(r.min>720){toast('12 საათზე მეტი ერთად ვერ ჩაიწერება');return}
+  var d=todayISO(),clash=col.attendance.find(function(x){if(x.employeeId!==S.emp.id||x.date!==d||!x.in)return false;var i=new Date(x.in).getTime(),o=x.out?new Date(x.out).getTime():Date.now();return r.a.getTime()<o&&i<r.b.getTime()});
+  if(clash){toast('ეს დრო ემთხვევა უკვე დაფიქსირებულ სამუშაოს ('+hhmm(clash.in)+'–'+(clash.out?hhmm(clash.out):'ახლა')+')');return}
+  if(S._gmXtBusy)return;S._gmXtBusy=1;
+  try{var row={id:uid(),employeeId:S.emp.id,unitId:S.emp.unitId||null,kind:'extra',date:d,in:r.a.toISOString(),out:r.b.toISOString(),breaks:[],note:'დრო თანამშრომელმა ხელით მიუთითა',selfTimed:true,otNote:note};
+   var id=await otCreate(row,otRound(r.min),'დამატებითი სამუშაო — '+note+' · '+S._xtFrom+'–'+S._xtTo+' (დრო ხელით მითითებული)');
+   if(!id)throw new Error('no app');
+   await dbSet('attendance',row.id,Object.assign({},row,{otAppId:id,ot:true}));   /* განაცხადი ჯერ იქმნება, რომ ავტომატურმა წესმა მეორე არ გააჩინოს */
+   S._xtDraft='';S._xtWhy=null;S._xtFrom=S._xtTo='';closeModal();toast('დაფიქსირდა · გაეგზავნა მენეჯერს')}
+  catch(x){toast('ვერ შეინახა. სცადე თავიდან.')}finally{S._gmXtBusy=0}};
+ extraStart=function(){S._xtMode=attOpen()?'past':'now';xtOpen()};
+},150)})();
