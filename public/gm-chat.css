@@ -207,3 +207,8 @@ a{color:inherit}
 .gc-iss .t{font-weight:800}
 .gc-iss .d{flex:1;min-width:0;color:#9a4a40;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .gc-iss i{font-style:normal;font-size:20px;color:#b9655b;line-height:1}
+/* 2026-12-15: ✅/❌-ის ნაცვლად ზემოთ „უპასუხე“ */
+.gc-pick .rxrow .rp{flex:1;width:auto;min-width:0;height:46px;border-radius:14px;background:#6d4fd1;color:#fff;font-size:16px;font-weight:800;font-family:inherit;display:flex;align-items:center;justify-content:center;gap:8px;padding:0 14px}
+.gc-pick .rxrow .rp i{font-style:normal;font-size:18px}
+.gc-pick .rxrow .rp:hover,.gc-pick .rxrow .rp:focus-visible{background:#5a3fc0}
+.gc-pick .acts.solo{margin-top:0;padding-top:0;border-top:0}

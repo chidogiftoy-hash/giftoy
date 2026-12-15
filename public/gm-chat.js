@@ -486,20 +486,22 @@
     });
   }
 
-  // ---------------- შეტყობინების მენიუ: ✅/❌, პასუხი, შესწორება, კოპირება, წაშლა ----------------
+  // ---------------- შეტყობინების მენიუ: უპასუხე, შესწორება, კოპირება, წაშლა ----------------
   var pickFor = null;
   function openPick(mid, el) {
     var m = S.msgs.find(function (x) { return x.id === mid; }); if (!m || m.st === 'deleted' || m.st === 'suggested') return;
     var p = $('gcPick'), r = el.getBoundingClientRect(), me = m.rx && m.rx.me, can = m.can || {};
     var acts = '';
-    if (S.canWrite) acts += '<button type="button" class="act" data-act="reply"><i aria-hidden="true">↩</i>პასუხი</button>';
     if (can.e) acts += '<button type="button" class="act" data-act="edit"><i aria-hidden="true">✏</i>შესწორება</button>';
     if (m.b && navigator.clipboard) acts += '<button type="button" class="act" data-act="copy"><i aria-hidden="true">📋</i>კოპირება</button>';
     if (can.dm) acts += '<button type="button" class="act" data-act="demand"><i aria-hidden="true">📦</i>მოთხოვნადში</button>';
     if (can.d) acts += '<button type="button" class="act del" data-act="del"><i aria-hidden="true">🗑</i>წაშლა</button>';
-    p.innerHTML = '<div class="rxrow"><button type="button" data-rx="ok" aria-pressed="' + (me === 'ok') + '" aria-label="✅ თანხმობა">✅</button><button type="button" data-rx="no" aria-pressed="' + (me === 'no') + '" aria-label="❌ არა">❌</button>' +
-      (B.teach && B.lib && m.b ? '<button type="button" data-lib="' + m.id + '" aria-label="ბიბლიოთეკაში დამატება" title="ბიბლიოთეკაში დამატება">📚</button>' : '') + '</div>' +
-      (acts ? '<div class="acts">' + acts + '</div>' : '');
+    // 2026-12-15: ✅/❌ ამოღებულია; ზემოთ მათ ადგილას დიდი „უპასუხე“
+    var top = (S.canWrite ? '<button type="button" class="rp" data-act="reply"><i aria-hidden="true">↩</i>უპასუხე</button>' : '') +
+      (B.teach && B.lib && m.b ? '<button type="button" data-lib="' + m.id + '" aria-label="ბიბლიოთეკაში დამატება" title="ბიბლიოთეკაში დამატება">📚</button>' : '');
+    if (!top && !acts) return;                                 // არაფერია ასარჩევი — მენიუ არ იხსნება
+    p.innerHTML = (top ? '<div class="rxrow">' + top + '</div>' : '') +
+      (acts ? '<div class="acts' + (top ? '' : ' solo') + '">' + acts + '</div>' : '');
     p.classList.add('on'); p.setAttribute('aria-hidden', 'false');
     var h = p.offsetHeight, w = p.offsetWidth, top = r.top - h - 8;
     if (top < 70) top = Math.min(r.bottom + 8, window.innerHeight - h - 8);
