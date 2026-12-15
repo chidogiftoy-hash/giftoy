@@ -188,6 +188,40 @@ class GmDeliveryController extends Controller
     }
 
     /** მიტანა და დაცლა */
+    /**
+     * 2026-12-16: „დასრულებულში გადატანა“ — მიღების ბოლოს. შეუძლია ადმინს და მიმღები ობიექტის თანამშრომელს.
+     * პირობა: გადაზიდვაა, სტატუსი „გამზადებული“ (3) და ყველა გაგზავნილი ხაზი დათვლილია (ისეთივე წესი, რაც თავისით დასრულებას აქვს).
+     */
+    public function finish(Request $request)
+    {
+        $u = currentUser();
+        $o = Order::findOrFail((int) $request->input('order_id'));
+        if ((int) $o->order_type !== 3) {
+            return response()->json(['ok' => false, 'message' => 'ეს შეკვეთა გადაზიდვა არ არის.'], 422);
+        }
+        if (!self::adminStatic($u) && (int) optional($u)->stock_id !== (int) $o->admin_stock_id) {
+            return response()->json(['ok' => false, 'message' => 'ეს გადაზიდვა თქვენს ობიექტს არ ეკუთვნის.'], 403);
+        }
+        if ((int) $o->status === 4) {
+            return response()->json(['ok' => true, 'already' => true]);
+        }
+        if ((int) $o->status !== 3) {
+            return response()->json(['ok' => false, 'message' => 'შეკვეთა ჯერ „გამზადებული“ არ არის.'], 422);
+        }
+        $left = DB::table('order_details')->where('order_id', $o->id)->where('status', 'active')->where('quantity', '>', 0)
+            ->whereNotNull('finished_at')->whereNull('user_finished_at')->count();
+        if ($left > 0) {
+            return response()->json(['ok' => false, 'message' => 'ჯერ დასათვლელია ' . $left . ' პროდუქტი.'], 422);
+        }
+        DB::transaction(function () use ($o, $u) {
+            $n = Order::whereKey($o->id)->where('status', 3)->update(['status' => 4, 'updated_at' => now()]);
+            if ($n === 1) {
+                $o->order_logs()->create(['status' => 4, 'user_id' => optional($u)->id, 'comment' => 'მიღება დაასრულა თანამშრომელმა']);
+            }
+        });
+        return response()->json(['ok' => true]);
+    }
+
     public function done(Request $request)
     {
         $request->validate([

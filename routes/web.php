@@ -516,6 +516,8 @@ Route::prefix('documents')->name('documents.')->group(function () {
             // 2026-12-12: მიღება — სიაში არმყოფი (ზედმეტად მოსული) ნივთის დაფიქსირება უზუსტობად
             Route::post('/extra_item_lookup',[\App\Http\Controllers\Admin\GmExtraItemController::class,'lookup'])->name('extra.item.lookup');
             Route::post('/extra_item',[\App\Http\Controllers\Admin\GmExtraItemController::class,'store'])->name('extra.item');
+            // 2026-12-16: მიღების დასრულება — მიმღები ობიექტის თანამშრომელი შეკვეთას თვითონ გადაიტანს „დასრულებულში“
+            Route::post('/gm_finish',[\App\Http\Controllers\Admin\GmDeliveryController::class,'finish'])->name('gm.finish');
             Route::get('/delivery/people/{order}',[\App\Http\Controllers\Admin\GmDeliveryController::class,'people'])->name('delivery.people');
             Route::post('/delivery/write',[\App\Http\Controllers\Admin\GmDeliveryController::class,'write'])->name('delivery.write');
             Route::get('/delivery/details/{order}',[\App\Http\Controllers\Admin\GmDeliveryController::class,'details'])->name('delivery.details');

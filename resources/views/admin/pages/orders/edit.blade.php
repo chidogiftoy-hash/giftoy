@@ -566,6 +566,9 @@
     #gm-xcard .gx-card b{font-size:17px;color:#14121f}#gm-xcard .gx-card p{margin:0;font-size:14px;line-height:1.45;color:#5a5470}
     #gm-xcard .gx-open{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:56px;padding:8px 14px;border:0;border-radius:16px;background:#6d4fd1;color:#fff!important;font-size:16px;font-weight:800;cursor:pointer}
     #gm-xcard .gx-open svg{width:22px;height:22px;flex:none}
+    #gm-xcard .gx-fin{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:56px;padding:8px 14px;border:0;border-radius:16px;background:#1f9d55;color:#fff!important;font-size:16px;font-weight:800;cursor:pointer}
+    #gm-xcard .gx-fin svg{width:22px;height:22px;flex:none}#gm-xcard .gx-fin[disabled]{opacity:.6}
+    #gm-xcard .gx-done{padding:14px;border-radius:16px;background:#e5f6ec;color:#17693c;font-weight:800;text-align:center}
     html.gm-oed.oe-pop #gm-cats-t{display:none!important}
     #gm-cats .gm-cat{flex:1 1 calc(33.33% - 8px);min-height:44px;padding:8px 10px;border:1.5px solid #d9d0f5;border-radius:14px;background:#fff;color:#2a2345;font-size:14px;font-weight:700;line-height:1.2;cursor:pointer;transition:background .15s,color .15s,border-color .15s}
     html body #gm-cats button.gm-cat{background:#fff!important;background-image:none!important;color:#2a2345!important;border-color:#d9d0f5!important;box-shadow:none!important}
@@ -916,8 +919,17 @@ $notCollected = $orderProducts->filter(function($item) use ($type){
         <b>ყველა პროდუქტი დათვლილია</b>
         <p>თუ ამანათში მოვიდა ნივთი, რომელიც ამ სიაში არ წერია, დააფიქსირე აქ. ჩაიწერება უზუსტობად და ადმინი განიხილავს.</p>
         <button type="button" class="gx-open"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>მოვიდა ნივთი, რომელიც სიაში არ არის</span></button>
+        @if((int) $order->status === 3)
+        <button type="button" class="gx-fin" data-oid="{{ (int) $order->id }}" data-url="{{ route('admin.orders.gm.finish') }}" data-tok="{{ csrf_token() }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>მიღება დასრულდა — დასრულებულში გადატანა</span></button>
+        @elseif((int) $order->status === 4)
+        <div class="gx-done">✓ შეკვეთა დასრულებულია</div>
+        @endif
     </div></div>
 @endif
+<script>/* 2026-12-16: მიღების დასრულება */document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('#gm-xcard .gx-fin');if(!b||b.disabled)return;e.preventDefault();
+if(!window.confirm('შეკვეთა გადავიდეს „დასრულებულში“?'))return;b.disabled=true;var f=new FormData();f.append('order_id',b.getAttribute('data-oid'));f.append('_token',b.getAttribute('data-tok'));
+fetch(b.getAttribute('data-url'),{method:'POST',body:f,credentials:'same-origin',headers:{'X-Requested-With':'XMLHttpRequest','Accept':'application/json'}}).then(function(r){return r.json().catch(function(){return{ok:false,message:'შეცდომა ('+r.status+')'}})})
+.then(function(j){if(j&&j.ok){b.outerHTML='<div class="gx-done">✓ შეკვეთა დასრულებულია</div>';}else{b.disabled=false;alert((j&&j.message)||'ვერ შეინახა, სცადე თავიდან.');}}).catch(function(){b.disabled=false;alert('ინტერნეტი შეამოწმე და სცადე თავიდან.');});});</script>
 @if(!$gmFullR)<script>window.__gmPart={t:{{ $notCollected->count() }},d:{{ $collected->count() }}};</script>@endif
 @if(($gmOv ?? '') !== 'd')
 <!-- ⚪ NOT COLLECTED -->
