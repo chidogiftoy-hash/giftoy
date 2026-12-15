@@ -2238,5 +2238,6 @@ button.sb-tile { cursor: pointer; }
 .cf-op span { font-size: 15px; font-weight: 700; min-width: 0; } .cf-op small { display: block; font-size: 12px; font-weight: 500; color: #6f6a80; overflow-wrap: anywhere; }
 .cf-op b { font-size: 16px; white-space: nowrap; } .cf-op.in b { color: #15803d; } .cf-op.out b { color: #b91c1c; }
 
-/* 2026-12-16: გატანის შემდეგ სალაროში დარჩენილი კუპიურები — წითლად */
-.mirror-count>small.mirror-left{margin-top:3px;font-size:12px;font-weight:800;color:#c62828}
+/* 2026-12-16: გატანის შემდეგ სალაროში დარჩენილი კუპიურები — წითლად, რეკომენდაციის ბლოკში */
+.mirror-left-list,.stage-body .mirror-recommendation>p.mirror-left-list{display:block!important;margin:6px 0 2px;color:#c62828;font-size:13px;font-weight:700;line-height:1.5}
+.mirror-left-list b{font-weight:800}
