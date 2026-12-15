@@ -18,6 +18,16 @@
 
   // ---------------- helpers ----------------
   function esc(s) { var d = document.createElement('div'); d.textContent = s == null ? '' : String(s); return d.innerHTML; }
+  // ტექსტში ბმული (http/https, www.) დაჭერით იხსნება; დანარჩენი ტექსტი ისევ უსაფრთხოდ ჩაისმება
+  function linkify(s) {
+    return esc(s).replace(/(\bhttps?:\/\/|\bwww\.)[^\s<]+/gi, function (u) {
+      var tail = (u.match(/(?:[.,;:!?)\]'"]|&quot;|&#39;)+$/) || [''])[0];
+      u = u.slice(0, u.length - tail.length);
+      if (!u) return tail;
+      var href = (/^www\./i.test(u) ? 'https://' + u : u).replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+      return '<span class="gc-url" role="link" tabindex="0" data-url="' + href + '">' + u + '</span>' + tail;
+    });
+  }
   function toast(t) { var el = $('gcToast'); el.textContent = t; el.classList.add('on'); clearTimeout(el._t); el._t = setTimeout(function () { el.classList.remove('on'); }, 3200); }
   function req(method, url, body, isForm) {
     var h = { 'Accept': 'application/json', 'X-CSRF-TOKEN': B.csrf, 'X-Requested-With': 'XMLHttpRequest' };
@@ -345,7 +355,7 @@
         return '<button type="button" class="gc-pic" data-pic="' + m.id + ':' + i + '" aria-label="ფოტო ' + (i + 1) + ' — გადიდება"' + ar + '><img loading="lazy" src="' + esc(p.local || p.s) + '" alt=""></button>';
       }).join('') + '</div>';
     }
-    var body = m.b ? '<button type="button" class="gc-b' + (m.dm ? ' dm' : '') + (m.pr ? ' pr' : '') + '" data-mid="' + m.id + '">' + (m.dm ? '<span class="gc-dmt">📦 მოთხოვნადი პროდუქტი</span>' : '') + esc(m.b) + (ai ? '<span class="gc-tag" style="display:block;width:max-content">🤖 ავტომატური პასუხი</span>' : '') + '</button>' : '';
+    var body = m.b ? '<button type="button" class="gc-b' + (m.dm ? ' dm' : '') + (m.pr ? ' pr' : '') + '" data-mid="' + m.id + '">' + (m.dm ? '<span class="gc-dmt">📦 მოთხოვნადი პროდუქტი</span>' : '') + linkify(m.b) + (ai ? '<span class="gc-tag" style="display:block;width:max-content">🤖 ავტომატური პასუხი</span>' : '') + '</button>' : '';
     var rx = '';
     if (m.rx && (m.rx.ok || m.rx.no)) {
       rx = '<div class="gc-rx">' + (m.rx.ok ? '<span class="' + (m.rx.me === 'ok' ? 'mine' : '') + '">✅ ' + m.rx.ok + '</span>' : '') + (m.rx.no ? '<span class="' + (m.rx.me === 'no' ? 'mine' : '') + '">❌ ' + m.rx.no + '</span>' : '') + '</div>';
@@ -805,6 +815,8 @@
     }
     var g = e.target.closest('[data-goto]');
     if (g) { closePick(); gotoMsg(+g.getAttribute('data-goto'), 0); return; }
+    var lk = e.target.closest('.gc-url');
+    if (lk) { var to = lk.getAttribute('data-url') || ''; if (/^https?:\/\//i.test(to)) window.open(to, '_blank', 'noopener'); return; }
     var b = e.target.closest('[data-mid]');
     if (b && !String(b.getAttribute('data-mid')).startsWith('p')) { var id = +b.getAttribute('data-mid'); if (pickFor === id) closePick(); else openPick(id, b); return; }
     var mm = e.target.closest('[data-mm]');
