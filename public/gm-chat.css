@@ -212,3 +212,4 @@ a{color:inherit}
 .gc-pick .rxrow .rp i{font-style:normal;font-size:18px}
 .gc-pick .rxrow .rp:hover,.gc-pick .rxrow .rp:focus-visible{background:#5a3fc0}
 .gc-pick .acts.solo{margin-top:0;padding-top:0;border-top:0}
+.gc-pick .act.ok{color:#1b6b3a}

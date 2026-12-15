@@ -492,6 +492,7 @@
     var m = S.msgs.find(function (x) { return x.id === mid; }); if (!m || m.st === 'deleted' || m.st === 'suggested') return;
     var p = $('gcPick'), r = el.getBoundingClientRect(), me = m.rx && m.rx.me, can = m.can || {};
     var acts = '';
+    if (S.canWrite && !m.mine) acts += '<button type="button" class="act ok" data-act="done"><i aria-hidden="true">✅</i>შესრულებულია</button>';   // 2026-12-15: ერთი დაჭერით პასუხი
     if (can.e) acts += '<button type="button" class="act" data-act="edit"><i aria-hidden="true">✏</i>შესწორება</button>';
     if (m.b && navigator.clipboard) acts += '<button type="button" class="act" data-act="copy"><i aria-hidden="true">📋</i>კოპირება</button>';
     if (can.dm) acts += '<button type="button" class="act" data-act="demand"><i aria-hidden="true">📦</i>მოთხოვნადში</button>';
@@ -605,6 +606,12 @@
       req('POST', API + '/m/' + id + '/demand', {}).then(function (j) { if (j.message) applyMod(j.message); paintMsgs(null); toast('ჩაიწერა მოთხოვნად პროდუქტებში.'); })
         .catch(function (e) { if (e.message !== 'auth') toast(e.status ? e.message : 'ვერ ჩაიწერა. შეამოწმე ინტერნეტი.'); });
       return;
+    }
+    if (act === 'done') {                                       // „✅ შესრულებულია“ — პასუხად ამ შეტყობინებაზე, მაშინვე იგზავნება
+      if (!S.unit) return;
+      var di = { id: 'p' + uuid(), key: uuid(), unit: S.unit, b: '✅ შესრულებულია', mine: true, a: ME, k: 'human', t: new Date().toISOString(), pics: [], blobs: [],
+        rt: id, q: { id: id, n: m.n, b: snip(m.b) || null, pic: !!(m.pics && m.pics.length) } };
+      S.pending.push(di); send(di); return;
     }
     if (act === 'copy') { navigator.clipboard.writeText(m.b || '').then(function () { toast('დაკოპირდა.'); }).catch(function () { toast('ვერ დაკოპირდა.'); }); return; }
     if (act === 'del') {
