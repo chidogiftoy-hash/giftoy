@@ -2671,7 +2671,12 @@ function sysNote(n,txt){try{if(!('Notification' in window)||Notification.permiss
  if(navigator.serviceWorker&&navigator.serviceWorker.getRegistration){navigator.serviceWorker.getRegistration().then(function(r){if(r&&r.showNotification)r.showNotification('ახალი შეტყობინება ('+n+')',o);else new Notification('ახალი შეტყობინება ('+n+')',o)}).catch(function(){try{new Notification('ახალი შეტყობინება ('+n+')',o)}catch(e){}})}else new Notification('ახალი შეტყობინება ('+n+')',o)}catch(e){}}
 function msgs(){var me=S.emp&&S.emp.id,out=[],u={};try{(typeof chatMyUnits==='function'?chatMyUnits():[]).forEach(function(x){u[x]=1})}catch(e){}
  try{(col.igmsg||[]).forEach(function(m){if(m&&m.id&&m.byEmp!==me&&u[m.unit])out.push(m)})}catch(e){}
- try{(col.chatmsg||[]).forEach(function(m){if(m&&m.id&&m.byEmp!==me)out.push(m)})}catch(e){}return out}
+ /* 2026-12-15: ობიექტებს შორის ჩატი — თანამშრომელს ხმა მხოლოდ თავისი ობიექტის მიმოწერაზე (მიღებული ან თავისი ობიექტიდან გაგზავნილი).
+    ადრე ყველა ობიექტის მიმოწერაზე წკრიალებდა. ადმინს და მენეჯერს — როგორც იყო. */
+ var all=true;try{all=typeof realRole==='function'&&(realRole()==='admin'||realRole()==='manager')}catch(e){all=true}
+ var cvOk=function(m){if(all)return true;try{var cv=byId('chatconv',m.convId),ch=byId('chats',m.chatId)||{};if(ch.byEmp===me)return true;
+  if(cv&&u[cv.unit])return true;if(ch.byUnit&&u[ch.byUnit])return true}catch(e){}return false};
+ try{(col.chatmsg||[]).forEach(function(m){if(m&&m.id&&m.byEmp!==me&&cvOk(m))out.push(m)})}catch(e){}return out}
 function looking(){try{return !document.hidden&&typeof S==='object'&&S&&/chat/i.test(String(S.view||''))}catch(e){return false}}
 function tick(){try{if(typeof S!=='object'||!S||!S.emp||typeof col!=='object'||!col)return;var L=msgs();
  if(seen===null){seen={};L.forEach(function(m){seen[m.id]=1});return}
