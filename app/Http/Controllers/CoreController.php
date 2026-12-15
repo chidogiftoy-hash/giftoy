@@ -31,7 +31,7 @@ class CoreController extends Controller
     private function gtShelf(string $kind): array
     {
         try {
-            return \Illuminate\Support\Facades\Cache::remember('gt.home.shelf.v1.' . $kind, 300, function () use ($kind) {
+            return \Illuminate\Support\Facades\Cache::remember('gt.home.shelf.v2.' . $kind, 300, function () use ($kind) {
                 if ($kind === 'ny') {
                     $roots = Category::where(function ($q) {
                         foreach (['%საახალწლო%', '%ახალწლის%', '%ნაძვის%', '%სანტა%', '%შობის%'] as $w) {
@@ -43,11 +43,22 @@ class CoreController extends Controller
                 }
                 $ids = $roots->pluck('infinati_category_id')->filter()->all();
                 $ids = array_values(array_unique(array_merge($ids, $ids ? Category::whereIn('parent_id', $ids)->pluck('infinati_category_id')->filter()->all() : [])));
-                if (!$ids) {
+                // 2026-12-15: საახალწლოში ემატება ახლა მოქმედი „საახალწლო“ აქციების ნივთები და კატეგორიები (/admin/promotions)
+                $promoPids = [];
+                if ($kind === 'ny') {
+                    [$promoPids, $promoCids] = $this->gtPromoScope('საახალწლო');
+                    $ids = array_values(array_unique(array_merge($ids, $promoCids)));
+                }
+                if (!$ids && !$promoPids) {
                     return [collect(), '/products'];
                 }
-                $items = Product::whereIn('category_id', $ids)->whereNotNull('img')
+                // ფასდაკლებიანი (აქციაში მოქმედი) ჯერ, დიდი ფასდაკლება წინ; მერე დანარჩენი — ახლები
+                $items = Product::where(function ($w) use ($ids, $promoPids) {
+                        $w->whereIn('category_id', $ids ?: [0])->orWhereIn('id', $promoPids ?: [0]);
+                    })->whereNotNull('img')
                     ->whereHas('product_stocks', fn ($q) => $q->where('quantity', '>', 0))
+                    ->orderByRaw('case when is_hot_offer = 1 and hot_offer_price > 0 and hot_offer_price < price then 0 else 1 end')
+                    ->orderByRaw('case when is_hot_offer = 1 and price > 0 then hot_offer_price / price else 1 end')
                     ->orderByDesc('id')->take(16)->get();
                 // „ყველას ნახვა“: საახალწლოსთვის — მშობელი კატეგორია, სადაც ამ ნივთების უმეტესობაა
                 if ($kind === 'ny') {
@@ -62,6 +73,34 @@ class CoreController extends Controller
             report($e);
             return [collect(), '/products'];
         }
+    }
+
+    /** 2026-12-15: ახლა მოქმედი დადასტურებული აქციები, რომელთა სახელშიც $word წერია: [product ids, category ids] */
+    private function gtPromoScope(string $word): array
+    {
+        $pids = [];
+        $cids = [];
+        try {
+            $d = json_decode((string) @file_get_contents(storage_path('app/gt-promo.json')));
+            $today = \Illuminate\Support\Carbon::now('Asia/Tbilisi')->format('Y-m-d');
+            foreach ((array) ($d->items ?? []) as $c) {
+                if (!is_object($c) || ($c->phase ?? '') !== 'confirmed' || mb_stripos((string) ($c->name ?? ''), $word) === false
+                    || ($c->start ?? '9999') > $today || (($c->end ?? null) !== null && $c->end < $today)) {
+                    continue;
+                }
+                foreach ((array) ($c->rules ?? []) as $r) {
+                    foreach ((array) ($r->ids ?? []) as $id) {
+                        if (is_string($id) && preg_match('/^p(\d+)$/', $id, $m)) {
+                            $pids[] = (int) $m[1];
+                        } elseif (is_string($id) && preg_match('/^c([1-9]\d*)$/', $id, $m)) {
+                            $cids[] = (int) $m[1];
+                        }
+                    }
+                }
+            }
+        } catch (\Throwable $e) {
+        }
+        return [array_values(array_unique($pids)), array_values(array_unique($cids))];
     }
 
     public function index(): View
