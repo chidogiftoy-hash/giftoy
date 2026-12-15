@@ -854,6 +854,40 @@ class ChatController extends Controller
     }
 
     /** 2026-12-14: დახურული ჯგუფის აღდგენა (მხოლოდ მფლობელი) — წევრები და მიმოწერა როგორც იყო */
+    /** 2026-12-15: შეტყობინების გაზიარება შიდა ჯგუფში (ტექსტი + იგივე ფოტოები, ვისი და საიდანაა) */
+    public function forward(Request $request, int $id)
+    {
+        $a = $this->access($request);
+        $m = DB::table('gm_chat_messages')->where('id', $id)->whereIn('status', self::VISIBLE)->first();
+        abort_unless($m && $a->can($m->unit) && $m->status !== 'suggested', 404);
+        $to = (string) $request->input('to', '');
+        abort_unless($to !== '' && $to !== $m->unit && ChatAccess::kind($to) === 'group' && $a->canWrite($to), 403, 'ამ ჯგუფში ვერ გააზიარებ.');
+        $units = $a->units();
+        $from = (string) ($units[$m->unit] ?? '');
+        $by = $m->author_kind === 'ai' ? $a->authorName((int) $m->on_behalf_id, 'admin') : $a->authorName($m->author_id ? (int) $m->author_id : null, $m->author_role);
+        $me = (int) $a->user->id;
+        $nid = DB::transaction(function () use ($m, $to, $from, $by, $me, $a) {
+            $now = now();
+            $nid = DB::table('gm_chat_messages')->insertGetId([
+                'unit' => $to, 'author_id' => $me, 'author_kind' => 'human', 'author_role' => $a->role,
+                'body' => $m->body, 'status' => 'sent',
+                'source_ref' => json_encode(['fwd' => (int) $m->id, 'from' => mb_substr($from, 0, 80), 'by' => mb_substr((string) $by, 0, 80)], JSON_UNESCAPED_UNICODE),
+                'created_at' => $now, 'updated_at' => $now,
+            ]);
+            foreach (DB::table('gm_chat_photos')->where('message_id', $m->id)->orderBy('pos')->get() as $p) {
+                $row = (array) $p;
+                unset($row['id']);
+                $row['message_id'] = $nid;
+                $row['created_at'] = $now;
+                DB::table('gm_chat_photos')->insert($row);
+            }
+            DB::table('gm_chat_reads')->upsert([['user_id' => $me, 'unit' => $to, 'last_id' => $nid, 'updated_at' => $now]], ['user_id', 'unit'], ['last_id', 'updated_at']);
+            return $nid;
+        });
+        ChatPulse::bump();
+        return response()->json(['ok' => true, 'id' => $nid, 'to' => $to, 'name' => (string) ($units[$to] ?? '')]);
+    }
+
     public function groupRestore(Request $request, int $id)
     {
         $a = $this->access($request);
@@ -967,6 +1001,7 @@ class ChatController extends Controller
                 'ed' => !empty($m->edited_at),
                 'pr' => \App\Services\Chat\ChatPresence::is($m),   // „მოვედი“ (დასწრებიდან)
                 'dm' => !empty($m->demand_id),   // მოთხოვნადი პროდუქტი (სიაშიც ჩაწერილია)
+                'fw' => $m->author_kind === 'human' && $m->source_ref && str_contains((string) $m->source_ref, '"fwd"') ? (function ($r) { return ['u' => (string) ($r['from'] ?? ''), 'n' => (string) ($r['by'] ?? '')]; })((array) json_decode((string) $m->source_ref, true)) : null,
                 'can' => ['e' => $this->canEdit($a, $m), 'd' => $this->canDelete($a, $m), 'dm' => $this->canDemand($a, $m)],
             ];
         }

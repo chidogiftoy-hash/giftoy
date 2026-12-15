@@ -352,8 +352,9 @@
     }
     var tick = mine && !ai ? (m.pending ? ' · იგზავნება…' : m.failed ? ' · ვერ გაიგზავნა — <button type="button" data-retry="' + m.id + '" style="border:0;background:none;color:#b71c1c;font-weight:800;text-decoration:underline;cursor:pointer;padding:0">თავიდან</button>' : (S.seen >= m.id ? ' ✓✓' : ' ✓')) : '';
     if (m.bc) rx = '<span class="gc-bc">📣 ყველა ობიექტზე</span>' + rx;
+    if (m.fw) q = '<div class="gc-fw">↪ გაზიარებულია' + (m.fw.u ? ' · ' + esc(m.fw.u) : '') + (m.fw.n ? ' · ' + esc(m.fw.n) : '') + '</div>';
     // ციტატა: რომელ შეტყობინებაზეა პასუხი (დაჭერით იქ გადადის)
-    var q = '';
+    var q = m.fw ? q : '';
     if (m.q) q = '<button type="button" class="gc-q" data-goto="' + m.q.id + '"><b>' + esc(m.q.n || '') + '</b><span>' + (m.q.gone ? 'შეტყობინება წაიშალა' : esc((m.q.pic ? '📷 ' : '') + (m.q.b || (m.q.pic ? 'ფოტო' : '')))) + '</span></button>';
     var real = !m.pending && !m.failed && !String(m.id).startsWith('p');
     html += '<div class="gc-m ' + (mine ? 'me' : 'them') + (ai ? ' ai' : '') + (m.pending ? ' pending' : '') + (m.failed ? ' failed' : '') + '" data-id="' + m.id + '">' + q + pics + body + rx +
@@ -492,11 +493,12 @@
     var m = S.msgs.find(function (x) { return x.id === mid; }); if (!m || m.st === 'deleted' || m.st === 'suggested') return;
     var p = $('gcPick'), r = el.getBoundingClientRect(), me = m.rx && m.rx.me, can = m.can || {};
     var acts = '';
-    if (S.canWrite && !m.mine) acts += '<button type="button" class="act ok" data-act="done"><i aria-hidden="true">✅</i>შესრულებულია</button>';   // 2026-12-15: ერთი დაჭერით პასუხი
+    // 2026-12-15: მოკლე მენიუ — შესრულებულია, უარყოფილია, (შესწორება), წაშლა, შიდა ჯგუფში
+    if (S.canWrite && !m.mine) acts += '<button type="button" class="act ok" data-act="done"><i aria-hidden="true">✅</i>შესრულებულია</button>' +
+      '<button type="button" class="act no" data-act="nope"><i aria-hidden="true">❌</i>უარყოფილია</button>';
     if (can.e) acts += '<button type="button" class="act" data-act="edit"><i aria-hidden="true">✏</i>შესწორება</button>';
-    if (m.b && navigator.clipboard) acts += '<button type="button" class="act" data-act="copy"><i aria-hidden="true">📋</i>კოპირება</button>';
-    if (can.dm) acts += '<button type="button" class="act" data-act="demand"><i aria-hidden="true">📦</i>მოთხოვნადში</button>';
     if (can.d) acts += '<button type="button" class="act del" data-act="del"><i aria-hidden="true">🗑</i>წაშლა</button>';
+    if (fwdTargets().length) acts += '<button type="button" class="act" data-act="fwd"><i aria-hidden="true">↪</i>შიდა ჯგუფში</button>';
     // 2026-12-15: ✅/❌ ამოღებულია; ზემოთ მათ ადგილას დიდი „უპასუხე“
     var top = (S.canWrite ? '<button type="button" class="rp" data-act="reply"><i aria-hidden="true">↩</i>უპასუხე</button>' : '') +
       (B.teach && B.lib && m.b ? '<button type="button" data-lib="' + m.id + '" aria-label="ბიბლიოთეკაში დამატება" title="ბიბლიოთეკაში დამატება">📚</button>' : '');
@@ -598,6 +600,26 @@
       S.msgs = (j.messages || []).concat(S.msgs); S.more = !!j.more; paintMsgs(false); gotoMsg(id, (tries || 0) + 1);
     }).catch(function () { toast('ძველი შეტყობინებები ვერ ჩაიტვირთა.'); });
   }
+  // 2026-12-15: შიდა ჯგუფში გაზიარება — ჯგუფები, სადაც წერა შემიძლია (ამ ჩატის გარდა)
+  function fwdTargets() { return (S.units || []).filter(function (u) { return u.kind === 'group' && u.id !== S.unit; }); }
+  function fwdClose() { var f = $('gcFwd'); if (f) f.remove(); }
+  function fwdOpen(m) {
+    fwdClose();
+    var f = document.createElement('div'); f.className = 'gc-sheet'; f.id = 'gcFwd'; f.setAttribute('role', 'dialog'); f.setAttribute('aria-modal', 'true'); f.setAttribute('aria-label', 'შიდა ჯგუფში გაზიარება');
+    f.innerHTML = '<div class="gc-fwd"><div class="gc-gh"><h2>შიდა ჯგუფში გაზიარება</h2><button type="button" class="gc-ib" data-fx aria-label="დახურვა">×</button></div>' +
+      '<div class="gc-fwq">' + esc((m.pics && m.pics.length ? '📷 ' : '') + (snip(m.b) || 'ფოტო')) + '</div>' +
+      fwdTargets().map(function (u) { return '<button type="button" class="gc-fwg" data-to="' + esc(u.id) + '"><span>👥</span>' + esc(u.name) + '</button>'; }).join('') + '</div>';
+    document.body.appendChild(f);
+    f.addEventListener('click', function (e) {
+      if (e.target === f || e.target.closest('[data-fx]')) { fwdClose(); return; }
+      var g = e.target.closest('[data-to]'); if (!g || g.disabled) return;
+      g.disabled = true;
+      req('POST', API + '/m/' + m.id + '/forward', { to: g.getAttribute('data-to') }).then(function (j) { fwdClose(); toast('გაზიარდა: ' + (j.name || 'ჯგუფში')); loadUnits(); })
+        .catch(function (e) { g.disabled = false; if (e.message !== 'auth') toast(e.status ? e.message : 'ვერ გაზიარდა. შეამოწმე ინტერნეტი.'); });
+    });
+  }
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') fwdClose(); });
+
   function doAct(act, id) {
     var m = S.msgs.find(function (x) { return x.id === id; }); if (!m) return;
     if (act === 'reply') { if (S.ctx && S.ctx.mode === 'edit') { $('gcText').value = (S.unit && DR[S.unit]) || ''; autosize(); } setCtx({ mode: 'reply', id: id, n: m.n, b: m.b, pic: !!(m.pics && m.pics.length) }); updateSend(); $('gcText').focus(); return; }
@@ -607,9 +629,10 @@
         .catch(function (e) { if (e.message !== 'auth') toast(e.status ? e.message : 'ვერ ჩაიწერა. შეამოწმე ინტერნეტი.'); });
       return;
     }
-    if (act === 'done') {                                       // „✅ შესრულებულია“ — პასუხად ამ შეტყობინებაზე, მაშინვე იგზავნება
+    if (act === 'fwd') { fwdOpen(m); return; }
+    if (act === 'done' || act === 'nope') {                     // „✅ შესრულებულია“ / „❌ უარყოფილია“ — პასუხად ამ შეტყობინებაზე, მაშინვე იგზავნება
       if (!S.unit) return;
-      var di = { id: 'p' + uuid(), key: uuid(), unit: S.unit, b: '✅ შესრულებულია', mine: true, a: ME, k: 'human', t: new Date().toISOString(), pics: [], blobs: [],
+      var di = { id: 'p' + uuid(), key: uuid(), unit: S.unit, b: act === 'done' ? '✅ შესრულებულია' : '❌ უარყოფილია', mine: true, a: ME, k: 'human', t: new Date().toISOString(), pics: [], blobs: [],
         rt: id, q: { id: id, n: m.n, b: snip(m.b) || null, pic: !!(m.pics && m.pics.length) } };
       S.pending.push(di); send(di); return;
     }

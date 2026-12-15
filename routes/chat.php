@@ -39,6 +39,7 @@ Route::middleware(['auth'])->group(function () {
             Route::post('/push/test', [ChatController::class, 'pushTest'])->middleware('throttle:6,1')->name('push.test');
             Route::post('/presence', [ChatController::class, 'presence'])->middleware('throttle:30,1')->name('presence');
             Route::post('/m/{id}/demand', [ChatController::class, 'toDemand'])->whereNumber('id')->name('demand.from');
+            Route::post('/m/{id}/forward', [ChatController::class, 'forward'])->whereNumber('id')->middleware('throttle:gm-chat-send')->name('forward');
             Route::post('/groups/{id}/restore', [ChatController::class, 'groupRestore'])->whereNumber('id')->name('group.restore');
             // AI: შემოთავაზება და ბიბლიოთეკა
             Route::post('/m/{id}/suggestion', [ChatAiController::class, 'suggestion'])->whereNumber('id')->name('suggestion');
