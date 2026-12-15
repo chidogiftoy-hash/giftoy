@@ -183,12 +183,15 @@ body[data-sidebar=dark] .vertical-menu {
             </a>
         </li>
 @endif
+{{-- 2026-12-16: ჩანს მხოლოდ თუ როლს ეს ფუნქცია ჩართული აქვს (თანამშრომელს გამორთულია — მოთხოვნადი ჩატიდან ემატება) --}}
+@if(\App\Services\GmFunctions::allowed(auth()->user(), 'requested'))
         <li style="    border-bottom: 1px solid #ffffff1a;">
             <a href="{{ route('admin.requested-products.index') }}" class="waves-effect ">
                 <svg class="giftoy-menu-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 76 76" width="29" height="29" aria-hidden="true" focusable="false"><rect y="3.42" width="76" height="69.16" rx="19.00" fill="#ff9b08"/><path fill="#fff" fill-rule="evenodd" d="M35,17h5v1H35Z M33,18h10v1H33Z M31,19h14v1H31Z M28,20h19v1H28Z M26,21h23v1H26Z M23,22h29v1H23Z M23,23h29v1H23Z M26,24h22v1H26Z M28,25h19v1H28Z M19,26h3v1H19Z M31,26h13v1H31Z M52,26h4v1H52Z M19,27h5v1H19Z M33,27h10v1H33Z M50,27h6v1H50Z M19,28h8v1H19Z M36,28h4v1H36Z M48,28h8v1H48Z M19,29h10v1H19Z M46,29h10v1H46Z M19,30h13v1H19Z M43,30h13v1H43Z M19,31h15v1H19Z M42,31h8v1H42Z M54,31h2v1H54Z M19,32h17v1H19Z M40,32h7v1H40Z M19,33h18v1H19Z M40,33h5v1H40Z M19,34h18v1H19Z M40,34h3v1H40Z M19,35h18v1H19Z M40,35h1v1H40Z M19,36h18v1H19Z M19,37h18v1H19Z M19,38h18v1H19Z M19,39h18v1H19Z M53,39h2v1H53Z M19,40h18v1H19Z M53,40h3v1H53Z M19,41h18v1H19Z M52,41h5v1H52Z M19,42h18v1H19Z M52,42h5v1H52Z M19,43h18v1H19Z M51,43h7v1H51Z M19,44h18v1H19Z M50,44h9v1H50Z M19,45h18v1H19Z M45,45h19v1H45Z M19,46h18v1H19Z M44,46h21v1H44Z M19,47h18v1H19Z M44,47h20v1H44Z M20,48h17v1H20Z M46,48h17v1H46Z M22,49h15v1H22Z M47,49h15v1H47Z M24,50h13v1H24Z M48,50h13v1H48Z M26,51h11v1H26Z M49,51h11v1H49Z M29,52h8v1H29Z M48,52h12v1H48Z M31,53h6v1H31Z M48,53h13v1H48Z M34,54h3v1H34Z M48,54h13v1H48Z M48,55h6v1H48Z M55,55h6v1H55Z M48,56h4v1H48Z M57,56h4v1H57Z M48,57h2v1H48Z M59,57h2v1H59Z"/></svg>
                 <span>მოთხოვნადი პროდუქციები</span>
             </a>
         </li>
+@endif
 
         @if(currentUser()->hasRole('ადმინისტრატორი'))
 <li><a href="{{ route('admin.documents.index') }}" class="waves-effect"><svg class="giftoy-menu-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 76 76" width="29" height="29" aria-hidden="true" focusable="false"><rect y="3.42" width="76" height="69.16" rx="19.00" fill="#8845cf"/><path fill="#fff" fill-rule="evenodd" d="M20,22h14v1H20Z M19,23h16v1H19Z M18,24h18v1H18Z M18,25h19v1H18Z M18,26h19v1H18Z M18,27h20v1H18Z M18,28h39v1H18Z M18,29h40v1H18Z M18,30h41v1H18Z M18,31h41v1H18Z M18,32h41v1H18Z M18,33h41v1H18Z M18,34h41v1H18Z M18,35h41v1H18Z M18,36h41v1H18Z M18,37h41v1H18Z M18,38h41v1H18Z M18,39h41v1H18Z M18,40h41v1H18Z M18,41h41v1H18Z M18,42h41v1H18Z M18,43h41v1H18Z M18,44h41v1H18Z M18,45h41v1H18Z M18,46h41v1H18Z M18,47h41v1H18Z M18,48h41v1H18Z M18,49h41v1H18Z M18,50h41v1H18Z M19,51h40v1H19Z M20,52h38v1H20Z M21,53h36v1H21Z"/></svg><span>დოკუმენტების მართვა</span></a></li>
