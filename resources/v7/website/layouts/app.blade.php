@@ -594,8 +594,7 @@ $(".giftoy-account-overlay").click(closeAccount);
 </script>
 
 
-<script>window.GIFTOY_CHAT_API = "https://giftoy-admin.nebulahub.ai";</script>
-<script defer src="https://giftoy-admin.nebulahub.ai/widget.js"></script>
+@include('gt.chatbot-widget')
 <style>
     #giftoy-chat-bubble {
         bottom:100px!important;

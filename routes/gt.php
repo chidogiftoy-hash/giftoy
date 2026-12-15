@@ -149,3 +149,6 @@ try {
 } catch (\Throwable $e) {
     report($e);
 }
+
+// 2026-12-15: მომხმარებლის ჩატბოტი — საიტზე რომელი ფანჯარა ჩანს (ძველი/ახალი გუნდისთვის/ყველასთვის/გამორთული)
+Route::match(['GET', 'POST'], '/gt/chatbot', [\App\Http\Controllers\Admin\ChatbotSsoController::class, 'switch'])->middleware('auth')->name('gt.chatbot');

@@ -30,7 +30,7 @@
     <link rel="stylesheet" href="/assets/css/normalize.css?v={{ @filemtime(public_path('assets/css/normalize.css')) ?: 1 }}" />
     <link rel="stylesheet" href="{{ asset('assets/css/app.min.css') }}?v={{ filemtime(public_path('assets/css/app.min.css')) }}" />
     <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
-    <link rel="preconnect" href="https://giftoy-admin.nebulahub.ai" crossorigin>
+{{--    <link rel="preconnect" href="https://giftoy-admin.nebulahub.ai" crossorigin>--}}
       <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet" media="print" onload="this.media='all'">
       <noscript><link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet"></noscript>
 
@@ -661,8 +661,7 @@ $(".giftoy-account-overlay").click(closeAccount);
 </script>
 
 
-<script>window.GIFTOY_CHAT_API = "https://giftoy-admin.nebulahub.ai";</script>
-<script defer src="https://giftoy-admin.nebulahub.ai/widget.js"></script>
+@include('gt.chatbot-widget')
 <style>
     #giftoy-chat-bubble {
         bottom:100px!important;
