@@ -49,6 +49,19 @@
                             @php
                             $labels = ['cancel'=>'გაუქმებული','pending'=>'მიმდინარე','preparing'=>'მუშავდება','done'=>'შესრულებული','completed'=>'დასრულებული'];
                             @endphp
+                            @php
+                                // 2026-12-15: ჩატიდან მოსული ობიექტის ფილტრი
+                                $gmChat = preg_match('/^s\d+$/', (string) request('chat')) ? (string) request('chat') : null;
+                                $gmChatName = null;
+                                if ($gmChat) { try { $gmChatName = \App\Services\Chat\ChatAccess::for(auth()->user())->units()[$gmChat] ?? null; } catch (\Throwable $e) {} }
+                                if (!$gmChatName) { $gmChat = null; }
+                            @endphp
+                            @if($gmChat)
+                            <div class="alert alert-info d-flex align-items-center justify-content-between mb-2" style="gap:10px">
+                                <span>ჩანს მხოლოდ ობიექტის საკითხები: <b>{{ $gmChatName }}</b></span>
+                                <a href="{{ route('admin.tickets.index') }}" class="btn btn-sm btn-light">ყველას ნახვა ✕</a>
+                            </div>
+                            @endif
                             <div class="mb-3">
                             <div class="form-group col-md-12">
                                 <strong>სტატუსი</strong>
@@ -149,6 +162,7 @@
                     data: function (d) {
                         d._token = '{{ csrf_token() }}'
                         d.status = orderStatuses
+                        @if($gmChat) d.chat = @json($gmChat); @endif
                     }
                 },
                 columns: [

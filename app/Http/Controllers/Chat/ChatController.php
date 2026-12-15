@@ -762,7 +762,7 @@ class ChatController extends Controller
             $wait = (int) ($by['pending'] ?? 0);
             $work = (int) ($by['preparing'] ?? 0) + (int) ($by['show_user'] ?? 0);
             return ['n' => $wait + $work, 'wait' => $wait, 'work' => $work,
-                'url' => $a->staff() && \Illuminate\Support\Facades\Route::has('admin.tickets.index') ? route('admin.tickets.index') : '/hr'];
+                'url' => $a->staff() && \Illuminate\Support\Facades\Route::has('admin.tickets.index') ? route('admin.tickets.index', ['chat' => $unit]) : '/hr'];
         } catch (\Throwable $e) {
             return null;
         }

@@ -14,6 +14,20 @@ class AdminTicketController extends Controller
     {
         return view('admin.pages.tickets.index');
     }
+    /** ჩატის ობიექტის (s123) თანამშრომლები; null — ფილტრი არ ვრცელდება (უცნობი ან სხვისი ობიექტი) */
+    private function gmChatMembers(string $unit): ?array
+    {
+        if (!preg_match('/^s\d+$/', $unit)) {
+            return null;
+        }
+        try {
+            $a = \App\Services\Chat\ChatAccess::for(auth()->user());
+            return $a->staff() && $a->can($unit) ? array_map('intval', $a->members($unit)) : null;
+        } catch (\Throwable $e) {
+            return null;
+        }
+    }
+
     public function getProductsForAjax(Request $request)
     {
         $tickets = Ticket::query()->with('users','subject','ticket_messages.user.stock')->latest();
@@ -22,6 +36,10 @@ class AdminTicketController extends Controller
             $tickets->whereHas('users', function ($q) {
                 $q->where('users.id', currentUser()->id);
             });
+        }
+        // 2026-12-15: ჩატიდან „მიმდინარე საკითხი“ → მხოლოდ ამ ობიექტის თანამშრომლების საკითხები
+        if ($request->filled('chat') && ($ids = $this->gmChatMembers((string) $request->input('chat'))) !== null) {
+            $tickets->whereHas('users', fn ($u) => $u->whereIn('users.id', $ids ?: [0]));
         }
         if ($request->boolean('funnel_options')) {
             return $this->ticketFunnelOptions($request, clone $tickets);
