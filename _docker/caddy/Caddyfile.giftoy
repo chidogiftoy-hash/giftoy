@@ -7,10 +7,17 @@ www.giftoy.ge {
 }
 
 giftoy.ge {
-    root * /var/www/public
-    encode zstd gzip
-    php_fastcgi app:9000
-    file_server
+    # 2026-12-15: მომხმარებლის ჩატბოტი (ცალკე სისტემა, /opt/giftoy-chatbot). ბოტი გამორთულია — საიტი ამას ვერ გრძნობს.
+    redir /chatbot /chatbot/ 308
+    handle_path /chatbot/* {
+        reverse_proxy giftoy-chatbot:8000
+    }
+    handle {
+        root * /var/www/public
+        encode zstd gzip
+        php_fastcgi app:9000
+        file_server
+    }
 }
 
 old.giftoy.ge {
