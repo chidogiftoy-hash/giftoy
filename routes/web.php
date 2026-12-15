@@ -258,7 +258,6 @@ Route::middleware(['auth'])->group(function () {
         Route::get('/board', [\App\Http\Controllers\Admin\AdminFunctionController::class, 'board'])->name('board.index');
         Route::get('/board/status', [\App\Http\Controllers\Admin\AdminFunctionController::class, 'status'])->name('board.status');
         Route::post('/board/pin', [\App\Http\Controllers\Admin\AdminFunctionController::class, 'pin'])->name('board.pin');
-        Route::get('/chatbot', [\App\Http\Controllers\Admin\ChatbotSsoController::class, 'go'])->name('chatbot');   // 2026-12-15: მომხმარებლის ჩატბოტის დაფა (SSO)
         Route::post('/users/{user}/deactivate', [
             AdminDashboardController::class,
             'deactivate'

@@ -69,7 +69,6 @@ class GmFunctions
             ['promo_confirm', 'აქციები', 'აქციების დადასტურება', 'check', 'gt', ['gt.menu.none', []], 'full'],
 
             ['workchat', 'კომუნიკაცია', 'ჩატი და საკითხები', 'chat', 'hr', 'workchat', 'all'],
-            ['chatbot', 'კომუნიკაცია', '🤖 ჩატბოტი (მომხმარებლების)', 'chat', 'lnk', ['admin.chatbot', []], 'full'],
             ['blogs', 'კომუნიკაცია', 'სიახლეები', 'doc', 'lnk', ['admin.blogs.index', []], 'full'],
             ['push', 'კომუნიკაცია', 'PUSH შეტყობინებები', 'bell', 'lnk', ['admin.push_notifications.index', []], 'full'],
             ['sms', 'კომუნიკაცია', 'გაგზავნილი SMS-ების ისტორია', 'chat', 'lnk', ['admin.sms_histories.index', []], 'full'],
