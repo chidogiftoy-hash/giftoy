@@ -85,6 +85,16 @@ class ChatbotSsoController extends Controller
         $secret = trim((string) @file_get_contents(storage_path('app/chatbot-sso.key')));
         abort_if(strlen($secret) < 32, 503, 'ჩატბოტი ჯერ არ არის დაყენებული.');
 
+        // ბოტი ჯერ არ მუშაობს (გასაღები/პაროლი არ ჩაწერილა ან გაჩერებულია) — 502-ის ნაცვლად გასაგები გვერდი
+        try {
+            $alive = \Illuminate\Support\Facades\Http::timeout(3)->get('http://giftoy-chatbot:8000/healthz')->ok();
+        } catch (\Throwable $e) {
+            $alive = false;
+        }
+        if (!$alive) {
+            return response()->view('gt.chatbot-off', [], 503)->header('Cache-Control', 'no-store');
+        }
+
         $now = time();
         $b64 = fn (string $s) => rtrim(strtr(base64_encode($s), '+/', '-_'), '=');
         $head = $b64(json_encode(['alg' => 'HS256', 'typ' => 'JWT']));
