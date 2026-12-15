@@ -28,6 +28,11 @@ class AdminOrderController extends Controller
 {
     public function index()
     {
+        // 2026-12-16: ძველი „გადაზიდვების“ სია (/admin/orders/3, მიღება/გაგზავნის გარეშე) თანამშრომელს აღარ ეხსნება —
+        // „უკან“ ან შენახვის შემდეგ აქ ხვდებოდა. ადმინს რჩება.
+        if ((string) request()->route('order_type') === '3' && !in_array((string) request()->route('type'), ['1', '2'], true) && !currentUser()->hasRole('ადმინისტრატორი')) {
+            return redirect()->route('admin.orders.index', [3, 1]);
+        }
         $orderStatuses = OrderStatus::all();
 		$stocks = Stock::all();
         return view('admin.pages.orders.index',compact('orderStatuses','stocks'));
@@ -804,7 +809,9 @@ class AdminOrderController extends Controller
             $order->update($data);
         }
         if($order->order_type == 3){
-			return redirect(route('admin.orders.index',[3,$request->type]))->with('success','შეკვეთა წარმატებით განახლდა!');
+			// 2026-12-16: ტიპი თუ არ მოვიდა — მიმღებს „მიღებაში“, სხვას „გაგზავნაში“ (ძველ საერთო სიაში აღარ)
+			$gmType = in_array((string) $request->type, ['1', '2'], true) ? (string) $request->type : ((int) currentUser()->stock_id === (int) $order->admin_stock_id ? '1' : '2');
+			return redirect(route('admin.orders.index',[3,$gmType]))->with('success','შეკვეთა წარმატებით განახლდა!');
 		}
         return redirect(route('admin.orders.index'))->with('success','შეკვეთა წარმატებით განახლდა!');
     }

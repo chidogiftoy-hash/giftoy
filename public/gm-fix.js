@@ -109,7 +109,7 @@ var form=document.querySelector('.page-content form[action*="/admin/orders/"][ac
 var sel=form.querySelector('select[name="status"]');if(!sel)return;form.setAttribute('data-oe','1');
 var top=document.createElement('div');top.className='oe-top';
 var bk=document.createElement('button');bk.type='button';bk.className='oe-back';bk.setAttribute('aria-label','უკან');bk.innerHTML=I.back;
-bk.addEventListener('click',function(){try{if(history.length>1&&document.referrer&&document.referrer.indexOf(location.origin)===0){history.back();return}}catch(e){}location.href='/admin/orders/3/'+mm[2]});
+bk.addEventListener('click',function(){try{var rp=document.referrer&&document.referrer.indexOf(location.origin)===0?new URL(document.referrer).pathname.replace(/\/+$/,''):'';/* 2026-12-16: ძველ საერთო სიაში (/admin/orders, /admin/orders/3) აღარ ვბრუნდებით */if(history.length>1&&rp&&rp!=='/admin/orders'&&rp!=='/admin/orders/3'){history.back();return}}catch(e){}var tp=(/^\/admin\/orders\/edit\/\d+\/(\d+)/.exec(location.pathname)||[])[1];location.href='/admin/orders/3/'+(tp==='2'?'2':'1')});
 var sw=document.createElement('div');sw.className='oe-st';var row=sel.closest('.mb-3.row')||sel.parentNode;sel.setAttribute('aria-label','სტატუსი');sw.appendChild(sel);if(row&&row!==sw)row.className+=' oe-empty';
 var gb=document.createElement('button');gb.type='button';gb.className='oe-set';gb.setAttribute('aria-expanded','false');gb.innerHTML=I.gear+'<span>პარამეტრები</span>';
 top.appendChild(bk);top.appendChild(sw);top.appendChild(gb);
