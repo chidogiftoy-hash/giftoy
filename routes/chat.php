@@ -24,6 +24,8 @@ Route::middleware(['auth'])->group(function () {
             Route::get('/u/{unit}', [ChatController::class, 'messages'])->name('messages');
             Route::get('/u/{unit}/poll', [ChatController::class, 'poll'])->name('poll');
             Route::post('/u/{unit}/read', [ChatController::class, 'read'])->name('read');
+            Route::get('/u/{unit}/mentionable', [ChatController::class, 'mentionable'])->name('mentionable');
+            Route::get('/m/{id}/seen', [ChatController::class, 'seenList'])->whereNumber('id')->name('seen');
             Route::post('/m/{id}/react', [ChatController::class, 'react'])->whereNumber('id')->name('react');
             Route::post('/m/{id}/edit', [ChatController::class, 'edit'])->whereNumber('id')->name('edit');
             Route::post('/m/{id}/delete', [ChatController::class, 'remove'])->whereNumber('id')->name('delete');

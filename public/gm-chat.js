@@ -28,6 +28,17 @@
       return '<span class="gc-url" role="link" tabindex="0" data-url="' + href + '">' + u + '</span>' + tail;
     });
   }
+  // 2026-12-15: @მონიშვნა — ამ ჩატის წევრების სახელები (S.ment) და ჩემი სახელი ტექსტში გამოიყოფა
+  function reEsc(x) { return x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
+  function richText(t) {
+    var h = linkify(t);
+    if (h.indexOf('@') < 0) return h;
+    var names = (S.ment || []).map(function (p) { return p.n; }).concat(S.myName ? [S.myName] : [])
+      .filter(Boolean).sort(function (a, b) { return b.length - a.length; });
+    if (!names.length) return h;
+    var re = new RegExp('@(' + names.map(function (n) { return reEsc(esc(n)); }).join('|') + ')', 'g');
+    return h.replace(re, function (all, n) { return '<b class="gc-at' + (n === esc(S.myName || '') ? ' me' : '') + '">@' + n + '</b>'; });
+  }
   function toast(t) { var el = $('gcToast'); el.textContent = t; el.classList.add('on'); clearTimeout(el._t); el._t = setTimeout(function () { el.classList.remove('on'); }, 3200); }
   function req(method, url, body, isForm) {
     var h = { 'Accept': 'application/json', 'X-CSRF-TOKEN': B.csrf, 'X-Requested-With': 'XMLHttpRequest' };
@@ -264,6 +275,8 @@
     try { history[replace ? 'replaceState' : 'pushState']({ u: id, p: replace ? 0 : 1 }, '', '?u=' + encodeURIComponent(id)); } catch (e) {}
     S.kind = u.kind || 'branch'; $('gcEdit').hidden = true;
     paintList(); paintChips();
+    S.ment = []; atHide();
+    req('GET', API + '/u/' + encodeURIComponent(id) + '/mentionable').then(function (j) { if (S.unit !== id) return; S.ment = j.people || []; S.myName = j.me || ''; if (S.msgs.length) paintMsgs(null); }).catch(function () {});
     req('GET', API + '/u/' + encodeURIComponent(id)).then(function (j) {
       if (S.unit !== id) return false;
       synced('t', j);
@@ -355,7 +368,7 @@
         return '<button type="button" class="gc-pic" data-pic="' + m.id + ':' + i + '" aria-label="ფოტო ' + (i + 1) + ' — გადიდება"' + ar + '><img loading="lazy" src="' + esc(p.local || p.s) + '" alt=""></button>';
       }).join('') + '</div>';
     }
-    var body = m.b ? '<button type="button" class="gc-b' + (m.dm ? ' dm' : '') + (m.pr ? ' pr' : '') + '" data-mid="' + m.id + '">' + (m.dm ? '<span class="gc-dmt">📦 მოთხოვნადი პროდუქტი</span>' : '') + linkify(m.b) + (ai ? '<span class="gc-tag" style="display:block;width:max-content">🤖 ავტომატური პასუხი</span>' : '') + '</button>' : '';
+    var body = m.b ? '<button type="button" class="gc-b' + (m.dm ? ' dm' : '') + (m.pr ? ' pr' : '') + '" data-mid="' + m.id + '">' + (m.dm ? '<span class="gc-dmt">📦 მოთხოვნადი პროდუქტი</span>' : '') + richText(m.b) + (ai ? '<span class="gc-tag" style="display:block;width:max-content">🤖 ავტომატური პასუხი</span>' : '') + '</button>' : '';
     var rx = '';
     if (m.rx && (m.rx.ok || m.rx.no)) {
       rx = '<div class="gc-rx">' + (m.rx.ok ? '<span class="' + (m.rx.me === 'ok' ? 'mine' : '') + '">✅ ' + m.rx.ok + '</span>' : '') + (m.rx.no ? '<span class="' + (m.rx.me === 'no' ? 'mine' : '') + '">❌ ' + m.rx.no + '</span>' : '') + '</div>';
@@ -367,7 +380,7 @@
     var q = m.fw ? q : '';
     if (m.q) q = '<button type="button" class="gc-q" data-goto="' + m.q.id + '"><b>' + esc(m.q.n || '') + '</b><span>' + (m.q.gone ? 'შეტყობინება წაიშალა' : esc((m.q.pic ? '📷 ' : '') + (m.q.b || (m.q.pic ? 'ფოტო' : '')))) + '</span></button>';
     var real = !m.pending && !m.failed && !String(m.id).startsWith('p');
-    html += '<div class="gc-m ' + (mine ? 'me' : 'them') + (ai ? ' ai' : '') + (m.pending ? ' pending' : '') + (m.failed ? ' failed' : '') + '" data-id="' + m.id + '">' + q + pics + body + rx +
+    html += '<div class="gc-m ' + (mine ? 'me' : 'them') + (ai ? ' ai' : '') + (m.mt ? ' mt' : '') + (m.pending ? ' pending' : '') + (m.failed ? ' failed' : '') + '" data-id="' + m.id + '">' + q + pics + body + rx +
       '<div class="gc-meta"' + (real ? ' data-mm="' + m.id + '"' : '') + '>' + esc(m.t ? hm(m.t) : '') + (m.ed ? ' · შესწორებული' : '') + tick + '</div></div>';
     return html;
   }
@@ -509,6 +522,7 @@
     if (can.e) acts += '<button type="button" class="act" data-act="edit"><i aria-hidden="true">✏</i>შესწორება</button>';
     if (can.d) acts += '<button type="button" class="act del" data-act="del"><i aria-hidden="true">🗑</i>წაშლა</button>';
     if (fwdTargets().length) acts += '<button type="button" class="act" data-act="fwd"><i aria-hidden="true">↪</i>შიდა ჯგუფში</button>';
+    if (typeof m.id === 'number') acts += '<button type="button" class="act" data-act="seen"><i aria-hidden="true">👁</i>ვინ ნახა</button>';
     // 2026-12-15: ✅/❌ ამოღებულია; ზემოთ მათ ადგილას დიდი „უპასუხე“
     var top = (S.canWrite ? '<button type="button" class="rp" data-act="reply"><i aria-hidden="true">↩</i>უპასუხე</button>' : '') +
       (B.teach && B.lib && m.b ? '<button type="button" data-lib="' + m.id + '" aria-label="ბიბლიოთეკაში დამატება" title="ბიბლიოთეკაში დამატება">📚</button>' : '');
@@ -628,7 +642,53 @@
         .catch(function (e) { g.disabled = false; if (e.message !== 'auth') toast(e.status ? e.message : 'ვერ გაზიარდა. შეამოწმე ინტერნეტი.'); });
     });
   }
-  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') fwdClose(); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { fwdClose(); seenClose(); atHide(); } });
+
+  // 2026-12-15: „ვინ ნახა“ — ვინ გახსნა ჩატი ამ შეტყობინების შემდეგ და ვის ჯერ არ უნახავს
+  function seenClose() { var f = $('gcSeen'); if (f) f.remove(); }
+  function seenOpen(m) {
+    seenClose();
+    var f = document.createElement('div'); f.className = 'gc-sheet'; f.id = 'gcSeen'; f.setAttribute('role', 'dialog'); f.setAttribute('aria-modal', 'true'); f.setAttribute('aria-label', 'ვინ ნახა');
+    f.innerHTML = '<div class="gc-fwd"><div class="gc-gh"><h2>👁 ვინ ნახა</h2><button type="button" class="gc-ib" data-sx aria-label="დახურვა">×</button></div>' +
+      '<div class="gc-fwq">' + esc((m.pics && m.pics.length ? '📷 ' : '') + (snip(m.b) || 'ფოტო')) + '</div><div class="gc-seen-b">იტვირთება…</div></div>';
+    document.body.appendChild(f);
+    f.addEventListener('click', function (e) { if (e.target === f || e.target.closest('[data-sx]')) seenClose(); });
+    req('GET', API + '/m/' + m.id + '/seen').then(function (j) {
+      var b = f.querySelector('.gc-seen-b'); if (!b) return;
+      var s = j.seen || [], n = j.not || [];
+      b.innerHTML = '<h3>✓✓ ნახა · ' + s.length + '</h3>' + (s.length ? s.map(function (x) { return '<div class="gc-seen-r"><span>' + esc(x.n) + '</span><time>' + esc(x.t ? hm(x.t) : '') + '</time></div>'; }).join('') : '<p class="gc-seen-0">ჯერ არავის უნახავს</p>') +
+        (n.length ? '<h3>ჯერ არ უნახავს · ' + n.length + '</h3>' + n.map(function (x) { return '<div class="gc-seen-r no"><span>' + esc(x.n) + '</span></div>'; }).join('') : '');
+    }).catch(function (e) { var b = f.querySelector('.gc-seen-b'); if (b && e.message !== 'auth') b.textContent = 'ვერ ჩაიტვირთა. სცადე თავიდან.'; });
+  }
+
+  // 2026-12-15: @მონიშვნა — „@“ აკრეფისას ჩატის წევრების სია ტექსტის ველის ზემოთ
+  function atHide() { var b = $('gcAt'); if (b) b.hidden = true; }
+  function atState() {
+    var t = $('gcText'), v = t.value, c = t.selectionStart || 0, before = v.slice(0, c), mm = before.match(/(^|\s)@([^\s@]{0,24})$/);
+    return mm ? { from: c - mm[2].length - 1, to: c, q: mm[2].toLowerCase() } : null;
+  }
+  function atShow() {
+    var st = atState(), list = S.ment || [];
+    if (!st || !list.length) { atHide(); return; }
+    var hits = list.filter(function (p) { return !st.q || p.n.toLowerCase().split(/\s+/).some(function (w) { return w.indexOf(st.q) === 0; }) || p.n.toLowerCase().indexOf(st.q) === 0; }).slice(0, 6);
+    var b = $('gcAt');
+    if (!b) { b = document.createElement('div'); b.id = 'gcAt'; b.className = 'gc-atlist'; b.setAttribute('role', 'listbox'); $('gcForm').insertBefore(b, $('gcForm').firstChild); }
+    if (!hits.length) { b.hidden = true; return; }
+    b.innerHTML = hits.map(function (p) { return '<button type="button" role="option" data-at="' + esc(p.n) + '"><i aria-hidden="true">@</i>' + esc(p.n) + '</button>'; }).join('');
+    b.hidden = false;
+  }
+  function atPick(name) {
+    var t = $('gcText'), st = atState(); if (!st) { atHide(); return; }
+    var ins = '@' + name + ' ';
+    t.value = t.value.slice(0, st.from) + ins + t.value.slice(st.to);
+    var pos = st.from + ins.length; t.focus(); try { t.setSelectionRange(pos, pos); } catch (e) {}
+    atHide(); autosize(); updateSend(); clearTimeout(drT); drT = setTimeout(drKeep, 400);
+  }
+  $('gcForm').addEventListener('mousedown', function (e) { if (e.target.closest('[data-at]')) e.preventDefault(); });   // ველი ფოკუსს არ კარგავს
+  $('gcForm').addEventListener('click', function (e) { var a = e.target.closest('[data-at]'); if (a) atPick(a.getAttribute('data-at')); });
+  $('gcText').addEventListener('input', atShow);
+  $('gcText').addEventListener('click', atShow);
+  $('gcText').addEventListener('blur', function () { setTimeout(atHide, 150); });
 
   function doAct(act, id) {
     var m = S.msgs.find(function (x) { return x.id === id; }); if (!m) return;
@@ -640,6 +700,7 @@
       return;
     }
     if (act === 'fwd') { fwdOpen(m); return; }
+    if (act === 'seen') { seenOpen(m); return; }
     if (act === 'done' || act === 'nope') {                     // „✅ შესრულებულია“ / „❌ უარყოფილია“ — პასუხად ამ შეტყობინებაზე, მაშინვე იგზავნება
       if (!S.unit) return;
       var di = { id: 'p' + uuid(), key: uuid(), unit: S.unit, b: act === 'done' ? '✅ შესრულებულია' : '❌ უარყოფილია', mine: true, a: ME, k: 'human', t: new Date().toISOString(), pics: [], blobs: [],

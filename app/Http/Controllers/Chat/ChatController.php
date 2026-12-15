@@ -590,6 +590,64 @@ class ChatController extends Controller
     // ------------------------------------------------------------ ჯგუფები
 
     /** ვისი დამატება შეიძლება ჯგუფში (HR-ის შემადგენლობა) */
+    /**
+     * 2026-12-15: ვისი მონიშვნა შეიძლება ამ ჩატში (@სახელი): ფილიალი — იქაური თანამშრომლები და ადმინისტრაცია;
+     * ჯგუფი — წევრები; საერთო არხი — ყველა. მე თვითონ სიაში არ ვარ.
+     *
+     * @return array<int, string>  users.id => სახელი
+     */
+    private function audience(ChatAccess $a, string $unit): array
+    {
+        $people = $a->people();
+        if (ChatAccess::kind($unit) === 'branch') {
+            $ids = array_keys(array_filter($people, fn ($p) => ($p['role'] === 'employee' && $p['unit'] === $unit) || $p['role'] !== 'employee'));
+        } else {
+            $ids = $a->members($unit);
+        }
+        $out = [];
+        foreach ($ids as $id) {
+            if ((int) $id !== (int) $a->user->id && isset($people[(int) $id]) && $people[(int) $id]['name'] !== '') {
+                $out[(int) $id] = $people[(int) $id]['name'];
+            }
+        }
+        asort($out);
+        return $out;
+    }
+
+    public function mentionable(Request $request, string $unit)
+    {
+        $a = $this->access($request);
+        $unit = $this->unitOrFail($a, $unit);
+        $out = [];
+        foreach ($this->audience($a, $unit) as $id => $name) {
+            $out[] = ['id' => $id, 'n' => $name];
+        }
+        return response()->json(['people' => $out, 'me' => (string) ($a->people()[(int) $a->user->id]['name'] ?? '')]);
+    }
+
+    /** 2026-12-15: ვინ ნახა შეტყობინება (ჩატი გახსნა ამ შეტყობინების შემდეგ) და ვის ჯერ არ უნახავს */
+    public function seenList(Request $request, int $id)
+    {
+        $a = $this->access($request);
+        $m = DB::table('gm_chat_messages')->where('id', $id)->first();
+        abort_unless($m && $a->can((string) $m->unit), 404);
+        $who = $this->audience($a, (string) $m->unit);
+        unset($who[(int) $m->author_id]);
+        $reads = $who ? DB::table('gm_chat_reads')->where('unit', $m->unit)->whereIn('user_id', array_keys($who))->get()->keyBy('user_id') : collect();
+        $seen = [];
+        $not = [];
+        foreach ($who as $uid => $name) {
+            $r = $reads[$uid] ?? null;
+            if ($r && (int) $r->last_id >= $id) {
+                $seen[] = ['n' => $name, 't' => $r->updated_at ? \Illuminate\Support\Carbon::parse($r->updated_at)->toIso8601String() : null];
+            } else {
+                $not[] = ['n' => $name];
+            }
+        }
+        usort($seen, fn ($x, $y) => strcmp((string) $y['t'], (string) $x['t']));
+        return response()->json(['seen' => $seen, 'not' => $not]);
+    }
+
     public function people(Request $request)
     {
         $a = $this->access($request);
@@ -917,6 +975,8 @@ class ChatController extends Controller
         $pics = DB::table('gm_chat_photos')->whereIn('message_id', $ids)->orderBy('pos')->get()->groupBy('message_id');
         $rx = $this->reactions($a, $ids);
         $me = (int) $a->user->id;
+        $myName = (string) ($a->people()[$me]['name'] ?? '');
+        $myTag = $myName !== '' ? '@' . $myName : '';
         // AI: წყარო ჩანაწერების სათაურები და კითხვა, რომელზეც პასუხობს (მხოლოდ ადმინებს)
         $libT = [];
         $qs = [];
@@ -1003,6 +1063,7 @@ class ChatController extends Controller
                 'dm' => !empty($m->demand_id),   // მოთხოვნადი პროდუქტი (სიაშიც ჩაწერილია)
                 'fw' => $m->author_kind === 'human' && $m->source_ref && str_contains((string) $m->source_ref, '"fwd"') ? (function ($r) { return ['u' => (string) ($r['from'] ?? ''), 'n' => (string) ($r['by'] ?? '')]; })((array) json_decode((string) $m->source_ref, true)) : null,
                 'can' => ['e' => $this->canEdit($a, $m), 'd' => $this->canDelete($a, $m), 'dm' => $this->canDemand($a, $m)],
+                'mt' => $myTag !== '' && (int) $m->author_id !== $me && mb_stripos((string) $m->body, $myTag) !== false,   // მე მომნიშნეს (@სახელი)
             ];
         }
         return $out;

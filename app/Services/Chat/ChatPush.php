@@ -225,6 +225,10 @@ final class ChatPush
                             continue;
                         }
                         $title = (string) ($a->units()[$m->unit] ?? 'ჩატი');
+                        $tag = (string) ($a->people()[$uid]['name'] ?? '');
+                        if ($tag !== '' && mb_stripos((string) $m->body, '@' . $tag) !== false) {
+                            $title = '📣 მოგნიშნეს · ' . $title;
+                        }
                         $who = $m->author_kind === 'ai' ? 'ჩატი' : $a->authorName($m->author_id ? (int) $m->author_id : null, $m->author_role);
                         $text = trim((string) $m->body) !== '' ? (string) $m->body : '📷 ფოტო';
                         [$ok] = self::send($subs[$uid], [
