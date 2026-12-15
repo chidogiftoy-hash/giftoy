@@ -491,11 +491,11 @@ class ChatController extends Controller
         $v = (string) $request->input('value', '');
         $me = (int) $a->user->id;
         $cur = DB::table('gm_chat_reactions')->where('message_id', $id)->where('user_id', $me)->value('value');
-        if ($v === '' || $v === $cur || !in_array($v, ['ok', 'no'], true)) {
-            DB::table('gm_chat_reactions')->where('message_id', $id)->where('user_id', $me)->delete();
-        } else {
-            DB::table('gm_chat_reactions')->upsert([['message_id' => $id, 'user_id' => $me, 'value' => $v, 'created_at' => now()]], ['message_id', 'user_id'], ['value', 'created_at']);
+        // 2026-12-15: ✅/❌ ამოღებულია. ახალს აღარ ვინახავთ (ძველ, განუახლებელ გვერდებზეც); საკუთარის მოხსნა ისევ შეიძლება.
+        if ($v !== '' && $v !== $cur) {
+            return response()->json(['ok' => false, 'gone' => true, 'message' => 'ეს ღილაკი აღარ არის. გვერდი განაახლე.'], 410);
         }
+        DB::table('gm_chat_reactions')->where('message_id', $id)->where('user_id', $me)->delete();
         ChatPulse::bump();
         return response()->json(['ok' => true, 'rx' => $this->reactions($a, [$id])[$id] ?? null]);
     }
