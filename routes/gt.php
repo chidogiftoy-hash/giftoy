@@ -138,3 +138,14 @@ try {
 } catch (\Throwable $e) {
     report($e);
 }
+
+// 2026-12-15: ახალი დიზაინი (V7.1) — ცალკე ფენა, გადამრთველით (App\Http\Middleware\GtV7Theme, App\Http\Controllers\V7).
+// ამ ბლოკის მოშლა ახალ დიზაინს მთლიანად თიშავს.
+try {
+    if (class_exists(\App\Http\Middleware\GtV7Theme::class)) {
+        Route::pushMiddlewareToGroup('web', \App\Http\Middleware\GtV7Theme::class);
+        Route::match(['GET', 'POST'], '/gt/v7', [\App\Http\Controllers\V7\V7Controller::class, 'switch'])->middleware('auth')->name('gt.v7');
+    }
+} catch (\Throwable $e) {
+    report($e);
+}

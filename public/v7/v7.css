@@ -1,0 +1,198 @@
+/* 2026-12-15: Giftoy V7.1 — ახალი დიზაინის სტილი. მოქმედებს მხოლოდ <body class="v7">-ზე (ახალი დიზაინის ჩართვისას). */
+body.v7{
+  --v7-p:#451952;--v7-p2:#2b0e38;--v7-pl:#F1EAF6;--v7-o:#FF7300;--v7-o2:#E86400;--v7-sale:#D81B60;
+  --v7-bg:#F6F2F9;--v7-card:#fff;--v7-line:#ECE6F1;--v7-ink:#1f1630;--v7-mut:#776d86;--v7-g:#1E7B4F;--v7-gl:#E6F5EC;
+  --v7-r:20px;--v7-r2:14px;--v7-sh:0 6px 24px rgba(69,25,82,.07);
+  background:var(--v7-bg)!important;color:var(--v7-ink);font-family:FiraGO,"Noto Sans Georgian",system-ui,sans-serif;
+}
+body.v7 .top-bar,body.v7 .info-bar,body.v7 .mobile-bottom-nav{display:none!important}
+body.v7 a{color:inherit}
+.v7-card{background:var(--v7-card);border-radius:var(--v7-r);box-shadow:var(--v7-sh);border:1px solid var(--v7-line)}
+
+/* ---------- ზედა ზოლი ---------- */
+body.v7 .main-header.v7-header{position:sticky;top:0;z-index:1030;background:transparent!important;box-shadow:none!important;border:0!important;padding:12px 16px 0!important}
+.v7-header-in{max-width:1400px;margin:0 auto;display:flex;align-items:center;gap:14px;background:#fff;border-radius:22px;box-shadow:var(--v7-sh);border:1px solid var(--v7-line);padding:10px 14px 10px 20px;min-height:66px}
+.v7-logo img{height:38px;width:auto;display:block}
+.v7-search{flex:1;display:flex;align-items:center;gap:6px;min-width:0;background:var(--v7-bg);border:1px solid var(--v7-line);border-radius:16px;padding:4px 6px 4px 4px;position:relative}
+.v7-search .catalog-launch-wide{flex:1;text-align:left;border:0;background:transparent;color:var(--v7-mut);font:inherit;font-size:14px;padding:8px 10px;min-height:40px;cursor:text}
+.v7-search .catalog-toolbar{flex:1;max-width:none!important;margin:0!important}
+.v7-search .catalog-input-box{background:transparent!important;border:0!important;box-shadow:none!important;min-height:40px!important}
+.v7-cam{width:40px;height:40px;display:grid;place-items:center;border-radius:12px;color:var(--v7-p)!important;font-size:18px;text-decoration:none}
+.v7-cam:hover{background:#fff}
+.v7-actions{display:flex;align-items:center;gap:8px}
+.v7-ib,body.v7 .v7-actions .icon-btn{width:44px;height:44px;border-radius:14px;display:inline-grid;place-items:center;background:var(--v7-pl)!important;color:var(--v7-p)!important;border:0!important;font-size:19px;text-decoration:none;position:relative}
+.v7-link{display:inline-flex;align-items:center;gap:6px;padding:0 12px;height:44px;border-radius:14px;font-weight:700;font-size:14px;color:var(--v7-ink)!important;text-decoration:none}
+.v7-link:hover{background:var(--v7-pl)}
+body.v7 .v7-actions .v7-cart{width:auto!important;padding:0 16px!important;gap:8px;display:inline-flex!important;align-items:center;background:var(--v7-p)!important;color:#fff!important;font-weight:800;font-size:14px}
+body.v7 .v7-cart .cart-count{position:static!important;min-width:22px;height:22px;border-radius:11px;background:var(--v7-o)!important;color:#fff!important;font-size:12px;font-weight:800;display:inline-grid;place-items:center;padding:0 6px;transform:none!important}
+.v7-only-m{display:none!important}
+@media(max-width:991.98px){
+  body.v7 .main-header.v7-header{padding:8px 8px 0!important}
+  .v7-header-in{flex-wrap:wrap;gap:8px;padding:8px 10px 8px 14px;border-radius:18px}
+  .v7-logo img{height:32px}
+  .v7-actions{margin-left:auto;gap:6px}
+  .v7-search{order:3;flex:0 0 100%;display:none}
+  .v7-search.is-search-open{display:flex!important}
+  .v7-only-d{display:none!important}
+  .v7-only-m{display:inline-grid!important}
+  body.v7 .v7-actions .v7-cart{width:44px!important;padding:0!important;background:var(--v7-pl)!important;color:var(--v7-p)!important;justify-content:center}
+  body.v7 .v7-cart .cart-count{position:absolute!important;top:-4px;right:-4px;min-width:20px;height:20px;font-size:11px}
+  .v7-ib,body.v7 .v7-actions .icon-btn{width:40px;height:40px;font-size:18px}
+}
+
+/* ---------- ჩარჩო: მარცხენა მენიუ + შიგთავსი ---------- */
+.v7-shell{max-width:1400px;margin:14px auto 0;padding:0 16px;display:grid;grid-template-columns:232px minmax(0,1fr);gap:18px;align-items:start}
+.v7-main{min-width:0}
+.v7-side{position:sticky;top:96px;display:flex;flex-direction:column;gap:14px}
+.v7-nav{padding:10px;display:flex;flex-direction:column;gap:2px}
+.v7-nav a{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:14px;font-size:14.5px;font-weight:600;color:var(--v7-ink)!important;text-decoration:none}
+.v7-nav a i{font-size:17px;color:var(--v7-p);width:20px;text-align:center}
+.v7-nav a:hover{background:var(--v7-pl)}
+.v7-nav a.on{background:var(--v7-p);color:#fff!important}.v7-nav a.on i{color:#fff}
+.v7-nav a.v7-sale,.v7-nav a.v7-sale i{color:var(--v7-sale)!important}
+.v7-nav a.v7-sale.on{background:var(--v7-sale);color:#fff!important}.v7-nav a.v7-sale.on i{color:#fff!important}
+.v7-nav hr{margin:6px 10px;border-color:var(--v7-line);opacity:1}
+.v7-badge{margin-left:auto;min-width:22px;height:22px;border-radius:11px;background:var(--v7-pl);color:var(--v7-p);font-size:12px;display:grid;place-items:center;padding:0 6px}
+.v7-app{display:flex;align-items:flex-end;justify-content:space-between;padding:16px;min-height:110px;background:linear-gradient(135deg,#FFE9D6,#FFD9E6)!important;text-decoration:none;color:var(--v7-p2)!important;font-size:13px}
+.v7-app b{font-size:16px}.v7-app i{width:34px;height:34px;border-radius:50%;background:#fff;display:grid;place-items:center}
+@media(max-width:1199.98px){.v7-shell{grid-template-columns:minmax(0,1fr)}.v7-side{display:none}}
+@media(max-width:991.98px){.v7-shell{padding:0 8px;margin-top:10px}}
+
+/* ---------- მენიუ (☰) ---------- */
+.v7-menu.offcanvas{width:min(400px,100vw)!important;border-radius:24px 0 0 24px;border:0}
+.v7-menu .offcanvas-body{padding:6px 16px 24px}
+.v7-menu-card{display:flex;align-items:center;gap:12px;padding:16px;border-radius:18px;background:var(--v7-p);color:#fff!important;font-weight:800;text-decoration:none;margin-bottom:14px}
+.v7-menu-card span{flex:1}
+.v7-menu-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.v7-menu-grid a{display:flex;align-items:center;gap:10px;padding:12px;border-radius:14px;background:var(--v7-bg);font-weight:700;font-size:14px;text-decoration:none;color:var(--v7-ink)!important}
+.v7-menu-grid a i{color:var(--v7-p);font-size:17px}
+.v7-menu-sec{margin:18px 4px 6px;font-size:12.5px;font-weight:800;color:var(--v7-mut)}
+.v7-menu-row{display:block;padding:11px 6px;border-bottom:1px solid var(--v7-line);text-decoration:none;color:var(--v7-ink)!important;font-size:14.5px}
+.v7-menu-apps{display:flex;gap:8px;margin-top:18px}
+.v7-menu-apps a{flex:1;text-align:center;padding:11px;border-radius:12px;background:#111;color:#fff!important;text-decoration:none;font-weight:700;font-size:13px}
+
+/* ---------- ქვედა ნაწილი ---------- */
+.v7-foot{max-width:1400px;margin:26px auto 16px;padding:0 16px}
+.v7-foot-strip{display:flex;flex-wrap:wrap;gap:8px 26px;align-items:center;background:var(--v7-pl);border-radius:20px 20px 0 0;padding:14px 22px;font-size:14px;font-weight:600}
+.v7-foot-strip a{text-decoration:none;display:inline-flex;gap:8px;align-items:center}
+.v7-foot-more{margin-left:auto}
+.v7-foot-main{background:var(--v7-p2);color:#fff;display:grid;grid-template-columns:repeat(4,1fr);gap:20px;padding:22px}
+.v7-foot-main h4{font-size:15px;font-weight:800;margin:0 0 10px;color:#fff}
+.v7-foot-main p{display:flex;flex-wrap:wrap;gap:6px 16px;margin:0 0 8px;font-size:13.5px}
+.v7-foot-main a{color:#e9dff0!important;text-decoration:none}
+.v7-pay{display:flex;flex-wrap:wrap;gap:6px}.v7-pay span{background:#fff;color:var(--v7-p2);border-radius:6px;padding:2px 7px;font-size:11px;font-weight:800}
+.v7-soc a{font-size:22px}
+.v7-stores a{background:#000;border-radius:10px;padding:8px 12px;font-weight:700}
+.v7-foot-copy{background:var(--v7-p2);color:#bfb0c9;border-radius:0 0 20px 20px;padding:0 22px 16px;font-size:12.5px}
+@media(max-width:991.98px){.v7-foot{padding:0 8px}.v7-foot-main{grid-template-columns:1fr 1fr}.v7-foot-more{margin-left:0}}
+
+/* ---------- ნივთის ბარათი (ყველა სიაში) ---------- */
+body.v7 .product-card{background:#fff!important;border:1px solid var(--v7-line)!important;border-radius:var(--v7-r)!important;box-shadow:var(--v7-sh)!important;overflow:hidden;position:relative}
+body.v7 .product-card .product-image{border-radius:0!important;background:radial-gradient(circle at 50% 45%,#fff 0%,#fff 35%,#FFF1E4 75%,#FFE6D3 100%)!important}
+body.v7 .product-card .discount{background:var(--v7-sale)!important;color:#fff!important;border-radius:10px!important;font-weight:800!important;font-size:12.5px!important;padding:3px 8px!important}
+body.v7 .product-card .wishlist{background:#fff!important;border-radius:50%!important;width:34px;height:34px;box-shadow:0 2px 8px rgba(0,0,0,.08);color:var(--v7-sale)!important}
+body.v7 .product-card h4{color:var(--v7-ink)!important;font-weight:700!important}
+body.v7 .product-card .prices span{color:var(--v7-sale)!important;font-weight:900!important}
+body.v7 .product-card .prices del{color:var(--v7-mut)!important}
+body.v7 .product-card .cart-btn{background:var(--v7-pl)!important;color:var(--v7-p)!important;border:0!important;border-radius:12px!important}
+body.v7 .product-card .cart-btn:hover{background:var(--v7-o)!important;color:#fff!important}
+
+/* ---------- საერთო ---------- */
+body.v7 .container{max-width:100%!important;padding-left:0;padding-right:0}
+body.v7 .v7-main .flash-title,body.v7 .v7-main .aqcat-title{font-size:22px!important;color:var(--v7-ink)!important}
+body.v7 .btn-primary,body.v7 .aq-btn-primary{background:var(--v7-o)!important;border-color:var(--v7-o)!important}
+body.v7 #goTopBtn{background:var(--v7-p)!important}
+
+/* ძველი სტილის (gt-skin.css) ზედა ზოლის წესების გაუქმება ახალ დიზაინში */
+body.v7 .v7-header .icon-btn::after{content:none!important;display:none!important}
+body.v7 .v7-header .icon-btn{padding:0!important;gap:0}
+body.v7 .v7-header .catalog-launch-small.v7-only-m{display:none!important}
+@media(max-width:991.98px){body.v7 .v7-header .catalog-launch-small.v7-only-m,body.v7 .v7-header a.v7-only-m{display:inline-grid!important}}
+body.v7 .v7-header .menu-tootgle-icon{display:inline-grid!important}
+body.v7 .v7-header .v7-cart{padding:0 16px!important;gap:8px!important}
+@media(max-width:991.98px){
+  .v7-header-in{flex-wrap:nowrap}
+  body.v7 .v7-header .v7-cart{padding:0!important}
+  body.v7 .v7-header a.v7-only-m{display:none!important}
+  .v7-logo img{height:30px;max-width:118px}
+}
+
+/* ---------- მთავარი გვერდი ---------- */
+.v7-home{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:18px;align-items:start}
+.v7-home-c{min-width:0}
+.v7-home-r{position:sticky;top:96px;display:flex;flex-direction:column;gap:14px}
+@media(max-width:1399.98px){.v7-home{grid-template-columns:minmax(0,1fr) 290px}}
+@media(max-width:991.98px){.v7-home{grid-template-columns:minmax(0,1fr)}.v7-home-r{position:static;order:-1}.v7-home-r .v7-side-list{display:none}}
+body.v7 .v7-home .home-sliders{padding:0!important;margin:0 0 14px!important}
+body.v7 .v7-home .giftoy-home-slider{border-radius:var(--v7-r);overflow:hidden}
+body.v7 .v7-home .giftoy-home-slider img{border-radius:0!important}
+.v7-circles{display:flex;gap:14px;overflow-x:auto;scrollbar-width:none;padding:4px 2px 12px;-webkit-overflow-scrolling:touch}
+.v7-circles::-webkit-scrollbar{display:none}
+.v7-circle{flex:0 0 auto;width:84px;display:flex;flex-direction:column;align-items:center;gap:6px;text-decoration:none;font-size:12.5px;font-weight:700;text-align:center;line-height:1.2;color:var(--v7-ink)!important}
+.v7-circle i{width:72px;height:72px;border-radius:50%;padding:3px;background:conic-gradient(#FF7300,#E0245E,#8E44AD,#FF7300)!important;display:block}
+.v7-circle i img,.v7-circle i b{width:100%;height:100%;border-radius:50%;border:3px solid #fff;object-fit:cover;display:grid;place-items:center;background:#fff;font-size:24px;color:var(--v7-p);font-style:normal}
+.v7-circle-all i{background:var(--v7-p)!important}.v7-circle-all i b{background:var(--v7-p);color:#fff;border-color:var(--v7-p)}
+.v7-tabs{display:flex;gap:8px;align-items:center;margin:2px 0 14px;border-bottom:1px solid var(--v7-line);overflow-x:auto;scrollbar-width:none}
+.v7-tabs button{border:0;background:none;font:inherit;font-size:16px;font-weight:800;color:var(--v7-mut);padding:10px 6px 12px;margin-right:10px;border-bottom:3px solid transparent;white-space:nowrap;cursor:pointer}
+.v7-tabs button.on{color:var(--v7-ink);border-color:var(--v7-o)}
+.v7-tabs .v7-tab-sale{margin-left:auto;color:var(--v7-sale);border:1.5px solid #F6C9D8;border-radius:999px;padding:6px 14px;font-size:14px}
+.v7-tabs .v7-tab-sale.on{background:var(--v7-sale);color:#fff;border-color:var(--v7-sale)}
+.v7-sec-h{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:18px 2px 10px}
+.v7-sec-h h2{font-size:20px;font-weight:800;margin:0;color:var(--v7-ink)}
+.v7-sec-h h3{font-size:15.5px;font-weight:800;margin:0}
+.v7-sec-h a{font-size:14px;font-weight:700;text-decoration:none;color:var(--v7-p)!important;white-space:nowrap}
+.v7-mut{color:var(--v7-mut);font-size:13px}
+.v7-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+@media(max-width:1399.98px){.v7-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:991.98px){.v7-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}}
+@media(max-width:767.98px){.v7-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* ბარათი */
+.v7-pc{display:flex;flex-direction:column;height:100%}
+.v7-pc .product-image{display:flex!important;align-items:center;justify-content:center;aspect-ratio:1/1;padding:10px}
+.v7-pc .product-image img{max-width:100%;max-height:100%;object-fit:contain;mix-blend-mode:multiply}
+.v7-pc .discount{position:absolute;top:10px;left:10px;z-index:2}
+.v7-pc .wishlist{position:absolute;top:8px;right:8px;z-index:2;display:grid;place-items:center;border:0}
+.v7-pc .product-body{padding:10px 12px 12px;display:flex;flex-direction:column;gap:6px;flex:1}
+.v7-pc .product-body a{text-decoration:none}
+.v7-pc h4{font-size:14px!important;line-height:1.3!important;margin:0!important;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:2.6em}
+.v7-pc-row{display:flex;align-items:flex-end;justify-content:space-between;gap:6px;margin-top:auto}
+.v7-pc .prices{display:flex;flex-direction:column;line-height:1.15}
+.v7-pc .prices span{font-size:17px}.v7-pc .prices del{font-size:12px}
+.v7-pc .cart-btn{width:40px;height:40px;display:grid;place-items:center;font-size:18px;padding:0!important}
+.v7-pc .cart-btn span,.v7-pc .gt-pct{display:none!important}
+/* ფასდაკლების ბარათი */
+.v7-lc{background:linear-gradient(135deg,#3b1257 0%,#5e2a86 65%,#7d43b0 100%)!important;color:#fff;padding:14px;border:0!important}
+.v7-lc-h{display:flex;align-items:center;gap:8px;font-weight:800;font-size:14.5px;margin-bottom:10px}
+.v7-lc-share{margin-left:auto;border:0;background:rgba(255,255,255,.16);color:#fff;border-radius:10px;width:34px;height:32px}
+.v7-lc-bc{background:#fff;border-radius:14px;padding:10px 12px;min-height:76px;display:flex;align-items:center}
+.v7-lc-bc svg{width:100%;height:60px;display:block}
+.v7-lc-no{background:#fff;color:var(--v7-ink);border-radius:14px;padding:12px;font-size:13px}.v7-lc-no a{color:var(--v7-p);font-weight:800}
+.v7-lc-st{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px;text-align:center}
+.v7-lc-st small{display:block;font-size:11.5px;opacity:.85}.v7-lc-st b{font-size:16px;font-weight:900;white-space:nowrap}
+.v7-lc-st div:nth-child(2) b{color:#FFB070}
+.v7-lc-guest{text-decoration:none;display:block}.v7-lc-guest p{font-size:13.5px;opacity:.92;margin:0 0 12px}
+.v7-btn-w{display:inline-flex;gap:6px;align-items:center;background:#fff;color:var(--v7-p);font-weight:800;border-radius:12px;padding:8px 14px;font-size:14px}
+/* უახლოესი ფილიალი */
+.v7-near{padding:12px 14px}
+.v7-near-r{display:flex;align-items:center;gap:10px;font-size:14px;font-weight:700}
+.v7-near-r>i{color:var(--v7-p);font-size:18px}.v7-near-r span{flex:1;min-width:0}
+.v7-near-r button{width:38px;height:38px;border-radius:50%;border:0;background:var(--v7-p);color:#fff;display:grid;place-items:center}
+.v7-near-r em{display:block;font-style:normal;font-weight:400;color:var(--v7-mut);font-size:12.5px}
+.v7-near-a{display:inline-flex;gap:6px;margin-top:8px;font-size:13px;font-weight:700;color:var(--v7-p)!important;text-decoration:none}
+/* გვერდითი სია */
+.v7-side-list{padding:4px 14px 10px}
+.v7-mini{display:flex;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--v7-line);text-decoration:none}
+.v7-mini img{width:52px;height:52px;border-radius:12px;object-fit:contain;background:#FFF1E4;flex:0 0 auto}
+.v7-mini span{min-width:0}.v7-mini b{display:block;font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.v7-mini em{font-style:normal;color:var(--v7-sale);font-weight:800;font-size:14px}.v7-mini del{color:var(--v7-mut);font-weight:400;font-size:12px}
+body.v7 .v7-main h1,body.v7 .v7-main h2,body.v7 .v7-main h3,body.v7 .v7-main h4,body.v7 .v7-side,body.v7 .v7-home-r{font-family:FiraGO,"Noto Sans Georgian",system-ui,sans-serif!important;text-transform:none!important;letter-spacing:0!important;font-feature-settings:normal!important}
+html body.v7 .v7-pc .prices .gt-pct{display:none!important}
+/* stage 3-4: account pages and checkout — one menu only */
+body.v7 .v7-shell:has(.account-card) ,body.v7 .v7-shell:has(.checkout-page){grid-template-columns:minmax(0,1fr)}
+body.v7 .v7-shell:has(.account-card) .v7-side,body.v7 .v7-shell:has(.checkout-page) .v7-side{display:none}
+body.v7 .account-card{border-radius:20px;box-shadow:0 1px 0 rgba(69,25,82,.06);border:1px solid #EFE7F4}
+body.v7 .account-header{background:var(--v7-p)}
+body.v7 .account-menu .list-group-item.active{background:#F6F2F9;color:var(--v7-p)}
+body.v7 .account-menu .list-group-item.active i{color:var(--v7-o)}
+body.v7 .checkout-page .checkout-card{border-radius:20px}
+body.v7 .v7-bought{display:inline-block;margin-left:8px;padding:2px 8px;border-radius:99px;background:#E8F6EE;color:#1B8A4B;font:600 11px/1.5 FiraGO,sans-serif;vertical-align:middle}
