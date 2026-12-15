@@ -1,6 +1,6 @@
 /* gt-admin.js: panel helper. The tag is added to panel pages by App\Http\Middleware\GtStaffSession.
    1) heartbeat while the tab is on screen (who is in the panel now)
-   2) notice before the 8-hour login ends, then back to the login page
+   2) notice before the computer login ends (2026-12-15: 4 hours without any action), then back to the login page
    3) director's home screen: "in the panel now" / "signed in" tiles with the list of people
    4) home tiles follow the chosen interface (appearance only)
    5) loads gm-chat-pill.js: the internal chat's unread pill and sound on every panel page */
@@ -8,7 +8,7 @@
   if (window.__gtAdmin) return;
   window.__gtAdmin = 1;
 
-  var expAt = 0, director = false, gone = false, data = null, lastOnline = 0, lastPing = 0, warnHidden = false, modal = null;
+  var acted = false, expAt = 0, director = false, gone = false, data = null, lastOnline = 0, lastPing = 0, warnHidden = false, modal = null;
 
   function get(url) {
     return fetch(url, { credentials: 'same-origin', cache: 'no-store', headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' } });
@@ -59,7 +59,7 @@
     css();
     var o = el('div', 'gt-ex');
     o.setAttribute('role', 'alertdialog');
-    o.appendChild(el('div', null, msg ? String(msg).replace(/ გთხოვთ, თავიდან შეხვიდეთ\.$/, '') + ' გადადიხარ შესვლის გვერდზე…' : 'სესიის დრო ამოიწურა (8 საათი). გადადიხარ შესვლის გვერდზე…'));
+    o.appendChild(el('div', null, msg ? String(msg).replace(/ გთხოვთ, თავიდან შეხვიდეთ\.$/, '') + ' გადადიხარ შესვლის გვერდზე…' : 'სესია დასრულდა. გადადიხარ შესვლის გვერდზე…'));
     document.body.appendChild(o);
     setTimeout(function () { location.href = '/login'; }, 1800);
   }
@@ -69,7 +69,7 @@
     if (left > 600000 || left <= 0 || warnHidden) { if (w) w.remove(); return; }
     css();
     var min = Math.max(1, Math.ceil(left / 60000));
-    var text = 'სესია მთავრდება ' + min + ' წუთში. შეინახე ნამუშევარი — შემდეგ თავიდან შესვლა დაგჭირდება.';
+    var text = 'დიდი ხანია არაფერი გაგიკეთებია: სესია ' + min + ' წუთში დასრულდება. დააჭირე ნებისმიერ ადგილას, რომ გააგრძელო.';
     if (!w) {
       w = el('div', 'gt-wr'); w.id = 'gt-warn'; w.setAttribute('role', 'status');
       w.appendChild(el('span'));
@@ -84,7 +84,8 @@
   function ping(force) {
     if (gone || (!force && !visible())) return;
     lastPing = Date.now();
-    get('/gt/staff/ping').then(function (r) {
+    var a = acted; acted = false;
+    get('/gt/staff/ping' + (a ? '?act=1' : '')).then(function (r) {
       if (r.status === 401) { r.json().then(function (x) { expired(x && x.message); }, function () { expired(); }); return null; }
       return r.ok ? r.json() : null;
     }).then(function (j) {
@@ -96,6 +97,13 @@
       if (director) online(false);
     }).catch(function () {});
   }
+
+  // 2026-12-15: დაჭერა / კლავიატურა / გადახვევა = მოქმედება (კომპიუტერზე 4 საათი უმოქმედობის შემდეგ სესია მთავრდება)
+  function act() {
+    acted = true;
+    if (expAt && expAt - Date.now() < 600000 && Date.now() - lastPing > 5000) ping(true);   // გაფრთხილება ჩანს — მაშინვე განვაახლოთ
+  }
+  ['pointerdown', 'keydown', 'wheel', 'touchstart'].forEach(function (t) { document.addEventListener(t, act, { passive: true, capture: true }); });
 
   function tick() {
     if (gone) return;
@@ -164,7 +172,7 @@
       for (var k = 0; k < arr.length; k++) {
         var p = arr[k], r = el('div', 'gt-mr'), l = el('div');
         l.appendChild(el('div', 'gt-mn', p.name));
-        l.appendChild(el('div', 'gt-mt', 'შევიდა ' + hm(p.login) + ' · სესია მთავრდება ' + hm(p.expires)));
+        l.appendChild(el('div', 'gt-mt', 'შევიდა ' + hm(p.login) + (p.expires ? ' · უმოქმედობისას გავა ' + hm(p.expires) : ' · ტელეფონი')));
         r.appendChild(l);
         r.appendChild(el('span', 'gt-mp ' + (active ? 'a' : 'i'), active ? 'აქტიური' : 'ბოლოს ' + hm(p.seen)));
         body.appendChild(r);
@@ -186,7 +194,7 @@
     h.appendChild(x);
     m.appendChild(h);
     m.appendChild(el('div', 'gt-mb'));
-    m.appendChild(el('div', 'gt-mf', 'თანამშრომელი შესვლიდან 8 საათში ავტომატურად გადის და თავიდან შესვლა სჭირდება. „აქტიური“ — პანელი ბოლო 5 წუთში ეკრანზე ჰქონდა.'));
+    m.appendChild(el('div', 'gt-mf', 'კომპიუტერზე 4 საათი უმოქმედობის შემდეგ თანამშრომელი ავტომატურად გადის. ერთდროულად შესვლა შეიძლება 2 ტელეფონზე და 2 კომპიუტერზე. „აქტიური“ — პანელი ბოლო 5 წუთში ეკრანზე ჰქონდა.'));
     modal.appendChild(m);
     modal.addEventListener('click', function (e) { if (e.target === modal) close(); });
     document.body.appendChild(modal);

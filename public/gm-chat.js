@@ -937,5 +937,11 @@
   }
   function loop() { tick(); S.listPoll = setTimeout(loop, document.hidden ? 15000 : (S.unit ? 3000 : 5000)); }
   S.listPoll = setTimeout(loop, 3000);
+  // 2026-12-15: კომპიუტერზე 4 საათი უმოქმედობა = გამოსვლა. ჩატის გვერდზე დაჭერა/წერა მოქმედებაა — სერვერს მაქსიმუმ 3 წუთში ერთხელ ვატყობინებთ.
+  (function () {
+    var last = 0;
+    function act() { var n = Date.now(); if (n - last < 180000) return; last = n; try { fetch('/gt/staff/ping?act=1', { credentials: 'same-origin', cache: 'no-store', headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' } }).catch(function () {}); } catch (e) {} }
+    ['pointerdown', 'keydown', 'wheel', 'touchstart'].forEach(function (t) { document.addEventListener(t, act, { passive: true, capture: true }); });
+  })();
   updateSend(); paintChips(); loadUnits();
 })();

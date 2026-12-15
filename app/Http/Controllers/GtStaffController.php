@@ -30,8 +30,10 @@ class GtStaffController extends Controller
             'ok' => true,
             'login_at' => $loginAt,
             // phone logins have no time limit (signed out only by a newer login of the same account elsewhere)
-            'expires_in' => $request->session()->get(GtStaffSession::DEV) === 'm' ? 315360000 : max(0, $loginAt + GtStaffSession::LIMIT - $now),
-            'limit' => GtStaffSession::LIMIT,
+            // 2026-12-15: computer — signed out after 4 hours without any action; phone — no time limit
+            'expires_in' => $request->session()->get(GtStaffSession::DEV) === 'm' ? 315360000 : max(0, (int) $request->session()->get(GtStaffSession::ACT, $now) + GtStaffSession::IDLE - $now),
+            'limit' => GtStaffSession::IDLE,
+            'idle' => true,
             'director' => $this->director($user),
             'promo' => $this->planner($user),
             'promo_plan' => GtPromoController::rightsOf($user)[0],
@@ -67,7 +69,7 @@ class GtStaffController extends Controller
                     'active' => $row['p'] >= $now - GtStaffSession::ACTIVE,
                     'seen' => max($row['s'], $row['p']),
                     'login' => $row['l'],
-                    'expires' => $row['l'] + GtStaffSession::LIMIT,
+                    'expires' => ! empty($row['m']) ? 0 : (int) ($row['a'] ?? $row['s']) + GtStaffSession::IDLE,   // 0 = ტელეფონი (დრო არ აქვს)
                 ];
             }
             usort($people, fn ($a, $b) => [$b['active'], $b['seen']] <=> [$a['active'], $a['seen']]);
@@ -77,7 +79,7 @@ class GtStaffController extends Controller
 
         return response()->json([
             'now' => $now,
-            'limit' => GtStaffSession::LIMIT,
+            'limit' => GtStaffSession::IDLE,
             'active' => count(array_filter($people, fn ($p) => $p['active'])),
             'signed' => count($people),
             'people' => $people,

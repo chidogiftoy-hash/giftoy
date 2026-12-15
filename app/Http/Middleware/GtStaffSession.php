@@ -18,6 +18,10 @@ use Illuminate\Http\Response;
  *     The tag is added to the finished HTML here; panel layouts stay untouched.
  *
  * 2026-12-13: ტელეფონი + კომპიუტერი ერთად: ტელეფონის სესიას მხოლოდ ახალი ტელეფონის შესვლა ასრულებს (gt-staff-latest.json: "uid:m").
+ * 2026-12-15: ერთდროულად 2 ტელეფონი და 2 კომპიუტერი (gt-staff-latest.json: "uid:m"/"uid:d" => [ბოლო 2 შესვლა]).
+ *             მესამე შესვლისას ყველაზე ძველი გამოდის. ერთ ტელეფონზე სხვადასხვა ბრაუზერი ცალკე შესვლაა.
+ *             კომპიუტერზე 8 საათის ნაცვლად: 4 საათი უმოქმედობა = გამოსვლა. „მოქმედება“ = გვერდის გახსნა, შენახვა/გაგზავნა,
+ *             ან დაჭერა/კლავიატურა/გადახვევა გახსნილ გვერდზე (gt-admin.js და ჩატი ატყობინებენ: /gt/staff/ping?act=1).
  *
  * Customers are never affected. Every step is wrapped: a failure in here must not take a page down.
  * To switch the whole feature off, remove the pushMiddlewareToGroup line in routes/gt.php.
@@ -26,6 +30,18 @@ class GtStaffSession
 {
     /** How long a staff login lasts, seconds. */
     public const LIMIT = 28800;
+
+    /** 2026-12-15: computer: signed out after this many seconds without any action. */
+    public const IDLE = 14400;
+
+    /** 2026-12-15: logins kept at the same time per device type (phone / computer). */
+    public const KEEP = 2;
+
+    /** 2026-12-15: last action in this session (unix time). */
+    public const ACT = 'gt_staff_act';
+
+    /** Automatic requests that are not the user's action. */
+    private const PASSIVE = ['chat.api.read', 'chat.api.push.sub', 'chat.api.push.off'];
 
     /** "In the panel now": the panel was on screen within this many seconds. */
     public const ACTIVE = 300;
@@ -105,6 +121,7 @@ class GtStaffSession
             }
             $at = $now;
             $session->put(self::KEY, $at);
+            $session->put(self::ACT, $now);
             $session->forget(self::SEEN);
             // a new login: remember its device and make it the account's newest login
             $tok = bin2hex(random_bytes(8));
@@ -121,15 +138,28 @@ class GtStaffSession
             $dev = self::mobile($request) ? 'm' : 'd';
             $session->put(self::DEV, $dev);
         }
-        if ($dev === 'm') {
-            // phone: no 8-hour limit. Signed out only when the same account logs in on another phone (2026-12-13: a computer login no longer counts).
-            $tok = (string) $session->get(self::TOK, '');
-            $latest = self::latest($uid . ':m');
-            if ($latest !== '' && $latest !== $tok) {
-                return [$uid, true, 'other'];
+        // 2026-12-15: ტელეფონზეც და კომპიუტერზეც ერთდროულად ბოლო 2 შესვლა მოქმედებს
+        $tok = (string) $session->get(self::TOK, '');
+        if ($tok === '') {
+            $tok = bin2hex(random_bytes(8));
+            $session->put(self::TOK, $tok);
+        }
+        if (! self::keeps($uid . ':' . $dev, $tok)) {
+            return [$uid, true, 'other'];
+        }
+        if ($dev !== 'm') {
+            // კომპიუტერი: 4 საათი უმოქმედობა. ძველ სესიას (ამ წესამდე გახსნილს) ათვლა ახლა ეწყება.
+            $act = (int) $session->get(self::ACT, 0);
+            if ($act <= 0) {
+                $act = $now;
+                $session->put(self::ACT, $act);
             }
-        } elseif ($now - $at >= self::LIMIT) {
-            return [$uid, true];
+            if ($now - $act >= self::IDLE) {
+                return [$uid, true, 'idle'];
+            }
+        }
+        if (self::isAction($request)) {
+            $session->put(self::ACT, $now);
         }
 
         $panel = self::isNavigation($request) && self::isPanelPath($request);
@@ -169,7 +199,9 @@ class GtStaffSession
         }
         $message = $why === 'other'
             ? 'შენი ანგარიში სხვა მოწყობილობაზე გაიხსნა, ამიტომ აქ სესია დასრულდა. გთხოვთ, თავიდან შეხვიდეთ.'
-            : 'სესიის დრო ამოიწურა (8 საათი). გთხოვთ, თავიდან შეხვიდეთ.';
+            : ($why === 'idle'
+                ? 'კომპიუტერზე 4 საათი არაფერი გაკეთებულა, ამიტომ სესია დასრულდა. გთხოვთ, თავიდან შეხვიდეთ.'
+                : 'სესია დასრულდა. გთხოვთ, თავიდან შეხვიდეთ.');
         if (! self::wantsPage($request)) {
             // fetch / XHR get a plain 401 instead of a redirect to the login page
             return response()->json(['message' => $message, 'gt_expired' => true], 401)
@@ -177,7 +209,7 @@ class GtStaffSession
         }
         $login = \Illuminate\Support\Facades\Route::has('login') ? route('login') : url('/login');
 
-        return redirect()->guest($login)->with('status', $message);
+        return redirect()->guest($login)->with('status', $message)->with('error', $message);   // 2026-12-15: შესვლის გვერდი 'error'-ს აჩვენებს
     }
 
     /** Adds the panel script to a finished panel page. */
@@ -268,10 +300,59 @@ class GtStaffSession
             }
         }
 
-        return (string) ($memo[$uid] ?? '');
+        $v = $memo[$uid] ?? '';
+        return is_array($v) ? (string) ($v[0] ?? '') : (string) $v;
     }
 
-    private static function setLatest(string $uid, string $tok): void
+    /** @return string[] newest logins of this device type (old single-value format is read too) */
+    private static function latestList(string $key): array
+    {
+        $f = self::latestFile();
+        $h = is_file($f) ? @fopen($f, 'r') : false;
+        $m = [];
+        if ($h) {
+            try {
+                if (flock($h, LOCK_SH)) {
+                    $m = json_decode((string) stream_get_contents($h), true);
+                    flock($h, LOCK_UN);
+                }
+            } finally {
+                fclose($h);
+            }
+        }
+        $v = is_array($m) ? ($m[$key] ?? []) : [];
+        return is_array($v) ? array_values(array_filter($v, 'is_string')) : ((string) $v !== '' ? [(string) $v] : []);
+    }
+
+    /** 2026-12-15: is this login one of the account's newest KEEP logins on this device type? A session not yet listed joins while there is room. */
+    private static function keeps(string $key, string $tok): bool
+    {
+        $have = self::latestList($key);
+        if (in_array($tok, $have, true)) {
+            return true;                // ჩვეულებრივი შემთხვევა: მხოლოდ წაკითხვა, ჩაკეტვის გარეშე
+        }
+        $ok = true;
+        self::mutateLatest(function (array $m) use ($key, $tok, &$ok) {
+            $list = $m[$key] ?? [];
+            $list = is_array($list) ? array_values(array_filter($list, 'is_string')) : ((string) $list !== '' ? [(string) $list] : []);
+            if (in_array($tok, $list, true)) {
+                $ok = true;
+                return null;            // nothing to write
+            }
+            if (count($list) < self::KEEP) {
+                $list[] = $tok;
+                $m[$key] = $list;
+                $ok = true;
+                return $m;
+            }
+            $ok = false;
+            return null;
+        });
+        return $ok;
+    }
+
+    /** read-modify-write of gt-staff-latest.json; $change returns the new map or null (no change) */
+    private static function mutateLatest(callable $change): void
     {
         $h = @fopen(self::latestFile(), 'c+');
         if (! $h) {
@@ -283,15 +364,46 @@ class GtStaffSession
             }
             $m = json_decode((string) stream_get_contents($h), true);
             $m = is_array($m) ? $m : [];
-            $m[$uid] = $tok;
-            rewind($h);
-            ftruncate($h, 0);
-            fwrite($h, (string) json_encode($m));
-            fflush($h);
+            $new = $change($m);
+            if (is_array($new)) {
+                rewind($h);
+                ftruncate($h, 0);
+                fwrite($h, (string) json_encode($new));
+                fflush($h);
+            }
             flock($h, LOCK_UN);
         } finally {
             fclose($h);
         }
+    }
+
+    /** a new login goes first; only the newest KEEP logins of this device type stay (2026-12-15) */
+    private static function setLatest(string $uid, string $tok): void
+    {
+        self::mutateLatest(function (array $m) use ($uid, $tok) {
+            $list = $m[$uid] ?? [];
+            $list = is_array($list) ? array_values(array_filter($list, 'is_string')) : ((string) $list !== '' ? [(string) $list] : []);
+            $list = array_values(array_diff($list, [$tok]));
+            array_unshift($list, $tok);
+            $m[$uid] = array_slice($list, 0, self::KEEP);
+            return $m;
+        });
+    }
+
+    /** 2026-12-15: the user did something: opened a page, saved/sent, or the page reported a click/key (?act=1). Background reads are not actions. */
+    private static function isAction(Request $request): bool
+    {
+        $name = optional($request->route())->getName();
+        if ($name && in_array($name, self::PASSIVE, true)) {
+            return false;
+        }
+        if ($request->query('act') === '1' && $request->is('gt/staff/ping')) {
+            return true;
+        }
+        if (! $request->isMethod('GET') && ! $request->isMethod('HEAD')) {
+            return true;
+        }
+        return self::isNavigation($request);
     }
 
     public static function isStaff($user): bool
@@ -380,7 +492,12 @@ class GtStaffSession
         }
         self::mutate(function (array $map) use ($uid, $loginAt, $panel, $now, $phone) {
             $row = is_array($map[$uid] ?? null) ? $map[$uid] : [];
-            $map[$uid] = ['l' => $loginAt, 's' => $now, 'p' => $panel ? $now : (int) ($row['p'] ?? 0), 'm' => $phone ? 1 : 0];
+            $act = 0;
+            try {
+                $act = request()->hasSession() ? (int) request()->session()->get(self::ACT, 0) : 0;
+            } catch (\Throwable $e) {
+            }
+            $map[$uid] = ['l' => $loginAt, 's' => $now, 'p' => $panel ? $now : (int) ($row['p'] ?? 0), 'm' => $phone ? 1 : 0, 'a' => $act ?: (int) ($row['a'] ?? $now)];
 
             return $map;
         });
@@ -414,8 +531,9 @@ class GtStaffSession
         $out = [];
         foreach (is_array($map) ? $map : [] as $id => $row) {
             $login = (int) ($row['l'] ?? 0);
-            if ($login > 0 && (! empty($row['m']) || $login + self::LIMIT > $now)) {
-                $out[(int) $id] = ['l' => $login, 's' => (int) ($row['s'] ?? 0), 'p' => (int) ($row['p'] ?? 0)];
+            $act = (int) ($row['a'] ?? ($row['s'] ?? 0));
+            if ($login > 0 && (! empty($row['m']) || $act + self::IDLE > $now)) {
+                $out[(int) $id] = ['l' => $login, 's' => (int) ($row['s'] ?? 0), 'p' => (int) ($row['p'] ?? 0), 'm' => ! empty($row['m']), 'a' => $act];
             }
         }
 
