@@ -23,6 +23,7 @@
       <a class="gc-ib" href="{{ $boot['back'] }}" aria-label="უკან, HR-ში">‹</a>
       <h1>ჩატები</h1>
       <button type="button" class="gc-ib" id="gcMute" aria-pressed="true" aria-label="ხმა">🔔</button>
+      @if(!empty($boot['aiAdmin']))<a class="gc-ib" href="{{ $boot['aiAdmin'] }}" title="AI მართვა" aria-label="AI მართვა">🤖</a>@endif
       @if(!empty($boot['admin']))<button type="button" class="gc-ib" id="gcPNew" title="თანამშრომელთან პირადი ჩატი" aria-label="თანამშრომელთან პირადი ჩატი">👤</button>@endif
       @if($boot['owner'])<button type="button" class="gc-ib" id="gcNew" title="ახალი ჯგუფი" aria-label="ახალი დახურული ჯგუფი">＋</button>@endif
       @if(!empty($boot['lib']))<a class="gc-ib" id="gcLib" href="{{ $boot['lib'] }}" title="AI ბიბლიოთეკა" aria-label="AI ბიბლიოთეკა">📚<span class="gc-libn" hidden></span></a>@endif
@@ -82,5 +83,6 @@
 <div class="gc-toast" id="gcToast" role="status" aria-live="polite"></div>
 <script>window.GC_BOOT = @json($boot);</script>
 <script src="{{ asset('gm-chat.js') }}?v={{ @filemtime(public_path('gm-chat.js')) }}" defer></script>
+@if(!empty($boot['ai']['voice']) || !empty($boot['ai']['polish']))<script src="{{ asset('gm-chat-ai.js') }}?v={{ @filemtime(public_path('gm-chat-ai.js')) }}" defer></script>@endif
 </body>
 </html>

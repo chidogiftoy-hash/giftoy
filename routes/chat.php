@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\Route;
 // ლიმიტებს ცალკე გასაღები აქვს: ჩვეულებრივი „throttle:N“ ერთ მომხმარებელზე ერთ მთვლელს იყენებს და
 // ჩადგმული ლიმიტი (გაგზავნა) კითხვის მოთხოვნებსაც ითვლიდა.
 RateLimiter::for('gm-chat', fn (Request $r) => Limit::perMinute(600)->by('gmc:' . ($r->user()?->id ?: $r->ip())));
+RateLimiter::for('gm-ai', fn (Request $r) => Limit::perMinute(20)->by('gmai:' . ($r->user()?->id ?: $r->ip())));
 RateLimiter::for('gm-chat-send', fn (Request $r) => Limit::perMinute(40)->by('gmcs:' . ($r->user()?->id ?: $r->ip())));
 
 Route::middleware(['auth'])->group(function () {
@@ -60,4 +61,8 @@ Route::middleware(['auth'])->group(function () {
         Route::get('/chat/library', [ChatAiController::class, 'page'])->name('chat.library');
     });
     Route::post('/chat/api/u/{unit}', [ChatController::class, 'send'])->middleware('throttle:gm-chat-send')->name('chat.api.send');
+    // 2026-12-16: AI ხელსაწყოები — 🎤 ხმოვანი → ტექსტი, ✨ გამართვა (ფასიანი: ცალკე ლიმიტი), ადმინის „AI მართვა“
+    Route::post('/chat/api/ait/transcribe', [\App\Http\Controllers\Chat\AiToolsController::class, 'transcribe'])->middleware('throttle:gm-ai')->name('chat.api.ait.transcribe');
+    Route::post('/chat/api/ait/polish', [\App\Http\Controllers\Chat\AiToolsController::class, 'polish'])->middleware('throttle:gm-ai')->name('chat.api.ait.polish');
+    Route::match(['GET', 'POST'], '/chat/ai-admin', [\App\Http\Controllers\Chat\AiToolsController::class, 'adminPage'])->middleware('throttle:60,1')->name('chat.ai.admin');
 });

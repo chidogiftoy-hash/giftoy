@@ -98,6 +98,8 @@ class ChatController extends Controller
                 'open' => (string) $request->query('u', ''),
                 'teach' => \App\Services\Chat\AiAssistant::canTeach($request->user()),
                 'lib' => $a->staff() ? url('/chat/library') : null,
+                'ai' => \App\Http\Controllers\Chat\AiToolsController::boot($request->user()),   // 2026-12-16: 🎤/✨
+                'aiAdmin' => $a->role === 'admin' ? url('/chat/ai-admin') : null,
             ],
         ])->header('Cache-Control', 'no-store');
     }
