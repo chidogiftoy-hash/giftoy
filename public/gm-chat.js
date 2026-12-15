@@ -283,7 +283,8 @@
       S.msgs = j.messages || []; S.more = !!j.more; S.seen = j.seen || 0; S.kind = j.kind || 'branch'; setPres(j.pres); paintIss(j.iss);
       // 2026-12-14: ხაზი „ახალი შეტყობინებები“ — პირველი წაუკითხავის წინ (თუ ამ ჩატში ადრე უკვე ვყოფილვარ)
       S.newLine = typeof j.myRead === 'number' && S.msgs.length ? { from: j.myRead, to: S.msgs[S.msgs.length - 1].id } : null;
-      $('gcSub').textContent = j.kind === 'group' ? '🔒 ' + ((j.names || []).length ? 'შენ, ' + j.names.join(', ') : 'მხოლოდ შენ')
+      $('gcSub').textContent = j.kind === 'person' ? (B.staff ? '👤 პირადი ჩატი · ხედავს მხოლოდ ის და ადმინისტრაცია' : '🔒 ხედავს მხოლოდ ადმინისტრაცია')
+        : j.kind === 'group' ? '🔒 ' + ((j.names || []).length ? 'შენ, ' + j.names.join(', ') : 'მხოლოდ შენ')
         : j.kind === 'all' ? 'აქ დაწერილი ყველა ობიექტის ჩატში მიდის შენი სახელით'
         : (j.members ? j.members + ' თანამშრომელი · ' : '') + 'ადმინისტრაცია';
       $('gcEdit').hidden = !(j.kind === 'group' && j.canEdit);
@@ -958,6 +959,24 @@
     }).catch(function (e) { toast(e.message); });
   }
   if ($('gcNew')) $('gcNew').addEventListener('click', function () { gOpen(null); });
+  // 2026-12-16: ადმინი — თანამშრომელთან პირადი ჩატის დაწყება (სიიდან არჩევა)
+  if ($('gcPNew')) $('gcPNew').addEventListener('click', function () {
+    var box = document.getElementById('gcPSheet'); if (box) box.remove();
+    box = document.createElement('div'); box.id = 'gcPSheet'; box.className = 'gc-psheet';
+    box.innerHTML = '<div class="gc-pp"><div class="gc-ph"><b>თანამშრომელთან პირადი ჩატი</b><button type="button" class="gc-ib" data-px="1" aria-label="დახურვა">✕</button></div><input type="search" class="gc-pq" placeholder="სახელი ან ობიექტი" autocomplete="off"><div class="gc-pl"><div class="gc-empty">იტვირთება…</div></div></div>';
+    document.body.appendChild(box);
+    var list = [], paint = function () { var q = box.querySelector('.gc-pq').value.toLowerCase(); box.querySelector('.gc-pl').innerHTML = list.filter(function (p) { return !q || (p.name + ' ' + p.unit).toLowerCase().indexOf(q) >= 0; }).slice(0, 200).map(function (p) { return '<button type="button" class="gc-pi" data-pu="' + esc(p.id) + '"><b>' + esc(p.name) + '</b><small>' + esc(p.unit) + '</small></button>'; }).join('') || '<div class="gc-empty">ვერ მოიძებნა</div>'; };
+    req('GET', API + '/persons').then(function (j) { list = j.people || []; paint(); }).catch(function (e) { toast(e.message); });
+    box.querySelector('.gc-pq').addEventListener('input', paint);
+    box.addEventListener('click', function (e) {
+      if (e.target === box || (e.target.closest && e.target.closest('[data-px]'))) { box.remove(); return; }
+      var b = e.target.closest && e.target.closest('[data-pu]'); if (!b) return;
+      var id = b.getAttribute('data-pu'), p = list.find(function (x) { return x.id === id; });
+      if (!S.units.some(function (u) { return u.id === id; })) S.units.push({ id: id, kind: 'person', code: '👤', name: p ? p.name : id, title: p ? p.name : id, last: '', unread: 0, lastId: 0 });
+      box.remove(); openUnit(id);
+    });
+    setTimeout(function () { var q = box.querySelector('.gc-pq'); if (q) q.focus(); }, 30);
+  });
   $('gcEdit').addEventListener('click', function () { if (S.unit && S.unit[0] === 'g') gOpen(+S.unit.slice(1)); });
   $('gcGList').addEventListener('change', function (e) { if (e.target.type === 'checkbox') { G.sel[e.target.value] = e.target.checked; gPaint(); } });
   $('gcGQ').addEventListener('input', function () { G.q = this.value.trim(); gPaint(); });

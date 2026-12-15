@@ -66,6 +66,20 @@ class ChatAccess
         if ($this->staff()) {
             $out[self::ALL] = self::ALL_NAME;
         }
+        // 2026-12-16: პირადი ჩატი „თოი · ადმინისტრაცია“ — თანამშრომელს თავისი, ადმინს ყველა, სადაც მიმოწერაა
+        if ($this->role === 'employee') {
+            $out[self::PERSON . $this->user->id] = self::PERSON_NAME;
+        } elseif ($this->role === 'admin') {
+            $people = $this->people();
+            $ids = \Illuminate\Support\Facades\DB::table('gm_chat_messages')->where('unit', 'like', self::PERSON . '%')
+                ->distinct()->pluck('unit')->all();
+            foreach ($ids as $pu) {
+                $pid = (int) substr((string) $pu, 1);
+                if (isset($people[$pid]) && $people[$pid]['role'] === 'employee') {
+                    $out[self::PERSON . $pid] = $people[$pid]['name'];
+                }
+            }
+        }
         $gs = \Illuminate\Support\Facades\DB::table('gm_chat_groups as g')->join('gm_chat_group_members as m', 'm.group_id', '=', 'g.id')
             ->where('m.user_id', (int) $this->user->id)->whereNull('g.archived_at')->get(['g.id', 'g.name']);
         foreach ($gs as $g) {
@@ -74,9 +88,25 @@ class ChatAccess
         return $this->unitsCache = $out;
     }
 
+    public const PERSON = 'p';
+    public const PERSON_NAME = 'თოი · პირადი დამხმარე';
+
     public static function kind(string $unit): string
     {
-        return $unit === self::ALL ? 'all' : ($unit[0] === 'g' ? 'group' : 'branch');
+        return $unit === self::ALL ? 'all' : ($unit[0] === 'g' ? 'group' : ($unit[0] === self::PERSON ? 'person' : 'branch'));
+    }
+
+    /** 2026-12-16: ადმინს შეუძლია ნებისმიერ თანამშრომელთან პირადი ჩატის გახსნა (თუნდაც ჯერ ცარიელი იყოს) */
+    private function canPerson(string $unit): bool
+    {
+        if (self::kind($unit) !== 'person' || !preg_match('/^p(\d{1,9})$/', $unit, $m)) {
+            return false;
+        }
+        $pid = (int) $m[1];
+        if ($this->role === 'employee') {
+            return $pid === (int) $this->user->id;
+        }
+        return $this->role === 'admin' && (($this->people()[$pid]['role'] ?? '') === 'employee');
     }
 
     /** მფლობელი: „ყველა ობიექტზე“ წერს და ჯგუფებს ქმნის/მართავს მხოლოდ ის */
@@ -99,7 +129,7 @@ class ChatAccess
 
     public function can(string $unit): bool
     {
-        return array_key_exists($unit, $this->units());
+        return array_key_exists($unit, $this->units()) || $this->canPerson($unit);
     }
 
     /** users.id => ['name','role','unit'] */
@@ -124,6 +154,10 @@ class ChatAccess
         }
         if (self::kind($unit) === 'group') {
             return self::groupMembers((int) substr($unit, 1));
+        }
+        if (self::kind($unit) === 'person') {   // თანამშრომელი + ყველა ადმინი
+            $pid = (int) substr($unit, 1);
+            return array_values(array_unique(array_merge([$pid], array_keys(array_filter($this->people(), fn ($p) => $p['role'] === 'admin')))));
         }
         return array_keys(array_filter($this->people(), fn ($p) => $p['unit'] === $unit && $p['role'] === 'employee'));
     }

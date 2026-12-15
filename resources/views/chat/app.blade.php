@@ -23,6 +23,7 @@
       <a class="gc-ib" href="{{ $boot['back'] }}" aria-label="უკან, HR-ში">‹</a>
       <h1>ჩატები</h1>
       <button type="button" class="gc-ib" id="gcMute" aria-pressed="true" aria-label="ხმა">🔔</button>
+      @if(!empty($boot['admin']))<button type="button" class="gc-ib" id="gcPNew" title="თანამშრომელთან პირადი ჩატი" aria-label="თანამშრომელთან პირადი ჩატი">👤</button>@endif
       @if($boot['owner'])<button type="button" class="gc-ib" id="gcNew" title="ახალი ჯგუფი" aria-label="ახალი დახურული ჯგუფი">＋</button>@endif
       @if(!empty($boot['lib']))<a class="gc-ib" id="gcLib" href="{{ $boot['lib'] }}" title="AI ბიბლიოთეკა" aria-label="AI ბიბლიოთეკა">📚<span class="gc-libn" hidden></span></a>@endif
     </header>

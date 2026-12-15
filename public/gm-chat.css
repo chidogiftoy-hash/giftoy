@@ -238,3 +238,13 @@ a{color:inherit}
 .gc-seen-r.no{color:#8a8199}
 .gc-seen-r time{color:#8a8199;font-size:13px}
 .gc-seen-0{color:#8a8199;margin:6px 0}
+
+/* 2026-12-16: პირადი ჩატის დაწყება (ადმინი) */
+.gc-psheet{position:fixed;inset:0;z-index:9999;background:rgba(20,18,31,.45);display:flex;align-items:flex-end;justify-content:center}
+.gc-pp{background:#fff;width:100%;max-width:520px;max-height:82vh;border-radius:18px 18px 0 0;display:flex;flex-direction:column;padding:12px 12px calc(12px + env(safe-area-inset-bottom))}
+@media (min-width:700px){.gc-psheet{align-items:center}.gc-pp{border-radius:18px}}
+.gc-ph{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}.gc-ph b{font-size:16px}
+.gc-pq{width:100%;box-sizing:border-box;padding:10px 12px;border:1px solid #ddd6f3;border-radius:12px;font:inherit;font-size:16px;margin-bottom:8px}
+.gc-pl{overflow:auto;display:flex;flex-direction:column;gap:4px}
+.gc-pi{display:flex;flex-direction:column;align-items:flex-start;text-align:left;padding:9px 12px;border:0;border-radius:12px;background:#f5f2fc;font:inherit;cursor:pointer}
+.gc-pi small{color:#6b6585;font-size:12px}

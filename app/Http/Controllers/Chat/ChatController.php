@@ -74,7 +74,7 @@ class ChatController extends Controller
 
     private function unitOrFail(ChatAccess $a, string $unit): string
     {
-        abort_unless(preg_match('/^(s\d{1,9}|g\d{1,9}|all)$/', $unit) && $a->can($unit), 404, 'ჩატი ვერ მოიძებნა.');
+        abort_unless(preg_match('/^(s\d{1,9}|g\d{1,9}|p\d{1,9}|all)$/', $unit) && $a->can($unit), 404, 'ჩატი ვერ მოიძებნა.');
         return $unit;
     }
 
@@ -89,6 +89,7 @@ class ChatController extends Controller
                 'role' => $a->role,
                 'staff' => $a->staff(),
                 'owner' => $a->owner(),
+                'admin' => $a->role === 'admin',   // 2026-12-16: პირადი ჩატის დაწყება
                 'unit' => $a->unit,
                 'csrf' => csrf_token(),
                 'api' => url('/chat/api'),
@@ -172,8 +173,8 @@ class ChatController extends Controller
                 'id' => $id,
                 'name' => $name,
                 'kind' => $kind,
-                'code' => $kind === 'all' ? '📣' : ($kind === 'group' ? '👥' : (preg_match('/^(N\d{3})\s*(.*)$/u', $name, $mm) ? $mm[1] : '')),
-                'title' => $kind === 'branch' && preg_match('/^(N\d{3})\s*(.*)$/u', $name, $mm) ? trim($mm[2], " ,-") : $name,
+                'code' => $kind === 'all' ? '📣' : ($kind === 'group' ? '👥' : ($kind === 'person' ? ($a->staff() ? '👤' : '🧸') : (preg_match('/^(N\d{3})\s*(.*)$/u', $name, $mm) ? $mm[1] : ''))),
+                'title' => $kind === 'person' ? ($a->staff() ? $name . $this->personBranch($a, (string) $id) : 'თოი · პირადი დამხმარე') : ($kind === 'branch' && preg_match('/^(N\d{3})\s*(.*)$/u', $name, $mm) ? trim($mm[2], " ,-") : $name),
                 'last' => $snippet,
                 'at' => $m ? date('c', strtotime($m->created_at)) : null,
                 'lastId' => $m ? (int) $m->id : 0,
@@ -601,6 +602,9 @@ class ChatController extends Controller
         $people = $a->people();
         if (ChatAccess::kind($unit) === 'branch') {
             $ids = array_keys(array_filter($people, fn ($p) => ($p['role'] === 'employee' && $p['unit'] === $unit) || $p['role'] !== 'employee'));
+        } elseif (ChatAccess::kind($unit) === 'person') {
+            // 2026-12-16: პირად ჩატში თანამშრომელი ადმინების სახელებს ვერ ხედავს; ადმინს — მხოლოდ ის თანამშრომელი
+            $ids = $a->staff() ? [(int) substr($unit, 1)] : [];
         } else {
             $ids = $a->members($unit);
         }
@@ -646,6 +650,37 @@ class ChatController extends Controller
         }
         usort($seen, fn ($x, $y) => strcmp((string) $y['t'], (string) $x['t']));
         return response()->json(['seen' => $seen, 'not' => $not]);
+    }
+
+    /** 2026-12-16: პირადი ჩატის სიაში — თანამშრომლის ობიექტი სახელის გვერდით */
+    private function personBranch(ChatAccess $a, string $unit): string
+    {
+        $u = $a->people()[(int) substr($unit, 1)]['unit'] ?? '';
+        foreach ($a->directory()['branches'] as $b) {
+            if ($b['id'] === $u) {
+                return ' · ' . (preg_match('/^(N\d{3})/u', $b['name'], $mm) ? $mm[1] : $b['name']);
+            }
+        }
+        return '';
+    }
+
+    /** 2026-12-16: ადმინი — თანამშრომლების სია პირადი ჩატის დასაწყებად */
+    public function personList(Request $request)
+    {
+        $a = $this->access($request);
+        abort_unless($a->role === 'admin', 403, 'მხოლოდ ადმინისტრაციისთვის.');
+        $br = [];
+        foreach ($a->directory()['branches'] as $b) {
+            $br[$b['id']] = $b['name'];
+        }
+        $out = [];
+        foreach ($a->people() as $id => $p) {
+            if ($p['role'] === 'employee' && $p['name'] !== '') {
+                $out[] = ['id' => 'p' . $id, 'name' => $p['name'], 'unit' => $br[$p['unit']] ?? ''];
+            }
+        }
+        usort($out, fn ($x, $y) => strcmp($x['name'], $y['name']));
+        return response()->json(['people' => $out]);
     }
 
     public function people(Request $request)
