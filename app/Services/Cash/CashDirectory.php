@@ -198,6 +198,7 @@ class CashDirectory
 
     /**
      * HR-ის გრაფიკიდან: თანამშრომელი => ობიექტი, ვისაც დღეს (თბილისის დროით) ცვლა საკუთარის გარდა სხვა ობიექტზე აქვს.
+     * გაცვლილ ცვლას ობიექტი თუ არ უწერია, ობიექტი გაცვლის მეორე მხარისაა (swapFrom ან swapId).
      * HR-ში ID-ები იგივეა: თანამშრომელი "u{users.id}", ობიექტი "s{stocks.id}". შეცდომისას — ცარიელი (სალარო ჩვეულებრივ მუშაობს).
      *
      * @return array<string, string>
@@ -221,14 +222,36 @@ class CashDirectory
                         $home[(string) $e['id']] = [(string) ($e['unitId'] ?? ''), (string) ($e['status'] ?? '')];
                     }
                 }
+                // გაცვლის მოთხოვნები: ნომერი => [ვინ ითხოვა, ვისთან გაცვალა]
+                $swaps = [];
+                foreach ((array) ($d['swaps'] ?? []) as $w) {
+                    if (is_array($w) && isset($w['id'])) {
+                        $swaps[(string) $w['id']] = [(string) ($w['fromId'] ?? ''), (string) ($w['toId'] ?? '')];
+                    }
+                }
                 $out = [];
                 foreach ((array) ($d['shifts'] ?? []) as $s) {
-                    if (!is_array($s) || ($s['date'] ?? '') !== $day || empty($s['unitId'])) {
+                    if (!is_array($s) || ($s['date'] ?? '') !== $day) {
                         continue;
                     }
-                    $h = $home[(string) ($s['employeeId'] ?? '')] ?? null;
-                    if ($h && $h[0] !== '' && $h[0] !== (string) $s['unitId'] && $h[1] === 'active') {
-                        $out[(string) $s['employeeId']] = (string) $s['unitId'];
+                    $who = (string) ($s['employeeId'] ?? '');
+                    $unit = (string) ($s['unitId'] ?? '');
+                    if ($unit === '') {
+                        // ცვლას ობიექტი არ უწერია (გრაფიკი ობიექტს თანამშრომლის მიხედვით აჩვენებს). გაცვლილი ცვლა კი
+                        // იმ ობიექტზეა, სადაც ის ადრე ეკუთვნოდა: ვისგანაც გადმოვიდა (swapFrom), ან გაცვლის მეორე მხარე (swapId).
+                        $partner = (string) ($s['swapFrom'] ?? '');
+                        if ($partner === '' && isset($s['swapId'], $swaps[(string) $s['swapId']])) {
+                            [$from, $to] = $swaps[(string) $s['swapId']];
+                            $partner = $who === $to ? $from : ($who === $from ? $to : '');
+                        }
+                        $unit = $partner !== '' ? ($home[$partner][0] ?? '') : '';
+                    }
+                    if ($unit === '') {
+                        continue;
+                    }
+                    $h = $home[$who] ?? null;
+                    if ($h && $h[0] !== '' && $h[0] !== $unit && $h[1] === 'active') {
+                        $out[$who] = $unit;
                     }
                 }
                 return $out;
@@ -236,7 +259,7 @@ class CashDirectory
             if ($test) {
                 return $read();
             }
-            return (array) \Illuminate\Support\Facades\Cache::remember('cash.hr-away.' . $day . '.' . $at, 86400, $read);
+            return (array) \Illuminate\Support\Facades\Cache::remember('cash.hr-away.v2.' . $day . '.' . $at, 86400, $read);
         } catch (\Throwable $e) {
             return [];
         }
