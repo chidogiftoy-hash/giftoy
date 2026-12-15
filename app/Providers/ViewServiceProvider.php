@@ -47,8 +47,9 @@ class ViewServiceProvider extends ServiceProvider
                     ? Cart::where('user_id', $user_id)->get()
                     : Cart::where('session_id', session()->get('session_id'))->get();
 
-                $categories = \Illuminate\Support\Facades\Cache::remember('gt.site.categories.v1', 600, function () {
-                    $roots = Category::where('type', 2)->whereNull('parent_id')->get();
+                // 2026-12-15: მენიუ რიგდება sort_by-ით (საახალწლო და სათამაშოები წინ); გასაღები შეიცვალა, რომ ძველი რიგი ქეშიდან არ წაიკითხოს
+                $categories = \Illuminate\Support\Facades\Cache::remember('gt.site.categories.v2', 600, function () {
+                    $roots = Category::where('type', 2)->whereNull('parent_id')->orderByDesc('sort_by')->orderBy('id')->get();
                     $ids = $roots->pluck('infinati_category_id')->filter()->values()->all();
                     $subs = $ids
                         ? Category::whereIn('parent_id', $ids)->orderBy('title')->get()->groupBy('parent_id')

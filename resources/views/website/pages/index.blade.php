@@ -246,6 +246,10 @@
 
 </section>
 
+{{-- 2026-12-15: საახალწლო ნივთები და სათამაშოები — სლაიდერის ქვემოთ, ყველაფრის წინ --}}
+@include('website.partials.gt-home-shelf', ['key' => 'ny', 'title' => '🎄 საახალწლო სათამაშოები', 'items' => $productsNewYear ?? collect(), 'link' => $newYearLink ?? '/products'])
+@include('website.partials.gt-home-shelf', ['key' => 'toys', 'title' => '🧸 სათამაშოები', 'items' => $productsToys ?? collect(), 'link' => $toysLink ?? '/products'])
+
     {{--
     <section class="gift-section py-5">
       <div class="container">
@@ -995,6 +999,23 @@ html body .aqcat-section a.aqcat-card.gt-catpic .gt-pcr .gt-pcr-b{top:-2%!import
 @endsection
 
 @push('js')
+<script>
+// 2026-12-15: საახალწლო / სათამაშოების თაროები
+document.querySelectorAll('.gt-shelf-swiper').forEach(function (el) {
+    var k = el.getAttribute('data-key');
+    new Swiper(el, {
+        slidesPerView: 4, spaceBetween: 20,
+        navigation: { nextEl: '.gt-shelf-next-' + k, prevEl: '.gt-shelf-prev-' + k },
+        breakpoints: { 0: { slidesPerView: 1.9 }, 768: { slidesPerView: 3 }, 992: { slidesPerView: 4 }, 1200: { slidesPerView: 5 } }
+    });
+});
+</script>
+<style>
+.gt-shelf{padding:22px 0 10px}
+.gt-shelf-ny{background:linear-gradient(180deg,#fff4f0 0%,#f1faf3 100%);margin-top:8px}
+.gt-shelf .flash-title{font-size:clamp(20px,3vw,28px)!important}
+.gt-shelf .swiper{overflow:hidden}
+</style>
     <script>
         $(document.body).on('click', '.add-to-cart', function () {
             let id = $(this).data('id');

@@ -23,6 +23,47 @@ use Illuminate\Support\Facades\Http;
 
 class CoreController extends Controller
 {
+    /**
+     * 2026-12-15: მთავარი გვერდის თარო. ny — საახალწლო (კატეგორიები სახელით: საახალწლო, ნაძვის ხე, სანტა…);
+     * toys — „სათამაშოები“ და მისი ქვეკატეგორიები. მხოლოდ მარაგში არსებული, ფოტოიანი. 5 წუთი ქეშში.
+     * @return array{0:\Illuminate\Support\Collection,1:string}
+     */
+    private function gtShelf(string $kind): array
+    {
+        try {
+            return \Illuminate\Support\Facades\Cache::remember('gt.home.shelf.v1.' . $kind, 300, function () use ($kind) {
+                if ($kind === 'ny') {
+                    $roots = Category::where(function ($q) {
+                        foreach (['%საახალწლო%', '%ახალწლის%', '%ნაძვის%', '%სანტა%', '%შობის%'] as $w) {
+                            $q->orWhere('title', 'like', $w);
+                        }
+                    })->get(['infinati_category_id', 'parent_id']);
+                } else {
+                    $roots = Category::where('type', 2)->whereNull('parent_id')->where('title', 'სათამაშოები')->get(['infinati_category_id', 'parent_id']);
+                }
+                $ids = $roots->pluck('infinati_category_id')->filter()->all();
+                $ids = array_values(array_unique(array_merge($ids, $ids ? Category::whereIn('parent_id', $ids)->pluck('infinati_category_id')->filter()->all() : [])));
+                if (!$ids) {
+                    return [collect(), '/products'];
+                }
+                $items = Product::whereIn('category_id', $ids)->whereNotNull('img')
+                    ->whereHas('product_stocks', fn ($q) => $q->where('quantity', '>', 0))
+                    ->orderByDesc('id')->take(16)->get();
+                // „ყველას ნახვა“: საახალწლოსთვის — მშობელი კატეგორია, სადაც ამ ნივთების უმეტესობაა
+                if ($kind === 'ny') {
+                    $parent = $roots->pluck('parent_id')->filter()->countBy()->sortDesc()->keys()->first();
+                    $link = $parent ? '/products?category_id=' . $parent : '/products?category_id=' . $ids[0];
+                } else {
+                    $link = '/products?category_id=' . $ids[0];
+                }
+                return [$items, $link];
+            });
+        } catch (\Throwable $e) {
+            report($e);
+            return [collect(), '/products'];
+        }
+    }
+
     public function index(): View
     {
         // მთავარი გვერდის მონაცემები 5 წუთით ინახება ქეშში; ადრე ყოველ გახსნაზე თავიდან ითვლებოდა.
@@ -75,7 +116,10 @@ class CoreController extends Controller
                 $query->where('quantity', '>', 0);
             })->where('img_verified',1)->whereNotNull('img')->count();
         });
-        return view('website.pages.index',compact('products','categories','productsHotOffers','todayMovement','branches','productsCount'));
+        // 2026-12-15: საახალწლო ნივთები და სათამაშოები მთავარ გვერდზე, ზემოთ
+        [$productsNewYear, $newYearLink] = $this->gtShelf('ny');
+        [$productsToys, $toysLink] = $this->gtShelf('toys');
+        return view('website.pages.index',compact('products','categories','productsHotOffers','todayMovement','branches','productsCount','productsNewYear','newYearLink','productsToys','toysLink'));
     }
 
     public function downloadFile($id)
