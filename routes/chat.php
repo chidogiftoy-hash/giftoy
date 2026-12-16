@@ -22,6 +22,7 @@ Route::middleware(['auth'])->group(function () {
         Route::prefix('/chat/api')->name('chat.api.')->group(function () {
             Route::get('/units', [ChatController::class, 'units'])->name('units');
             Route::get('/persons', [ChatController::class, 'personList'])->name('persons');   // 2026-12-16: პირადი ჩატი
+            Route::get('/products', [ChatController::class, 'productSearch'])->name('products');   // 2026-12-16: 🔎 პროდუქტის ძებნა მესიჯიდან
             Route::get('/unread', [ChatController::class, 'unread'])->name('unread');
             Route::get('/u/{unit}', [ChatController::class, 'messages'])->name('messages');
             Route::get('/u/{unit}/poll', [ChatController::class, 'poll'])->name('poll');

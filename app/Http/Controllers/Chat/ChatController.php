@@ -654,6 +654,63 @@ class ChatController extends Controller
         return response()->json(['seen' => $seen, 'not' => $not]);
     }
 
+    /**
+     * 2026-12-16: „🔎 პროდუქტის ძებნა“ მესიჯიდან — ვპოულობთ ნივთებს და ვაჩვენებთ ნაშთს ობიექტების მიხედვით.
+     * ჯერ ყველა სიტყვით; თუ ვერ იპოვა — ყველაზე გრძელი სიტყვებით, ცალ-ცალკე (კითხვის სიტყვები გამოტოვებულია).
+     */
+    public function productSearch(Request $request)
+    {
+        $a = $this->access($request);
+        $q = trim(preg_replace('/\s+/u', ' ', (string) $request->query('q', '')));
+        $q = mb_substr($q, 0, 120);
+        if (mb_strlen($q) < 2) {
+            return response()->json(['items' => [], 'q' => $q]);
+        }
+        $base = fn () => \App\Models\Product::query()->where('is_hidden', 0);
+        $found = $base()->gmSearch($q)->limit(12)->get();
+        $used = $q;
+        if ($found->isEmpty()) {
+            $stop = ['გვაქვს', 'გაქვთ', 'აქვს', 'თუ', 'არა', 'რა', 'არის', 'ეს', 'ის', 'და', 'რომ', 'მაქვს', 'გვინდა', 'მინდა', 'ხომ', 'კი', 'რამე', 'ერთი', 'ცალი', 'ფასი', 'რამდენი', 'სად', 'მოდის', 'მომხმარებელი', 'კლიენტი', 'ითხოვს', 'ეძებს'];
+            $words = array_values(array_filter(preg_split('/[\s,.!?;:()"\'«»„“]+/u', mb_strtolower($q)) ?: [], fn ($w) => mb_strlen($w) >= 3 && !in_array($w, $stop, true)));
+            usort($words, fn ($x, $y) => mb_strlen($y) <=> mb_strlen($x));
+            $words = array_slice(array_unique($words), 0, 4);
+            // ორი გრძელი სიტყვა ერთად, მერე თითოეული ცალკე; სიტყვის ბოლოს (ბრუნვის ნიშანი) ვაჭრით
+            $tries = [];
+            if (count($words) >= 2) {
+                $tries[] = $words[0] . ' ' . $words[1];
+            }
+            foreach ($words as $w) {
+                $tries[] = $w;
+                for ($cut = 1; $cut <= 3 && mb_strlen($w) - $cut >= 4; $cut++) {   // დათუნიები → დათუნი… (ბრუნვა/მრავლობითი)
+                    $tries[] = mb_substr($w, 0, -$cut);
+                }
+            }
+            foreach ($tries as $t) {
+                $found = $base()->gmSearch($t)->limit(12)->get();
+                if ($found->isNotEmpty()) {
+                    $used = $t;
+                    break;
+                }
+            }
+        }
+        $stocks = DB::table('stocks')->get(['id', 'infinati_stock_id', 'title'])->keyBy('infinati_stock_id');
+        $mine = (int) ($a->user->stock?->infinati_stock_id ?? 0);
+        $qty = $found->isEmpty() ? collect() : DB::table('product_stocks')->whereIn('product_id', $found->pluck('id'))->where('quantity', '>', 0)
+            ->get(['product_id', 'stock_id', 'quantity'])->groupBy('product_id');
+        $items = $found->map(function ($p) use ($qty, $stocks, $mine) {
+            $rows = $qty[$p->id] ?? collect();
+            $by = $rows->map(fn ($r) => ['n' => (string) ($stocks[$r->stock_id]->title ?? ('#' . $r->stock_id)), 'q' => (int) $r->quantity, 'me' => (int) $r->stock_id === $mine])
+                ->sortByDesc(fn ($x) => [$x['me'], $x['q']])->values()->all();
+            return [
+                'id' => (int) $p->id, 'title' => (string) $p->title, 'barcode' => (string) $p->barcode,
+                'price' => round((float) $p->sale_price, 2), 'thumb' => $p->img ? (string) $p->get_thumb_image : null,
+                'url' => url('/product/' . $p->id),
+                'total' => (int) $rows->sum('quantity'), 'mine' => (int) $rows->where('stock_id', $mine)->sum('quantity'), 'by' => array_slice($by, 0, 12),
+            ];
+        })->sortByDesc('total')->values();
+        return response()->json(['items' => $items, 'q' => $q, 'used' => $used, 'hasMine' => $mine > 0])->header('Cache-Control', 'private, no-store');
+    }
+
     /** 2026-12-16: პირადი ჩატის სიაში — თანამშრომლის ობიექტი სახელის გვერდით */
     private function personBranch(ChatAccess $a, string $unit): string
     {

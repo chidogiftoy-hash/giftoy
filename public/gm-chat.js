@@ -521,6 +521,7 @@
     if (S.canWrite && !m.mine) acts += '<button type="button" class="act ok" data-act="done"><i aria-hidden="true">✅</i>შესრულებულია</button>' +
       '<button type="button" class="act no" data-act="nope"><i aria-hidden="true">❌</i>უარყოფილია</button>';
     if (m.b) acts += '<button type="button" class="act" data-act="copy"><i aria-hidden="true">📋</i>დაკოპირება</button>';   // 2026-12-16
+    if (m.b) acts += '<button type="button" class="act" data-act="psearch"><i aria-hidden="true">🔎</i>პროდუქტის ძებნა</button>';
     if (can.e) acts += '<button type="button" class="act" data-act="edit"><i aria-hidden="true">✏</i>შესწორება</button>';
     if (can.d) acts += '<button type="button" class="act del" data-act="del"><i aria-hidden="true">🗑</i>წაშლა</button>';
     if (fwdTargets().length) acts += '<button type="button" class="act" data-act="fwd"><i aria-hidden="true">↪</i>შიდა ჯგუფში</button>';
@@ -709,6 +710,7 @@
         rt: id, q: { id: id, n: m.n, b: snip(m.b) || null, pic: !!(m.pics && m.pics.length) } };
       S.pending.push(di); send(di); return;
     }
+    if (act === 'psearch') { prodSearch(String(m.b || '').replace(/@\S+/g, ' ').trim()); return; }
     if (act === 'copy') {   // 2026-12-16: ძველ iPhone-ზე/ბრაუზერში clipboard API თუ არ მუშაობს — სათადარიგო გზა
       var txt = m.b || '', fb = function () { try { var ta = document.createElement('textarea'); ta.value = txt; ta.setAttribute('readonly', ''); ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0;font-size:16px'; document.body.appendChild(ta); ta.focus(); ta.select(); try { ta.setSelectionRange(0, txt.length); } catch (x) {} var ok = document.execCommand('copy'); ta.remove(); toast(ok ? '📋 დაკოპირდა.' : 'ვერ დაკოპირდა.'); } catch (x) { toast('ვერ დაკოპირდა.'); } };
       if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(txt).then(function () { toast('📋 დაკოპირდა.'); }).catch(fb); else fb();
@@ -968,6 +970,34 @@
     }).catch(function (e) { toast(e.message); });
   }
   if ($('gcNew')) $('gcNew').addEventListener('click', function () { gOpen(null); });
+  // 2026-12-16: „🔎 პროდუქტის ძებნა“ — მესიჯის ტექსტით ვეძებთ ნივთს და ვაჩვენებთ ნაშთს (შენთან / სულ / ობიექტებით)
+  function prodSearch(text) {
+    var box = document.getElementById('gcProd'); if (box) box.remove();
+    box = document.createElement('div'); box.id = 'gcProd'; box.className = 'gc-psheet';
+    box.innerHTML = '<div class="gc-pp"><div class="gc-ph"><b>🔎 პროდუქტის ძებნა</b><button type="button" class="gc-ib" data-px="1" aria-label="დახურვა">✕</button></div>' +
+      '<form class="gc-pf"><input type="search" class="gc-pq" enterkeyhint="search" autocomplete="off" placeholder="სახელი, კოდი ან შტრიხკოდი"><button type="submit" class="gc-pgo">ძებნა</button></form><div class="gc-pinfo"></div><div class="gc-pl"></div></div>';
+    document.body.appendChild(box);
+    var inp = box.querySelector('.gc-pq'), list = box.querySelector('.gc-pl'), info = box.querySelector('.gc-pinfo');
+    inp.value = text.slice(0, 120);
+    var run = function () {
+      var q = inp.value.trim(); if (q.length < 2) { info.textContent = 'ჩაწერე მინიმუმ 2 ასო.'; list.innerHTML = ''; return; }
+      info.textContent = 'ვეძებ…'; list.innerHTML = '';
+      req('GET', API + '/products?q=' + encodeURIComponent(q)).then(function (j) {
+        var it = j.items || [];
+        info.textContent = it.length ? ('ნაპოვნია ' + it.length + (j.used && j.used !== j.q ? ' · ძებნა სიტყვით: „' + j.used + '“' : '')) : 'ვერ მოიძებნა — შეამოკლე ან შეცვალე სიტყვები.';
+        list.innerHTML = it.map(function (p) {
+          var by = (p.by || []).map(function (b) { return '<span class="' + (b.me ? 'me' : '') + '">' + esc(b.n) + ' — <b>' + b.q + '</b></span>'; }).join('');
+          return '<div class="gc-prod"><div class="gc-prow">' + (p.thumb ? '<img src="' + esc(p.thumb) + '" alt="" loading="lazy">' : '<span class="gc-pimg">📦</span>') +
+            '<div class="gc-pt"><a href="' + esc(p.url) + '" target="_blank" rel="noopener">' + esc(p.title) + '</a><small>' + esc(p.barcode || '') + (p.price ? ' · ' + p.price.toFixed(2) + ' ₾' : '') + '</small>' +
+            '<div class="gc-pst">' + (j.hasMine ? '<span class="' + (p.mine > 0 ? 'ok' : 'no') + '">შენთან: ' + p.mine + '</span>' : '') + '<span class="' + (p.total > 0 ? 'ok' : 'no') + '">სულ: ' + p.total + '</span></div></div></div>' +
+            (by ? '<details><summary>ობიექტებით</summary><div class="gc-pby">' + by + '</div></details>' : '') + '</div>';
+        }).join('');
+      }).catch(function (e) { info.textContent = e.message || 'ვერ მოიძებნა.'; });
+    };
+    box.querySelector('.gc-pf').addEventListener('submit', function (e) { e.preventDefault(); run(); });
+    box.addEventListener('click', function (e) { if (e.target === box || (e.target.closest && e.target.closest('[data-px]'))) box.remove(); });
+    run();
+  }
   // 2026-12-16: ადმინი — თანამშრომელთან პირადი ჩატის დაწყება (სიიდან არჩევა)
   if ($('gcPNew')) $('gcPNew').addEventListener('click', function () {
     var box = document.getElementById('gcPSheet'); if (box) box.remove();
