@@ -27,9 +27,10 @@
   function paintAi() {
     var a = S.ai; if (!a) return;
     var mode = !a.enabled ? 'AI გამორთულია<small>შემოთავაზებები არ მზადდება</small>'
-      : a.key ? '🤖 Claude · ' + esc(a.model) + '<small>პასუხს წერს ბიბლიოთეკის და ჩატის მიხედვით; ჩატიდან ნასწავლ პასუხებს ასწორებს (ორთოგრაფია, გრამატიკა)' + (S.polishing ? ' · ახლა სწორდება ' + S.polishing : '') + '</small>'
+      : a.key ? '🤖 ' + (a.provider === 'anthropic' ? 'Claude' : 'OpenAI') + ' · ' + esc(a.model) + '<small>პასუხს წერს ბიბლიოთეკის და ჩატის მიხედვით; ჩატიდან ნასწავლ პასუხებს ასწორებს (ორთოგრაფია, გრამატიკა)' + (S.polishing ? ' · ახლა სწორდება ' + S.polishing : '') + '</small>'
       : '📚 მხოლოდ ბიბლიოთეკა<small>AI-ის გასაღები ჯერ არ არის — ძალიან მსგავს კითხვაზე სთავაზობს ბიბლიოთეკის პასუხს. გასაღების შემდეგ ჩატიდან ნასწავლ პასუხებს გაასწორებს.</small>';
     var h = '<div class="gl-ai"><div class="gl-ai-top"><div class="gl-mode">' + mode + '</div>';
+    if (B.aiAdmin) h += '<a class="gl-learn" href="' + esc(B.aiAdmin) + '" style="text-decoration:none">🤖 AI მართვა · ხარჯი, ლიმიტები, 🎤 ✨</a>';
     if (B.teach) {
       h += '<button type="button" class="gl-learn" id="glLearn">💬 ჩატიდან სწავლა</button>';
       h += '<label class="gl-sw"><input type="checkbox" id="glOn"' + (a.enabled ? ' checked' : '') + '> ჩართულია</label>';
@@ -49,8 +50,8 @@
     }
     if (B.teach) {
       h += '<div class="gl-key"><div class="gl-key-h">🔑 Claude-ის გასაღები: ' + (a.key ? '<b class="on">ჩაწერილია ✓</b>' : '<b>არ არის</b>') + '</div>' +
-        (S.keyOpen ? '<form id="glKeyF" autocomplete="off"><ol class="gl-steps"><li>შედი <b>platform.claude.com</b>-ზე (Anthropic-ის ანგარიში)</li><li>Settings → <b>API keys</b> → Create key</li><li>Billing → <b>Buy credits</b> (მაგ. $5 — თვეებს ეყოფა)</li><li>გასაღები ჩააკოპირე და აქ ჩასვი</li></ol>' +
-          '<label class="gc-sr" for="glKey">გასაღები</label><div class="gl-row"><input id="glKey" type="password" autocomplete="off" spellcheck="false" placeholder="sk-ant-…"><button type="submit">შენახვა</button></div>' +
+        (S.keyOpen ? '<form id="glKeyF" autocomplete="off"><ol class="gl-steps"><li>შედი <b>platform.openai.com</b>-ზე</li><li>Settings → <b>API keys</b> → Create new secret key</li><li>Billing → <b>Add credits</b> (მაგ. $10)</li><li>გასაღები (sk-…) ჩააკოპირე და აქ ჩასვი</li></ol>' +
+          '<label class="gc-sr" for="glKey">გასაღები</label><div class="gl-row"><input id="glKey" type="password" autocomplete="off" spellcheck="false" placeholder="sk-…"><button type="submit">შენახვა</button></div>' +
           '<div class="gl-hint">გასაღები ინახება მხოლოდ სერვერზე და აქ აღარ გამოჩნდება. შენახვამდე მოწმდება.</div></form>'
           : '<div class="gl-acts"><button type="button" data-k="open">' + (a.key ? 'შეცვლა' : '＋ გასაღების ჩაწერა') + '</button>' + (a.key ? '<button type="button" class="del" data-k="remove">წაშლა</button>' : '') + '</div>') + '</div>';
     }

@@ -257,7 +257,7 @@ class AiLearner
             $in = (int) ($c['json']['usage']['input_tokens'] ?? 0);
             $out = (int) ($c['json']['usage']['output_tokens'] ?? 0);
         }
-        [$ri, $ro] = AiAssistant::RATES[$model];
+        [$ri, $ro] = AiAssistant::rate($model);
         DB::table('gm_ai_usage')->insert(['message_id' => $messageId, 'purpose' => 'learn', 'model' => $model, 'input_tokens' => $in, 'output_tokens' => $out,
             'cost_usd' => round(($in * $ri + $out * $ro) / 1e6, 6), 'ms' => (int) ((microtime(true) - $t0) * 1000), 'ok' => $err === null, 'error' => $err, 'created_at' => now()]);
         if ($err !== null || !preg_match('/\{.*\}/su', $text, $mm)) {

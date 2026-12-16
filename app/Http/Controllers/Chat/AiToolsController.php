@@ -94,6 +94,7 @@ class AiToolsController extends Controller
                 $ch[$f] = !empty($in[$f]);
             }
             $ch['test_mode'] = !empty($in['test_mode']);
+            \App\Services\Chat\AiAssistant::setEnabled(!empty($in['chat_suggest']));
             foreach (['day_usd' => [0, 1000], 'month_usd' => [0, 20000]] as $k => [$lo, $hi]) {
                 $ch[$k] = max($lo, min($hi, (float) ($in[$k] ?? 0)));
             }
@@ -147,7 +148,10 @@ class AiToolsController extends Controller
         arsort($byBranch);
         return response()->view('chat.ai-admin', [
             's' => GmAi::settings(),
-            'hasKey' => GmAi::key() !== '',
+            'hasKey' => GmAi::key() !== '' || \App\Services\Chat\AiAssistant::anthropicKey() !== '',
+            'canKey' => \App\Services\Chat\AiAssistant::canTeach($request->user()),
+            'chatSuggest' => \App\Services\Chat\AiAssistant::enabled(),
+            'libPending' => \Illuminate\Support\Facades\Schema::hasTable('gm_ai_library') ? (int) DB::table('gm_ai_library')->where('status', 'pending')->count() : 0,
             'stats' => $stats,
             'byFeature' => $byFeature,
             'byUser' => $byUser,

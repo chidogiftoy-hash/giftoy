@@ -675,10 +675,14 @@ class ChatController extends Controller
         foreach ($a->directory()['branches'] as $b) {
             $br[$b['id']] = $b['name'];
         }
+        $tel = [];   // 2026-12-16: ნომერი და „📞 დარეკვა“ სიაში (მხოლოდ ადმინს)
+        foreach ($a->directory()['employees'] as $e) {
+            $tel[(int) substr($e['id'], 1)] = preg_replace('/[^\d+]/', '', (string) ($e['phone'] ?? ''));
+        }
         $out = [];
         foreach ($a->people() as $id => $p) {
             if ($p['role'] === 'employee' && $p['name'] !== '') {
-                $out[] = ['id' => 'p' . $id, 'name' => $p['name'], 'unit' => $br[$p['unit']] ?? ''];
+                $out[] = ['id' => 'p' . $id, 'name' => $p['name'], 'unit' => $br[$p['unit']] ?? '', 'tel' => $tel[$id] ?? ''];
             }
         }
         usort($out, fn ($x, $y) => strcmp($x['name'], $y['name']));

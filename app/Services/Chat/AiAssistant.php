@@ -35,7 +35,8 @@ class AiAssistant
         return storage_path('app/gm-ai');
     }
 
-    public static function key(): string
+    /** Anthropic-ის (ძველი) გასაღები, თუ ჯერ კიდევ წერია */
+    public static function anthropicKey(): string
     {
         $k = trim((string) env('GM_AI_KEY', ''));
         if ($k === '' && is_file(self::dir() . '/key')) {
@@ -44,8 +45,40 @@ class AiAssistant
         return $k;
     }
 
+    /**
+     * 2026-12-16: ერთი გასაღები ყველაფრისთვის. თუ Anthropic-ის გასაღები არ წერია, შიდა ჩატის AI-ც
+     * საერთო OpenAI გასაღებზე მუშაობს (App\Services\Ai\GmAi — „AI მართვა“).
+     */
+    public static function key(): string
+    {
+        $k = self::anthropicKey();
+        return $k !== '' ? $k : \App\Services\Ai\GmAi::key();
+    }
+
+    public static function provider(): string
+    {
+        return self::anthropicKey() !== '' ? 'anthropic' : 'openai';
+    }
+
+    /** ფასი 1 მლნ ტოკენზე [შემავალი, გამომავალი] */
+    public static function rate(string $model): array
+    {
+        return self::RATES[$model] ?? (\App\Services\Ai\GmAi::settings()['prices'][$model] ?? [1.0, 5.0]);
+    }
+
+    public static function models(): array
+    {
+        if (self::provider() === 'anthropic') {
+            return array_keys(self::RATES);
+        }
+        return array_values(array_filter(array_keys(\App\Services\Ai\GmAi::settings()['prices']), fn ($m) => !str_contains($m, 'transcribe')));
+    }
+
     public static function model(): string
     {
+        if (self::provider() === 'openai') {
+            return (string) \App\Services\Ai\GmAi::settings()['text_model'];
+        }
         $m = trim((string) env('GM_AI_MODEL', ''));
         if ($m === '' && is_file(self::dir() . '/model')) {
             $m = trim((string) @file_get_contents(self::dir() . '/model'));
@@ -66,6 +99,12 @@ class AiAssistant
 
     public static function setModel(string $m): void
     {
+        if (self::provider() === 'openai') {
+            if (in_array($m, self::models(), true)) {
+                \App\Services\Ai\GmAi::save(['text_model' => $m]);
+            }
+            return;
+        }
         if (isset(self::RATES[$m])) {
             @mkdir(self::dir(), 0770, true);
             @file_put_contents(self::dir() . '/model', $m);
@@ -116,6 +155,9 @@ class AiAssistant
         if (self::paused()) {
             return ['ok' => false, 'skip' => true, 'err' => 'paused', 'json' => []];
         }
+        if (\App\Services\Ai\GmAi::overBudget()) {
+            return ['ok' => false, 'skip' => true, 'err' => 'budget', 'json' => []];   // „AI მართვის“ ლიმიტი ამოიწურა
+        }
         $lock = null;
         for ($i = 0; $i < self::SLOTS; $i++) {
             $l = Cache::lock('gm-ai-slot-' . $i, self::TIMEOUT + self::CONNECT + 5);
@@ -130,12 +172,40 @@ class AiAssistant
         $err = null;
         $j = [];
         try {
+            if (self::anthropicKey() === '') {
+                // 2026-12-16: OpenAI Responses API — იგივე შეკითხვა, პასუხი Anthropic-ის ფორმით ბრუნდება (კოდი უცვლელია)
+                $input = [];
+                foreach ((array) ($payload['messages'] ?? []) as $m) {
+                    $input[] = ['role' => $m['role'] ?? 'user', 'content' => is_string($m['content'] ?? null) ? $m['content'] : json_encode($m['content'] ?? '', JSON_UNESCAPED_UNICODE)];
+                }
+                $res = Http::withToken($key)->timeout(self::TIMEOUT + 15)->connectTimeout(self::CONNECT)->acceptJson()
+                    ->post('https://api.openai.com/v1/responses', [
+                        'model' => $payload['model'] ?? self::model(),
+                        'instructions' => (string) ($payload['system'] ?? ''),
+                        'input' => $input,
+                        'max_output_tokens' => max(800, (int) ($payload['max_tokens'] ?? 500) * 3),   // მსჯელობის ტოკენებიც ითვლება
+                    ]);
+                $o = $res->json() ?: [];
+                $txt = '';
+                foreach ((array) ($o['output'] ?? []) as $item) {
+                    foreach ((array) ($item['content'] ?? []) as $c) {
+                        if (($c['type'] ?? '') === 'output_text') {
+                            $txt .= (string) ($c['text'] ?? '');
+                        }
+                    }
+                }
+                $j = ['content' => [['type' => 'text', 'text' => $txt]], 'usage' => ['input_tokens' => (int) ($o['usage']['input_tokens'] ?? 0), 'output_tokens' => (int) ($o['usage']['output_tokens'] ?? 0)]];
+                if (!$res->successful()) {
+                    $err = 'HTTP ' . $res->status() . ' ' . mb_substr((string) ($o['error']['message'] ?? ''), 0, 200);
+                }
+            } else {
             $res = Http::withHeaders(['x-api-key' => $key, 'anthropic-version' => '2023-06-01'])
                 ->timeout(self::TIMEOUT)->connectTimeout(self::CONNECT)->acceptJson()
                 ->post('https://api.anthropic.com/v1/messages', $payload);
             $j = $res->json() ?: [];
             if (!$res->successful()) {
                 $err = 'HTTP ' . $res->status() . ' ' . mb_substr((string) ($j['error']['message'] ?? ''), 0, 200);
+            }
             }
         } catch (\Throwable $e) {
             $err = mb_substr($e->getMessage(), 0, 250);
@@ -392,7 +462,7 @@ class AiAssistant
             $in = (int) ($c['json']['usage']['input_tokens'] ?? 0);
             $out = (int) ($c['json']['usage']['output_tokens'] ?? 0);
         }
-        [$ri, $ro] = self::RATES[$model];
+        [$ri, $ro] = self::rate($model);
         $cost = round(($in * $ri + $out * $ro) / 1e6, 6);
         DB::table('gm_ai_usage')->insert([
             'message_id' => $messageId, 'purpose' => $purpose, 'model' => $model, 'input_tokens' => $in, 'output_tokens' => $out,

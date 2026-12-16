@@ -129,6 +129,7 @@ class ChatAiController extends Controller
             'chat' => url('/chat'),
             'kinds' => self::KINDS,
             'from' => (int) $request->query('from', 0),
+            'aiAdmin' => \App\Services\Hr\HrDirectory::roleOf($request->user()) === 'admin' ? url('/chat/ai-admin') : null,
         ]])->header('Cache-Control', 'no-store');
     }
 
@@ -184,7 +185,7 @@ class ChatAiController extends Controller
             'autoAfter' => AiAssistant::AUTO_AFTER,
             'polishing' => $toPolish,
             'ai' => [
-                'enabled' => AiAssistant::enabled(), 'key' => $key, 'model' => AiAssistant::model(), 'models' => array_keys(AiAssistant::RATES),
+                'enabled' => AiAssistant::enabled(), 'key' => $key, 'model' => AiAssistant::model(), 'models' => AiAssistant::models(), 'provider' => AiAssistant::provider(), 'admin' => url('/chat/ai-admin'),
                 'month' => round(AiAssistant::monthSpend(), 4),
                 'error' => $key ? AiAssistant::lastError() : null,
                 'calls' => (int) DB::table('gm_ai_usage')->where('created_at', '>=', now()->startOfMonth())->count(),
@@ -330,10 +331,28 @@ class ChatAiController extends Controller
         $this->teacher($request);
         if ($request->boolean('remove')) {
             @unlink(AiAssistant::dir() . '/key');
+            @unlink(AiAssistant::dir() . '/openai.key');
             return response()->json(['ok' => true, 'key' => AiAssistant::key() !== '']);
         }
         $key = trim((string) $request->input('key', ''));
-        abort_unless(preg_match('/^sk-ant-[A-Za-z0-9_\-]{20,200}$/', $key), 422, 'გასაღები ასე იწყება: sk-ant-… — შეამოწმე, მთლიანად ჩაკოპირდა თუ არა.');
+        // 2026-12-16: ერთი გასაღები ყველაფრისთვის — OpenAI (sk-…). ძველი Anthropic-ის (sk-ant-…) ჯერ კიდევ მიიღება.
+        if (!str_starts_with($key, 'sk-ant-')) {
+            abort_unless(preg_match('/^sk-[A-Za-z0-9_\-]{20,300}$/', $key), 422, 'OpenAI-ის გასაღები ასე იწყება: sk-… — შეამოწმე, მთლიანად ჩაკოპირდა თუ არა.');
+            try {
+                $res = \Illuminate\Support\Facades\Http::withToken($key)->timeout(15)->connectTimeout(5)->acceptJson()->get('https://api.openai.com/v1/models');
+            } catch (\Throwable $e) {
+                abort(422, 'OpenAI-თან კავშირი ვერ დამყარდა. სცადე ცოტა ხანში.');
+            }
+            abort_if($res->status() === 401, 422, 'გასაღები არასწორია ან გაუქმებულია.');
+            abort_unless($res->successful(), 422, 'OpenAI-მ უარი თქვა (კოდი ' . $res->status() . ').');
+            @mkdir(AiAssistant::dir(), 0770, true);
+            $f = AiAssistant::dir() . '/openai.key';
+            file_put_contents($f, $key, LOCK_EX);
+            @chmod($f, 0600);
+            @unlink(AiAssistant::dir() . '/key');   // ძველი Anthropic-ის გასაღები აღარ გამოიყენება — ყველაფერი ერთზე
+            AiAssistant::resume();
+            return response()->json(['ok' => true, 'key' => true]);
+        }
         $t0 = microtime(true);
         try {
             $res = \Illuminate\Support\Facades\Http::withHeaders(['x-api-key' => $key, 'anthropic-version' => '2023-06-01'])->timeout(AiAssistant::TIMEOUT)->connectTimeout(AiAssistant::CONNECT)->acceptJson()
@@ -348,7 +367,7 @@ class ChatAiController extends Controller
             abort(422, $msg);
         }
         $j = $res->json() ?: [];
-        [$ri, $ro] = AiAssistant::RATES[AiAssistant::model()];
+        [$ri, $ro] = AiAssistant::rate(AiAssistant::model());
         DB::table('gm_ai_usage')->insert(['purpose' => 'test', 'model' => AiAssistant::model(), 'input_tokens' => (int) ($j['usage']['input_tokens'] ?? 0),
             'output_tokens' => (int) ($j['usage']['output_tokens'] ?? 0), 'cost_usd' => round(((int) ($j['usage']['input_tokens'] ?? 0) * $ri + (int) ($j['usage']['output_tokens'] ?? 0) * $ro) / 1e6, 6),
             'ms' => (int) ((microtime(true) - $t0) * 1000), 'ok' => true, 'created_at' => now()]);

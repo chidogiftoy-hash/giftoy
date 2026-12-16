@@ -929,7 +929,7 @@
   var G = { people: null, sel: {}, id: null, q: '' };
   function gPaint() {
     var q = G.q.toLowerCase(), me = G.me;
-    var rows = (G.people || []).filter(function (p) { return p.id !== me && (!q || (p.name + ' ' + p.unit).toLowerCase().indexOf(q) >= 0); });
+    var rows = (G.people || []).filter(function (p) { return p.id !== me && (!q || (p.name + ' ' + p.unit + ' ' + (p.tel || '')).toLowerCase().indexOf(q) >= 0); });
     $('gcGList').innerHTML = rows.length ? rows.map(function (p) {
       return '<label class="gc-gp"><input type="checkbox" value="' + p.id + '"' + (G.sel[p.id] ? ' checked' : '') + '><span><b>' + (p.role !== 'employee' ? '👑 ' : '') + esc(p.name) + '</b><small>' + esc(p.unit || (p.role === 'admin' ? 'ადმინისტრაცია' : p.role === 'manager' ? 'მენეჯერი' : '')) + '</small></span></label>';
     }).join('') : '<div class="gc-empty">ვერ მოიძებნა</div>';
@@ -963,9 +963,9 @@
   if ($('gcPNew')) $('gcPNew').addEventListener('click', function () {
     var box = document.getElementById('gcPSheet'); if (box) box.remove();
     box = document.createElement('div'); box.id = 'gcPSheet'; box.className = 'gc-psheet';
-    box.innerHTML = '<div class="gc-pp"><div class="gc-ph"><b>თანამშრომელთან პირადი ჩატი</b><button type="button" class="gc-ib" data-px="1" aria-label="დახურვა">✕</button></div><input type="search" class="gc-pq" placeholder="სახელი ან ობიექტი" autocomplete="off"><div class="gc-pl"><div class="gc-empty">იტვირთება…</div></div></div>';
+    box.innerHTML = '<div class="gc-pp"><div class="gc-ph"><b>თანამშრომელთან პირადი ჩატი</b><button type="button" class="gc-ib" data-px="1" aria-label="დახურვა">✕</button></div><input type="search" class="gc-pq" placeholder="სახელი, ობიექტი ან ნომერი" autocomplete="off"><div class="gc-pl"><div class="gc-empty">იტვირთება…</div></div></div>';
     document.body.appendChild(box);
-    var list = [], paint = function () { var q = box.querySelector('.gc-pq').value.toLowerCase(); box.querySelector('.gc-pl').innerHTML = list.filter(function (p) { return !q || (p.name + ' ' + p.unit).toLowerCase().indexOf(q) >= 0; }).slice(0, 200).map(function (p) { return '<button type="button" class="gc-pi" data-pu="' + esc(p.id) + '"><b>' + esc(p.name) + '</b><small>' + esc(p.unit) + '</small></button>'; }).join('') || '<div class="gc-empty">ვერ მოიძებნა</div>'; };
+    var list = [], paint = function () { var q = box.querySelector('.gc-pq').value.toLowerCase(); box.querySelector('.gc-pl').innerHTML = list.filter(function (p) { return !q || (p.name + ' ' + p.unit).toLowerCase().indexOf(q) >= 0; }).slice(0, 200).map(function (p) { return '<div class="gc-pr"><button type="button" class="gc-pi" data-pu="' + esc(p.id) + '"><b>' + esc(p.name) + '</b><small>' + esc(p.unit) + (p.tel ? ' · ' + esc(p.tel) : '') + '</small></button>' + (p.tel ? '<a class="gc-pc" href="tel:' + esc(p.tel) + '" aria-label="დარეკვა: ' + esc(p.name) + '">📞</a>' : '') + '</div>'; }).join('') || '<div class="gc-empty">ვერ მოიძებნა</div>'; };
     req('GET', API + '/persons').then(function (j) { list = j.people || []; paint(); }).catch(function (e) { toast(e.message); });
     box.querySelector('.gc-pq').addEventListener('input', paint);
     box.addEventListener('click', function (e) {

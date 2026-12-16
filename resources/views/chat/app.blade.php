@@ -23,10 +23,11 @@
       <a class="gc-ib" href="{{ $boot['back'] }}" aria-label="უკან, HR-ში">‹</a>
       <h1>ჩატები</h1>
       <button type="button" class="gc-ib" id="gcMute" aria-pressed="true" aria-label="ხმა">🔔</button>
-      @if(!empty($boot['aiAdmin']))<a class="gc-ib" href="{{ $boot['aiAdmin'] }}" title="AI მართვა" aria-label="AI მართვა">🤖</a>@endif
       @if(!empty($boot['admin']))<button type="button" class="gc-ib" id="gcPNew" title="თანამშრომელთან პირადი ჩატი" aria-label="თანამშრომელთან პირადი ჩატი">👤</button>@endif
       @if($boot['owner'])<button type="button" class="gc-ib" id="gcNew" title="ახალი ჯგუფი" aria-label="ახალი დახურული ჯგუფი">＋</button>@endif
-      @if(!empty($boot['lib']))<a class="gc-ib" id="gcLib" href="{{ $boot['lib'] }}" title="AI ბიბლიოთეკა" aria-label="AI ბიბლიოთეკა">📚<span class="gc-libn" hidden></span></a>@endif
+      {{-- 2026-12-16: AI მართვა და ბიბლიოთეკა — ერთი ღილაკი (ადმინს 🤖 „AI მართვა“, იქიდან ბიბლიოთეკაც) --}}
+      @if(!empty($boot['aiAdmin']))<a class="gc-ib" id="gcLib" href="{{ $boot['aiAdmin'] }}" title="AI მართვა და ბიბლიოთეკა" aria-label="AI მართვა">🤖<span class="gc-libn" hidden></span></a>
+      @elseif(!empty($boot['lib']))<a class="gc-ib" id="gcLib" href="{{ $boot['lib'] }}" title="AI ბიბლიოთეკა" aria-label="AI ბიბლიოთეკა">📚<span class="gc-libn" hidden></span></a>@endif
     </header>
     <div class="gc-search"><label class="gc-sr" for="gcQ">ძებნა</label><span aria-hidden="true">⌕</span><input id="gcQ" type="search" placeholder="ფილიალის ძებნა" autocomplete="off"></div>
     <div class="gc-pushbar" id="gcPushBar" hidden></div>

@@ -27,9 +27,25 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px 4px;b
 <div class="top"><a href="/chat">‹ ჩატი</a></div>
 <h1>🤖 AI მართვა</h1>
 @if(session('ok'))<div class="ok">{{ session('ok') }}</div>@endif
-@if(!$hasKey && $s['provider'] !== 'mock')
-<div class="warn">გასაღები ჯერ არ წერია. ჩაწერე სერვერზე ფაილში <b>/opt/giftoy_new/storage/app/gm-ai/openai.key</b> (ერთი ხაზი). მანამდე AI ღილაკები არავის უჩანს — ჩატი ჩვეულებრივ მუშაობს.</div>
-@endif
+<h2>🔑 გასაღები</h2>
+<div class="card">
+  <div class="row"><span>OpenAI გასაღები — ერთი ყველაფრისთვის<small>შიდა ჩატის AI, 📚 ბიბლიოთეკა, 🎤 ხმოვანი, ✨ გამართვა, 🧸 თოი</small></span><b style="color:{{ $hasKey ? '#17693c' : '#b3261e' }}">{{ $hasKey ? 'ჩაწერილია ✓' : 'არ არის' }}</b></div>
+  @if($canKey)
+  <form id="kf" autocomplete="off" style="margin-top:8px">
+    <ol style="margin:4px 0 8px 18px;padding:0;font-size:14px;color:#4c4466"><li><b>platform.openai.com</b> → Settings → API keys → Create new secret key</li><li>Billing → Add credits (მაგ. $10)</li><li>გასაღები (sk-…) ჩასვი აქ და შეინახე</li></ol>
+    <div style="display:flex;gap:8px"><input id="kv" type="password" autocomplete="off" spellcheck="false" placeholder="sk-…" style="flex:1;width:auto"><button type="submit" class="btn" style="width:auto;margin:0;padding:8px 16px">შენახვა</button></div>
+    <small style="color:#6b6585">გასაღები ინახება მხოლოდ სერვერზე და აქ აღარ გამოჩნდება. შენახვამდე მოწმდება.</small>
+    <div id="km" style="margin-top:6px;font-weight:700"></div>
+    @if($hasKey)<button type="button" id="kdel" style="margin-top:6px;border:0;background:none;color:#b3261e;font:inherit;cursor:pointer;padding:0">გასაღების წაშლა</button>@endif
+  </form>
+  @else
+  <small style="color:#6b6585">გასაღებს წერს მფლობელი/დირექტორი.</small>
+  @endif
+</div>
+<div class="card" style="display:flex;align-items:center;justify-content:space-between;gap:10px">
+  <span>📚 AI ბიბლიოთეკა<small style="display:block;color:#6b6585;font-size:12px">ჩატის წესები და პასუხები, რომლითაც AI პასუხობს{{ $libPending ? ' · ' . $libPending . ' დასადასტურებელი' : '' }}</small></span>
+  <a href="/chat/library" style="background:#6d4fd1;color:#fff;border-radius:12px;padding:9px 14px;text-decoration:none;font-weight:800;white-space:nowrap">გახსნა ›</a>
+</div>
 @if(\App\Services\Ai\GmAi::overBudget())<div class="warn">ლიმიტი ამოიწურა — ფასიანი AI ფუნქციები შეჩერებულია. ჩატი მუშაობს.</div>@endif
 
 <h2>ხარჯი</h2>
@@ -56,6 +72,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px 4px;b
 <h2>ჩამრთველები</h2>
 <div class="card">
 @php $SW = ['voice'=>['🎤 ხმოვანი მიმოწერა','ჩაწერა → ტექსტი ველში, რედაქტირება, გაგზავნა'],'polish'=>['✨ ტექსტის გამართვა','გასწორება, შემოკლება, ოფიციალურად…'],'assistant'=>['🧸 თოი — პირადი ასისტენტი','შემდეგი ეტაპი'],'actions'=>['⚙ პროგრამაში მოქმედებები','მხოლოდ დადასტურებით — შემდეგი ეტაპი'],'voice_reply'=>['🔊 ხმოვანი პასუხები','ძვირი — ნაგულისხმევად გამორთული'],'live'=>['📞 პირდაპირი საუბარი','ყველაზე ძვირი — ნაგულისხმევად გამორთული']]; @endphp
+<label class="row"><span>💬 შიდა ჩატის AI შემოთავაზებები<small>ბიბლიოთეკით ამზადებს პასუხს — ადმინი აგზავნის</small></span><input class="sw" type="checkbox" name="chat_suggest" value="1" @checked($chatSuggest)></label>
 @foreach($SW as $k => [$t, $d])
 <label class="row"><span>{{ $t }}<small>{{ $d }}</small></span><input class="sw" type="checkbox" name="{{ $k }}" value="1" @checked($s[$k])></label>
 @endforeach
@@ -80,4 +97,10 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px 4px;b
 </div>
 <button class="btn" type="submit">შენახვა</button>
 </form>
-</div></body></html>
+</div><script>
+(function(){var f=document.getElementById('kf');if(!f)return;var m=document.getElementById('km'),tok='{{ csrf_token() }}';
+function send(body){return fetch('/chat/api/ai/key',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','Accept':'application/json','X-CSRF-TOKEN':tok,'X-Requested-With':'XMLHttpRequest'},body:JSON.stringify(body)}).then(function(r){return r.json().catch(function(){return{}}).then(function(j){if(!r.ok)throw new Error(j.message||('შეცდომა '+r.status));return j})})}
+f.addEventListener('submit',function(e){e.preventDefault();var v=document.getElementById('kv').value.trim();if(!v)return;m.style.color='#4c4466';m.textContent='⏳ ვამოწმებ…';send({key:v}).then(function(){document.getElementById('kv').value='';m.style.color='#17693c';m.textContent='✓ შეინახა და მუშაობს';setTimeout(function(){location.reload()},900)}).catch(function(er){m.style.color='#b3261e';m.textContent=er.message})});
+var d=document.getElementById('kdel');if(d)d.addEventListener('click',function(){if(!confirm('წავშალო გასაღები? AI ფუნქციები გამოირთვება (ჩატი იმუშავებს).'))return;send({remove:1}).then(function(){location.reload()})});})();
+</script>
+</body></html>
