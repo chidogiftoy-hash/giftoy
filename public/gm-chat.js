@@ -385,16 +385,70 @@
       '<div class="gc-meta"' + (real ? ' data-mm="' + m.id + '"' : '') + '>' + esc(m.t ? hm(m.t) : '') + (m.ed ? ' · შესწორებული' : '') + tick + '</div></div>';
     return html;
   }
+  // 2026-12-16: კომენტარები — პასუხი cm=1-ით, ხატავს მშობელი შეტყობინების ქვეშ (მშობელი თუ ჩატვირთულია და წაშლილი არ არის)
+  function cmGroup(list) {
+    var ids = {}, by = {}, under = {};
+    list.forEach(function (x) { if (x.st !== 'deleted' && x.st !== 'suggested') ids[x.id] = 1; });
+    list.forEach(function (x) { if (x.cm && x.rt && ids[x.rt] && x.st !== 'deleted') { (by[x.rt] = by[x.rt] || []).push(x); under[x.id] = 1; } });
+    return { by: by, under: under };
+  }
+  function cmTone(b) { b = String(b || ''); return b.indexOf('✅') === 0 ? 'ok' : b.indexOf('❌') === 0 ? 'no' : b.indexOf('⏳') === 0 ? 'wait' : b.indexOf('🚚') === 0 ? 'info' : ''; }
+  function cmHtml(parent, arr) {
+    var mine = parent.mine || (parent.k === 'ai' && B.staff);
+    return '<div class="gc-cmts ' + (mine ? 'me' : 'them') + '">' + arr.map(function (c) {
+      var real = !c.pending && !c.failed && !String(c.id).startsWith('p');
+      return '<div class="gc-cm ' + cmTone(c.b) + (c.pending ? ' pending' : '') + (c.failed ? ' failed' : '') + '"><div class="gc-cmh">↳ ' + esc(c.mine ? 'შენ' : (c.n || '')) + ' · ' + esc(c.t ? hm(c.t) : '') + (c.ed ? ' · შესწორებული' : '') +
+        (c.pending ? ' · იგზავნება…' : '') + (c.failed ? ' · ვერ გაიგზავნა — <button type="button" data-retry="' + c.id + '" class="gc-cmr">თავიდან</button>' : '') + '</div>' +
+        '<div role="button" tabindex="0" class="gc-cb"' + (real ? ' data-mid="' + c.id + '"' : '') + '>' + richText(c.b || '') + '</div></div>';
+    }).join('') + '</div>';
+  }
+  var CM_FAST = [['✅ შესრულებულია', 'ok'], ['❌ უარყოფილია', 'no'], ['⏳ მუშავდება', 'wait'], ['🚚 გამოგზავნილია', 'info'], ['მარაგში არ გვაქვს', ''], ['შევუკვეთეთ', ''], ['დამირეკე', '']];
+  function cmtOpen(m) {
+    if (!S.unit || !S.canWrite) return;
+    var box = document.getElementById('gcCmt'); if (box) box.remove();
+    box = document.createElement('div'); box.id = 'gcCmt'; box.className = 'gc-psheet';
+    var q = (m.pics && m.pics.length ? '📷 ' : '') + (snip(m.b) || (m.pics && m.pics.length ? 'ფოტო' : ''));
+    box.innerHTML = '<div class="gc-pp"><div class="gc-ph"><b>💬 კომენტარი</b><button type="button" class="gc-ib" data-px="1" aria-label="დახურვა">✕</button></div>' +
+      '<div class="gc-cmq"><b>' + esc(m.n || '') + '</b> ' + esc(q) + '</div>' +
+      '<div class="gc-cmhint">სწრაფი პასუხი — დააჭირე და ჩაიწერება</div>' +
+      '<div class="gc-cmf">' + CM_FAST.map(function (f, i) { return '<button type="button" class="' + f[1] + '" data-cf="' + i + '">' + esc(f[0]) + '</button>'; }).join('') + '</div>' +
+      '<textarea class="gc-cmt" maxlength="2000" rows="3" placeholder="დაწერე კომენტარი…"></textarea>' +
+      '<div class="gc-cma"><button type="button" data-px="1">გაუქმება</button><button type="button" class="pri" data-cs="1">დაწერა</button></div></div>';
+    document.body.appendChild(box);
+    var ta = box.querySelector('.gc-cmt');
+    var status = /^(✅ შესრულებულია|❌ უარყოფილია|⏳ მუშავდება|🚚 გამოგზავნილია)( — )?/;
+    box.addEventListener('click', function (e) {
+      if (e.target === box || (e.target.closest && e.target.closest('[data-px]'))) { box.remove(); return; }
+      var f = e.target.closest && e.target.closest('[data-cf]');
+      if (f) {
+        var it = CM_FAST[+f.getAttribute('data-cf')], v = ta.value.trim();
+        if (it[1]) { var rest = v.replace(status, '').trim(); ta.value = it[0] + (rest ? ' — ' + rest : ' — '); }
+        else ta.value = v ? (v + (/[—\s]$/.test(v) ? ' ' : ', ') + it[0]) : it[0];
+        ta.focus(); try { ta.setSelectionRange(ta.value.length, ta.value.length); } catch (x) {}
+        return;
+      }
+      if (e.target.closest && e.target.closest('[data-cs]')) {
+        var b = ta.value.replace(/\s+—\s*$/, '').trim();
+        if (!b) { ta.focus(); toast('დაწერე კომენტარი ან აირჩიე სწრაფი პასუხი.'); return; }
+        var di = { id: 'p' + uuid(), key: uuid(), unit: S.unit, b: b.slice(0, 2000), mine: true, a: ME, n: '', k: 'human', t: new Date().toISOString(), pics: [], blobs: [],
+          rt: m.id, cm: true, q: { id: m.id, n: m.n, b: snip(m.b) || null, pic: !!(m.pics && m.pics.length) } };
+        box.remove(); closePick(); S.pending.push(di); send(di);
+      }
+    });
+    setTimeout(function () { ta.focus(); }, 50);
+  }
   function allMsgs() { return S.msgs.concat(S.pending.filter(function (x) { return x.unit === S.unit; })); }   // ვერ გაგზავნილი მხოლოდ თავის ჩატში ჩანს
   function paintMsgs(toBottom) {
     var sc = $('gcScroll'), wasBottom = nearBottom(), oldH = sc.scrollHeight, oldTop = sc.scrollTop;
     var list = allMsgs(), html = '';
     // ხაზი პირველი წაუკითხავის წინ (რაც ჩატის გახსნისას ელოდა; ძველების ჩატვირთვისას ზემოთ ინაცვლებს)
     var nl = S.newLine, nlDone = !nl;
+    var cms = cmGroup(list); list = list.filter(function (x) { return !cms.under[x.id]; });
     for (var i = 0; i < list.length; i++) {
       var x = list[i];
       if (!nlDone && typeof x.id === 'number' && x.id > nl.from && x.id <= nl.to && !x.mine && x.a !== ME && x.st !== 'suggested') { html += '<div class="gc-new" id="gcNewLine">ახალი შეტყობინებები</div>'; nlDone = true; }
       html += msgHtml(x, list[i - 1]);
+      if (cms.by[x.id]) html += cmHtml(x, cms.by[x.id]);
     }
     $('gcMsgs').innerHTML = html || '<div class="gc-empty">ჯერ შეტყობინება არ არის — დაიწყე საუბარი 👋</div>';
     $('gcOlder').hidden = !S.more;
@@ -493,6 +547,7 @@
     if (item.b) fd.append('body', item.b);
     fd.append('key', item.key);
     if (item.rt) fd.append('reply_to', item.rt);
+    if (item.cm) fd.append('cm', '1');
     (item.blobs || []).forEach(function (b, i) { fd.append('photos[]', b, 'photo' + i + (b.type === 'image/gif' ? '.gif' : '.jpg')); });
     item.pending = true; item.failed = false; paintMsgs(true);
     req('POST', API + '/u/' + encodeURIComponent(unit), fd, true).then(function (j) {
@@ -518,8 +573,8 @@
     var p = $('gcPick'), r = el.getBoundingClientRect(), me = m.rx && m.rx.me, can = m.can || {};
     var acts = '';
     // 2026-12-15: მოკლე მენიუ — შესრულებულია, უარყოფილია, (შესწორება), წაშლა, შიდა ჯგუფში
-    if (S.canWrite && !m.mine) acts += '<button type="button" class="act ok" data-act="done"><i aria-hidden="true">✅</i>შესრულებულია</button>' +
-      '<button type="button" class="act no" data-act="nope"><i aria-hidden="true">❌</i>უარყოფილია</button>';
+    // 2026-12-16: ✅/❌ ღილაკების ნაცვლად „კომენტარი“ — იწერება შეტყობინების ქვეშ (სწრაფი პასუხებით)
+    if (S.canWrite && !m.mine && !m.cm) acts += '<button type="button" class="act ok" data-act="cmt"><i aria-hidden="true">💬</i>კომენტარი</button>';
     if (m.b) acts += '<button type="button" class="act" data-act="copy"><i aria-hidden="true">📋</i>დაკოპირება</button>';   // 2026-12-16
     if (m.b) acts += '<button type="button" class="act" data-act="psearch"><i aria-hidden="true">🔎</i>პროდუქტის ძებნა</button>';
     if (can.e) acts += '<button type="button" class="act" data-act="edit"><i aria-hidden="true">✏</i>შესწორება</button>';
@@ -536,7 +591,7 @@
     var h = p.offsetHeight, w = p.offsetWidth, top = r.top - h - 8;
     if (top < 70) top = Math.min(r.bottom + 8, window.innerHeight - h - 8);
     if (top < 8) top = 8;
-    var left = el.closest('.gc-m.me') ? r.right - w : r.left;
+    var left = el.closest('.gc-m.me, .gc-cmts.me') ? r.right - w : r.left;
     p.style.top = top + 'px'; p.style.left = Math.max(8, Math.min(window.innerWidth - w - 8, left)) + 'px';
     pickFor = mid; p.querySelector('button').focus({ preventScroll: true });
   }
@@ -704,6 +759,7 @@
     }
     if (act === 'fwd') { fwdOpen(m); return; }
     if (act === 'seen') { seenOpen(m); return; }
+    if (act === 'cmt') { cmtOpen(m); return; }
     if (act === 'done' || act === 'nope') {                     // „✅ შესრულებულია“ / „❌ უარყოფილია“ — პასუხად ამ შეტყობინებაზე, მაშინვე იგზავნება
       if (!S.unit) return;
       var di = { id: 'p' + uuid(), key: uuid(), unit: S.unit, b: act === 'done' ? '✅ შესრულებულია' : '❌ უარყოფილია', mine: true, a: ME, k: 'human', t: new Date().toISOString(), pics: [], blobs: [],

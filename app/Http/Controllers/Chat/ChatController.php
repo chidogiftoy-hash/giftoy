@@ -291,6 +291,7 @@ class ChatController extends Controller
             'body' => ['nullable', 'string', 'max:2000'],
             'key' => ['nullable', 'string', 'max:40'],
             'reply_to' => ['nullable', 'integer'],
+            'cm' => ['nullable', 'boolean'],
             'photos' => ['nullable', 'array', 'max:6'],
             'photos.*' => ['file', 'max:' . (int) (ChatPhotos::MAX_BYTES / 1024)],
         ], [
@@ -350,12 +351,13 @@ class ChatController extends Controller
         // ერთ ტრანზაქციაში: თავად შეტყობინება, ფოტოები და — „ყველა ობიექტზე“ გაგზავნისას — ასლი ყველა ფილიალის ჩატში
         // მფლობელის სახელით (ფოტოები იგივე ფაილებია). ან ყველაფერი ჩაიწერება, ან არაფერი.
         try {
-        $id = DB::transaction(function () use ($unit, $me, $a, $body, $key, $stored, $replyTo) {
+        $cm = $replyTo && $request->boolean('cm');   // 2026-12-16: კომენტარი — ჩანს მშობელი შეტყობინების ქვეშ
+        $id = DB::transaction(function () use ($unit, $me, $a, $body, $key, $stored, $replyTo, $cm) {
             $now = now();
             $id = DB::table('gm_chat_messages')->insertGetId([
                 'unit' => $unit, 'author_id' => $me, 'author_kind' => 'human', 'author_role' => $a->role,
                 'body' => $body !== '' ? $body : null, 'status' => 'sent', 'client_key' => $key !== '' ? $key : null,
-                'reply_to' => $replyTo, 'created_at' => $now, 'updated_at' => $now,
+                'reply_to' => $replyTo, 'source_ref' => $cm ? json_encode(['cm' => 1]) : null, 'created_at' => $now, 'updated_at' => $now,
             ]);
             foreach ($stored as $i => $p) {
                 DB::table('gm_chat_photos')->insert($p + ['message_id' => $id, 'pos' => $i, 'created_at' => $now]);
@@ -1154,6 +1156,7 @@ class ChatController extends Controller
                 'rx' => $rx[$m->id] ?? null,
                 'ai' => $ai,
                 'rt' => $m->reply_to ? (int) $m->reply_to : null,
+                'cm' => $m->reply_to && $m->author_kind === 'human' && $m->source_ref && str_contains((string) $m->source_ref, '"cm"'),
                 'bc' => $m->author_kind === 'human' && $m->source_ref && str_contains((string) $m->source_ref, 'broadcast'),
                 'q' => $m->reply_to && $m->status !== 'suggested' ? ($quotes[(int) $m->reply_to] ?? null) : null,
                 'ed' => !empty($m->edited_at),
