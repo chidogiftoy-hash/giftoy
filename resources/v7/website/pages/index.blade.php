@@ -273,7 +273,7 @@
 
   <section class="v7-tab-p" data-v7-panel="for">
     @if(count($v7ny))
-    <div class="v7-sec-h v7-sec-ny"><h2>🎄 საახალწლო სათამაშოები</h2><a href="{{ $newYearLink ?? '/products' }}">ყველას ნახვა <i class="bi bi-arrow-right"></i></a></div>
+    <div class="v7-sec-h v7-sec-ny"><h2>🎄 საახალწლო აქსესუარები</h2><a href="{{ $newYearLink ?? '/products' }}">ყველას ნახვა <i class="bi bi-arrow-right"></i></a></div>
     <div class="v7-grid">@foreach($v7ny->take(8) as $p)@include('website.v7.card', ['p' => $p])@endforeach</div>
     @endif
     @if(count($v7toys))

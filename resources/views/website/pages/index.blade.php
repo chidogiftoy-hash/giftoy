@@ -247,7 +247,7 @@
 </section>
 
 {{-- 2026-12-15: საახალწლო ნივთები და სათამაშოები — სლაიდერის ქვემოთ, ყველაფრის წინ --}}
-@include('website.partials.gt-home-shelf', ['key' => 'ny', 'title' => '🎄 საახალწლო სათამაშოები', 'items' => $productsNewYear ?? collect(), 'link' => $newYearLink ?? '/products'])
+@include('website.partials.gt-home-shelf', ['key' => 'ny', 'title' => '🎄 საახალწლო აქსესუარები', 'items' => $productsNewYear ?? collect(), 'link' => $newYearLink ?? '/products'])
 @include('website.partials.gt-home-shelf', ['key' => 'toys', 'title' => '🧸 სათამაშოები', 'items' => $productsToys ?? collect(), 'link' => $toysLink ?? '/products'])
 
     {{--
