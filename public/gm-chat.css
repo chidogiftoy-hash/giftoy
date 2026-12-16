@@ -250,3 +250,5 @@ a{color:inherit}
 .gc-pi small{color:#6b6585;font-size:12px}
 .gc-pr{display:flex;gap:6px;align-items:stretch}.gc-pr .gc-pi{flex:1;min-width:0}
 .gc-pc{flex:none;width:52px;display:grid;place-items:center;border-radius:12px;background:#e5f6ec;text-decoration:none;font-size:22px}
+@media (hover:hover){.gc-msgs .gc-b{-webkit-user-select:text;user-select:text;cursor:text}}
+div.gc-b{display:inline-block;max-width:100%;box-sizing:border-box;font:inherit;font-size:15px}

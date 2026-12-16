@@ -369,7 +369,7 @@
         return '<button type="button" class="gc-pic" data-pic="' + m.id + ':' + i + '" aria-label="ფოტო ' + (i + 1) + ' — გადიდება"' + ar + '><img loading="lazy" src="' + esc(p.local || p.s) + '" alt=""></button>';
       }).join('') + '</div>';
     }
-    var body = m.b ? '<button type="button" class="gc-b' + (m.dm ? ' dm' : '') + (m.pr ? ' pr' : '') + '" data-mid="' + m.id + '">' + (m.dm ? '<span class="gc-dmt">📦 მოთხოვნადი პროდუქტი</span>' : '') + richText(m.b) + (ai ? '<span class="gc-tag" style="display:block;width:max-content">🤖 ავტომატური პასუხი</span>' : '') + '</button>' : '';
+    var body = m.b ? '<div role="button" tabindex="0" class="gc-b' + (m.dm ? ' dm' : '') + (m.pr ? ' pr' : '') + '" data-mid="' + m.id + '">' + (m.dm ? '<span class="gc-dmt">📦 მოთხოვნადი პროდუქტი</span>' : '') + richText(m.b) + (ai ? '<span class="gc-tag" style="display:block;width:max-content">🤖 ავტომატური პასუხი</span>' : '') + '</div>' : '';
     var rx = '';
     if (m.rx && (m.rx.ok || m.rx.no)) {
       rx = '<div class="gc-rx">' + (m.rx.ok ? '<span class="' + (m.rx.me === 'ok' ? 'mine' : '') + '">✅ ' + m.rx.ok + '</span>' : '') + (m.rx.no ? '<span class="' + (m.rx.me === 'no' ? 'mine' : '') + '">❌ ' + m.rx.no + '</span>' : '') + '</div>';
@@ -520,6 +520,7 @@
     // 2026-12-15: მოკლე მენიუ — შესრულებულია, უარყოფილია, (შესწორება), წაშლა, შიდა ჯგუფში
     if (S.canWrite && !m.mine) acts += '<button type="button" class="act ok" data-act="done"><i aria-hidden="true">✅</i>შესრულებულია</button>' +
       '<button type="button" class="act no" data-act="nope"><i aria-hidden="true">❌</i>უარყოფილია</button>';
+    if (m.b) acts += '<button type="button" class="act" data-act="copy"><i aria-hidden="true">📋</i>დაკოპირება</button>';   // 2026-12-16
     if (can.e) acts += '<button type="button" class="act" data-act="edit"><i aria-hidden="true">✏</i>შესწორება</button>';
     if (can.d) acts += '<button type="button" class="act del" data-act="del"><i aria-hidden="true">🗑</i>წაშლა</button>';
     if (fwdTargets().length) acts += '<button type="button" class="act" data-act="fwd"><i aria-hidden="true">↪</i>შიდა ჯგუფში</button>';
@@ -708,7 +709,11 @@
         rt: id, q: { id: id, n: m.n, b: snip(m.b) || null, pic: !!(m.pics && m.pics.length) } };
       S.pending.push(di); send(di); return;
     }
-    if (act === 'copy') { navigator.clipboard.writeText(m.b || '').then(function () { toast('დაკოპირდა.'); }).catch(function () { toast('ვერ დაკოპირდა.'); }); return; }
+    if (act === 'copy') {   // 2026-12-16: ძველ iPhone-ზე/ბრაუზერში clipboard API თუ არ მუშაობს — სათადარიგო გზა
+      var txt = m.b || '', fb = function () { try { var ta = document.createElement('textarea'); ta.value = txt; ta.setAttribute('readonly', ''); ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0;font-size:16px'; document.body.appendChild(ta); ta.focus(); ta.select(); try { ta.setSelectionRange(0, txt.length); } catch (x) {} var ok = document.execCommand('copy'); ta.remove(); toast(ok ? '📋 დაკოპირდა.' : 'ვერ დაკოპირდა.'); } catch (x) { toast('ვერ დაკოპირდა.'); } };
+      if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(txt).then(function () { toast('📋 დაკოპირდა.'); }).catch(fb); else fb();
+      return;
+    }
     if (act === 'del') {
       if (!confirm(S.kind === 'all' ? 'წავშალო? შეტყობინება წაიშლება ყველა ობიექტის ჩატიდან.' : 'წავშალო ეს შეტყობინება?')) return;
       req('POST', API + '/m/' + id + '/delete', {}).then(function (j) { if (j.message) applyMod(j.message); paintMsgs(null); toast('წაიშალა.'); })
@@ -879,6 +884,8 @@
     if (g) { closePick(); gotoMsg(+g.getAttribute('data-goto'), 0); return; }
     var lk = e.target.closest('.gc-url');
     if (lk) { var to = lk.getAttribute('data-url') || ''; if (/^https?:\/\//i.test(to)) window.open(to, '_blank', 'noopener'); return; }
+    // 2026-12-16: მაუსით ტექსტის მონიშვნისას მენიუ არ იხსნება — მონიშნული რჩება და Ctrl+C-ით კოპირდება
+    try { var sel = window.getSelection && window.getSelection(); if (sel && !sel.isCollapsed && String(sel).trim() && $('gcMsgs').contains(sel.anchorNode)) return; } catch (x) {}
     var b = e.target.closest('[data-mid]');
     if (b && !String(b.getAttribute('data-mid')).startsWith('p')) { var id = +b.getAttribute('data-mid'); if (pickFor === id) closePick(); else openPick(id, b); return; }
     var mm = e.target.closest('[data-mm]');
@@ -890,6 +897,8 @@
     var id = el.getAttribute('data-id'); if (!id || id.charAt(0) === 'p') return false;
     openPick(+id, el.querySelector('.gc-b') || el.querySelector('.gc-pics') || el); return pickFor === +id;
   }
+  // 2026-12-16: ბუშტი აღარ არის <button> (მაუსით ტექსტი არ მოინიშნებოდა) — Enter/Space კლავიატურით მენიუს ხსნის
+  $('gcMsgs').addEventListener('keydown', function (e) { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('.gc-b[data-mid]')) { e.preventDefault(); e.target.click(); } });
   $('gcMsgs').addEventListener('contextmenu', function (e) { if (e.target.closest('.gc-sg')) return; if (pickAt(e.target)) { e.preventDefault(); S._lp = 0; } });
   var lpT = null, lpXY = null;
   $('gcMsgs').addEventListener('touchstart', function (e) {
