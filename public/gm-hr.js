@@ -943,10 +943,12 @@ setInterval(function(){watch();sort()},500);watch();sort();
 ;(function(){/* მართვის მთავარი 2026-12-07: „დღეს — თანამშრომლების“ მიმოხილვა მთავარზე აღარ ჩანს (მხოლოდ ფილებია).
    „კონტროლში“ დაემატა ის, რაც იქ არ იყო: „ახლა სისტემაში“ (პანელში ახლა / შესულია — დირექტორს) და „თანამშრომლის გამოძახება“. დასაბრუნებლად წაშალეთ ეს ბლოკი. */
 try{
-if(!document.getElementById('gm-dash2')){var st=document.createElement('style');st.id='gm-dash2';st.textContent='#app .main>.mgh[data-day]{display:none!important}#app .mgh.mgh-board>.mgh-h.gm-bh{display:none}#app .mgh.mgh-board>.mgh-h.gm-bh:has(+ .gt-onl){display:flex}';(document.head||document.documentElement).appendChild(st)}
+if(!document.getElementById('gm-dash2')){var st=document.createElement('style');st.id='gm-dash2';st.textContent='#app .mgh-foot .mgh-lvp{background:#EAF3DE!important;color:#27500A!important;border:2px solid #3B6D11!important;font-weight:700;margin-bottom:6px}#app .main>.mgh[data-day]{display:none!important}#app .mgh.mgh-board>.mgh-h.gm-bh{display:none}#app .mgh.mgh-board>.mgh-h.gm-bh:has(+ .gt-onl){display:flex}';(document.head||document.documentElement).appendChild(st)}
 function run(){try{if(typeof S!=='object'||!S||S.view!=='board')return;var b=document.querySelector('.main .mgh.mgh-board');if(!b)return;
 if(!b.querySelector(':scope>.mgh-h')){var h=document.createElement('div');h.className='mgh-h gm-bh';h.innerHTML='<span>ახლა სისტემაში</span>';b.insertBefore(h,b.firstChild)}
 var f=b.querySelector(':scope>.mgh-foot');if(f&&!f.querySelector('.mgh-call')&&typeof callInModal==='function'){var c=document.createElement('button');c.type='button';c.className='mgh-call';c.innerHTML='<span>📣</span> თანამშრომლის გამოძახება';c.addEventListener('click',function(){try{callInModal()}catch(e){}});f.appendChild(c)}
+/* 2026-12-17: „შვებულების გეგმა“ კონტროლიდანაც (რეპორტებშიც რჩება) */
+if(f&&!f.querySelector('.mgh-lvp')){var v=document.createElement('button');v.type='button';v.className='mgh-call mgh-lvp';v.innerHTML='<span>🏖️</span> შვებულების გეგმა';v.addEventListener('click',function(){try{S.tab=S.tab||{};S.tab.rep='lvplan';go('reports')}catch(e){}});f.appendChild(v)}
 }catch(e){}}
 setInterval(run,500);run();
 }catch(e){}
