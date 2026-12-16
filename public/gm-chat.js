@@ -392,7 +392,7 @@
     list.forEach(function (x) { if (x.cm && x.rt && ids[x.rt] && x.st !== 'deleted') { (by[x.rt] = by[x.rt] || []).push(x); under[x.id] = 1; } });
     return { by: by, under: under };
   }
-  function cmTone(b) { b = String(b || ''); return b.indexOf('✅') === 0 ? 'ok' : b.indexOf('❌') === 0 ? 'no' : b.indexOf('⏳') === 0 ? 'wait' : b.indexOf('🚚') === 0 ? 'info' : ''; }
+  function cmTone(b) { b = String(b || ''); return b.indexOf('✅') === 0 ? 'ok' : b.indexOf('❌') === 0 ? 'no' : (b.indexOf('🛠') === 0 || b.indexOf('⏳') === 0) ? 'wait' : b.indexOf('🚚') === 0 ? 'info' : ''; }
   function cmHtml(parent, arr) {
     var mine = parent.mine || (parent.k === 'ai' && B.staff);
     return '<div class="gc-cmts ' + (mine ? 'me' : 'them') + '">' + arr.map(function (c) {
@@ -402,7 +402,7 @@
         '<div role="button" tabindex="0" class="gc-cb"' + (real ? ' data-mid="' + c.id + '"' : '') + '>' + richText(c.b || '') + '</div></div>';
     }).join('') + '</div>';
   }
-  var CM_FAST = [['✅ შესრულებულია', 'ok'], ['❌ უარყოფილია', 'no'], ['⏳ მუშავდება', 'wait'], ['🚚 გამოგზავნილია', 'info'], ['მარაგში არ გვაქვს', ''], ['შევუკვეთეთ', ''], ['დამირეკე', '']];
+  var CM_FAST = [['✅ შესრულებულია', 'ok'], ['❌ უარყოფილია', 'no'], ['🛠 ჩავასწორე', 'wait'], ['🚚 გამოგზავნილია', 'info'], ['მარაგში არ გვაქვს', ''], ['ზედნადები ავტვირთე', ''], ['დამირეკე', '']];
   function cmtOpen(m) {
     if (!S.unit || !S.canWrite) return;
     var box = document.getElementById('gcCmt'); if (box) box.remove();
@@ -416,7 +416,7 @@
       '<div class="gc-cma"><button type="button" data-px="1">გაუქმება</button><button type="button" class="pri" data-cs="1">დაწერა</button></div></div>';
     document.body.appendChild(box);
     var ta = box.querySelector('.gc-cmt');
-    var status = /^(✅ შესრულებულია|❌ უარყოფილია|⏳ მუშავდება|🚚 გამოგზავნილია)( — )?/;
+    var status = /^(✅ შესრულებულია|❌ უარყოფილია|🛠 ჩავასწორე|⏳ მუშავდება|🚚 გამოგზავნილია)( — )?/;
     box.addEventListener('click', function (e) {
       if (e.target === box || (e.target.closest && e.target.closest('[data-px]'))) { box.remove(); return; }
       var f = e.target.closest && e.target.closest('[data-cf]');
