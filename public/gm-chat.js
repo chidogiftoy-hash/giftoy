@@ -283,7 +283,7 @@
       S.msgs = j.messages || []; S.more = !!j.more; S.seen = j.seen || 0; S.kind = j.kind || 'branch'; setPres(j.pres); paintIss(j.iss);
       // 2026-12-14: ხაზი „ახალი შეტყობინებები“ — პირველი წაუკითხავის წინ (თუ ამ ჩატში ადრე უკვე ვყოფილვარ)
       S.newLine = typeof j.myRead === 'number' && S.msgs.length ? { from: j.myRead, to: S.msgs[S.msgs.length - 1].id } : null;
-      $('gcSub').textContent = j.kind === 'person' ? (B.staff ? '👤 პირადი ჩატი · ხედავს მხოლოდ ის და ადმინისტრაცია' : '🔒 ხედავს მხოლოდ ადმინისტრაცია')
+      $('gcSub').textContent = j.kind === 'person' ? (id === 'p' + B.me ? (B.staff ? '🔒 მხოლოდ შენ ხედავ · პირადი დამხმარე' : '🔒 ხედავს მხოლოდ ადმინისტრაცია') : B.staff ? '👤 პირადი ჩატი · ხედავს მხოლოდ ის და ადმინისტრაცია' : '🔒 ხედავს მხოლოდ ადმინისტრაცია')
         : j.kind === 'group' ? '🔒 ' + ((j.names || []).length ? 'შენ, ' + j.names.join(', ') : 'მხოლოდ შენ')
         : j.kind === 'all' ? 'აქ დაწერილი ყველა ობიექტის ჩატში მიდის შენი სახელით'
         : (j.members ? j.members + ' თანამშრომელი · ' : '') + 'ადმინისტრაცია';

@@ -67,9 +67,9 @@ class ChatAccess
             $out[self::ALL] = self::ALL_NAME;
         }
         // 2026-12-16: პირადი ჩატი „თოი · ადმინისტრაცია“ — თანამშრომელს თავისი, ადმინს ყველა, სადაც მიმოწერაა
-        if ($this->role === 'employee') {
-            $out[self::PERSON . $this->user->id] = self::PERSON_NAME;
-        } elseif ($this->role === 'admin') {
+        // 2026-12-16: თოი ყველას აქვს — ადმინსაც და მენეჯერსაც (მათი პირადი ჩატი მხოლოდ მათთვისაა)
+        $out[self::PERSON . $this->user->id] = self::PERSON_NAME;
+        if ($this->role === 'admin') {
             $people = $this->people();
             $ids = \Illuminate\Support\Facades\DB::table('gm_chat_messages')->where('unit', 'like', self::PERSON . '%')
                 ->distinct()->pluck('unit')->all();
@@ -103,6 +103,9 @@ class ChatAccess
             return false;
         }
         $pid = (int) $m[1];
+        if ($pid === (int) $this->user->id) {
+            return true;
+        }
         if ($this->role === 'employee') {
             return $pid === (int) $this->user->id;
         }
@@ -157,6 +160,9 @@ class ChatAccess
         }
         if (self::kind($unit) === 'person') {   // თანამშრომელი + ყველა ადმინი
             $pid = (int) substr($unit, 1);
+            if (($this->people()[$pid]['role'] ?? 'employee') !== 'employee') {
+                return [$pid];   // ადმინის/მენეჯერის თოი — მხოლოდ თვითონ
+            }
             return array_values(array_unique(array_merge([$pid], array_keys(array_filter($this->people(), fn ($p) => $p['role'] === 'admin')))));
         }
         return array_keys(array_filter($this->people(), fn ($p) => $p['unit'] === $unit && $p['role'] === 'employee'));
