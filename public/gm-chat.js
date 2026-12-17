@@ -236,9 +236,11 @@
   }
   function paintList() {
     var q = S.q.toLowerCase();
-    var grp = function (u) { return u.unread > 0 ? 0 : (u.needs || u.sg > 0) ? 1 : 2; };
+    // 2026-12-17 (cg241): შიდა მიმოწერა (ჯგუფები) → ყველა ობიექტზე → თოი ყოველთვის თავშია, სათაურის გარეშე
+    var pin = function (u) { return u.kind === 'group' ? 1 : u.kind === 'all' ? 2 : (u.kind === 'person' && u.code === '🧸') ? 3 : 0; };
+    var grp = function (u) { return pin(u) ? -1 : u.unread > 0 ? 0 : (u.needs || u.sg > 0) ? 1 : 2; };
     var rows = S.units.filter(function (u) { return !q || (u.name + ' ' + u.code).toLowerCase().indexOf(q) >= 0; })
-      .sort(function (a, b) { return grp(a) - grp(b) || (b.lastId || 0) - (a.lastId || 0); });
+      .sort(function (a, b) { return grp(a) - grp(b) || pin(a) - pin(b) || (b.lastId || 0) - (a.lastId || 0); });
     var LBL = ['წაუკითხავი', 'პასუხი სჭირდება', 'დანარჩენი'], prevG = -1;
     $('gcRows').innerHTML = rows.length ? rows.map(function (u) {
       var g = grp(u), head = '';
