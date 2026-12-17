@@ -623,3 +623,50 @@ Route::any('/hr/{path?}', [HrController::class, 'handle'])
     $collect = (clone $q)->whereNotNull('admin_id')->where('admin_id', '!=', 0)->count();
     return response()->json(['t' => $take, 'c' => $collect])->header('Cache-Control', 'private, no-store');
 })->middleware(['auth', 'throttle:120,1'])->name('gm.order.counts');
+
+// 2026-12-17 (cg243): ანონიმური გამოკითხვის შედეგების გაზიარება ბმულით (მხოლოდ სანახავად, შესვლის გარეშე).
+// ბმულის კოდი HR-ის მონაცემებში მხოლოდ sha256-ით ინახება; სახელები, ობიექტები და დრო არ ჩანს; ტექსტები არეულია; მინიმუმ 3 პასუხი.
+\Illuminate\Support\Facades\Route::get('/hr-share/{token}', function (string $token) {
+    abort_unless(preg_match('/^[A-Za-z0-9_-]{20,64}$/', $token), 404);
+    $file = rtrim((string) config('hr.data_dir'), '/') . '/bucket/simulation/assigned-workspace-v1.json.obj';
+    $all = json_decode((string) @file_get_contents($file), true);
+    $d = is_array($all['data'] ?? null) ? $all['data'] : [];
+    $h = hash('sha256', $token);
+    $s = collect((array) ($d['surveys'] ?? []))->first(fn ($v) => is_array($v) && ($v['anon'] ?? false) === true
+        && ($v['status'] ?? '') === 'active' && is_array($v['share'] ?? null) && hash_equals((string) ($v['share']['h'] ?? ''), $h));
+    abort_unless($s, 404);
+    $resp = array_values(array_filter((array) ($d['survresp'] ?? []), fn ($r) => is_array($r) && ($r['surveyId'] ?? '') === $s['id']));
+    $ex = (array) ($s['exclude'] ?? []);
+    $unit = (string) ($s['unit'] ?? 'all');
+    $total = count(array_filter((array) ($d['employees'] ?? []), fn ($e) => is_array($e) && ($e['status'] ?? '') === 'active'
+        && ($unit === '' || $unit === 'all' ? !in_array($e['unitId'] ?? '', $ex, true) : ($e['unitId'] ?? '') === $unit)));
+    $n = count($resp);
+    $choice = [];
+    $texts = [];
+    foreach ((array) ($s['questions'] ?? []) as $i => $q) {
+        $ans = array_values(array_filter(array_map(fn ($r) => $r['answers'][$q['id']] ?? null, $resp), fn ($v) => $v !== null && $v !== ''));
+        if (($q['type'] ?? '') === 'text') {
+            $t = array_values(array_filter(array_map(fn ($v) => trim((string) $v), $ans), 'strlen'));
+            shuffle($t);
+            $texts[] = ['no' => $i + 1, 'text' => $q['text'] ?? '', 'list' => $t];
+            continue;
+        }
+        $opts = ($q['type'] ?? '') === 'yesno' ? [['yes', 'კი'], ['no', 'არა']] : array_map(fn ($o, $k) => [(string) $k, $o], (array) ($q['options'] ?? []), array_keys((array) ($q['options'] ?? [])));
+        $m = count($ans);
+        $list = array_map(fn ($o) => ['t' => $o[1], 'c' => $c = count(array_filter($ans, fn ($a) => (string) $a === $o[0])), 'p' => $m ? (int) round($c / $m * 100) : 0], $opts);
+        usort($list, fn ($a, $b) => $b['c'] <=> $a['c']);
+        $nz = array_values(array_filter($list, fn ($x) => $x['c'] > 0));
+        $k = count($nz);
+        foreach ($list as &$x) {
+            if (!$x['c']) { $x['col'] = 'z'; continue; }
+            $first = 0;
+            foreach ($nz as $j => $y) { if ($y['c'] === $x['c']) { $first = $j; break; } }
+            $x['col'] = $first === 0 ? 'g' : (($k >= 3 && $x['c'] === $nz[$k - 1]['c']) ? 'r' : ($first === 1 ? 'y' : 'o'));
+        }
+        unset($x);
+        $choice[] = ['no' => $i + 1, 'text' => $q['text'] ?? '', 'n' => $m, 'list' => $list];
+    }
+    $maxc = max(2, ...array_map(fn ($q) => count($q['list']), $choice ?: [['list' => []]]));
+    return response()->view('hr.survey-share', ['s' => $s, 'n' => $n, 'total' => $total, 'few' => $n < 3, 'choice' => $choice, 'texts' => $texts, 'maxc' => $maxc])
+        ->header('X-Robots-Tag', 'noindex, nofollow')->header('Referrer-Policy', 'no-referrer')->header('Cache-Control', 'private, max-age=60');
+})->middleware('throttle:60,1')->name('hr.survey.share');

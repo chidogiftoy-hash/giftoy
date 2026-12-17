@@ -3819,3 +3819,73 @@ var st=document.createElement('style');st.textContent='.gm-svt{display:flex;alig
  '.gm-svcnt{margin-top:10px;padding:9px 11px;border-radius:12px;background:#EDE9FE;color:#4C1D95;font-size:14px}.gm-svprev{margin:0 0 10px;padding:10px 12px;border-radius:12px;background:#FEF3C7;color:#92400E;font-weight:700;font-size:14px}';document.head.appendChild(st);
 try{if(S&&S.view==='surveys')render()}catch(e){}
 }catch(e){console.warn('cg242 surveys',e)}})()})();
+
+/* 2026-12-17 (cg243): გამოკითხვის შედეგები — კომპაქტური ცხრილი: პასუხები უჯრებში, ტოპი წინ, უჯრა ივსება პროცენტით
+   (მწვანე → ყვითელი → წითელი), დაჭერით ქვემოთ ჩანს რამდენმა აირჩია; ტექსტური პასუხები ცალკე (კომპიუტერზე მარჯვნივ). */
+;(function(){var tries=0;(function boot(){if(typeof svResults!=='function'||typeof svStats!=='function'){if(++tries<200)setTimeout(boot,100);return}try{
+var MIN=3,prev=window.svResults;
+function rows(s,q,resp){var ans=resp.map(function(r){return r.answers&&r.answers[q.id]}).filter(function(v){return v!=null&&v!==''}),n=ans.length;
+ var opts=q.type==='yesno'?[['yes','კი'],['no','არა']]:(q.options||[]).map(function(o,i){return [String(i),o]});
+ var list=opts.map(function(o){var c=ans.filter(function(a){return String(a)===o[0]}).length;return{k:o[0],t:o[1],c:c,p:n?Math.round(c/n*100):0}});
+ list.sort(function(a,b){return b.c-a.c});
+ var nz=list.filter(function(x){return x.c>0}),k=nz.length;
+ list.forEach(function(x){if(!x.c){x.col='z';return}var i=nz.findIndex(function(y){return y.c===x.c});x.col=i===0?'g':(k>=3&&x.c===nz[k-1].c)?'r':i===1?'y':'o'});
+ return{n:n,list:list}}
+window.svCell=function(key){S._svCell=S._svCell===key?null:key;render()};
+window.svResults=function(id){var s=byId('surveys',id);if(!s)return '<div class="card empty">ვერ მოიძებნა</div>';
+ if(S._svTab==='answers'&&!s.anon)return prev(id);
+ var st=svStats(s),resp=st.resp,few=s.anon&&resp.length<MIN;
+ var choice=s.questions.filter(function(q){return q.type!=='text'}),texts=s.questions.filter(function(q){return q.type==='text'});
+ var maxc=Math.max(2,choice.reduce(function(m,q){return Math.max(m,q.type==='yesno'?2:(q.options||[]).length)},0));
+ var head='<div class="gm-sr-top"><div class="gm-sr-tt"><button class="gm-sr-back" onclick="S._svMode=null;S._svCell=null;render()">← გამოკითხვები</button><h1>'+esc(s.title)+'</h1><div class="gm-sr-chips"><span class="gm-sr-chip v">'+(s.anon?'🛡 ანონიმური':'👤 სახელობითი')+'</span><span class="gm-sr-chip '+(s.status==='active'?'ok':'')+'">'+(s.status==='active'?'● მიმდინარე':'მონახაზი')+'</span></div></div>'+
+  '<div class="gm-sr-stats"><div><b>'+st.total+'</b><small>მიმღები</small></div><div><b>'+st.answered+'</b><small>შეავსო · '+st.pct+'%</small></div><div><b>'+st.pending+'</b><small>დარჩა</small></div></div>'+
+  '<div class="gm-sr-bar"><i style="width:'+st.pct+'%"></i></div>'+
+  '<div class="gm-sr-btns">'+(st.pending&&s.status==='active'?'<button class="btn sm" onclick="svRemind(\''+id+'\')">🔔 შეხსენება · '+st.pending+'</button>':'')+'<button class="btn sm" onclick="svExport(\''+id+'\')">⬇ Excel</button>'+(s.anon&&s.status==='active'?'<button class="btn sm" onclick="svShare(\''+id+'\')">🔗 გაზიარება'+(s.share?' ✓':'')+'</button>':'')+(!s.anon?'<button class="btn sm" onclick="S._svTab=\'answers\';render()">👤 პასუხები სახელებით</button>':'')+'<button class="btn sm danger" onclick="svDelete(\''+id+'\')">წაშლა</button></div></div>';
+ var table;
+ if(few)table='<div class="gm-sr-card gm-sr-few">🛡 ანონიმურობისთვის შედეგები გამოჩნდება მინიმუმ '+MIN+' პასუხის შემდეგ · ახლა: '+resp.length+'</div>';
+ else if(!choice.length)table='';
+ else{var hdr='<tr class="gm-sr-h"><td>კითხვა</td>'+Array.from({length:maxc},function(_,i){return '<td>'+(i?i+1:'🥇 ტოპი')+'</td>'}).join('')+'</tr>';
+  var body=choice.map(function(q){var R=rows(s,q,resp),qi=s.questions.indexOf(q)+1;
+   var cells=R.list.map(function(x){var key=q.id+'|'+x.k,on=S._svCell===key;
+    return '<td class="gm-sr-c '+x.col+(on?' on':'')+'" onclick="svCell(\''+key+'\')"><i style="width:'+x.p+'%"></i><span>'+esc(x.t)+'<b>'+x.p+'%</b>'+(on?'<em>'+x.c+' ადამიანი</em>':'')+'</span></td>'}).join('');
+   for(var j=R.list.length;j<maxc;j++)cells+='<td></td>';
+   return '<tr><td class="gm-sr-q"><span>'+qi+'.</span> '+esc(q.text)+'<small>'+R.n+' პასუხი</small></td>'+cells+'</tr>'}).join('');
+  table='<div class="gm-sr-card"><div class="gm-sr-scroll"><table class="gm-sr-t" style="--c:'+maxc+'">'+hdr+body+'</table></div><div class="gm-sr-leg"><span><i style="background:#639922"></i>ყველაზე მეტი</span><span><i style="background:#EF9F27"></i>საშუალო</span><span><i style="background:#E24B4A"></i>ყველაზე ნაკლები</span><span>დააჭირე უჯრას — ნახავ რამდენმა აირჩია</span></div></div>'}
+ var side=texts.map(function(q){var qi=s.questions.indexOf(q)+1,tx=resp.map(function(r){return r.answers&&r.answers[q.id]}).filter(function(t){return t&&String(t).trim()});
+  return '<div class="gm-sr-card gm-sr-txt"><div class="gm-sr-th">💬 '+qi+'. '+esc(q.text)+' <span>· '+tx.length+'</span></div>'+(few?'<div class="gm-sr-q2">ჩანს მინიმუმ '+MIN+' პასუხის შემდეგ</div>':tx.length?tx.slice(0,3).map(function(t){return '<div class="gm-sr-quote">„'+esc(t)+'“</div>'}).join('')+(tx.length>3?'<button class="gm-sr-all" onclick="svAllText(\''+id+'\',\''+q.id+'\')">ყველა '+tx.length+' პასუხი ›</button>':''):'<div class="gm-sr-q2">ტექსტური პასუხი ჯერ არ არის</div>')+'</div>'}).join('');
+ return '<div class="gm-sr">'+head+'<div class="gm-sr-grid'+(side&&table?'':' one')+'"><div>'+table+'</div>'+(side?'<div>'+side+'</div>':'')+'</div></div>'};
+
+/* გაზიარება: მხოლოდ ანონიმური გამოკითხვა. ბმულის კოდი ინახება მხოლოდ sha256-ით (თანამშრომლებს ვერ ექნებათ ბმული) */
+async function svHash(t){var b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,'0')}).join('')}
+async function svSetShare(id,on){var s=byId('surveys',id),actor=S.emp&&S.emp.id,allowed=hrCommunicationGuard();if(!s||!s.anon||s.status!=='active'||!svAdm())return null;
+ var guard=function(){return allowed()&&svAdm()},tok=null,share=null;
+ if(on){var a=new Uint8Array(24);crypto.getRandomValues(a);tok=btoa(String.fromCharCode.apply(null,a)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');share={h:await svHash(tok),at:new Date().toISOString(),by:actor}}
+ await commitHRWorkspace(['surveys'],function(db){var i=db.surveys.findIndex(function(v){return v.id===id});if(i<0||!db.surveys[i].anon)throw Error('no survey');var r=Object.assign({},db.surveys[i]);if(share)r.share=share;else delete r.share;db.surveys[i]=r;return true},guard,[['surveys',id]]);
+ return tok}
+window.svShareCopy=function(){var i=document.getElementById('gmShareUrl');if(!i)return;var u=i.value;try{if(navigator.share){navigator.share({title:'გამოკითხვის შედეგები',url:u}).catch(function(){});return}}catch(e){}
+ (navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(function(){toast('✓ ბმული დაკოპირდა')},function(){i.select();try{document.execCommand('copy');toast('✓ ბმული დაკოპირდა')}catch(e){}})};
+window.svShareNew=async function(id){try{var t=await svSetShare(id,true);if(!t)return;openModal('<h2 style="margin:0 0 6px">🔗 გაზიარების ბმული</h2><p class="small muted" style="margin:0 0 10px">ვისაც ეს ბმული ექნება, ნახავს შედეგებს შესვლის გარეშე — მხოლოდ სანახავად, სახელების, ობიექტების და დროის გარეშე. ბმული მხოლოდ ახლა ჩანს: დააკოპირე ან გააზიარე.</p><input id="gmShareUrl" class="sv-in" readonly value="'+location.origin+'/hr-share/'+t+'" onclick="this.select()"><div style="display:flex;gap:8px;margin-top:10px"><button class="btn primary" style="flex:1" onclick="svShareCopy()">📤 გაზიარება / კოპირება</button><button class="btn" onclick="closeModal();render()">დახურვა</button></div>');render()}catch(e){toast('ბმული ვერ შეიქმნა. ხელახლა სცადეთ.')}};
+window.svShareOff=async function(id){try{await svSetShare(id,false);closeModal();toast('გაზიარება გამოირთო — ძველი ბმული აღარ მუშაობს');render()}catch(e){toast('ვერ გამოირთო. ხელახლა სცადეთ.')}};
+window.svShare=function(id){var s=byId('surveys',id);if(!s||!s.anon){toast('გაზიარება მხოლოდ ანონიმურ გამოკითხვაზეა');return}
+ if(!s.share)return svShareNew(id);
+ openModal('<h2 style="margin:0 0 6px">🔗 გაზიარება ჩართულია</h2><p class="small muted" style="margin:0 0 12px">უსაფრთხოებისთვის ძველი ბმული აღარ ჩანს. ახალი ბმულის შექმნისას ძველი გაითიშება.</p><div style="display:flex;flex-direction:column;gap:8px"><button class="btn primary" onclick="svShareNew(\''+id+'\')">🔗 ახალი ბმული</button><button class="btn danger" onclick="svShareOff(\''+id+'\')">გაზიარების გამორთვა</button><button class="btn" onclick="closeModal()">დახურვა</button></div>')};
+var st=document.createElement('style');st.textContent=
+'.gm-sr{max-width:1280px}.gm-sr-top{background:#fff;border:1px solid #E4E2EE;border-radius:14px;padding:12px 14px;display:grid;grid-template-columns:1fr;gap:10px}'+
+'.gm-sr-back{border:0;background:none;color:#6B6A78;font-size:13px;padding:0;cursor:pointer}.gm-sr-tt h1{font-size:18px;margin:2px 0 6px;line-height:1.3}'+
+'.gm-sr-chips{display:flex;gap:6px;flex-wrap:wrap}.gm-sr-chip{font-size:12px;padding:2px 9px;border-radius:7px;background:#F1F0F5;color:#5B5A68}.gm-sr-chip.v{background:#EEEDFE;color:#3C3489}.gm-sr-chip.ok{background:#EAF3DE;color:#27500A}'+
+'.gm-sr-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.gm-sr-stats>div{background:#F6F5FA;border-radius:10px;padding:6px 10px}.gm-sr-stats b{display:block;font-size:19px}.gm-sr-stats small{font-size:12px;color:#6B6A78}'+
+'.gm-sr-bar{height:6px;background:#ECEAF3;border-radius:3px;overflow:hidden}.gm-sr-bar i{display:block;height:100%;background:#639922}.gm-sr-btns{display:flex;gap:6px;flex-wrap:wrap}'+
+'.gm-sr-grid{display:grid;grid-template-columns:1fr;gap:10px;margin-top:10px}.gm-sr-card{background:#fff;border:1px solid #E4E2EE;border-radius:14px;padding:10px;margin-bottom:10px}.gm-sr-few{color:#5B5A68;font-size:14px;padding:14px}'+
+'.gm-sr-scroll{overflow-x:auto}.gm-sr-t{width:100%;border-collapse:separate;border-spacing:3px;table-layout:fixed;min-width:calc(110px + var(--c) * 74px)}'+
+'.gm-sr-h td{font-size:11px;color:#8A8996;text-align:center}.gm-sr-h td:first-child{text-align:left;width:28%}'+
+'.gm-sr-q{font-size:12.5px;line-height:1.3;padding-right:6px;vertical-align:middle}.gm-sr-q span{color:#534AB7;font-weight:700}.gm-sr-q small{display:block;color:#8A8996;font-size:11px;margin-top:2px}'+
+'.gm-sr-c{position:relative;border-radius:8px;padding:7px 4px;text-align:center;font-size:11.5px;line-height:1.25;background:#F1F0F5;overflow:hidden;cursor:pointer;vertical-align:middle;word-break:break-word}'+
+'.gm-sr-c>i{position:absolute;left:0;top:0;bottom:0}.gm-sr-c>span{position:relative}.gm-sr-c b{display:block;font-size:13px;margin-top:2px}.gm-sr-c em{display:block;font-style:normal;font-size:11px;font-weight:700;margin-top:3px;color:#2C2C2A}'+
+'.gm-sr-c.g>i{background:#97C459}.gm-sr-c.y>i{background:#FAC775}.gm-sr-c.o>i{background:#F0997B}.gm-sr-c.r>i{background:#F09595}.gm-sr-c.z{color:#8A8996}.gm-sr-c.on{outline:2px solid #534AB7;outline-offset:-2px}'+
+'.gm-sr-leg{display:flex;gap:12px;flex-wrap:wrap;font-size:11.5px;color:#6B6A78;margin:6px 4px 0}.gm-sr-leg i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:4px}'+
+'.gm-sr-th{font-weight:700;font-size:14px;line-height:1.35;margin-bottom:8px}.gm-sr-th span{color:#8A8996;font-weight:400}.gm-sr-quote{border-left:2px solid #AFA9EC;padding:4px 10px;margin-bottom:8px;font-size:13px;color:#3D3C48;line-height:1.45}'+
+'.gm-sr-q2{color:#8A8996;font-size:13px}.gm-sr-all{border:0;background:none;color:#534AB7;font-weight:700;font-size:13px;padding:0;cursor:pointer}'+
+'@media(min-width:900px){.gm-sr-top{grid-template-columns:minmax(0,1fr) auto auto;align-items:center}.gm-sr-stats{grid-template-columns:repeat(3,96px)}.gm-sr-bar{grid-column:1/-1;order:5}.gm-sr-btns{flex-direction:column}.gm-sr-grid{grid-template-columns:minmax(0,2fr) minmax(0,1fr)}.gm-sr-grid.one{grid-template-columns:1fr}.gm-sr-q{font-size:13.5px}.gm-sr-c{font-size:12.5px;padding:9px 6px}.gm-sr-c b{font-size:15px}}';
+document.head.appendChild(st);
+try{if(S&&S.view==='surveys'&&S._svMode==='results')render()}catch(e){}
+}catch(e){console.warn('cg243 results',e)}})()})();
