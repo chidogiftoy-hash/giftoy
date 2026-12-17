@@ -2151,7 +2151,7 @@ async function simWorkspace(request,env,practice=false){
           rows[index]=gradeTrial(test,actual,answers,time);
         }else rows[index]={...actual,answers:after.answers};
       }else if(table==='settings'&&id==='main'&&after&&actual&&Object.hasOwn(actual,'dirKey')){rows[index]={...after,dirKey:actual.dirKey};}
-      else if(index<0){rows.push(after);created.push([table,after]);}else if(after===null)rows.splice(index,1);else rows[index]=after;
+      else if(index<0){if(table==='survresp'&&after?.anon===true)rows.splice(Math.floor(Math.random()*(rows.length+1)),0,after);else rows.push(after);created.push([table,after]);}else if(after===null)rows.splice(index,1);else rows[index]=after;
       if(table==='news'&&after===null)data.newsr=(data.newsr||[]).filter(receipt=>(receipt.nid||receipt.newsId)!==id);
       mutated=true;
     }

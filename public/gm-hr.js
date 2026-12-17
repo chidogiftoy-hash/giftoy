@@ -3707,3 +3707,115 @@ var tries=0,iv=setInterval(function(){tries++;if(tries>200){clearInterval(iv);re
  '.gm-sw-r{display:flex;gap:10px;padding:9px 10px;border-radius:12px;background:#FFF7ED;border:1px solid #FED7AA;font-size:14px;line-height:1.45}.gm-sw-r.on{border:2px solid #F59E0B}'+
  '.gm-sw-d{min-width:54px;font-weight:800;color:#9A3412}.gm-sw-go{color:#B45309;font-weight:800;white-space:nowrap}.gm-sw-st{color:#5B5A68}.gm-sw-s{color:#3E8E5E;font-weight:700}'+
  '.gm-sw-src{font-size:13px;color:#5B5A68;background:#F6F5FA;border-radius:10px;padding:8px 10px;line-height:1.5}.gm-sw-h{margin-top:6px;font-size:12px}';document.head.appendChild(st)}catch(e){}})();
+
+/* 2026-12-17 (cg242): გამოკითხვა — „ყველა, გარდა …“ მიმღებები, შაბლონები, წინასწარი ტესტი (არაფერს ინახავს),
+   ანონიმურობის გაძლიერება: პასუხს დრო არ აქვს (მხოლოდ გამოქვეყნების დღე), ძრავა პასუხს შემთხვევით ადგილას სვამს,
+   ცალკეული პასუხები ჩანს მინიმუმ 3 პასუხის შემდეგ. */
+;(function(){var tries=0;(function boot(){if(typeof svBuilder!=='function'||typeof svSave!=='function'){if(++tries<200)setTimeout(boot,100);return}try{
+var SV_MIN=3;
+function exOf(s){return Array.isArray(s&&s.exclude)?s.exclude:[]}
+window.svFor=function(s,eid){var e=byId('employees',eid);if(!e)return false;if(!s.unit||s.unit==='all')return exOf(s).indexOf(e.unitId)<0;return e.unitId===s.unit};
+function centralIds(){return (col.units||[]).filter(function(u){var n=String(u.name||unitName(u.id)||'');return /ცენტრ/.test(n)&&/საწყობ/.test(n)}).map(function(u){return u.id})}
+var TPL=[{key:'staff',icon:'💙',name:'თანამშრომელთა ანონიმური გამოკითხვა',hint:'7 კითხვა · ანონიმური · სავალდებულო · ცენტრალური საწყობის გარდა',
+ make:function(){return{title:'შენი აზრი მნიშვნელოვანია 💙 — გიფთოის თანამშრომელთა ანონიმური გამოკითხვა',unit:'all',exclude:centralIds(),anon:true,mandatory:true,questions:[
+  ['choice','რომელ პროგრამაში უფრო მარტივად და კომფორტულად ასრულებთ ყოველდღიურ სამუშაოს?',['სელფი','ჩიდო','ორივეში თანაბრად','ორივე საჭიროებს გაუმჯობესებას']],
+  ['choice','სამუშაო პროცესში პრობლემის წარმოქმნისას რამდენად თავისუფლად მიმართავთ ხელმძღვანელობას?',['სრულიად თავისუფლად','ძირითადად თავისუფლად','ზოგჯერ თავს ვიკავებ','მირჩევნია არ მივმართო']],
+  ['choice','რამდენად გრძნობთ, რომ ხელმძღვანელობა სამართლიანად აფასებს თქვენს შრომასა და მონდომებას?',['ყოველთვის','ხშირად','იშვიათად','არასდროს']],
+  ['choice','ხვალიდან არჩევანის გაკეთება რომ შეგეძლოთ, რომელ პროგრამაში გააგრძელებდით მუშაობას?',['სელფში','ჩიდოში','ორივე მისაღებია','ვისურვებდი სხვა პროგრამას']],
+  ['choice','თანამშრომლების განვითარებისთვის ხელმძღვანელობისგან რომელ მიდგომას ისურვებდით?',['პერიოდულ ტრენინგებს','ინდივიდუალურ სწავლებასა და რეკომენდაციებს','სამუშაო პროცესის მონიტორინგს','ტრენინგებსა და მონიტორინგს ერთად','არსებული მიდგომის შენარჩუნებას']],
+  ['choice','რამდენად ენდობით კომპანიის დირექტორს თანამშრომლებთან დაკავშირებული საკითხების სამართლიანად გადაწყვეტაში?',['სრულად ვენდობი','ძირითადად ვენდობი','ნაკლებად ვენდობი','არ ვენდობი','არ მქონია შესაბამისი გამოცდილება']],
+  ['text','ერთი დღით „გიფთოის“ დირექტორი რომ გახდეთ, პირველ რიგში რას შეცვლიდით კომპანიაში და თანამშრომლებთან ურთიერთობაში?',[]]
+ ].map(function(q){return{id:uid(),type:q[0],text:q[1],options:q[2].slice()}})}}},
+ {key:'blank',icon:'📝',name:'ცარიელი გამოკითხვა',hint:'ანონიმური · სავალდებულო · ყველა თანამშრომელი',make:function(){return{title:'',unit:'all',exclude:[],anon:true,mandatory:true,questions:[{id:uid(),type:'choice',text:'',options:['','']}]}}}];
+window.svFromTpl=function(k){var t=TPL.filter(function(x){return x.key===k})[0];if(!t)return;S._svD=t.make();S._svId=null;S._svMode='new';S._svPrev=false;closeModal&&closeModal();render()};
+window.svNew=function(){openModal('<h2 style="margin:0 0 6px">ახალი გამოკითხვა</h2><p class="small muted" style="margin:0 0 12px">აირჩიე შაბლონი — შემდეგ ყველაფრის შეცვლა შეიძლება</p>'+TPL.map(function(t){return '<button class="gm-svt" onclick="svFromTpl(\''+t.key+'\')"><span>'+t.icon+'</span><div><b>'+esc(t.name)+'</b><small>'+esc(t.hint)+'</small></div><i>›</i></button>'}).join('')+'<button class="btn" style="width:100%;margin-top:6px" onclick="closeModal()">დახურვა</button>')};
+function recCount(d){return activeEmps().filter(function(e){return svFor({unit:d.unit,exclude:d.exclude||[]},e.id)}).length}
+window.svToggleEx=function(id){var d=S._svD;if(!d)return;d.exclude=exOf(d).slice();var i=d.exclude.indexOf(id);if(i<0)d.exclude.push(id);else d.exclude.splice(i,1);render()};
+var _b=svBuilder;window.svBuilder=function(){var d=S._svD;if(!d)return _b();d.exclude=exOf(d);if(S._svPrev)return svPreview(d);var h=_b();
+ var units=((typeof manageUnits==='function'?manageUnits():col.units)||[]).filter(function(u){return u.type!=='org'});
+ var ex=d.unit==='all'?'<label class="sw-l" style="margin-top:12px">გარდა (ეს ობიექტები არ მიიღებს)</label><div class="gm-svx">'+units.map(function(u){var on=d.exclude.indexOf(u.id)>=0;return '<button class="gm-svx-c'+(on?' on':'')+'" onclick="svToggleEx(\''+u.id+'\')">'+(on?'✕ ':'')+esc(unitName(u.id))+'</button>'}).join('')+'</div>':'';
+ var cnt='<div class="gm-svcnt">👥 მიიღებს <b>'+recCount(d)+'</b> თანამშრომელი'+(d.exclude.length&&d.unit==='all'?' · გამორიცხულია: '+d.exclude.map(function(x){return esc(unitName(x))}).join(', '):'')+'</div>';
+ h=h.replace('onchange="S._svD.unit=this.value"','onchange="S._svD.unit=this.value;render()"').replace(/(<label class="sw-l" style="margin-top:12px">მიმღებები<\/label><select[\s\S]*?<\/select>)/,'$1'+ex+cnt);
+ h=h.replace('<div class="sv-foot"><button class="btn" onclick="svSave(false)">','<div class="sv-foot"><button class="btn" onclick="svPrevOpen()">👁 ტესტი</button><button class="btn" onclick="svSave(false)">');
+ return h};
+/* წინასწარი ტესტი: თანამშრომლის ეკრანი, არაფერი ინახება */
+window.svPrevOpen=function(){var d=S._svD;if(!d)return;S._svPrev=true;S._svPA={};render();try{scrollTo(0,0)}catch(e){}};
+window.svPrevClose=function(){S._svPrev=false;S._svPA=null;render()};
+window.svPA=function(q,v){S._svPA=S._svPA||{};S._svPA[q]=v;render()};
+function svPreview(d){var A=S._svPA||(S._svPA={});
+ var q=function(qq,i){var body;if(qq.type==='yesno')body='<div class="sv-opts2">'+[['yes','კი'],['no','არა']].map(function(p){return '<button class="sv-opt '+(A[qq.id]===p[0]?'on':'')+'" onclick="svPA(\''+qq.id+'\',\''+p[0]+'\')"><span class="sv-rad"></span>'+p[1]+'</button>'}).join('')+'</div>';
+  else if(qq.type==='choice')body='<div class="sv-opts2">'+(qq.options||[]).map(function(o,oi){return '<button class="sv-opt '+(A[qq.id]===String(oi)?'on':'')+'" onclick="svPA(\''+qq.id+'\',\''+oi+'\')"><span class="sv-rad"></span>'+esc(o||('ვარიანტი '+(oi+1)))+'</button>'}).join('')+'</div>';
+  else body='<textarea class="sv-ta" placeholder="შენი პასუხი" oninput="S._svPA[\''+qq.id+'\']=this.value">'+esc(A[qq.id]||'')+'</textarea>';
+  return '<div class="sv-q"><div class="sv-qh"><span class="sv-qn">'+(i+1)+'</span><b>'+esc(qq.text||'(კითხვის ტექსტი)')+'</b></div>'+(qq.type==='choice'?'<p class="sv-hint">აირჩიეთ ერთი</p>':'')+body+'</div>'};
+ var banner=d.anon?'<div class="sv-banner anon"><span>🛡</span><div><b>ანონიმურია</b><p>ადმინისტრატორი ხედავს პასუხებს თქვენი სახელისა და გვარის გარეშე. სხვა თანამშრომლები პასუხებს ვერ ხედავენ.</p></div></div>':'<div class="sv-banner named"><span>👤</span><div><b>სახელობითია</b><p>ადმინისტრატორი ხედავს თქვენს სახელს, გვარსა და პასუხებს.</p></div></div>';
+ return '<div class="gm-svprev">👁 ტესტის რეჟიმი — ასე დაინახავს თანამშრომელი. აქ არაფერი ინახება და არავის ეგზავნება.</div><div class="page-head"><div><button class="btn sm" onclick="svPrevClose()">← რედაქტირებაზე დაბრუნება</button><h1>'+esc(d.title||'(სათაური)')+'</h1><p class="small muted">'+(d.mandatory?'❗ სავალდებულო — ':'')+d.questions.length+' კითხვა</p></div></div><div class="card">'+banner+'<div class="sv-req '+(d.mandatory?'':'opt')+'"><span>'+(d.mandatory?'❗':'ⓘ')+'</span><b>'+(d.mandatory?'სავალდებულო':'არასავალდებულო')+'</b></div>'+d.questions.map(q).join('')+'<button class="btn primary sv-send" onclick="svPrevSend()">✈ პასუხების გაგზავნა (ტესტი)</button></div>'}
+window.svPrevSend=function(){var d=S._svD,A=S._svPA||{};if(!d)return;var miss=d.questions.map(function(q,i){return String(A[q.id]==null?'':A[q.id]).trim()?0:i+1}).filter(Boolean);
+ if(d.mandatory&&miss.length){toast('უპასუხე ყველა კითხვას · აკლია: '+miss.join(', '));return}
+ var rows=d.questions.map(function(q,i){var v=A[q.id];var t=q.type==='choice'?((q.options||[])[+v]||'—'):q.type==='yesno'?(v==='yes'?'კი':v==='no'?'არა':'—'):(v||'—');return '<div class="sv-adet"><div class="small muted">'+(i+1)+'. '+esc(q.text)+'</div><div class="sv-aval">'+esc(t)+'</div></div>'}).join('');
+ openModal('<h2 style="margin:0 0 8px">✓ ტესტი წარმატებულია</h2><p class="small muted" style="margin:0 0 10px">ნამდვილ გამოკითხვაში ადმინისტრატორი ამ პასუხს ასე დაინახავს'+(d.anon?' — <b>სახელის, ობიექტისა და დროის გარეშე</b>':'')+'. ახლა არაფერი შენახულა.</p><div class="sv-acard open"><div class="sv-ahd"><span class="sv-aic">'+(d.anon?'💬':'👤')+'</span><b>'+(d.anon?'ანონიმური პასუხი':esc(empName(S.emp)))+'</b></div><div class="sv-abody">'+rows+'</div></div><button class="btn primary" style="width:100%;margin-top:10px" onclick="closeModal();svPrevClose()">რედაქტირებაზე დაბრუნება</button>')};
+/* შენახვა: იგივე, რაც ორიგინალში + exclude */
+window.svSave=async function(send){var d=S._svD,actor=S.emp&&S.emp.id,allowed=hrCommunicationGuard();var guard=function(){return allowed()&&svAdm()&&S._svD===d};
+ if(!d||!guard()||S._svPublishing)return;
+ if(!d.title.trim()){toast('ჩაწერე სათაური');return}
+ if(send&&!d.questions.length){toast('დაამატეთ მინიმუმ ერთი კითხვა');return}
+ for(var i=0;i<d.questions.length;i++){var q=d.questions[i];if(!q.text.trim()){toast('ყველა კითხვას ჭირდება ტექსტი');return}if(q.type==='choice'&&(q.options||[]).filter(function(o){return o.trim()}).length<2){toast('არჩევანის კითხვას მინ. 2 ვარიანტი');return}}
+ var exclude=d.unit==='all'?exOf(d).slice():[];var nrec=recCount({unit:d.unit,exclude:exclude});
+ if(send&&!nrec){toast('მიმღები არ არის');return}
+ if(send&&!S._svAsk){openModal('<div class="sv-ask"><span class="sv-ask-ic">✈</span><h2>გაიგზავნოს გამოკითხვა?</h2><p>გამოკითხვა გაეგზავნება <b>'+nrec+'</b> თანამშრომელს'+(exclude.length?' (გარდა: '+exclude.map(function(x){return esc(unitName(x))}).join(', ')+')':'')+'.</p><div class="sv-ask-tags"><span class="sv-ask-tag">'+(d.anon?'🛡 ანონიმური':'👤 სახელობითი')+'</span><span class="sv-ask-tag '+(d.mandatory?'req':'')+'">'+(d.mandatory?'✅ სავალდებულო':'◯ ნებაყოფლობითი')+'</span></div><div class="sv-ask-b"><button class="btn no" onclick="closeModal()">არა</button><button class="btn yes" onclick="S._svAsk=true;closeModal();svSave(true)">კი</button></div></div>');return}
+ S._svAsk=false;
+ var id=S._svId||d.saveId||(d.saveId=uid()),at=new Date().toISOString();
+ var row={id:id,title:d.title.trim(),unit:d.unit,anon:!!d.anon,mandatory:!!d.mandatory,
+  questions:d.questions.map(function(q){return{id:q.id,type:q.type,text:q.text.trim(),options:q.type==='choice'?(q.options||[]).filter(function(o){return o.trim()}):[]}}),
+  status:send?'active':'draft',by:actor,at:at};
+ if(exclude.length)row.exclude=exclude;
+ var inScope=function(e){return e.status==='active'&&(!row.unit||row.unit==='all'?exclude.indexOf(e.unitId)<0:e.unitId===row.unit)};
+ S._svPublishing=true;
+ try{var count=await commitHRWorkspace(['surveys','notifications'],function(db){
+   var index=db.surveys.findIndex(function(v){return v.id===id}),previous=db.surveys[index];
+   var recipients=db.employees.filter(inScope);
+   if(previous&&previous.status==='active'){
+    if(!send||previous.by!==actor||previous.title!==row.title||previous.unit!==row.unit||JSON.stringify(previous.exclude||[])!==JSON.stringify(exclude)||
+     previous.anon!==row.anon||previous.mandatory!==row.mandatory||JSON.stringify(previous.questions)!==JSON.stringify(row.questions))throw Error('survey changed');
+    return recipients.length}
+   if(index<0)db.surveys.push(row);else db.surveys[index]=row;
+   if(send)recipients.forEach(function(p){db.notifications.push({id:uid(),employeeId:p.id,text:'📋 ახალი გამოკითხვა: '+row.title,type:'info',at:at,read:false,surveyId:id})});
+   return send?recipients.length:0},guard,[['surveys',id]]);
+  if(!guard())return;S._svD=null;S._svPrev=false;
+  if(send){S._svMode='results';S._svId=id;S._svTab='stats';toast('გამოკითხვა გამოქვეყნდა · '+count+' მიმღები')}else{S._svMode=null;toast('მონახაზი შეინახა')}
+  render()}catch(e){if(guard())toast('გამოკითხვა ვერ შეინახა. ხელახლა სცადეთ.')}finally{S._svPublishing=false}};
+/* მონახაზის გახსნა რედაქტირებისთვის (ადრე მონახაზი ვერ იხსნებოდა) */
+window.svEdit=function(id){var s=byId('surveys',id);if(!s||s.status!=='draft')return;S._svD={title:s.title,unit:s.unit||'all',exclude:exOf(s).slice(),anon:!!s.anon,mandatory:!!s.mandatory,saveId:s.id,questions:JSON.parse(JSON.stringify(s.questions||[]))};S._svId=s.id;S._svMode='new';S._svPrev=false;render()};
+var _al=svAdminList;window.svAdminList=function(){var h=_al();
+ col.surveys.filter(function(s){return s.status==='draft'}).forEach(function(s){h=h.replace('onclick="S._svMode=\'results\';S._svId=\''+s.id+'\';S._svTab=\'stats\';render()">შედეგები ›','onclick="svEdit(\''+s.id+'\')">✏️ გახსნა ›')});
+ return h};
+/* პასუხის გაგზავნა: ანონიმურ პასუხს დრო არ აქვს — მხოლოდ გამოკითხვის დღე */
+window.svSubmit=async function(id){var guard=hrCommunicationGuard(),survey=byId('surveys',id),employee=S.emp&&S.emp.id;
+ if(!guard()||S._svSaving||!survey||survey.status!=='active'||!svFor(survey,employee))return;
+ if(svDone(id,employee)){toast('უკვე გიპასუხია');return}
+ var draft=S._svA||{},answered=survey.questions.filter(function(q){return String(draft[q.id]==null?'':draft[q.id]).trim()});
+ if(survey.mandatory?answered.length!==survey.questions.length:!answered.length){toast(survey.mandatory?'უპასუხე ყველა კითხვას':'უპასუხეთ მინიმუმ ერთ კითხვას');return}
+ var answers={};answered.forEach(function(q){answers[q.id]=draft[q.id]});
+ var at=new Date().toISOString(),responseId=uid(),markerId=id+'_'+employee;S._svSaving=true;
+ try{var saved=await commitHRWorkspace(['survdone','survresp'],function(db){
+   var fresh=db.surveys.find(function(x){return x.id===id}),person=db.employees.find(function(e){return e.id===employee});
+   if(!person||!fresh||fresh.status!=='active'||!(fresh.unit&&fresh.unit!=='all'?fresh.unit===person.unitId:exOf(fresh).indexOf(person.unitId)<0)||
+    !!fresh.anon!==!!survey.anon||!!fresh.mandatory!==!!survey.mandatory||JSON.stringify(fresh.questions)!==JSON.stringify(survey.questions))throw Error('survey changed');
+   if(db.survdone.some(function(x){return x.surveyId===id&&x.employeeId===employee}))return false;
+   if(db.survdone.some(function(x){return x.id===markerId})||db.survresp.some(function(r){return r.id===responseId}))throw Error('response conflict');
+   db.survdone.push(fresh.anon?{id:markerId,surveyId:id,employeeId:employee}:{id:markerId,surveyId:id,employeeId:employee,at:at});
+   db.survresp.push(fresh.anon?{id:responseId,surveyId:id,answers:answers,anon:true,at:String(fresh.at||at).slice(0,10)}:{id:responseId,surveyId:id,answers:answers,employeeId:employee,at:at});
+   return true},guard,[['surveys',id],['employees',employee],['survdone',markerId]]);
+  if(guard()){S._svA=null;S._svMode=null;toast(saved?'✓ პასუხები გაიგზავნა':'უკვე გიპასუხია');render()}
+ }catch(e){if(guard())toast('პასუხი ვერ შეინახა. ხელახლა სცადეთ.')}finally{S._svSaving=false}};
+/* შედეგები: ანონიმურში დრო არ ჩანს; ცალკეული/ტექსტური პასუხები — მინიმუმ 3 პასუხის შემდეგ */
+var _ac=svAnswerCard;window.svAnswerCard=function(s,r){var h=_ac(s,r);if(s.anon)h=h.replace(/<div class="small muted">[^<]*·[^<]*<\/div><\/div><span class="sv-achv">/,'</div><span class="sv-achv">');return h};
+var _rs=svResults;window.svResults=function(id){var s=byId('surveys',id),h=_rs(id);if(!s||!s.anon)return h;var n=col.survresp.filter(function(r){return r.surveyId===id}).length;if(n>=SV_MIN)return h;
+ var note='<div class="small muted">ანონიმურობისთვის ჩანს მინიმუმ '+SV_MIN+' პასუხის შემდეგ · ახლა: '+n+'</div>';
+ return h.replace(/<div class="sv-alist">[\s\S]*?<\/div>(?=<div class="sv-foot">)/,'<div class="card empty">'+note+'</div>')};
+var _qs=svQStats;window.svQStats=function(s,q,i,st){if(s.anon&&st.resp.length<SV_MIN)return i?'':'<div class="card sv-qstat"><b>📊 შედეგები</b><p class="small muted" style="margin:6px 0 0">ანონიმურობისთვის კითხვების შედეგები გამოჩნდება მინიმუმ '+SV_MIN+' პასუხის შემდეგ · ახლა: '+st.resp.length+'</p></div>';return _qs(s,q,i,st)};
+var _ex=svExport;window.svExport=function(id){var s=byId('surveys',id);if(s&&s.anon&&col.survresp.filter(function(r){return r.surveyId===id}).length<SV_MIN){toast('ექსპორტი — მინიმუმ '+SV_MIN+' პასუხის შემდეგ');return}return _ex(id)};
+var st=document.createElement('style');st.textContent='.gm-svt{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:12px;border:1px solid #E4E2EE;border-radius:14px;background:#fff;margin:0 0 8px;cursor:pointer}.gm-svt>span{font-size:24px}.gm-svt>div{flex:1;min-width:0}.gm-svt b{display:block;font-size:15px}.gm-svt small{color:#6B6A78;font-size:13px}.gm-svt i{font-style:normal;color:#7C3AED;font-weight:800}'+
+ '.gm-svx{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.gm-svx-c{border:1px solid #E4E2EE;background:#fff;border-radius:999px;padding:6px 10px;font-size:13px;cursor:pointer}.gm-svx-c.on{background:#FEE2E2;border-color:#F87171;color:#991B1B;font-weight:700}'+
+ '.gm-svcnt{margin-top:10px;padding:9px 11px;border-radius:12px;background:#EDE9FE;color:#4C1D95;font-size:14px}.gm-svprev{margin:0 0 10px;padding:10px 12px;border-radius:12px;background:#FEF3C7;color:#92400E;font-weight:700;font-size:14px}';document.head.appendChild(st);
+try{if(S&&S.view==='surveys')render()}catch(e){}
+}catch(e){console.warn('cg242 surveys',e)}})()})();
