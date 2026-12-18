@@ -3889,3 +3889,33 @@ var st=document.createElement('style');st.textContent=
 document.head.appendChild(st);
 try{if(S&&S.view==='surveys'&&S._svMode==='results')render()}catch(e){}
 }catch(e){console.warn('cg243 results',e)}})()})();
+
+;(function(){/* V-share (Claude, 2026-12-19): პრობლემის გვერდზე „Claude-ს გაზიარება“ — ტელეფონზე იხსნება გაზიარების ფანჯარა
+   (სურათი + სრული ტექსტი), კომპიუტერზე ტექსტი კოპირდება და სურათიც ჩამოიტვირთება. */
+function T(s){return String(s==null?'':s).replace(/\s+/g,' ').trim()}
+function compose(det){var h=det.querySelector('.gm-bp-dh h1'),who=det.querySelector('.gm-bp-who'),st=det.querySelector('.gm-bp-dh .gm-bs');
+ var L=[T(h&&h.textContent)+(st?' ('+T(st.textContent)+')':'')+' — giftoy.ge'];if(who)L.push(T(who.textContent));
+ var ds=det.querySelector('.gm-bp-lbl+.gm-bmsg');if(ds)L.push('','აღწერა:',String(ds.textContent||'').trim());
+ var kv=det.querySelectorAll('.gm-bugs-inf dt');if(kv.length){L.push('','დამატებითი ინფორმაცია:');[].forEach.call(kv,function(dt){var dd=dt.nextElementSibling;L.push('- '+T(dt.textContent).replace(/:$/,'')+': '+T(dd&&dd.textContent))})}
+ var ms=det.querySelectorAll('.gm-bp-lbl~.gm-bmsg small');if(ms.length){L.push('','მიმოწერა:');[].forEach.call(ms,function(s){var b=s.parentNode;L.push('- '+T(s.textContent)+': '+T(String(b.textContent).replace(s.textContent,'')))})}
+ var im=det.querySelector('.gm-bugs-shot img');if(im)L.push('','ეკრანის სურათი: '+im.src);
+ L.push('','გთხოვ, ნახე და გაასწორე.');return{text:L.join('\n'),img:im?im.src:null,title:T(h&&h.textContent)}}
+function toast2(m){try{if(typeof toast==='function')return toast(m)}catch(e){}try{alert(m)}catch(e){}}
+function copy(t){if(navigator.clipboard&&navigator.clipboard.writeText)return navigator.clipboard.writeText(t);return new Promise(function(ok,no){try{var a=document.createElement('textarea');a.value=t;a.style.cssText='position:fixed;top:-1000px';document.body.appendChild(a);a.select();document.execCommand('copy');a.remove();ok()}catch(e){no(e)}})}
+function share(btn){var det=btn.closest('.gm-bp-det');if(!det)return;var c=compose(det);btn.disabled=true;
+ var done=function(){btn.disabled=false};
+ var getFile=c.img?fetch(c.img,{credentials:'same-origin'}).then(function(r){return r.ok?r.blob():null}).then(function(b){return b?new File([b],(c.title||'problema').replace(/[^\w№ -]+/g,'').replace(/\s+/g,'-')+'.'+((b.type||'').indexOf('png')>-1?'png':'jpg'),{type:b.type||'image/jpeg'}):null}).catch(function(){return null}):Promise.resolve(null);
+ getFile.then(function(f){
+  var mob=/iPhone|iPad|Android/i.test(navigator.userAgent);
+  if(navigator.share&&mob){var data={title:c.title,text:c.text};if(f&&navigator.canShare&&navigator.canShare({files:[f]}))data.files=[f];
+   return navigator.share(data).catch(function(e){if(e&&e.name==='AbortError')return;return copy(c.text).then(function(){toast2('ტექსტი დაკოპირდა — ჩასვი Claude-ის ჩატში')})})}
+  return copy(c.text).then(function(){if(f){var a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},1500)}
+   toast2('ტექსტი დაკოპირდა'+(f?', სურათი ჩამოიტვირთა':'')+' — ჩასვი Claude-ის ჩატში')})
+ }).catch(function(){toast2('გაზიარება ვერ მოხერხდა')}).then(done)}
+try{var st=document.createElement('style');st.textContent='.gm-bp-share{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin:0 0 12px;height:48px;border-radius:14px;border:1px solid #d9cff9;background:#f4f0ff;color:#4c2fc7;font:inherit;font-size:15px;font-weight:700;cursor:pointer}.gm-bp-share svg{width:19px;height:19px}.gm-bp-share:disabled{opacity:.6}';document.head.appendChild(st)}catch(e){}
+function add(){try{var det=document.querySelector('.gm-bp-det');if(!det||det.querySelector('.gm-bp-share'))return;var ref=det.querySelector('.gm-bp-lbl');if(!ref)return;
+ var b=document.createElement('button');b.type='button';b.className='gm-bp-share';b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg><span>Claude-ს გაზიარება</span>';
+ b.addEventListener('click',function(e){e.preventDefault();share(b)});ref.parentNode.insertBefore(b,ref)}catch(e){}}
+function start(){try{new MutationObserver(add).observe(document.body,{childList:true,subtree:true})}catch(e){}add()}
+if(document.body)start();else document.addEventListener('DOMContentLoaded',start);
+})();
