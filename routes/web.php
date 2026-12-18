@@ -734,3 +734,6 @@ require __DIR__.'/invoices.php';
 require __DIR__.'/hr.php';
 require __DIR__.'/chat.php';
 require __DIR__.'/gt.php';
+
+// მომხმარებლის შეზღუდვა / გაფრთხილება (cg301)
+require __DIR__.'/gm_restrict.php';

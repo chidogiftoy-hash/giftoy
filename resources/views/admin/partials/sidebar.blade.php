@@ -249,6 +249,12 @@ body[data-sidebar=dark] .vertical-menu {
                 <span>მომხმარებლები</span>
             </a>
         </li>
+<li class="bacsss" style="    border-bottom: 1px solid #ffffff1a;">
+            <a href="{{ route('admin.customer_restrictions.index') }}" class="waves-effect">
+                <svg class="giftoy-menu-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 66 66" width="29" height="29" aria-hidden="true" focusable="false"><rect y="2.97" width="66" height="60.06" rx="16.50" fill="#8845cf"/><path fill="#fff" fill-rule="evenodd" d="M24,18h3v1H24Z M22,19h7v1H22Z M40,19h4v1H40Z M20,20h10v1H20Z M38,20h8v1H38Z M19,21h12v1H19Z M37,21h10v1H37Z M19,22h13v1H19Z M37,22h10v1H37Z M18,23h14v1H18Z M37,23h11v1H37Z M18,24h14v1H18Z M37,24h11v1H37Z M18,25h14v1H18Z M37,25h11v1H37Z M18,26h14v1H18Z M37,26h11v1H37Z M18,27h14v1H18Z M37,27h11v1H37Z M19,28h13v1H19Z M37,28h10v1H37Z M19,29h12v1H19Z M38,29h8v1H38Z M20,30h11v1H20Z M39,30h6v1H39Z M21,31h9v1H21Z M23,32h5v1H23Z M37,35h12v1H37Z M20,36h3v1H20Z M29,36h2v1H29Z M38,36h12v1H38Z M17,37h16v1H17Z M39,37h12v1H39Z M16,38h19v1H16Z M40,38h12v1H40Z M15,39h21v1H15Z M41,39h11v1H41Z M14,40h23v1H14Z M41,40h12v1H41Z M13,41h25v1H13Z M41,41h12v1H41Z M13,42h25v1H13Z M42,42h11v1H42Z M13,43h25v1H13Z M42,43h11v1H42Z M13,44h25v1H13Z M42,44h11v1H42Z M12,45h26v1H12Z M42,45h11v1H42Z M12,46h26v1H12Z M13,47h25v1H13Z M13,48h25v1H13Z"/></svg>
+                <span>მომხმარებლების შეზღუდვები</span>
+            </a>
+        </li>
 {{--        <li class="bacsss">--}}
 {{--            <a href="https://hr.giftoy.ge/api/login_hr?personal_num={{ currentUser()->personal_num }}" target="_blank" class="waves-effect">--}}
 {{--                <i class="bx bx-user-circle"></i>--}}

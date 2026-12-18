@@ -685,6 +685,7 @@ $(".giftoy-account-overlay").click(closeAccount);
 @include('website.layouts.catalog-hints')
 @include('website.layouts.gt-fix')
 @include('website.layouts.gt-fresh')
+@include('gm.restrict.popup')
 </body>
 
 </html>
