@@ -191,3 +191,133 @@
     }
   });
 })();
+
+;(function () {/* V-order (Claude, 2026-12-19): მენიუს დალაგება ▲▼ — ტელეფონის მენიუშიც (iframe /hr-menu) და ადმინის გვერდითა მენიუშიც.
+   პუნქტები მხოლოდ საკუთარ ჯგუფში გადაადგილდება; რიგი ინახება ამ მოწყობილობაზე (localStorage gm_nav_order). */
+  'use strict';
+  var d = document, nav = d.getElementById('gm-nav');
+  if (!nav || nav.__gmOrd) return; nav.__gmOrd = 1;
+  var KEY = 'gm_nav_order';
+  function load() { try { return JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { return {}; } }
+  function store(o) { try { localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) {} }
+  function keyOf(a) {
+    if (a.id === 'gn-edit' || a.id === 'gn-sort') return '';
+    var k = a.getAttribute('data-k'); if (k) return k;
+    var g = a.getAttribute('data-gt-promo'); if (g) return 'promo:' + g;
+    var v = a.getAttribute('data-v'); if (v) return 'v:' + v;
+    var l = a.querySelector('.gn-l'); var t = l ? l.textContent.replace(/\s*\(\d+\)\s*$/, '').trim() : '';
+    return 'h:' + (a.getAttribute('href') || '') + '|' + t;
+  }
+  function isItem(x) { return x && x.tagName === 'A' && x.classList.contains('gn-i') && x.id !== 'gn-edit'; }
+  function isStop(x) { return !x || x.classList.contains('gn-t') || x.id === 'gn-edit' || x.id === 'gn-sort'; }
+  // ჯგუფები: [სათაური-ელემენტი ან null, სახელი, პუნქტები]
+  function groups() {
+    var out = [], cur = { h: null, name: '', items: [] }, x = nav.firstElementChild;
+    for (; x; x = x.nextElementSibling) {
+      if (x.id === 'gn-edit' || x.id === 'gn-sort') break;
+      if (x.classList.contains('gn-t')) { if (cur.items.length || cur.h) out.push(cur); cur = { h: x, name: x.textContent.trim(), items: [] }; continue; }
+      if (isItem(x)) cur.items.push(x);
+    }
+    if (cur.items.length || cur.h) out.push(cur);
+    return out;
+  }
+  function place(g, list) {   // პუნქტები ჯგუფის პირველი პუნქტის ადგილას, მოცემული რიგით
+    if (!list.length) return;
+    var anchor = g.h ? g.h : null, first = g.items[0];
+    var ref = anchor ? anchor.nextElementSibling : first;
+    // ჯგუფის დასაწყისამდე არაპუნქტ ელემენტები (თუ არის) ხელუხლებელი რჩება
+    while (ref && !isItem(ref) && !isStop(ref)) ref = ref.nextElementSibling;
+    var parent = (ref || first).parentNode;
+    list.forEach(function (a) { if (a !== ref) parent.insertBefore(a, ref); else ref = ref.nextElementSibling; });
+  }
+  function apply() {
+    var o = load();
+    groups().forEach(function (g) {
+      var saved = o[g.name]; if (!saved || !saved.length) return;
+      var byK = {}, rest = [];
+      g.items.forEach(function (a) { byK[keyOf(a)] = a; });
+      var list = [];
+      saved.forEach(function (k) { if (byK[k]) { list.push(byK[k]); delete byK[k]; } });
+      g.items.forEach(function (a) { if (byK[keyOf(a)] === a) rest.push(a); });
+      // ახალი (შენახულ რიგში არმყოფი) პუნქტები თავიანთ ჩვეულ ადგილას რჩება: ჩაისმება წინა ცნობილი მეზობლის შემდეგ
+      rest.forEach(function (a) {
+        var i = g.items.indexOf(a), pos = 0;
+        for (var j = i - 1; j >= 0; j--) { var p = list.indexOf(g.items[j]); if (p > -1) { pos = p + 1; break; } }
+        list.splice(pos, 0, a);
+      });
+      place(g, list);
+    });
+  }
+  function saveGroup(g) { var o = load(); o[g.name] = g.items.map(keyOf); store(o); }
+
+  var st = d.createElement('style');
+  st.textContent = '#gm-nav .gn-mv{display:none}' +
+    '#gm-nav.gn-sort a.gn-i:not(#gn-sort) .gn-mv{display:inline-flex;gap:4px;margin-left:auto;flex:0 0 auto}' +
+    '#gm-nav.gn-sort a.gn-i:not(#gn-sort) .gn-p{display:none!important}' +
+    '#gm-nav .gn-mv button{width:34px;height:30px;border:1px solid rgba(255,255,255,.22);border-radius:9px;background:rgba(255,255,255,.08);color:inherit;font:700 14px/1 system-ui,sans-serif;padding:0;cursor:pointer;display:grid;place-items:center}' +
+    '#gm-nav .gn-mv button:active{transform:scale(.92);background:rgba(255,255,255,.2)}' +
+    '#gm-nav .gn-mv button[disabled]{opacity:.25}' +
+    '#gm-nav.gn-sort #gn-sort{outline:2px solid rgba(255,255,255,.35);outline-offset:-2px}' +
+    '#gm-nav .gn-sh{display:none;font-size:12px;opacity:.7;padding:4px 16px 8px;line-height:1.4}#gm-nav.gn-sort .gn-sh{display:block}' +
+    '#gm-nav.gn-sort a.gn-i:not(#gn-sort){cursor:default}';
+  d.head.appendChild(st);
+
+  function arrows() {
+    groups().forEach(function (g) {
+      g.items.forEach(function (a, i) {
+        var m = a.querySelector('.gn-mv');
+        if (!m) { m = d.createElement('span'); m.className = 'gn-mv';
+          m.innerHTML = '<button type="button" data-mv="-1" aria-label="ზემოთ">▲</button><button type="button" data-mv="1" aria-label="ქვემოთ">▼</button>';
+          a.appendChild(m); }
+        m.children[0].disabled = i === 0; m.children[1].disabled = i === g.items.length - 1;
+      });
+    });
+  }
+
+  // ღილაკი „მენიუს დალაგება“ — „გარეთ გამოტანის“ შემდეგ
+  var ed = d.getElementById('gn-edit');
+  var sb = d.createElement('button'); sb.type = 'button'; sb.id = 'gn-sort'; sb.className = ed ? ed.className.replace(/\bon\b/, '') : 'gn-i gn-e';
+  var edSvg = ed && ed.querySelector('svg');
+  if (edSvg) { var sv = edSvg.cloneNode(false); sv.innerHTML = '<path d="M8 4v16M4 8l4-4 4 4M16 20V4M12 16l4 4 4-4"/>'; sb.appendChild(sv); }
+  var sl = d.createElement('span'); sl.className = 'gn-l'; sl.textContent = 'მენიუს დალაგება'; sb.appendChild(sl);
+  var hint = d.createElement('div'); hint.className = 'gn-sh'; hint.textContent = '▲▼ ისრებით გადაადგილე პუნქტები თავის ჯგუფში. დასრულებისას ისევ დააჭირე „მენიუს დალაგებას“. რიგი ამ მოწყობილობაზე ინახება.';
+  var rs = d.createElement('button'); rs.type = 'button'; rs.className = 'gn-sh gn-rs'; rs.textContent = 'საწყისი რიგის დაბრუნება';
+  rs.style.cssText = 'background:none;border:0;color:inherit;text-decoration:underline;cursor:pointer;text-align:left;width:100%';
+  if (ed && ed.parentNode) { ed.parentNode.insertBefore(sb, ed.nextSibling); sb.parentNode.insertBefore(hint, sb.nextSibling); hint.parentNode.insertBefore(rs, hint.nextSibling); }
+  else { nav.appendChild(sb); nav.appendChild(hint); nav.appendChild(rs); }
+
+  apply(); arrows();
+
+  nav.addEventListener('click', function (e) {
+    var t = e.target;
+    if (t.closest('#gn-sort')) {
+      e.preventDefault(); e.stopPropagation();
+      var on = !nav.classList.contains('gn-sort');
+      nav.classList.toggle('gn-sort', on); if (on) nav.classList.remove('gn-pm');
+      // დალაგებისას აკეცილი ჯგუფები იშლება, რომ ყველა პუნქტი ჩანდეს
+      if (on) [].forEach.call(nav.querySelectorAll('.gn-fold:not(.open)'), function (h) { h.click(); });
+      return;
+    }
+    if (t.closest('.gn-rs')) {
+      e.preventDefault(); e.stopPropagation();
+      try { localStorage.removeItem(KEY); } catch (z) {}
+      try { location.reload(); } catch (z) {}
+      return;
+    }
+    if (!nav.classList.contains('gn-sort')) return;
+    var a = t.closest('a.gn-i');
+    if (!a) return;                       // ჯგუფის სათაური (აკეცვა) ჩვეულებრივ მუშაობს
+    e.preventDefault(); e.stopPropagation();
+    var b = t.closest('.gn-mv button'); if (!b) return;
+    var dir = +b.getAttribute('data-mv'), gs = groups(), g = null;
+    gs.forEach(function (x) { if (x.items.indexOf(a) > -1) g = x; });
+    if (!g) return;
+    var i = g.items.indexOf(a), j = i + dir;
+    if (j < 0 || j >= g.items.length) return;
+    var other = g.items[j];
+    if (dir < 0) other.parentNode.insertBefore(a, other); else other.parentNode.insertBefore(other, a);
+    g.items.splice(i, 1); g.items.splice(j, 0, a);
+    saveGroup(g); arrows();
+    try { a.scrollIntoView({ block: 'nearest' }); } catch (z) {}
+  }, true);
+})();
