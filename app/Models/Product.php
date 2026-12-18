@@ -201,8 +201,10 @@ class Product extends Model
             $price = $this->hot_offer_price;
         }
 
+        // 2026-12-18 (cg245): ათასების გამყოფი (მძიმე) აღარ ემატება — "1,169.40" რიცხვი აღარ იყო და 1000 ₾-ზე
+        // ძვირი პროდუქტის გვერდი, კალათა და შეკვეთა „სერვერის პრობლემას“ აგდებდა, სიაში კი ფასდაკლება არ ჩანდა.
         return new Attribute(
-            get: fn() => number_format($price,2)
+            get: fn() => number_format((float) $price, 2, '.', '')
         );
     }
 }
