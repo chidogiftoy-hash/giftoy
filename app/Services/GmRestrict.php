@@ -41,7 +41,7 @@ class GmRestrict
 
     public static function scopes(): array
     {
-        return ['order' => 'შეკვეთა', 'review' => 'შეფასება', 'login' => 'შესვლა მთლიანად'];
+        return ['order' => 'შეკვეთა', 'review' => 'შეფასება', 'card' => 'ფასდაკლების ბარათი', 'login' => 'შესვლა მთლიანად'];
     }
 
     public static function types(): array
@@ -51,7 +51,7 @@ class GmRestrict
 
     public static function scopeText(?string $s): string
     {
-        return ['order' => 'შეკვეთის გაკეთება', 'review' => 'შეფასების დაწერა', 'login' => 'ანგარიშით სარგებლობა'][$s] ?? 'ანგარიშით სარგებლობა';
+        return ['order' => 'შეკვეთის გაკეთება', 'review' => 'შეფასების დაწერა', 'card' => 'ფასდაკლების ბარათის გამოყენება', 'login' => 'ანგარიშით სარგებლობა'][$s] ?? 'ანგარიშით სარგებლობა';
     }
 
     /** აქტიური შეზღუდვები (გაფრთხილების გარდა). */

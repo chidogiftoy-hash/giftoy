@@ -104,8 +104,9 @@ class GmRestrictController extends Controller
             ->orderByDesc('r.id')->limit(300)->get($cols);
         $history = $u(DB::table(GmRestrict::T . ' as r'))->orderByDesc('r.id')->limit(200)->get($cols);
         $prefill = null;
-        if ($request->get('user')) {
-            $prefill = DB::table('users')->where('id', (int) $request->get('user'))->first(['id', 'name', 'surname', 'tel']);
+        $pid = $request->get('user') ?: $request->session()->getOldInput('user_id');
+        if ($pid) {
+            $prefill = DB::table('users')->where('id', (int) $pid)->first(['id', 'name', 'surname', 'tel']);
             if ($prefill) { $tab = 'new'; }
         }
         return view('gm.restrict.admin', [
@@ -129,6 +130,7 @@ class GmRestrictController extends Controller
             $row->orders = DB::table('orders')->where('user_id', $row->id)->count();
             $row->prior = DB::table(GmRestrict::T)->where('user_id', $row->id)->count();
             $row->active = GmRestrict::active((int) $row->id)->count();
+            $row->staff = GmRestrict::isStaff(\App\Models\User::find($row->id)) ? 1 : 0;
         }
         return response()->json($rows);
     }
@@ -138,7 +140,7 @@ class GmRestrictController extends Controller
         $data = $request->validate([
             'user_id' => 'required|integer|exists:users,id',
             'type' => 'required|in:warning,temporary,full',
-            'scope' => 'nullable|in:order,review,login',
+            'scope' => 'nullable|in:order,review,card,login',
             'days' => 'nullable|in:1,3,7,30,date',
             'until' => 'nullable|date',
             'reason_code' => 'required|in:' . implode(',', array_keys(GmRestrict::reasons())),
@@ -150,14 +152,18 @@ class GmRestrictController extends Controller
             'internal_note.min' => 'აღწერა ძალიან მოკლეა.',
         ]);
         $user = \App\Models\User::find($data['user_id']);
-        if (GmRestrict::isStaff($user)) {
-            return back()->withInput()->withErrors(['user_id' => 'ეს ანგარიში თანამშრომლისაა — მომხმარებლის შეზღუდვა მასზე არ ვრცელდება.']);
+        if ((int) $user->id === (int) auth()->id()) {
+            return back()->withInput()->withErrors(['user_id' => 'საკუთარ ანგარიშზე შეზღუდვის დადება არ შეიძლება.']);
         }
+        $isStaff = GmRestrict::isStaff($user);
         $scope = null; $ends = null;
         if ($data['type'] === 'full') {
-            $scope = 'login';
+            $scope = $isStaff ? 'card' : 'login';
         } elseif ($data['type'] === 'temporary') {
             $scope = $data['scope'] ?? 'order';
+            if ($isStaff && $scope === 'login') {
+                $scope = 'card'; // თანამშრომელი მუშაობას აგრძელებს
+            }
             if (($data['days'] ?? '') === 'date') {
                 if (empty($data['until'])) {
                     return back()->withInput()->withErrors(['until' => 'მიუთითეთ თარიღი.']);

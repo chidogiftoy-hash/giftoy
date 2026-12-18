@@ -112,6 +112,7 @@
         <div class="ures" id="gma-res" style="display:none"></div>
       </div>
       <div class="info mt-2" id="gma-prior" style="display:none"></div>
+      <div class="info mt-2" id="gma-staff" style="display:none;background:#fff8ea;color:#7a4b06">თანამშრომელია: იზღუდება ფასდაკლების ბარათი (შეკვეთა/შეფასება — სურვილისამებრ). სამუშაო პროგრამაში შესვლა არ იზღუდება — მუშაობას აგრძელებს.</div>
 
       <span class="lbl">სახე</span>
       <div class="seg">
@@ -121,7 +122,7 @@
       <div id="gma-tmp">
         <span class="lbl">რას ზღუდავს</span>
         <div class="chips">
-          @foreach(['order'=>'შეკვეთას','review'=>'შეფასებას','login'=>'შესვლას მთლიანად'] as $k=>$v)<label><input type="radio" name="scope" value="{{ $k }}" {{ old('scope','order')===$k?'checked':'' }}><span>{{ $v }}</span></label>@endforeach
+          @foreach(['order'=>'შეკვეთას','review'=>'შეფასებას','card'=>'ფასდაკლების ბარათს','login'=>'შესვლას მთლიანად'] as $k=>$v)<label><input type="radio" name="scope" value="{{ $k }}" {{ old('scope','order')===$k?'checked':'' }}><span>{{ $v }}</span></label>@endforeach
         </div>
         <span class="lbl">ვადა</span>
         <div class="chips">
@@ -155,7 +156,7 @@
         tmp.style.display = ty==='temporary' ? '' : 'none';
         until.style.display = (ty==='temporary' && d==='date') ? '' : 'none';
         var dl={'1':'1 დღით','3':'3 დღით','7':'7 დღით','30':'30 დღით','date':'თარიღამდე'}[d]||'';
-        sub.textContent = ty==='warning' ? 'გაფრთხილების მიცემა' : (ty==='full' ? 'სრული შეზღუდვა' : 'შეზღუდვა '+dl);
+        sub.textContent = ty==='warning' ? 'გაფრთხილების მიცემა' : (ty==='full' ? (window.gmaStaff ? 'ბარათის სრული შეზღუდვა' : 'სრული შეზღუდვა') : 'შეზღუდვა '+dl);
       }
       f.addEventListener('change', sync); sync();
       if(q){ q.addEventListener('input', function(){ clearTimeout(t); var v=q.value.trim(); if(v.length<3){res.style.display='none';return;}
@@ -169,9 +170,12 @@
         document.getElementById('gma-umeta').textContent=(u.tel||'')+' · '+u.orders+' შეკვეთა';
         document.getElementById('gma-av').textContent=((u.name||'').charAt(0)+(u.surname||'').charAt(0));
         picked.style.display=''; search.style.display='none';
+        window.gmaStaff = !!u.staff; document.getElementById('gma-staff').style.display = u.staff ? '' : 'none';
+        var lg=f.querySelector('input[name=scope][value=login]'); if(lg){ lg.disabled=!!u.staff; lg.parentNode.style.display=u.staff?'none':''; }
+        if(u.staff){ var cd=f.querySelector('input[name=scope][value=card]'); if(cd) cd.checked=true; } sync();
         if(u.prior||u.active){ prior.style.display=''; prior.textContent='ამ მომხმარებელზე ადრე: '+u.prior+' შემთხვევა'+(u.active?' · ახლა აქტიური შეზღუდვა: '+u.active:''); } else { prior.style.display='none'; }
       }); }
-      var ch=document.getElementById('gma-change'); if(ch){ ch.addEventListener('click', function(){ uid.value=''; picked.style.display='none'; search.style.display=''; prior.style.display='none'; if(q){q.value='';q.focus();} res.style.display='none'; }); }
+      var ch=document.getElementById('gma-change'); if(ch){ ch.addEventListener('click', function(){ window.gmaStaff=false; document.getElementById('gma-staff').style.display='none'; var lg=f.querySelector('input[name=scope][value=login]'); if(lg){lg.disabled=false; lg.parentNode.style.display='';} uid.value=''; picked.style.display='none'; search.style.display=''; prior.style.display='none'; if(q){q.value='';q.focus();} res.style.display='none'; }); }
     })();
     </script>
   @endif
