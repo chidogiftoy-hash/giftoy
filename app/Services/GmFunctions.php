@@ -78,6 +78,7 @@ class GmFunctions
             ['documents', 'ფილიალები', 'ფილიალების დოკუმენტების მართვა', 'folder', 'lnk', ['admin.documents.index', []], 'full'],
 
             ['users', 'სისტემის პარამეტრები', 'მომხმარებლები', 'users', 'lnk', ['admin.users.index', []], 'full'],
+            ['customer_restrictions', 'სისტემის პარამეტრები', 'მომხმარებლების შეზღუდვები', 'users', 'lnk', ['admin.customer_restrictions.index', []], 'full'],
             ['m_roles', 'სისტემის პარამეტრები', 'როლები', 'gear', 'hr', 'm:roles', 'full'],
             ['pages', 'სისტემის პარამეტრები', 'გვერდები', 'gear', 'lnk', ['admin.settings.pages.index', []], 'full'],
             ['sync', 'სისტემის პარამეტრები', 'სინქრონიზაცია', 'sync', 'lnk', ['admin.sync.index', []], 'full'],
