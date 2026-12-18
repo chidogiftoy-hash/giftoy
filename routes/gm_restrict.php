@@ -7,6 +7,7 @@ use Illuminate\Support\Facades\Route;
 Route::get('/account-restricted', [GmRestrictController::class, 'page'])->name('gm.restrict.page');
 Route::get('/account-restricted/appeal', [GmRestrictController::class, 'appealForm'])->name('gm.restrict.appeal');
 Route::post('/account-restricted/appeal', [GmRestrictController::class, 'appealStore'])->middleware('throttle:10,1')->name('gm.restrict.appeal.store');
+Route::get('/user/warnings', [GmRestrictController::class, 'myWarnings'])->middleware('auth')->name('gm.restrict.mine');
 Route::post('/account-restricted/ack/{id}', [GmRestrictController::class, 'ack'])->whereNumber('id')->name('gm.restrict.ack');
 
 Route::middleware(['auth', 'is_admin'])->prefix('admin/customer-restrictions')->name('admin.customer_restrictions.')->group(function () {

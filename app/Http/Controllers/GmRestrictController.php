@@ -81,6 +81,16 @@ class GmRestrictController extends Controller
         return response()->json(['ok' => 1]);
     }
 
+    public function myWarnings(Request $request)
+    {
+        $uid = (int) auth()->id();
+        $rows = DB::table(GmRestrict::T)->where('user_id', $uid)->where('created_at', '>', now()->subDays(365))
+            ->orderByDesc('id')->get(['id', 'type', 'scope', 'ends_at', 'acknowledged_at', 'lifted_at', 'lift_reason', 'created_at']);
+        $appeals = DB::table(GmRestrict::A)->whereIn('restriction_id', $rows->pluck('id'))->get()->keyBy('restriction_id');
+        $current = $this->current($uid);
+        return view('gm.restrict.mine', ['rows' => $rows, 'appeals' => $appeals, 'currentId' => $current->id ?? null]);
+    }
+
     /* ---------------- ადმინის მხარე ---------------- */
 
     public function adminIndex(Request $request)

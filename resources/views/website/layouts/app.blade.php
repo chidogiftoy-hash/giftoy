@@ -548,6 +548,7 @@ document.querySelectorAll(".mobile-category-toggle").forEach(function(btn){
             </span>
 
         </a>
+        @include('gm.restrict.menu', ['gmrStyle' => 'mob'])
 
         <a href="{{ route('user.change.password') }}">
 

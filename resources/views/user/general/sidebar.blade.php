@@ -48,6 +48,7 @@
             <span>პროფილი</span>
 
         </a>
+        @include('gm.restrict.menu', ['gmrStyle' => 'side'])
 
 
         <a href="{{ route('user.change.password') }}"

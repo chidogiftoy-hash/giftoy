@@ -83,6 +83,16 @@ class GmRestrict
             ->orderByDesc('id')->first();
     }
 
+    /** „ჩემი ანგარიშის" მენიუსთვის: სულ რამდენი (12 თვე) და რამდენი ახალი. */
+    public static function menuInfo(int $uid): array
+    {
+        $base = DB::table(self::T)->where('user_id', $uid)->where('created_at', '>', now()->subDays(365));
+        $total = (clone $base)->count();
+        $new = $total ? (clone $base)->whereNull('acknowledged_at')->whereNull('lifted_at')
+            ->where(function ($q) { $q->whereNull('ends_at')->orWhere('ends_at', '>', now()); })->count() : 0;
+        return ['total' => $total, 'new' => $new];
+    }
+
     public static function isStaff($user): bool
     {
         try {
