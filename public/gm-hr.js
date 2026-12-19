@@ -1,4 +1,4 @@
-window.__gmHr=51;/* ვერსიის ნიშანი: მენიუ (gm-nav.js) ამით ცნობს, რომ ბრაუზერში ძველი ასლია და ერთხელ განაახლებს */
+window.__gmHr=52;/* ვერსიის ნიშანი: მენიუ (gm-nav.js) ამით ცნობს, რომ ბრაუზერში ძველი ასლია და ერთხელ განაახლებს */
 ;(function(){/* V42 (Claude, 2026-12-08): სისწრაფე.
    1) სამუშაო სივრცის ჩამოტვირთვა იწყება gm-hr.js-ის ჩატვირთვისთანავე (DOMContentLoaded-ის ლოდინის გარეშე) — ~0.2 წმ.
    2) სერვერზე ზედმეტი შემოწმებები აღარ მიდის: დამალულ ჩანართში და როცა /hr-pulse.txt არ შეცვლილა (ბოლო რეალური
@@ -3918,4 +3918,26 @@ function add(){try{var det=document.querySelector('.gm-bp-det');if(!det||det.que
  b.addEventListener('click',function(e){e.preventDefault();share(b)});ref.parentNode.insertBefore(b,ref)}catch(e){}}
 function start(){try{new MutationObserver(add).observe(document.body,{childList:true,subtree:true})}catch(e){}add()}
 if(document.body)start();else document.addEventListener('DOMContentLoaded',start);
+})();
+
+;(function(){/* V52 (Claude, 2026-12-19, №4105): ძებნის ველი გადახატვისას ფოკუსს აღარ კარგავს — ტელეფონზე კლავიატურა აღარ იხურება
+   და ასო-ასო აკრეფა ძებნას აღარ წყვეტს; გვერდის ადგილიც (scroll) იგივე რჩება. მუშაობს ყველა ძებნის/ტექსტის ველზე, რომელსაც render() ხელახლა ხატავს. */
+if(window.__gmFoc)return;window.__gmFoc=1;
+var px=null;
+function proxy(){if(px&&px.isConnected)return px;px=document.createElement('input');px.type='text';px.setAttribute('aria-hidden','true');px.tabIndex=-1;
+ px.style.cssText='position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;font-size:16px;border:0;padding:0;pointer-events:none;z-index:-1';document.body.appendChild(px);return px}
+function sig(el){if(!el||el.tagName!=='INPUT'&&el.tagName!=='TEXTAREA')return null;var t=(el.type||'text').toLowerCase();if(el.tagName==='INPUT'&&!/^(text|search|tel|email|number|)$/.test(t))return null;
+ if(el===px)return null;return {id:el.id||'',ph:el.getAttribute('placeholder')||'',nm:el.getAttribute('name')||'',tag:el.tagName}}
+function find(s){var c=[];if(s.id){var e=document.getElementById(s.id);if(e)return e}
+ [].forEach.call(document.querySelectorAll(s.tag.toLowerCase()),function(e){if(e!==px&&(e.getAttribute('placeholder')||'')===s.ph&&(e.getAttribute('name')||'')===s.nm)c.push(e)});return c.length===1?c[0]:null}
+function wrap(){var r=window.render;if(typeof r!=='function'||r.__gmFoc)return;
+ var w=function(){var ae=document.activeElement,s=sig(ae),st,en,y=window.scrollY;
+  if(s&&!ae.isConnected)s=null;
+  if(s){try{st=ae.selectionStart;en=ae.selectionEnd}catch(e){}try{proxy().focus({preventScroll:true})}catch(e){}}
+  var out=r.apply(this,arguments);
+  if(s){var n=find(s);if(n){try{n.focus({preventScroll:true});if(st!=null)n.setSelectionRange(st,en)}catch(e){}}else{try{px.blur()}catch(e){}}
+   try{if(Math.abs(window.scrollY-y)>2)window.scrollTo(window.scrollX,y)}catch(e){}}
+  return out};
+ w.__gmFoc=1;w.__orig=r;try{window.render=w}catch(e){}}
+wrap();setInterval(wrap,1000);
 })();

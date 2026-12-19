@@ -193,7 +193,7 @@
 })();
 
 ;(function () {/* V-order (Claude, 2026-12-19): მენიუს დალაგება ▲▼ — ტელეფონის მენიუშიც (iframe /hr-menu) და ადმინის გვერდითა მენიუშიც.
-   პუნქტები მხოლოდ საკუთარ ჯგუფში გადაადგილდება; რიგი ინახება ამ მოწყობილობაზე (localStorage gm_nav_order). */
+   V2 (№4105): ჯგუფის კიდეზე ისარი პუნქტს მეზობელ ჯგუფში გადაიტანს — რა რომელ ჯგუფში იყოს, მომხმარებელი წყვეტს; რიგი ინახება ამ მოწყობილობაზე (localStorage gm_nav_order). */
   'use strict';
   var d = document, nav = d.getElementById('gm-nav');
   if (!nav || nav.__gmOrd) return; nav.__gmOrd = 1;
@@ -219,36 +219,33 @@
       if (isItem(x)) cur.items.push(x);
     }
     if (cur.items.length || cur.h) out.push(cur);
-    return out;
+    return out.filter(function (g) { if (!g.h) return true; if (g.h.style.display === 'none') return false; try { return getComputedStyle(g.h).display !== 'none'; } catch (e) { return true; } });
   }
-  function place(g, list) {   // პუნქტები ჯგუფის პირველი პუნქტის ადგილას, მოცემული რიგით
+  function place(g, list) {   // პუნქტები ჯგუფის სათაურის შემდეგ (სათაურის გარეშე ჯგუფში — პირველი პუნქტის ადგილას), მოცემული რიგით
     if (!list.length) return;
-    var anchor = g.h ? g.h : null, first = g.items[0];
-    var ref = anchor ? anchor.nextElementSibling : first;
-    // ჯგუფის დასაწყისამდე არაპუნქტ ელემენტები (თუ არის) ხელუხლებელი რჩება
-    while (ref && !isItem(ref) && !isStop(ref)) ref = ref.nextElementSibling;
-    var parent = (ref || first).parentNode;
-    list.forEach(function (a) { if (a !== ref) parent.insertBefore(a, ref); else ref = ref.nextElementSibling; });
+    var at = g.h;
+    if (!at) { var first = g.items[0]; if (!first) return; at = d.createComment('o'); first.parentNode.insertBefore(at, first); }
+    list.forEach(function (a) { at.parentNode.insertBefore(a, at.nextSibling); at = a; });
+    [].slice.call(nav.childNodes).forEach(function (n) { if (n.nodeType === 8 && n.data === 'o') n.parentNode.removeChild(n); });
   }
   function apply() {
-    var o = load();
-    groups().forEach(function (g) {
-      var saved = o[g.name]; if (!saved || !saved.length) return;
-      var byK = {}, rest = [];
-      g.items.forEach(function (a) { byK[keyOf(a)] = a; });
-      var list = [];
-      saved.forEach(function (k) { if (byK[k]) { list.push(byK[k]); delete byK[k]; } });
-      g.items.forEach(function (a) { if (byK[keyOf(a)] === a) rest.push(a); });
-      // ახალი (შენახულ რიგში არმყოფი) პუნქტები თავიანთ ჩვეულ ადგილას რჩება: ჩაისმება წინა ცნობილი მეზობლის შემდეგ
-      rest.forEach(function (a) {
-        var i = g.items.indexOf(a), pos = 0;
+    var o = load(), gs = groups(), byK = {}, claimed = {};
+    gs.forEach(function (g) { g.items.forEach(function (a) { var k = keyOf(a); if (k && !byK[k]) byK[k] = a; }); });
+    gs.forEach(function (g) { (o[g.name] || []).forEach(function (k) { if (byK[k] && !claimed[k]) claimed[k] = '#' + g.name; }); });
+    gs.forEach(function (g) {
+      var saved = o[g.name], list = [];
+      (saved || []).forEach(function (k) { if (claimed[k] === '#' + g.name && list.indexOf(byK[k]) < 0) list.push(byK[k]); });
+      // ახალი (შენახულ რიგში არმყოფი) პუნქტები თავის ჯგუფში, ჩვეულ ადგილას რჩება
+      g.items.forEach(function (a, i) {
+        if (claimed[keyOf(a)]) return;
+        var pos = 0;
         for (var j = i - 1; j >= 0; j--) { var p = list.indexOf(g.items[j]); if (p > -1) { pos = p + 1; break; } }
         list.splice(pos, 0, a);
       });
-      place(g, list);
+      if (saved && saved.length) place(g, list);
     });
   }
-  function saveGroup(g) { var o = load(); o[g.name] = g.items.map(keyOf); store(o); }
+  function saveAll() { var o = load(); groups().forEach(function (g) { o[g.name] = g.items.map(keyOf); }); store(o); }
 
   var st = d.createElement('style');
   st.textContent = '#gm-nav .gn-mv{display:none}' +
@@ -263,13 +260,14 @@
   d.head.appendChild(st);
 
   function arrows() {
-    groups().forEach(function (g) {
+    var gs = groups(), last = gs.length - 1;
+    gs.forEach(function (g, gi) {
       g.items.forEach(function (a, i) {
         var m = a.querySelector('.gn-mv');
         if (!m) { m = d.createElement('span'); m.className = 'gn-mv';
           m.innerHTML = '<button type="button" data-mv="-1" aria-label="ზემოთ">▲</button><button type="button" data-mv="1" aria-label="ქვემოთ">▼</button>';
           a.appendChild(m); }
-        m.children[0].disabled = i === 0; m.children[1].disabled = i === g.items.length - 1;
+        m.children[0].disabled = i === 0 && gi === 0; m.children[1].disabled = i === g.items.length - 1 && gi === last;
       });
     });
   }
@@ -280,7 +278,7 @@
   var edSvg = ed && ed.querySelector('svg');
   if (edSvg) { var sv = edSvg.cloneNode(false); sv.innerHTML = '<path d="M8 4v16M4 8l4-4 4 4M16 20V4M12 16l4 4 4-4"/>'; sb.appendChild(sv); }
   var sl = d.createElement('span'); sl.className = 'gn-l'; sl.textContent = 'მენიუს დალაგება'; sb.appendChild(sl);
-  var hint = d.createElement('div'); hint.className = 'gn-sh'; hint.textContent = '▲▼ ისრებით გადაადგილე პუნქტები თავის ჯგუფში. დასრულებისას ისევ დააჭირე „მენიუს დალაგებას“. რიგი ამ მოწყობილობაზე ინახება.';
+  var hint = d.createElement('div'); hint.className = 'gn-sh'; hint.textContent = '▲▼ ისრებით გადაადგილე პუნქტები. ჯგუფის თავში ან ბოლოში ისარი პუნქტს მეზობელ ჯგუფში გადაიტანს. დასრულებისას ისევ დააჭირე „მენიუს დალაგებას“. რიგი ამ მოწყობილობაზე ინახება.';
   var rs = d.createElement('button'); rs.type = 'button'; rs.className = 'gn-sh gn-rs'; rs.textContent = 'საწყისი რიგის დაბრუნება';
   rs.style.cssText = 'background:none;border:0;color:inherit;text-decoration:underline;cursor:pointer;text-align:left;width:100%';
   if (ed && ed.parentNode) { ed.parentNode.insertBefore(sb, ed.nextSibling); sb.parentNode.insertBefore(hint, sb.nextSibling); hint.parentNode.insertBefore(rs, hint.nextSibling); }
@@ -309,15 +307,25 @@
     if (!a) return;                       // ჯგუფის სათაური (აკეცვა) ჩვეულებრივ მუშაობს
     e.preventDefault(); e.stopPropagation();
     var b = t.closest('.gn-mv button'); if (!b) return;
-    var dir = +b.getAttribute('data-mv'), gs = groups(), g = null;
-    gs.forEach(function (x) { if (x.items.indexOf(a) > -1) g = x; });
-    if (!g) return;
-    var i = g.items.indexOf(a), j = i + dir;
-    if (j < 0 || j >= g.items.length) return;
-    var other = g.items[j];
-    if (dir < 0) other.parentNode.insertBefore(a, other); else other.parentNode.insertBefore(other, a);
-    g.items.splice(i, 1); g.items.splice(j, 0, a);
-    saveGroup(g); arrows();
+    var dir = +b.getAttribute('data-mv'), gs = groups(), gi = -1;
+    gs.forEach(function (x, n) { if (x.items.indexOf(a) > -1) gi = n; });
+    if (gi < 0) return;
+    var g = gs[gi], i = g.items.indexOf(a), j = i + dir;
+    if (j >= 0 && j < g.items.length) {
+      var other = g.items[j];
+      if (dir < 0) other.parentNode.insertBefore(a, other); else other.parentNode.insertBefore(other, a);
+    } else {
+      var ng = gs[gi + dir]; if (!ng) return;
+      if (dir < 0) {          // წინა ჯგუფის ბოლოში
+        var lastIt = ng.items[ng.items.length - 1] || ng.h;
+        if (!lastIt) return; lastIt.parentNode.insertBefore(a, lastIt.nextSibling);
+      } else {                // შემდეგი ჯგუფის თავში
+        if (ng.h) ng.h.parentNode.insertBefore(a, ng.h.nextSibling); else if (ng.items[0]) ng.items[0].parentNode.insertBefore(a, ng.items[0]); else return;
+      }
+      if (ng.h && ng.h.classList.contains('gn-fold') && !ng.h.classList.contains('open')) ng.h.click();
+      a.style.display = '';
+    }
+    saveAll(); arrows();
     try { a.scrollIntoView({ block: 'nearest' }); } catch (z) {}
   }, true);
 })();
