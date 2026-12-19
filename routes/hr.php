@@ -198,25 +198,34 @@ Route::any('/hr/{path?}', [HrController::class, 'handle'])
         return response()->json(['unread' => $n, 'rows' => []])->header('Cache-Control', 'private, no-store');
     }
     $term = trim((string) $request->input('q', ''));
+    // 2026-12-19 (Claude, №4105–4107): ძებნა სიტყვებით — თითოეული სიტყვა უნდა მოიძებნოს ობიექტში (ფილიალის სახელი/მისამართი),
+    // თანამშრომლის სახელსა/გვარში, საკითხის თემაში, ნომერში ან მიმოწერის ნებისმიერ წინადადებაში. რიგი: ობიექტი → თანამშრომელი → ტექსტი.
+    $gmWords = [];
     if ($term !== '') {
-        $q->where(function ($w) use ($term) {
-            if (ctype_digit($term)) { $w->orWhere('tickets.id', (int) $term); }
-            $w->orWhere('title', 'like', '%' . $term . '%')
-              ->orWhereHas('subject', fn ($s) => $s->where('title', 'like', '%' . $term . '%'))
-              ->orWhereHas('ticket_messages', fn ($m) => $m->where('message', 'like', '%' . $term . '%'));
-        });
+        $gmWords = array_values(array_filter(preg_split('/[\s,.;:№#()\/-]+/u', mb_strtolower($term)), fn ($x) => $x !== ''));
+        foreach ($gmWords as $wd) {
+            $like = '%' . str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $wd) . '%';
+            $q->where(function ($w) use ($wd, $like) {
+                if (ctype_digit($wd)) { $w->orWhere('tickets.id', (int) $wd); }
+                $w->orWhere('tickets.title', 'like', $like)
+                  ->orWhereHas('subject', fn ($s) => $s->where('title', 'like', $like))
+                  ->orWhereHas('ticket_messages', fn ($m) => $m->where('message', 'like', $like)
+                      ->orWhereHas('user', fn ($u) => $u->where('name', 'like', $like)->orWhere('surname', 'like', $like)
+                          ->orWhereHas('stock', fn ($st) => $st->where('title', 'like', $like)->orWhere('address', 'like', $like))));
+            });
+        }
     }
     // 2026-12-09: ?per=10&page=N — გვერდებად (ძველი საკითხები მხოლოდ მაშინ იტვირთება, როცა იმ გვერდზე გადახვალ)
     $per = (int) $request->input('per', 0);
     $page = max(1, (int) $request->input('page', 1));
     $more = false;
-    if ($per > 0) {
+    if ($per > 0 && !$gmWords) {
         $per = min($per, 50);
         $tickets = $q->offset(($page - 1) * $per)->limit($per + 1)->get();
         $more = $tickets->count() > $per;
         $tickets = $tickets->take($per)->values();
     } else {
-        $tickets = $q->limit($arch ? 400 : 300)->get();
+        $tickets = $q->limit($gmWords ? 500 : ($arch ? 400 : 300))->get();
     }
     $ids = $tickets->pluck('id');
     $firstIds = \App\Models\TicketMessage::whereIn('ticket_id', $ids)->selectRaw('MIN(id) as id')->groupBy('ticket_id')->pluck('id');
@@ -242,6 +251,19 @@ Route::any('/hr/{path?}', [HrController::class, 'handle'])
             'unread' => isset($unread[$t->id]),
         ];
     })->values();
+    if ($gmWords) {   // ძებნის შედეგების რიგი: ჯერ ობიექტით ნაპოვნი, მერე თანამშრომლით, მერე ტექსტით; თითოეულში — ახალი პირველი
+        $rows = $rows->map(function ($r) use ($gmWords) {
+            $p = mb_strtolower((string) $r['place']); $s = mb_strtolower((string) $r['sender']); $sc = 2;
+            foreach ($gmWords as $wd) {
+                if ($p !== '' && str_contains($p, $wd)) { $sc = 0; break; }
+                if ($s !== '' && str_contains($s, $wd)) { $sc = min($sc, 1); }
+            }
+            $r['_sc'] = $sc; return $r;
+        })->sort(fn ($a, $b) => [$a['_sc'], -$a['id']] <=> [$b['_sc'], -$b['id']])->values();
+        $pp = $per > 0 ? min($per, 50) : 500;
+        $more = $rows->count() > $page * $pp;
+        $rows = $rows->slice(($page - 1) * $pp, $pp)->map(function ($r) { unset($r['_sc']); return $r; })->values();
+    }
     return response()->json(['rows' => $rows, 'page' => $page, 'more' => $more])->header('Cache-Control', 'private, no-store');
 })->middleware('auth')->name('gm.tickets');
 
