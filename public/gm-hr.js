@@ -1,4 +1,4 @@
-window.__gmHr=52;/* ვერსიის ნიშანი: მენიუ (gm-nav.js) ამით ცნობს, რომ ბრაუზერში ძველი ასლია და ერთხელ განაახლებს */
+window.__gmHr=53;/* ვერსიის ნიშანი: მენიუ (gm-nav.js) ამით ცნობს, რომ ბრაუზერში ძველი ასლია და ერთხელ განაახლებს */
 ;(function(){/* V42 (Claude, 2026-12-08): სისწრაფე.
    1) სამუშაო სივრცის ჩამოტვირთვა იწყება gm-hr.js-ის ჩატვირთვისთანავე (DOMContentLoaded-ის ლოდინის გარეშე) — ~0.2 წმ.
    2) სერვერზე ზედმეტი შემოწმებები აღარ მიდის: დამალულ ჩანართში და როცა /hr-pulse.txt არ შეცვლილა (ბოლო რეალური
@@ -3941,3 +3941,5 @@ function wrap(){var r=window.render;if(typeof r!=='function'||r.__gmFoc)return;
  w.__gmFoc=1;w.__orig=r;try{window.render=w}catch(e){}}
 wrap();setInterval(wrap,1000);
 })();
+
+;(function(){/* ღილაკების სტატისტიკა (Claude, 2026-12-19): public/gm-track.js */try{if(window.__gmTrkL)return;window.__gmTrkL=1;var s=document.createElement('script');s.src='/gm-track.js?v=1';s.async=true;(document.head||document.documentElement).appendChild(s)}catch(e){}})();

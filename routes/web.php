@@ -737,3 +737,6 @@ require __DIR__.'/gt.php';
 
 // მომხმარებლის შეზღუდვა / გაფრთხილება (cg301)
 require __DIR__.'/gm_restrict.php';
+
+// ღილაკების სტატისტიკა (2026-12-19)
+require __DIR__ . '/gm_uistats.php';

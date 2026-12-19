@@ -79,6 +79,7 @@ class GmFunctions
 
             ['users', 'სისტემის პარამეტრები', 'მომხმარებლები', 'users', 'lnk', ['admin.users.index', []], 'full'],
             ['customer_restrictions', 'სისტემის პარამეტრები', 'მომხმარებლების შეზღუდვები', 'users', 'lnk', ['admin.customer_restrictions.index', []], 'full'],
+            ['ui_stats', 'სისტემის პარამეტრები', 'ღილაკების სტატისტიკა', 'users', 'lnk', ['admin.ui_stats.index', []], 'full'],
             ['m_roles', 'სისტემის პარამეტრები', 'როლები', 'gear', 'hr', 'm:roles', 'full'],
             ['pages', 'სისტემის პარამეტრები', 'გვერდები', 'gear', 'lnk', ['admin.settings.pages.index', []], 'full'],
             ['sync', 'სისტემის პარამეტრები', 'სინქრონიზაცია', 'sync', 'lnk', ['admin.sync.index', []], 'full'],

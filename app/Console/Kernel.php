@@ -18,6 +18,8 @@ class Kernel extends ConsoleKernel
         $schedule->exec(config('hr.node_binary'), [base_path('hr-engine/auto-att.mjs'), config('hr.data_dir') . '/bucket'])->everyTwoMinutes();
         // HR: ცარიელი პირადი ნომერი საიტის პროფილიდან (არსებულს არ ცვლის)
         $schedule->call(fn () => \App\Services\Hr\HrPidFill::run())->hourly()->name('hr-pid-fill')->withoutOverlapping();
+        // ღილაკების სტატისტიკა: 90 დღეზე ძველი დაწვრილებითი ჩანაწერები იშლება (2026-12-19)
+        $schedule->call(fn () => \Illuminate\Support\Facades\DB::table('gm_ui_clicks')->where('at', '<', now()->subDays(90))->delete())->dailyAt('04:10')->name('gm-ui-prune')->withoutOverlapping();
         // $schedule->command('inspire')->hourly();
     }
 

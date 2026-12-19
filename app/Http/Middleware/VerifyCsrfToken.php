@@ -17,6 +17,8 @@ class VerifyCsrfToken extends Middleware
         // სალაროს API: CashController ამოწმებს Origin-ს, JSON Content-Type-სა და სესიას
         'cash-api/*',
         // HR-ის API: HrController ამოწმებს Origin-სა და სესიას
-        'hr/api/*'
+        'hr/api/*',
+        // ღილაკების სტატისტიკა (gm-track.js, sendBeacon): მხოლოდ ავტორიზებული თანამშრომლის საკუთარ დაჭერებს წერს
+        'gm-ui-track'
     ];
 }

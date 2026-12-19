@@ -328,3 +328,5 @@
 })();
 
 ;(function(){try{if(!document.querySelector('script[data-gm-search]')){var s=document.createElement('script');s.src='/gm-search.js?v=7';s.async=true;s.setAttribute('data-gm-search','1');document.head.appendChild(s)}}catch(e){}})();
+
+;(function(){/* ღილაკების სტატისტიკა (Claude, 2026-12-19): public/gm-track.js */try{if(window.__gmTrkL)return;window.__gmTrkL=1;var s=document.createElement('script');s.src='/gm-track.js?v=1';s.async=true;(document.head||document.documentElement).appendChild(s)}catch(e){}})();
