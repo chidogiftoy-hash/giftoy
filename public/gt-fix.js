@@ -1901,10 +1901,11 @@ window.__gtCats=function(){ if(window.__gtCatMap) return window.__gtCatMap; var 
 if(window.__gtNavFix)return;window.__gtNavFix=1;
 var vv=window.visualViewport;if(!vv)return;
 var last=null,raf=0;
+try{var gs=document.createElement('style');gs.textContent='@media(max-width:991.98px){.mobile-bottom-nav::after{content:"";position:absolute;left:0;right:0;top:100%;height:160px;background:#fff;pointer-events:none}}';document.head.appendChild(gs)}catch(e){}
 function nav(){return document.querySelector('.mobile-bottom-nav')}
 function kbd(){var a=document.activeElement;return !!(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&vv.height<window.innerHeight-120)}
 function place(){raf=0;var n=nav();if(!n||window.innerWidth>=992)return;
- var d=kbd()?0:Math.round(vv.offsetTop+vv.height-window.innerHeight);if(Math.abs(d)<2)d=0;
+ var d=kbd()?0:Math.round(vv.offsetTop+vv.height-window.innerHeight);if(d<2)d=0;/* 2026-12-19: მენიუ ზემოთ აღარ ადის (Safari-ის ზოლის დაკეცვა/გაშლისას ხტოდა და ქვეშ გვერდი ჩანდა) — მხოლოდ ქვემოთ სწორდება */
  if(d!==last){last=d;n.style.setProperty('transform','translate3d(0,'+d+'px,0)','important');n.style.setProperty('-webkit-transform','translate3d(0,'+d+'px,0)','important')}}
 function soon(){if(!raf)raf=requestAnimationFrame(place)}
 vv.addEventListener('resize',soon);vv.addEventListener('scroll',soon);addEventListener('scroll',soon,{passive:true});addEventListener('resize',soon);
