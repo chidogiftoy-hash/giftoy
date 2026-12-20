@@ -1,4 +1,4 @@
-window.__gmHr=53;/* ვერსიის ნიშანი: მენიუ (gm-nav.js) ამით ცნობს, რომ ბრაუზერში ძველი ასლია და ერთხელ განაახლებს */
+window.__gmHr=54;/* ვერსიის ნიშანი: მენიუ (gm-nav.js) ამით ცნობს, რომ ბრაუზერში ძველი ასლია და ერთხელ განაახლებს */
 ;(function(){/* V42 (Claude, 2026-12-08): სისწრაფე.
    1) სამუშაო სივრცის ჩამოტვირთვა იწყება gm-hr.js-ის ჩატვირთვისთანავე (DOMContentLoaded-ის ლოდინის გარეშე) — ~0.2 წმ.
    2) სერვერზე ზედმეტი შემოწმებები აღარ მიდის: დამალულ ჩანართში და როცა /hr-pulse.txt არ შეცვლილა (ბოლო რეალური
@@ -3943,3 +3943,51 @@ wrap();setInterval(wrap,1000);
 })();
 
 ;(function(){/* ღილაკების სტატისტიკა (Claude, 2026-12-19): public/gm-track.js */try{if(window.__gmTrkL)return;window.__gmTrkL=1;var s=document.createElement('script');s.src='/gm-track.js?v=1';s.async=true;(document.head||document.documentElement).appendChild(s)}catch(e){}})();
+
+;(function(){/* V54 (Claude, 2026-12-20): კვირის გრაფიკში ზედმეტად ნამუშევარი დრო — ცვლაზე „+1“ ნიშანი და დაჭერით ჩამოშლილი დეტალები
+   (რომლიდან რომლამდე, რამდენი საათი, დადასტურებული / დასადასტურებელი). მონაცემი: ავტომატური ზეგანაკვეთურის განაცხადები (type:'overtime'). */
+if(window.__gmOtW)return;window.__gmOtW=1;
+function addCss(){if(document.getElementById('gm-ot-css'))return;var st=document.createElement('style');st.id='gm-ot-css';
+ st.textContent='.gm-otp{display:inline-block;margin-left:8px;padding:1px 8px;border-radius:999px;font-size:12px;font-weight:800;line-height:1.5;vertical-align:middle;color:#fff;background:#E67E22}'+
+ '.gm-otp.ok{background:#2E7D32}'+
+ '.gm-otr{margin:-2px 0 8px 66px;border:1px solid #F3C99A;background:#FFF9F2;border-radius:14px;font-size:13px;overflow:hidden;cursor:pointer;-webkit-tap-highlight-color:transparent}'+
+ '.gm-otr.ok{border-color:#B9DFC1;background:#F3FAF4}'+
+ '.gm-otb{display:flex;align-items:center;gap:8px;padding:9px 12px}.gm-otb b{color:#C0560B}.gm-otr.ok .gm-otb b{color:#1B5E20}'+
+ '.gm-ots{margin-left:auto;font-size:11.5px;font-weight:700;border-radius:999px;padding:2px 9px;background:#FFF4DC;color:#92400E;white-space:nowrap}.gm-otr.ok .gm-ots{background:#E7F4EA;color:#1B5E20}'+
+ '.gm-otb i{font-style:normal;transition:transform .2s;color:#8A8399}.gm-otr.open .gm-otb i{transform:rotate(180deg)}'+
+ '.gm-otd{display:none;padding:0 12px 10px}.gm-otr.open .gm-otd{display:block}'+
+ '.gm-otl{border-top:1px dashed #EADBC8;padding-top:8px;margin-top:6px;line-height:1.5}.gm-otl:first-child{border-top:0;margin-top:0;padding-top:0}'+
+ '.gm-otl .t{font-weight:700}.gm-otl .m{color:#77708A;font-size:12px}'+
+ '.gm-otl button{margin-top:6px;border:1px solid #D8CCF2;background:#fff;color:#5B3FC4;border-radius:10px;padding:6px 10px;font:inherit;font-size:12.5px;font-weight:700;cursor:pointer}'+
+ '.gm-ott{margin:6px 0 2px;padding:9px 12px;border-radius:12px;background:#FFF9F2;border:1px solid #F3C99A;font-size:13px}.gm-ott b{color:#C0560B}';
+ (document.head||document.documentElement).appendChild(st)}
+function esc2(x){return String(x==null?'':x).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function hrs(h){h=Math.round((+h||0)*100)/100;return String(h)}
+function list(eid,d){try{return (col.applications||[]).filter(function(a){return a&&a.type==='overtime'&&a.employeeId===eid&&a.from===d&&(a.status==='pending'||a.status==='approved')})}catch(e){return[]}}
+function mgr(){try{return typeof isMgr==='function'&&isMgr()}catch(e){return false}}
+function rate(){try{return (typeof settings==='function'&&settings().overtimeRate)||1.25}catch(e){return 1.25}}
+function detail(L){var tot=0,allOk=true;L.forEach(function(a){tot+=+a.hours||0;if(a.status!=='approved')allOk=false});var cls=allOk?'ok':'wait';
+ var lines=L.map(function(a){var ok=a.status==='approved';var why=String(a.reason||'').replace(/^ცვლის გარეთ მუშაობა\s*·\s*/,'').replace(/(\d{1,2}:\d{2})\s*[–-]\s*(\d{1,2}:\d{2})/g,'$1 → $2');
+  return '<div class="gm-otl"><div class="t">'+(why?esc2(why):'ზედმეტად')+'</div><div class="m">+'+hrs(a.hours)+' სთ × '+rate()+' · '+(ok?'დადასტურებული':'დასადასტურებელი')+'</div>'+
+   (mgr()?'<button type="button" onclick="event.stopPropagation();appModal(\''+esc2(a.id)+'\')">'+(ok?'გახსნა':'გახსნა / დადასტურება')+'</button>':'')+'</div>'}).join('');
+ return {tot:tot,cls:cls,badge:'<span class="gm-otp '+cls+'">+'+hrs(tot)+'</span>',
+  block:'<div class="gm-otr '+cls+'" onclick="this.classList.toggle(\'open\')"><div class="gm-otb"><span>⏱ ზედმეტად იმუშავა: <b>+'+hrs(tot)+' სთ</b></span><span class="gm-ots">'+(allOk?'დადასტურებული':'დასადასტურებელი')+'</span><i>▾</i></div><div class="gm-otd">'+lines+'</div></div>'}}
+function inject(html){
+ try{if(typeof html!=='string'||html.indexOf('<section class="sg-card card">')<0)return html;addCss();
+  var ws=S.week||weekStart(todayISO());var days=[0,1,2,3,4,5,6].map(function(i){return addDays(ws,i)});
+  var byName={};(activeEmps()||[]).forEach(function(e){byName[esc2(empName(e))]=e;try{byName[esc(empName(e))]=e}catch(x){}});
+  var parts=html.split('<section class="sg-card card">');
+  for(var i=1;i<parts.length;i++){var c=parts[i];var nm=(c.match(/<div class="sg-hn"><strong>([\s\S]*?)<\/strong>/)||[])[1];var e=nm!=null?byName[nm]:null;if(!e)continue;
+   var rows=c.split('<div class="sg-r ');if(rows.length!==8)continue;var wt=0,wok=0,wwait=0;
+   for(var j=1;j<=7;j++){var L=list(e.id,days[j-1]);if(!L.length)continue;var D=detail(L);wt+=D.tot;L.forEach(function(a){if(a.status==='approved')wok+=+a.hours||0;else wwait+=+a.hours||0});
+    var seg=rows[j];var p=seg.indexOf('</strong>');if(p>0)seg=seg.slice(0,p+9)+D.badge+seg.slice(p+9);
+    if(j<7)seg=seg+D.block;
+    else{var q=seg.indexOf('</div><div class="sg-warn"');if(q<0)q=seg.lastIndexOf('</div></section>');if(q<0)q=seg.lastIndexOf('</div>');if(q>=0)seg=seg.slice(0,q)+D.block+seg.slice(q)}
+    rows[j]=seg}
+   c=rows.join('<div class="sg-r ');
+   if(wt>0){var tl='<div class="gm-ott">⏱ ამ კვირაში ზედმეტად: <b>+'+hrs(wt)+' სთ</b> · დადასტურებული '+hrs(wok)+' · დასადასტურებელი '+hrs(wwait)+'</div>';var z=c.lastIndexOf('</section>');if(z>=0)c=c.slice(0,z)+tl+c.slice(z)}
+   parts[i]=c}
+  return parts.join('<section class="sg-card card">')}catch(x){return html}}
+function wrap(){try{if(typeof schedulesView!=='function'||schedulesView.__gmOt)return;var o=schedulesView;var w=function(){return inject(o.apply(this,arguments))};w.__gmOt=1;schedulesView=w}catch(e){}}
+wrap();setInterval(wrap,1500);
+})();
