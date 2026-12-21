@@ -1,4 +1,4 @@
-window.__gmHr=54;/* ვერსიის ნიშანი: მენიუ (gm-nav.js) ამით ცნობს, რომ ბრაუზერში ძველი ასლია და ერთხელ განაახლებს */
+window.__gmHr=55;/* ვერსიის ნიშანი: მენიუ (gm-nav.js) ამით ცნობს, რომ ბრაუზერში ძველი ასლია და ერთხელ განაახლებს */
 ;(function(){/* V42 (Claude, 2026-12-08): სისწრაფე.
    1) სამუშაო სივრცის ჩამოტვირთვა იწყება gm-hr.js-ის ჩატვირთვისთანავე (DOMContentLoaded-ის ლოდინის გარეშე) — ~0.2 წმ.
    2) სერვერზე ზედმეტი შემოწმებები აღარ მიდის: დამალულ ჩანართში და როცა /hr-pulse.txt არ შეცვლილა (ბოლო რეალური
@@ -3990,4 +3990,131 @@ function inject(html){
   return parts.join('<section class="sg-card card">')}catch(x){return html}}
 function wrap(){try{if(typeof schedulesView!=='function'||schedulesView.__gmOt)return;var o=schedulesView;var w=function(){return inject(o.apply(this,arguments))};w.__gmOt=1;schedulesView=w}catch(e){}}
 wrap();setInterval(wrap,1500);
+})();
+
+;(function(){/* V55 (Claude, 2026-12-22): ცვლის სხვა დღეზე გადატანა — კოლეგის გარეშე, მხოლოდ მენეჯერის დადასტურებით.
+   წესები: ძველ დღეს იმავე ცვლაში (დილა/საღამო) ერთი მაინც უნდა დარჩეს; დამატებითი ცვლის მოხსნა დაფარვას არ ცვლის;
+   ახალ დღეს თანამშრომელს არცერთი ცვლა არ უნდა ჰქონდეს (ძირითადი ცვლის დღე — აკრძალულია); საათები ირჩევა არსებული ცვლის ტიპებიდან.
+   ჩანაწერი: swaps {kind:'move', fromId=toId=თანამშრომელი, status:'pending', deadline:null} — ავტომატურად არასდროს დადასტურდება. */
+if(window.__gmMv)return;window.__gmMv=1;
+var LAB={sun:'დილა',moon:'საღამო',plus:'დამატებითი',rest:'დასვენება'};
+function E(s){try{return esc(s)}catch(e){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}}
+function sc(id){try{return byId('schedules',id)}catch(e){return null}}
+function kindOf(sid){try{return shiftKind(sc(sid))[0]}catch(e){return 'sun'}}
+function tmOf(sid){var s=sc(sid);return s?(s.start+'–'+s.end):''}
+function labOf(sid){return (LAB[kindOf(sid)]||'ცვლა')+' '+tmOf(sid)}
+function emp(id){try{return empOf(id)}catch(e){return null}}
+function nm(id){try{return empName(emp(id))}catch(e){return ''}}
+function un(u){try{return unitName(u)||'ობიექტი'}catch(e){return 'ობიექტი'}}
+function away(id,d){try{return typeof wholeDayAway==='function'&&wholeDayAway(id,d)}catch(e){return false}}
+function shOf(id,d){try{return shiftAt(id,d)}catch(e){return null}}
+function unitOfSh(s){return s?(s.unitId||(emp(s.employeeId)||{}).unitId):null}
+function dl(d){try{return DOWS[dow(d)]+' '+fmt(d).slice(0,5)}catch(e){return d}}
+/* ობიექტზე ამ დღეს ცვლების რაოდენობა ტიპების მიხედვით (შვებულებაში მყოფის გარეშე) */
+function slots(unit,d,exclude){var r={sun:0,moon:0,plus:0},who={sun:[],moon:[],plus:[]};
+ (col.shifts||[]).forEach(function(s){if(s.date!==d||s.employeeId===exclude)return;if(unitOfSh(s)!==unit)return;if(away(s.employeeId,d))return;var k=kindOf(s.scheduleId);if(r[k]==null)return;r[k]++;who[k].push(nm(s.employeeId))});
+ return {n:r,who:who}}
+/* შემოწმება: {ok, errs[], oks[], warns[]} */
+function check(w){var out={errs:[],oks:[],warns:[]};var a=shOf(w.fromId,w.dateA);
+ if(!a){out.errs.push(dl(w.dateA)+': ამ დღეს ცვლა აღარ გაქვს');out.ok=false;return out}
+ var unit=unitOfSh(a),k=kindOf(a.scheduleId),A=slots(unit,w.dateA,w.fromId);
+ if(k==='plus'){out.oks.push(dl(w.dateA)+': დამატებითი ცვლა — დილა და საღამო არ იცვლება ('+A.n.sun+' / '+A.n.moon+')')}
+ else if(A.n[k]<1){out.errs.push(dl(w.dateA)+': '+LAB[k]+'ს ცვლაში სხვა არავინ რჩება — ობიექტი დაუფარავი დარჩება')}
+ else out.oks.push(dl(w.dateA)+': '+LAB[k]+'ს ცვლაში რჩება '+A.who[k].join(', '));
+ if(!w.dateB)out.errs.push('აირჩიე ახალი დღე');
+ else{if(w.dateB<todayISO())out.errs.push(dl(w.dateB)+': გასული დღეა');
+  var b=shOf(w.fromId,w.dateB);if(b)out.errs.push(dl(w.dateB)+': უკვე გაქვს ცვლა ('+labOf(b.scheduleId)+') — ერთ დღეს ორი ცვლა არ იწერება');
+  if(away(w.fromId,w.dateB))out.errs.push(dl(w.dateB)+': ამ დღეს დადასტურებული შვებულება/გაცდენა გაქვს');
+  if(w.dateB===w.dateA)out.errs.push('ახალი დღე იგივეა');
+  if(!b){var kb=kindOf(w.scheduleB),B=slots(unit,w.dateB,w.fromId);
+   if(!w.scheduleB||!sc(w.scheduleB))out.errs.push('აირჩიე საათები');
+   else if(kb!=='plus'&&B.n[kb]>=1)out.warns.push(dl(w.dateB)+': '+LAB[kb]+'ს ცვლაში უკვე '+B.n[kb]+' — '+B.who[kb].join(', ')+'. იქნება '+(B.n[kb]+1)+' ადამიანი');
+   else if(kb==='plus'&&B.n.sun>=1&&B.n.moon>=1)out.warns.push(dl(w.dateB)+': ობიექტზე დილა და საღამო უკვე დაფარულია — იქნება მე-'+(B.n.sun+B.n.moon+B.n.plus+1)+' ადამიანი');
+   if(!out.errs.length)out.oks.push(dl(w.dateB)+': თავისუფალი დღეა');}}
+ out.ok=!out.errs.length;out.unit=unit;out.a=a;return out}
+window.gmMvCheck=check;
+function row(cls,ic,t){return '<div class="gm-mvk '+cls+'"><b>'+ic+'</b><span>'+E(t)+'</span></div>'}
+function checksHtml(c){return c.errs.map(function(t){return row('bad','✕',t)}).join('')+c.warns.map(function(t){return row('warn','!',t)}).join('')+c.oks.map(function(t){return row('ok','✓',t)}).join('')}
+function css(){if(document.getElementById('gm-mv-css'))return;var st=document.createElement('style');st.id='gm-mv-css';
+ st.textContent='.gm-mvt{display:flex;gap:4px;background:#efeaf9;border-radius:12px;padding:4px;margin:10px 0 4px}.gm-mvt button{flex:1;border:0;background:transparent;border-radius:10px;padding:9px 6px;font:inherit;font-size:13px;color:#1f1b2d;cursor:pointer}.gm-mvt button.on{background:#fff;color:#5B3FC4;font-weight:700;box-shadow:0 1px 3px rgba(0,0,0,.08)}'+
+ '.gm-mvk{display:flex;gap:9px;border-radius:12px;padding:9px 11px;margin-top:6px;font-size:13px;font-weight:600;line-height:1.45}.gm-mvk b{width:14px;flex:none}.gm-mvk.ok{background:#f3faf4;color:#1b5e20}.gm-mvk.bad{background:#fff1f0;color:#b42318}.gm-mvk.warn{background:#fff8eb;color:#92400e}'+
+ '.gm-mvh{font-size:12px;color:#77708a;margin-top:6px}.gm-mvs{width:100%;padding:11px 12px;border:1px solid #e2dcea;border-radius:12px;font:inherit;font-size:14px;background:#fff}'+
+ '.gm-mvft{display:flex;gap:8px;align-items:stretch;margin:10px 0}.gm-mvft>div{flex:1;border-radius:12px;padding:10px}.gm-mvft .o{background:#fff1f0}.gm-mvft .n{background:#f3faf4}.gm-mvft small{display:block;font-weight:700;font-size:11.5px}.gm-mvft .o small{color:#b42318}.gm-mvft .n small{color:#1b5e20}';
+ (document.head||document.documentElement).appendChild(st)}
+function toggle(on){return '<div class="gm-mvt" id="gm-mvt"><button type="button" class="'+(on?'on':'')+'" onclick="if(S._sw){S._sw.mode=\'move\';gmSwR()}">სხვა დღეზე გადატანა</button><button type="button" class="'+(on?'':'on')+'" onclick="if(S._sw){S._sw.mode=null;gmSwR()}">კოლეგასთან გაცვლა</button></div>'}
+function step(n,t){return '<div class="gsf-step"><span class="gsf-n">'+n+'</span><span class="gsf-t">'+t+'</span></div>'}
+function lab(t){return '<div class="gsf-lab">'+t+'</div>'}
+function moveHtml(){var me=S.emp,sw=S._sw,td=todayISO();
+ var my=[];(col.shifts||[]).forEach(function(x){if(x.employeeId===me.id&&x.date>=td&&my.indexOf(x.date)<0)my.push(x.date)});my.sort();my=my.slice(0,28);
+ if(!my.length)return '<div class="alert warn">მომავალი ცვლები არ გაქვს — გადასატანი არაფერია.</div>';
+ if(!sw.d||my.indexOf(sw.d)<0)sw.d=my[0];
+ var a=shOf(me.id,sw.d);
+ var days=[];for(var i=0;i<=35;i++){var d=addDays(td,i);if(d===sw.d)continue;if(shOf(me.id,d)||away(me.id,d))continue;days.push(d)}
+ if(!sw.nd||days.indexOf(sw.nd)<0)sw.nd=days[0]||'';
+ var scs=(col.schedules||[]).filter(function(s){return s&&s.start&&s.end&&s.active!==false}).sort(function(x,y){return String(x.start).localeCompare(String(y.start))});
+ if(!sw.ns||!sc(sw.ns))sw.ns=a?a.scheduleId:(scs[0]||{}).id;
+ var w={fromId:me.id,dateA:sw.d,dateB:sw.nd,scheduleB:sw.ns},c=check(w);
+ var h=step(1,'დღეები')+lab('ჩემი ცვლა, რომელსაც ვაგდებ / გადავიტან');
+ h+='<select id="sw1" class="gm-mvs" onchange="S._sw.d=this.value;S._sw.nd=\'\';S._sw.ns=\'\';gmSwR()">'+my.map(function(d){var s=shOf(me.id,d);return '<option value="'+d+'"'+(d===sw.d?' selected':'')+'>'+E(dl(d)+' — '+(s?labOf(s.scheduleId):''))+'</option>'}).join('')+'</select>';
+ h+=toggle(true)+'<div class="gm-mvh">ცვლას კოლეგა არ სჭირდება — გადადის შენს სხვა (თავისუფალ) დღეზე. დაადასტურებს მენეჯერი.</div>';
+ h+=lab('ახალი დღე')+(days.length?'<select id="gm-mv-d" class="gm-mvs" onchange="S._sw.nd=this.value;gmSwR()">'+days.map(function(d){return '<option value="'+d+'"'+(d===sw.nd?' selected':'')+'>'+E(dl(d)+' — დასვენება')+'</option>'}).join('')+'</select>':'<div class="alert warn">უახლოეს 5 კვირაში თავისუფალი დღე არ გაქვს.</div>');
+ h+=lab('საათები ახალ დღეზე')+'<select id="gm-mv-s" class="gm-mvs" onchange="S._sw.ns=this.value;gmSwR()">'+scs.map(function(s){return '<option value="'+E(s.id)+'"'+(s.id===sw.ns?' selected':'')+'>'+E((LAB[kindOf(s.id)]||'ცვლა')+' · '+s.start+'–'+s.end+(s.name?' · '+s.name:''))+'</option>'}).join('')+'</select>';
+ h+=step(2,'ობიექტი')+'<div class="gsf-obj"><b>'+E(un(c.unit||me.unitId))+'</b></div>';
+ h+=step(3,'შემოწმება')+checksHtml(c)+(c.ok?'<div class="gm-mvh">გაგზავნის შემდეგ ცვლა გადავა მხოლოდ მენეჯერის დადასტურებით.</div>':'<div class="gm-mvh" style="color:#b42318">გაგზავნა შეუძლებელია — ორივე დღე უნდა იყოს დაფარული.</div>');
+ h+='<input type="hidden" id="sw2" value=""><input type="hidden" id="sw3" value="'+E(sw.nd||'')+'"><input type="hidden" id="sw4">';
+ return h}
+function post(){try{if(!S._sw||!S.emp||val('at')!=='swap')return;var f=document.getElementById('app-fields');if(!f)return;css();
+  if(S._sw.mode==='move'){f.innerHTML=moveHtml();return}
+  if(document.getElementById('gm-mvt'))return;var s1=document.getElementById('sw1');if(!s1)return;var box=s1.closest('.sw-sel')||s1;box.insertAdjacentHTML('afterend',toggle(false))}catch(e){}}
+window.gmMvPost=post;
+async function sendMove(){var sw=S._sw,me=S.emp;if(!sw||!me)return;
+ if(window.__gmMvBusy)return;window.__gmMvBusy=1;
+ try{var w={id:uid(),kind:'move',fromId:me.id,toId:me.id,dateA:sw.d,dateB:sw.nd,scheduleB:sw.ns,note:(val('ar')||val('sw4')||'').trim(),status:'pending',deadline:null,createdAt:new Date().toISOString()};
+  var c=check(w);if(!c.ok){toast(c.errs[0]||'შეამოწმე ველები');return}
+  if((col.swaps||[]).some(function(x){return x.kind==='move'&&x.fromId===me.id&&x.dateA===w.dateA&&(x.status==='pending')})){toast('ამ დღის გადატანა უკვე გაგზავნილია — ელოდება მენეჯერს');return}
+  w.scheduleA=c.a.scheduleId;w.unitId=c.unit;w.warn=c.warns;w.history=[H('გადატანის მოთხოვნა გაიგზავნა მენეჯერთან')];
+  await dbSet('swaps',w.id,w);
+  var mgr=(emp(me.id)||{}).managerId,tos=mgr?[mgr]:(col.users||[]).filter(function(u){return u.role==='admin'&&u.employeeId}).map(function(u){return u.employeeId});
+  var txt=nm(me.id)+' ითხოვს ცვლის გადატანას: '+dl(w.dateA)+' ('+labOf(w.scheduleA)+') → '+dl(w.dateB)+' ('+labOf(w.scheduleB)+'), '+un(w.unitId)+(c.warns.length?' · ⚠ '+c.warns[0]:'')+' — საჭიროა შენი დადასტურება';
+  for(var i=0;i<tos.length;i++){try{S._noSms=true;await notify(tos[i],txt,'warn',{swapId:w.id})}catch(e){}finally{S._noSms=false}}
+  try{await audit('swap.move',nm(me.id)+' '+w.dateA+' → '+w.dateB)}catch(e){}
+  try{closeModal()}catch(e){}toast('გადატანის მოთხოვნა გაეგზავნა მენეჯერს')}
+ finally{window.__gmMvBusy=0}}
+window.gmMvSend=sendMove;
+async function decideMove(w,st){if(!w||w.status!=='pending'){toast('მოთხოვნა უკვე შეიცვალა');return}
+ if(!isMgr()||w.fromId===S.emp.id){toast('საკუთარ მოთხოვნას ვერ დაადასტურებ');return}
+ if(st==='approved'){var c=check(w);if(!c.ok){toast('ვერ დადასტურდება: '+c.errs[0]);return}
+  var a=c.a,row={employeeId:w.fromId,date:w.dateB,scheduleId:w.scheduleB,moveId:w.id,moveFrom:w.dateA};if(a.unitId)row.unitId=a.unitId;
+  await dbSet('shifts',uid(),row);
+  await dbDel('shifts',a.id)}
+ var stl=(typeof SWAP_ST!=='undefined'&&SWAP_ST[st])?SWAP_ST[st][0]:st;
+ await dbSet('swaps',w.id,Object.assign({},w,{status:st,decidedBy:S.emp.id,decidedAt:new Date().toISOString(),history:(w.history||[]).concat([H(stl)])}));
+ try{S._noSms=true;await notify(w.fromId,'ცვლის გადატანა '+dl(w.dateA)+' → '+dl(w.dateB)+': '+stl,st==='approved'?'ok':'bad')}catch(e){}finally{S._noSms=false}
+ try{await audit('swap.move.'+st,nm(w.fromId)+' '+w.dateA+' → '+w.dateB)}catch(e){}
+ toast(stl)}
+window.gmMvDecide=async function(id,st){var w=null;try{w=byId('swaps',id)}catch(e){}if(window.__gmMvD)return;window.__gmMvD=1;try{await decideMove(w,st);try{if(S.modal)closeModal()}catch(e){}}finally{window.__gmMvD=0}};
+window.gmMvCancel=async function(id){var w=byId('swaps',id);if(!w||w.status!=='pending'||w.fromId!==S.emp.id)return;await dbSet('swaps',id,Object.assign({},w,{status:'cancelled',history:(w.history||[]).concat([H('გაუქმდა თანამშრომლის მიერ')])}));try{closeModal()}catch(e){}toast('გაუქმდა')};
+function stPill(w){var st=(typeof SWAP_ST!=='undefined'&&SWAP_ST[w.status])||[w.status,'n'];return '<span class="pill '+st[1]+'">'+E(st[0])+'</span>'}
+function ft(w){return '<div class="gm-mvft"><div class="o"><small>მოიხსნება</small><b>'+E(dl(w.dateA))+'</b><div>'+E(labOf(w.scheduleA))+'</div></div><div style="flex:none;display:grid;place-items:center;color:#77708a">→</div><div class="n"><small>ჩაიწერება</small><b>'+E(dl(w.dateB))+'</b><div>'+E(labOf(w.scheduleB))+'</div></div></div>'}
+function canAct(w){try{return w.status==='pending'&&isMgr()&&w.fromId!==S.emp.id}catch(e){return false}}
+function card(w){css();return '<article class="rq-c" onclick="viewSwap(\''+w.id+'\')"><div class="rq-h"><strong>ცვლის გადატანა</strong>'+stPill(w)+'</div><div class="rq-r"><b>'+E(nm(w.fromId))+'</b></div><div class="rq-r"><span>'+E(un(w.unitId||(emp(w.fromId)||{}).unitId))+'</span></div>'+ft(w)+
+ (canAct(w)?'<div class="actions" style="display:flex;gap:6px"><button class="btn sm primary" onclick="event.stopPropagation();gmMvDecide(\''+w.id+'\',\'approved\')">დადასტურება</button><button class="btn sm danger" onclick="event.stopPropagation();gmMvDecide(\''+w.id+'\',\'rejected\')">უარყოფა</button></div>':'')+'</article>'}
+function view(w){css();var c=w.status==='pending'?check(w):null;
+ openModal('<h2>ცვლის გადატანა '+stPill(w)+'</h2><p><b>'+E(nm(w.fromId))+'</b> · '+E(un(w.unitId))+'</p>'+ft(w)+(w.note?'<p class="small">კომენტარი: '+E(w.note)+'</p>':'')+
+  (c?checksHtml(c):'')+'<h3 style="margin-top:12px">ისტორია</h3><div class="list">'+(w.history||[]).map(function(h){return '<div class="item"><div><div class="small">'+E(h.text)+'</div><div class="small muted">'+E(h.byName||'')+' · '+E(String(h.at||'').slice(0,16).replace('T',' '))+'</div></div></div>'}).join('')+'</div>'+
+  '<div class="row" style="margin-top:12px;gap:8px">'+(canAct(w)?'<button class="btn primary" '+(c&&!c.ok?'disabled':'')+' onclick="gmMvDecide(\''+w.id+'\',\'approved\')">დადასტურება</button><button class="btn danger" onclick="gmMvDecide(\''+w.id+'\',\'rejected\')">უარყოფა</button>':'')+
+  (w.status==='pending'&&w.fromId===S.emp.id?'<button class="btn danger" onclick="gmMvCancel(\''+w.id+'\')">გაუქმება</button>':'')+'<button class="btn" onclick="closeModal()">დახურვა</button></div>')}
+function isMv(w){return !!(w&&w.kind==='move')}
+var WR={};function cap(k){WR[k]=(WR[k]||0)+1;return WR[k]<=6}
+function install(){try{
+ if(typeof sendSwap==='function'&&!sendSwap.__gmMv&&cap('sendSwap')){var o1=sendSwap,f1=function(){if(S._sw&&S._sw.mode==='move'&&val('at')==='swap')return sendMove();return o1.apply(this,arguments)};f1.__gmMv=1;window.sendSwap=f1;try{sendSwap=f1}catch(e){}}
+ if(typeof decideSwap==='function'&&!decideSwap.__gmMv&&cap('decideSwap')){var o2=decideSwap,f2=async function(id,st,auto){var w=null;try{w=byId('swaps',id)}catch(e){}if(isMv(w)){if(auto)return;return window.gmMvDecide(id,st)}return o2.apply(this,arguments)};f2.__gmMv=1;window.decideSwap=f2;try{decideSwap=f2}catch(e){}}
+ if(typeof viewSwap==='function'&&!viewSwap.__gmMv&&cap('viewSwap')){var o3=viewSwap,f3=function(id){var w=null;try{w=byId('swaps',id)}catch(e){}if(isMv(w))return view(w);return o3.apply(this,arguments)};f3.__gmMv=1;window.viewSwap=f3;try{viewSwap=f3}catch(e){}}
+ if(typeof rqSwapCard==='function'&&!rqSwapCard.__gmMv&&cap('rqSwapCard')){var o4=rqSwapCard,f4=function(w){if(isMv(w))return card(w);return o4.apply(this,arguments)};f4.__gmMv=1;window.rqSwapCard=f4;try{rqSwapCard=f4}catch(e){}}
+ if(typeof swapDetails==='function'&&!swapDetails.__gmMv&&cap('swapDetails')){var o5=swapDetails,f5=function(w){if(isMv(w))return un(w.unitId)+' · გადატანა: '+dl(w.dateA)+' ('+labOf(w.scheduleA)+') → '+dl(w.dateB)+' ('+labOf(w.scheduleB)+')';return o5.apply(this,arguments)};f5.__gmMv=1;window.swapDetails=f5;try{swapDetails=f5}catch(e){}}
+ if(typeof swapPreview==='function'&&!swapPreview.__gmMv&&cap('swapPreview')){var o6=swapPreview,f6=function(w){if(isMv(w)){var c=check(w);return {a:c.a||null,b:null,issues:c.ok?[]:[w.dateA]}}return o6.apply(this,arguments)};f6.__gmMv=1;window.swapPreview=f6;try{swapPreview=f6}catch(e){}}
+ if(typeof swapDay==='function'&&!swapDay.__gmMv&&cap('swapDay')){var o7=swapDay,f7=function(){var r=o7.apply(this,arguments);post();return r};f7.__gmMv=1;f7.__gsf2=swapDay.__gsf2;f7.__gsf=swapDay.__gsf;window.swapDay=f7;try{swapDay=f7}catch(e){}}
+ if(typeof window.gmSwR==='function'&&!window.gmSwR.__gmMv&&cap('gmSwR')){var o8=window.gmSwR,f8=function(){var r=o8.apply(this,arguments);post();return r};f8.__gmMv=1;window.gmSwR=f8}
+}catch(e){}}
+install();setInterval(install,1500);
 })();
