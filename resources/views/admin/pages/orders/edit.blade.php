@@ -2427,7 +2427,7 @@ document.addEventListener('keydown', function (event) { if (event.key === 'Escap
         let scannerCloseTimer;
 
         $('#scanBarcodeBtn').on('click', function () {
-            if (isAppleMobile) {
+            if (isAppleMobile || /Android/i.test(navigator.userAgent)) { // 2026-12-21: Android-ზეც iPhone-ის სკანერი (V4.3) — ჩაშენებული BarcodeDetector არასწორად კითხულობდა
                 $('#barcodeScannerModal').modal('show');
             } else {
                 startBarcodeScanner();
