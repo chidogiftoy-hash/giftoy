@@ -187,15 +187,41 @@ Route::any('/hr/{path?}', [HrController::class, 'handle'])
     $q = \App\Models\Ticket::query()->with(['subject:id,title'])->latest('id');
     // 2026-12-08: „პრობლემის დაფიქსირების“ შეტყობინებები საკითხებში აღარ ჩანს — მხოლოდ „პრობლემებში“.
     \App\Models\Ticket::gmNotBug($q);
-    if ($me->hasRole('თანამშრომელი') || $me->hasRole('საწყობის თანამშრომელი')) {
+    $gmEmpL = $me->hasRole('თანამშრომელი') || $me->hasRole('საწყობის თანამშრომელი');
+    if ($gmEmpL) {
         $q->whereHas('users', fn ($u) => $u->where('users.id', $me->id));
     }
-    $arch ? $q->whereNotIn('status', $open) : $q->whereIn('status', $open);
+    // 2026-12-23 (Claude, №4128): რაოდენობებისთვის — იგივე ხილვადობა, ჩანართის ფილტრამდე
+    $gmBase = clone $q;
+    // 2026-12-23 (Claude, №4127): თანამშრომელთან დახურული საკითხი „მიმდინარეში“ რჩება, სანამ არ წაიკითხავს; წაკითხვიდან 1 საათში გადადის არქივში.
+    // წაკითხვა = ნახვის ჩანაწერი (ticket_view_logs) დახურვის შემდეგ. არ ეხება: თვითონ დახურულს, 22.12.2026-მდე დახურულს და დახურვიდან 7 დღეზე ძველს.
+    $gmLinger = null; $gmLingerBind = [];
+    if ($gmEmpL) {
+        $gmLinger = "tickets.status not in ('pending','preparing','show_user') and tickets.updated_at >= ? and tickets.updated_at >= ?"
+            . " and coalesce((select gl.user_id from ticket_status_logs gl where gl.ticket_id = tickets.id order by gl.id desc limit 1), 0) <> ?"
+            . " and not exists (select 1 from ticket_view_logs gv where gv.ticket_id = tickets.id and gv.user_id = ? and gv.created_at >= tickets.updated_at and gv.created_at < ?)";
+        $gmLingerBind = ['2026-12-22 00:00:00', now()->subDays(7)->toDateTimeString(), $me->id, $me->id, now()->subHour()->toDateTimeString()];
+    }
+    if ($arch) {
+        $q->whereNotIn('tickets.status', $open);
+        if ($gmLinger) { $q->whereRaw('coalesce((' . $gmLinger . '), 0) = 0', $gmLingerBind); }
+    } elseif ($gmLinger) {
+        $q->where(fn ($w) => $w->whereIn('tickets.status', $open)->orWhereRaw('coalesce((' . $gmLinger . '), 0) = 1', $gmLingerBind));
+    } else {
+        $q->whereIn('tickets.status', $open);
+    }
     // 2026-12-09: ?unread=1 — მხოლოდ წაუკითხავების რაოდენობა (ზედა ღილაკისთვის), სიის ჩამოტვირთვის გარეშე
     if ($request->boolean('unread')) {
         $n = \Illuminate\Support\Facades\DB::table('ticket_users')->where('user_id', $me->id)->where('is_unread', 1)
             ->whereIn('ticket_id', (clone $q)->reorder()->select('tickets.id'))->count();
         return response()->json(['unread' => $n, 'rows' => []])->header('Cache-Control', 'private, no-store');
+    }
+    // 2026-12-23 (Claude, №4110): „მიმდინარე“ სია მესენჯერივით — ჯერ წაუკითხავი, მერე ბოლო შეტყობინების მიხედვით (ახალი ზემოთ)
+    if (!$arch) {
+        $q->reorder()
+            ->orderByRaw('exists (select 1 from ticket_users gu where gu.ticket_id = tickets.id and gu.user_id = ? and gu.is_unread = 1) desc', [$me->id])
+            ->orderByRaw('coalesce((select max(gm.id) from ticket_messages gm where gm.ticket_id = tickets.id), 0) desc')
+            ->orderByDesc('tickets.id');
     }
     $term = trim((string) $request->input('q', ''));
     // 2026-12-19 (Claude, №4105–4107): ძებნა სიტყვებით — თითოეული სიტყვა უნდა მოიძებნოს ობიექტში (ფილიალის სახელი/მისამართი),
@@ -264,7 +290,10 @@ Route::any('/hr/{path?}', [HrController::class, 'handle'])
         $more = $rows->count() > $page * $pp;
         $rows = $rows->slice(($page - 1) * $pp, $pp)->map(function ($r) { unset($r['_sc']); return $r; })->values();
     }
-    return response()->json(['rows' => $rows, 'page' => $page, 'more' => $more])->header('Cache-Control', 'private, no-store');
+    // 2026-12-23 (Claude, №4128): მიმდინარე და მუშავდება საკითხების რაოდენობა (ჩანართისა და ძებნის მიუხედავად, იმავე ხილვადობით)
+    $gmCnt = (clone $gmBase)->reorder()->toBase()->whereIn('tickets.status', ['pending', 'preparing'])->selectRaw('tickets.status as s, count(*) as n')->groupBy('tickets.status')->pluck('n', 's');
+    $gmCounts = ['pending' => (int) ($gmCnt['pending'] ?? 0), 'preparing' => (int) ($gmCnt['preparing'] ?? 0)];
+    return response()->json(['rows' => $rows, 'page' => $page, 'more' => $more, 'counts' => $gmCounts])->header('Cache-Control', 'private, no-store');
 })->middleware('auth')->name('gm.tickets');
 
 // ===== საკითხები HR-ის ფორმისთვის (ძველი დიზაინი, ნამდვილი მონაცემები) =====
@@ -384,6 +413,8 @@ Route::any('/hr/{path?}', [HrController::class, 'handle'])
         $inner = \Illuminate\Http\Request::create('/admin/tickets/message_store/' . $ticket->id, 'POST', ['message' => $request->input('message')], [], array_filter(['image' => $upload($request->input('image'))]));
         $inner->setUserResolver(fn () => $request->user());
         app(\App\Http\Controllers\Admin\AdminTicketController::class)->messageStore($inner, $ticket->gmIsBug() ? \App\Models\Ticket::gmSilentSms() : $sms(), $ticket->id);
+        // 2026-12-23 (Claude, №4110): საკუთარი შეტყობინება გამგზავნს წაუკითხავად აღარ ეთვლება (messageStore ყველა მონაწილეს უნიშნავს)
+        $ticket->users()->updateExistingPivot($request->user()->id, ['is_unread' => 0]);
         return response()->json(['ok' => true]);
     });
 
