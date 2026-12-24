@@ -1,7 +1,7 @@
 <?php
 /**
- * 2026-12-25 (Claude): აგროვების სტატისტიკა — სია (ადმინისტრატორი ხედავს ყველას).
- * ცვლადები: $M (GmPickStatsPage::listModel), $p, $d0, $d1, $st, $stockNames, $sort, $url (callable), $K.
+ * 2026-12-25 (Claude): აგროვების სტატისტიკა — სია. ადმინისტრატორი ირჩევს საწყობს; თანამშრომელს მხოლოდ თავისი საწყობი აქვს.
+ * ცვლადები: $M (GmPickStatsPage::listModel), $p, $d0, $d1, $st, $stockNames, $sort, $url (callable), $K, $all, $me.
  */
 use App\Services\GmPickStats as PS;
 use App\Services\GmPickStatsPage as PG;
@@ -14,12 +14,16 @@ $team = $M['team'];
     <span class="gp-sub"><?= e(PG::rangeLabel($d0, $d1)) ?></span>
   </div>
   <div class="gp-head" style="margin-top:10px">
+    <?php if ($all) { ?>
     <select class="gp-sel" onchange="location.href=this.value" aria-label="საწყობი">
       <?php foreach ($stockNames as $id => $nm) { ?>
         <option value="<?= e($url(['st' => $id, 'u' => null])) ?>"<?= $st === $id ? ' selected' : '' ?>><?= e($nm) ?></option>
       <?php } ?>
       <option value="<?= e($url(['st' => 'all', 'u' => null])) ?>"<?= $st === null ? ' selected' : '' ?>>ყველა საწყობი</option>
     </select>
+    <?php } else { ?>
+    <span class="gp-sel" style="border-color:transparent;background:transparent;padding-left:0"><?= e($stockNames[$st] ?? '') ?></span>
+    <?php } ?>
     <div class="gp-chips" style="margin-top:0">
       <?php foreach (PG::PERIODS as $k => $lab) { ?><a class="gp-chip<?= $p === $k ? ' on' : '' ?>" href="<?= e($url(['p' => $k])) ?>"><?= e($lab) ?></a><?php } ?>
     </div>
@@ -50,9 +54,9 @@ $team = $M['team'];
   </div>
   <div class="gp-panel">
     <?php foreach ($M['rows'] as $r) { ?>
-    <div class="gp-row">
+    <div class="gp-row<?= $r['user'] === $me ? ' gp-mine' : '' ?>">
       <div class="gp-who">
-        <a class="gp-nm" href="<?= e($url(['u' => $r['user']])) ?>"><?= e($r['name']) ?></a>
+        <a class="gp-nm" href="<?= e($url(['u' => $r['user']])) ?>"><?= e($r['name']) ?><?php if ($r['user'] === $me) { ?> <span class="gp-me">შენ</span><?php } ?></a>
         <?php if ($r['tag'] !== '') { ?><div class="gp-tag"><?= e($r['tag']) ?></div><?php } ?>
       </div>
       <div class="gp-out"><b><?= PG::num($r['lines']) ?></b><small>სტრიქონი</small><div><?= PG::num($r['qty']) ?> ცალი, <?= $st === null ? 'საერთოს' : 'საწყობის' ?> <?= (int) $r['share'] ?>%</div></div>

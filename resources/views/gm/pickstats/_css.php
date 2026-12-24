@@ -34,6 +34,8 @@
 .gp-nm{font-size:15.5px;font-weight:600;display:block}
 a.gp-nm:hover{color:var(--fast)}
 .gp-tag{font-size:13px;margin-top:3px}
+.gp-me{display:inline-block;font-size:11px;font-weight:600;color:#fff;background:var(--fast);border-radius:999px;padding:1px 8px;margin-left:6px;vertical-align:2px}
+.gp-row.gp-mine{background:#faf8ff}
 .gp-out{white-space:nowrap}
 .gp-out b{font-size:21px;font-weight:700;line-height:1.1}
 .gp-out small{font-size:12px;color:var(--mut);font-weight:400;margin-left:3px}

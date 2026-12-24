@@ -163,11 +163,11 @@ class GmPickStats
     }
 
     /** მთვლელიდან საჩვენებელი რიცხვები */
-    public static function figures(array $A): array
+    public static function figures(array $A, int $minCmp = self::MIN_CMP): array
     {
         return [
             'lines' => $A['l'], 'qty' => $A['q'], 'orders' => count($A['o']), 'days' => count($A['d']),
-            'speed' => $A['c'] >= self::MIN_CMP && $A['T'] > 0 ? (int) round(100 * $A['N'] / $A['T']) : null,
+            'speed' => $A['c'] >= $minCmp && $A['T'] > 0 ? (int) round(100 * $A['N'] / $A['T']) : null,
             'cont' => $A['tu'] >= self::MIN_UNITS && ($A['w'] + $A['x']) > 0 ? (int) round(100 * $A['w'] / ($A['w'] + $A['x'])) : null,
             'cmp' => $A['c'], 'nocmp' => $A['nc'], 'work' => (int) round($A['w']), 'lost' => (int) round($A['x']), 'between' => (int) round($A['b']),
             'pauses' => $A['np'], 'first' => $A['f'], 'last' => $A['e'],
@@ -206,6 +206,21 @@ class GmPickStats
         $tf['people'] = count($by);
         arsort($stocks);
         return ['users' => $out, 'team' => $tf, 'stocks' => $stocks];
+    }
+
+    /** ერთი შეკვეთა: ვინ რამდენი შეაგროვა და რა სიჩქარით. [user => figures], სტრიქონების კლებით. */
+    public static function order(array $ctx, int $order): array
+    {
+        $by = [];
+        foreach ($ctx['units'] as $x) {
+            if ($ctx['rows'][$x['m'][0]][1] !== $order) { continue; }
+            if (!isset($by[$x['u']])) { $by[$x['u']] = self::blank(); }
+            self::add($by[$x['u']], $x, $ctx);
+        }
+        $out = [];
+        foreach ($by as $u => $A) { $out[$u] = self::figures($A, 20); }
+        uasort($out, fn ($a, $b) => $b['lines'] <=> $a['lines']);
+        return $out;
     }
 
     private static function segs(array $x, float $w): array

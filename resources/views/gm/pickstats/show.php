@@ -1,8 +1,8 @@
 <?php
 /**
  * 2026-12-25 (Claude): აგროვების სტატისტიკა — ერთი თანამშრომელი.
- * თანამშრომელი ხსნის მხოლოდ საკუთარს; ადმინისტრატორი ნებისმიერს (შემოწმება კონტროლერშია).
- * ცვლადები: $D (GmPickStatsPage::showModel), $name, $all, $p, $d0, $d1, $st, $stockName, $titles, $url (callable), $K.
+ * ვის გვერდს ვინ ხსნის, კონტროლერი წყვეტს. $mine: საკუთარი გვერდია; $list: აქვს სია, რომელზეც დაბრუნდება.
+ * ცვლადები: $D (GmPickStatsPage::showModel), $name, $mine, $list, $p, $d0, $d1, $st, $stockName, $titles, $url (callable), $K.
  */
 use App\Services\GmPickStats as PS;
 use App\Services\GmPickStatsPage as PG;
@@ -12,8 +12,8 @@ $one = fn ($v) => $v === null ? '–' : $v . '%';
 <div class="gps">
   <div class="gp-head">
     <div>
-      <?php if ($all) { ?><a class="gp-back" href="<?= e($url(['u' => null])) ?>">‹ აგროვების სტატისტიკა</a><?php } ?>
-      <h1><?= e($all ? $name : 'ჩემი აგროვება') ?></h1>
+      <?php if ($list) { ?><a class="gp-back" href="<?= e($url(['u' => null])) ?>">‹ აგროვების სტატისტიკა</a><?php } ?>
+      <h1><?= e($mine ? 'ჩემი აგროვება' : $name) ?></h1>
     </div>
     <span class="gp-sub"><?= e(($stockName !== '' ? $stockName . ', ' : '') . PG::rangeLabel($d0, $d1)) ?></span>
   </div>
@@ -22,7 +22,7 @@ $one = fn ($v) => $v === null ? '–' : $v . '%';
   </div>
 
   <?php if (!$D['lines']) { ?>
-    <div class="gp-panel gp-empty"><?= $all ? 'ამ პერიოდში აგროვება არ აქვს.' : 'ამ პერიოდში აგროვება არ გაქვს.' ?></div>
+    <div class="gp-panel gp-empty"><?= $mine ? 'ამ პერიოდში აგროვება არ გაქვს.' : 'ამ პერიოდში აგროვება არ აქვს.' ?></div>
   <?php } else { ?>
   <div class="gp-panel gp-three">
     <div><span>სიჩქარე</span><b><?= $one($D['speed']) ?></b><em><?= $D['speed'] === null ? 'შედარება ცოტაა' : ($D['speed'] >= 108 ? 'ჩვეულებრივზე<br>სწრაფი' : ($D['speed'] <= 92 ? 'ჩვეულებრივზე<br>ნელი' : 'ჩვეულებრივი<br>ტემპი')) ?></em></div>
@@ -67,9 +67,9 @@ $one = fn ($v) => $v === null ? '–' : $v . '%';
 
   <?php if ($D['slow']) { ?>
   <div class="gp-panel gp-sec">
-    <h2><?= $all ? 'სად დაკარგა დრო ნივთებზე' : 'სად დავკარგე დრო ნივთებზე' ?></h2>
+    <h2><?= $mine ? 'სად დავკარგე დრო ნივთებზე' : 'სად დაკარგა დრო ნივთებზე' ?></h2>
     <table class="gp-tbl">
-      <tr><th>ნივთი</th><th><?= $all ? 'მისი დრო' : 'ჩემი დრო' ?></th><th style="width:64px">ნორმა</th></tr>
+      <tr><th>ნივთი</th><th><?= $mine ? 'ჩემი დრო' : 'მისი დრო' ?></th><th style="width:64px">ნორმა</th></tr>
       <?php foreach ($D['slow'] as $s) { ?>
       <tr><td><?= e(mb_substr((string) ($titles[$s['product']] ?? ('№' . $s['product'])), 0, 46)) ?><small><?= (int) $s['qty'] ?> ცალი</small></td><td class="x"><?= PS::clock($s['time']) ?></td><td><?= PS::clock($s['norm']) ?></td></tr>
       <?php } ?>
@@ -81,7 +81,7 @@ $one = fn ($v) => $v === null ? '–' : $v . '%';
   <div>
   <?php if ($D['groups'] || $D['bands']) { ?>
   <div class="gp-panel gp-sec">
-    <h2><?= $all ? 'რაზეა ძლიერი' : 'რაზე ვარ ძლიერი' ?></h2>
+    <h2><?= $mine ? 'რაზე ვარ ძლიერი' : 'რაზეა ძლიერი' ?></h2>
     <?php if ($D['groups']) { ?>
     <div class="gp-subh" style="margin-top:0">ნივთების ჯგუფით</div>
     <?php foreach ($D['groups'] as $g) { ?><div class="gp-g"><span class="gp-gl"><?= e($g['name']) ?><small><?= (int) $g['cmp'] ?> შედარება</small></span><?= PG::meter($g['speed']) ?><span class="gp-v"><?= (int) $g['speed'] ?>%</span></div><?php } ?>

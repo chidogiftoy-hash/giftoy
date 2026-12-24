@@ -10,7 +10,8 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * 2026-12-25 (Claude): აგროვების სტატისტიკა (/admin/pick-stats).
- * თანამშრომელი ხედავს მხოლოდ საკუთარ მონაცემს; ადმინისტრატორი და დირექტორი — ყველას.
+ * ადმინისტრატორი და დირექტორი ხედავენ ყველა საწყობს. თანამშრომელი ხედავს თავისი საწყობის (users.stock_id) ყველა
+ * თანამშრომელს, იმავე სახით; სხვა საწყობს ვერ ხსნის. ვისაც საწყობი არ უწერია, მხოლოდ საკუთარ გვერდს ხედავს.
  * გვერდი მხოლოდ კითხულობს: order_details (finished_at, admin_id) გადაზიდვის შეკვეთებზე. არაფერს წერს.
  */
 class GmPickStatsController extends Controller
@@ -24,7 +25,7 @@ class GmPickStatsController extends Controller
         $out = self::compose(
             (int) $me->id, $all, $request->query(), self::data(),
             fn (array $ids) => self::names($ids), fn (array $ids) => self::stockNames($ids), fn (array $ids) => self::meta($ids),
-            fn (array $q) => route('admin.pick_stats.index', $q)
+            fn (array $q) => route('admin.pick_stats.index', $q), null, $me->stock_id ? (int) $me->stock_id : null
         );
         $html = view('gm.pickstats._css')->render() . view('gm.pickstats.' . $out['tpl'], $out['vars'])->render();
         return view('gm.pickstats.page', ['html' => $html]);
@@ -32,32 +33,38 @@ class GmPickStatsController extends Controller
 
     /**
      * გვერდის აწყობა ჩატვირთული მონაცემიდან. ბაზას თვითონ არ ეხება (სახელებს გადმოცემული ფუნქციებით იღებს).
-     * უფლება აქ წყდება: $all=false ნიშნავს, რომ მისამართში რაც არ უნდა ეწეროს, იხსნება მხოლოდ $meId.
+     * უფლება აქ წყდება. $all=false: მისამართში რაც არ უნდა ეწეროს, საწყობი მხოლოდ $myStock-ია და სხვა ადამიანის
+     * გვერდი იხსნება მხოლოდ მაშინ, თუ იმ ადამიანს ამ საწყობში აგროვება აქვს. $myStock=null: მხოლოდ საკუთარი გვერდი.
      */
-    public static function compose(int $meId, bool $all, array $q, array $data, callable $names, callable $stockNames, callable $meta, callable $route, ?int $now = null): array
+    public static function compose(int $meId, bool $all, array $q, array $data, callable $names, callable $stockNames, callable $meta, callable $route, ?int $now = null, ?int $myStock = null): array
     {
         $now = $now ?? time();
         $q = array_map(fn ($v) => is_scalar($v) ? (string) $v : '', $q);
         $rows = $data['rows'];
         $ctx = PS::prepare($rows);
 
-        // საწყობი: ადმინისტრატორი ირჩევს; თანამშრომლის გვერდზე მისი ყველა აგროვებაა
-        $cnt = [];
-        foreach ($rows as $r) { $cnt[$r[6]] = ($cnt[$r[6]] ?? 0) + 1; }
+        // საწყობი: ადმინისტრატორი ირჩევს; თანამშრომელს მხოლოდ თავისი საწყობი აქვს
+        $cnt = []; $inStock = [];
+        foreach ($rows as $r) { $cnt[$r[6]] = ($cnt[$r[6]] ?? 0) + 1; if ($myStock !== null && $r[6] === $myStock) { $inStock[$r[4]] = 1; } }
         arsort($cnt);
-        $stockName = $all ? $stockNames(array_keys($cnt)) : [];
+        $team = !$all && $myStock !== null && isset($cnt[$myStock]);   // თანამშრომელი, რომლის საწყობშიც აგროვება ყოფილა
+        $stockName = ($all || $team) ? $stockNames($all ? array_keys($cnt) : [$myStock]) : [];
         $stockList = [];
-        foreach ($cnt as $id => $c) { if ($id > 0) { $stockList[$id] = $stockName[$id] ?? ('საწყობი ' . $id); } }
+        foreach ($cnt as $id => $c) { if ($id > 0 && ($all || $id === $myStock)) { $stockList[$id] = $stockName[$id] ?? ('საწყობი ' . $id); } }
         $stParam = (string) ($q['st'] ?? '');
-        if (!$all) { $st = null; $stParam = ''; }
+        if ($team) { $st = $myStock; $stParam = ''; }
+        elseif (!$all) { $st = null; $stParam = ''; }
         elseif ($stParam === 'all') { $st = null; }
         elseif (ctype_digit($stParam) && isset($stockList[(int) $stParam])) { $st = (int) $stParam; }
         else { $st = $stockList ? (int) array_key_first($stockList) : null; $stParam = ''; }
 
         // ვისი გვერდი
         $uid = null;
-        if (!$all) { $uid = $meId; }
-        elseif (isset($q['u']) && ctype_digit((string) $q['u'])) { $uid = (int) $q['u']; }
+        $asked = isset($q['u']) && ctype_digit((string) $q['u']) ? (int) $q['u'] : null;
+        if ($all) { $uid = $asked; }
+        elseif ($team) { $uid = $asked !== null && ($asked === $meId || isset($inStock[$asked])) ? $asked : null; }
+        else { $uid = $meId; }
+        $list = $all || $team;
 
         // პერიოდი
         $p = (string) ($q['p'] ?? '');
@@ -78,18 +85,19 @@ class GmPickStatsController extends Controller
         }
         $sort = in_array($q['sort'] ?? '', ['speed', 'cont'], true) ? $q['sort'] : 'out';
 
-        $base = ['p' => $p, 'd' => $p === 'day' ? $d0 : null, 'st' => $all && $stParam !== '' ? $stParam : null, 'sort' => $sort !== 'out' ? $sort : null, 'u' => $all ? $uid : null];
-        $url = function (array $over) use ($base, $route, $all) {
+        $base = ['p' => $p, 'd' => $p === 'day' ? $d0 : null, 'st' => $all && $stParam !== '' ? $stParam : null, 'sort' => $sort !== 'out' ? $sort : null, 'u' => $list ? $uid : null];
+        $url = function (array $over) use ($base, $route, $all, $list) {
             $x = array_merge($base, $over);
-            if (!$all) { unset($x['u'], $x['st'], $x['sort']); }
+            if (!$all) { unset($x['st']); }
+            if (!$list) { unset($x['u'], $x['sort']); }
             if (($x['p'] ?? '') !== 'day') { unset($x['d']); }
             return $route(array_filter($x, fn ($v) => $v !== null && $v !== ''));
         };
-        $common = ['p' => $p, 'd0' => $d0, 'd1' => $d1, 'st' => $st, 'url' => $url, 'K' => PS::K, 'all' => $all];
+        $common = ['p' => $p, 'd0' => $d0, 'd1' => $d1, 'st' => $st, 'url' => $url, 'K' => PS::K, 'all' => $all, 'list' => $list, 'me' => $meId];
 
         if ($uid === null) {
             $ids = [];
-            foreach ($ctx['units'] as $x) { if ($x['d'] >= $d0 && $x['d'] <= $d1) { $ids[$x['u']] = 1; } }
+            foreach ($ctx['units'] as $x) { if ($x['d'] >= $d0 && $x['d'] <= $d1 && ($st === null || $x['s'] === $st)) { $ids[$x['u']] = 1; } }
             $M = PG::listModel($ctx, $d0, $d1, $st, $sort, $names(array_keys($ids)));
             return ['tpl' => 'list', 'vars' => $common + ['M' => $M, 'stockNames' => $stockList, 'sort' => $sort]];
         }
@@ -98,7 +106,53 @@ class GmPickStatsController extends Controller
         $mt = $pids ? $meta(array_keys($pids)) : ['title' => [], 'cat' => []];
         $D = PG::showModel($ctx, $uid, $d0, $d1, $st, $mt['cat']);
         $nm = $names([$uid]);
-        return ['tpl' => 'show', 'vars' => $common + ['D' => $D, 'name' => $nm[$uid] ?? ('№' . $uid), 'stockName' => $st !== null ? ($stockList[$st] ?? '') : '', 'titles' => $mt['title']]];
+        return ['tpl' => 'show', 'vars' => $common + ['D' => $D, 'name' => $nm[$uid] ?? ('№' . $uid), 'mine' => $uid === $meId, 'stockName' => $st !== null ? ($stockList[$st] ?? '') : '', 'titles' => $mt['title']]];
+    }
+
+    /**
+     * პატარა შეჯამება აგროვების გვერდებისთვის (public/gm-pick-mini.js): სია „შეკვეთის აგროვება“ და შეკვეთის „პარამეტრები“.
+     * თანამშრომელს მხოლოდ საკუთარი რიცხვები მიდის; ადმინისტრატორს — დღის ჯამი და შეკვეთაში ყველა.
+     */
+    public function mini(Request $request)
+    {
+        $me = $request->user();
+        if (!\App\Services\GmFunctions::allowed($me, 'pick_stats')) { return response()->json(['ok' => false]); }
+        $all = $me->roles->pluck('name')->intersect(self::SEE_ALL)->isNotEmpty();
+        $order = ctype_digit((string) $request->query('order', '')) ? (int) $request->query('order') : 0;
+        $out = Cache::remember('gm.pick.mini.v1.' . $me->id . '.' . ($all ? 1 : 0) . '.' . $order, 60, function () use ($me, $all, $order) {
+            return self::composeMini((int) $me->id, $all, $order, self::data(), fn (array $ids) => self::names($ids));
+        });
+        $out['url'] = route('admin.pick_stats.index');
+        return response()->json($out);
+    }
+
+    public static function composeMini(int $meId, bool $all, int $order, array $data, callable $names, ?int $now = null): array
+    {
+        $now = $now ?? time();
+        $ctx = PS::prepare($data['rows']);
+        $today = PS::day($now); $min = PS::day($now - 14 * 86400);
+        // დღე: დღევანდელი; თუ დღეს არაფერია, ბოლო დღე 14 დღის ფარგლებში
+        $day = 0;
+        foreach ($ctx['units'] as $x) { if ($x['d'] <= $today && $x['d'] >= $min && $x['d'] > $day && ($all || $x['u'] === $meId)) { $day = $x['d']; } }
+        $res = ['ok' => true, 'all' => $all, 'day' => null, 'order' => null];
+        if ($day) {
+            $P = PS::period($ctx, $day, $day, null);
+            $f = $all ? $P['team'] : ($P['users'][$meId] ?? null);
+            if ($f) {
+                $res['day'] = ['label' => $day === $today ? 'დღეს' : PG::dayLabel($day), 'lines' => $f['lines'], 'qty' => $f['qty'], 'speed' => $f['speed'], 'cont' => $f['cont'], 'people' => $all ? $P['team']['people'] : null];
+            }
+        }
+        if ($order > 0) {
+            $O = PS::order($ctx, $order);
+            if (!$all) { $O = array_intersect_key($O, [$meId => 1]); }
+            if ($O) {
+                $nm = $all ? $names(array_keys($O)) : [];
+                $rows = []; $lines = 0;
+                foreach ($O as $u => $f) { $lines += $f['lines']; $rows[] = ['name' => $all ? ($nm[$u] ?? ('№' . $u)) : '', 'lines' => $f['lines'], 'qty' => $f['qty'], 'speed' => $f['speed']]; }
+                $res['order'] = ['lines' => $lines, 'people' => count($O), 'rows' => array_slice($rows, 0, 12)];
+            }
+        }
+        return $res;
     }
 
     /** ბოლო NORM_DAYS დღის შეგროვებული სტრიქონები: [id, order, product, qty, user, ts, stock]. ქეში 5 წუთი. */
