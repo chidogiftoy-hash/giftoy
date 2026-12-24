@@ -50,7 +50,8 @@ $team = $M['team'];
       <div class="gp-ut">
         <div>
           <a class="gp-nm" href="<?= e($url(['u' => $r['user']])) ?>"><?= e($r['name']) ?><?php if ($r['user'] === $me) { ?> <span class="gp-me">შენ</span><?php } ?></a>
-          <div class="gp-ud"><?= $M['single'] ? e(date('H:i', $r['first']) . '–' . date('H:i', $r['last'])) : e($r['days'] . ' დღე იმუშავა ' . $M['out']['expect'] . '-დან · დღეში ' . PG::num($r['perday']) . ' სტრიქონი') ?></div>
+          <div class="gp-ud"><?= $M['single'] ? ($r['first'] === null ? '' : e(date('H:i', $r['first']) . '–' . date('H:i', $r['last']))) : e($r['days'] . ' დღე იმუშავა ' . $M['out']['expect'] . '-დან · დღეში ' . PG::num($r['perday']) . ' სტრიქონი') ?></div>
+        <?php if ($r['road'] > 0) { ?><div class="gp-ud gp-rd"><?= e(PG::roadText($r['road'], $r['deliv'])) ?></div><?php } ?>
         </div>
         <div class="gp-ub"><?= $r['pct'] === null ? '–' : $r['pct'] . '%' ?><small>ნორმის</small></div>
       </div>
@@ -71,7 +72,7 @@ $team = $M['team'];
     <tr><th></th><?php foreach ($days as $d) { ?><th><?= (int) substr((string) $d, 6, 2) ?>.<?= substr((string) $d, 4, 2) ?></th><?php } ?></tr>
     <?php foreach ($M['rows'] as $r) { ?>
     <tr><td class="n"><?= e($r['name']) ?></td><?php foreach (array_reverse($r['cells']) as $c) { ?>
-      <td><?php if ($c['lines'] > 0) { ?><a class="gp-d <?= $c['k'] ?>" href="<?= e($url(['u' => $r['user'], 'p' => 'day', 'd' => $c['d']])) ?>"><b><?= $c['pct'] === null ? '·' : $c['pct'] . '%' ?></b><span><?= PG::num($c['lines']) ?></span></a><?php } else { ?><span class="gp-d zero"><b>0</b></span><?php } ?></td>
+      <td><?php if ($c['on']) { ?><a class="gp-d <?= $c['k'] ?>" href="<?= e($url(['u' => $r['user'], 'p' => 'day', 'd' => $c['d']])) ?>"><b><?= $c['pct'] === null ? '·' : $c['pct'] . '%' ?></b><span><?= PG::num($c['lines']) ?><?= $c['road'] > 0 ? ' +გზა' : '' ?></span></a><?php } else { ?><span class="gp-d zero"><b>0</b></span><?php } ?></td>
     <?php } ?></tr>
     <?php } ?>
   </table></div>

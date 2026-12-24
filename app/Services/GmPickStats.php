@@ -34,6 +34,8 @@ class GmPickStats
     public const WEEK_DAYS = 5;      // კვირაში 5 სამუშაო დღე: ამდენ დღეზე ითვლება ნორმა
     public const MIN_DAY_LINES = 10; // ამაზე ნაკლები სტრიქონის დღე ნორმის გამოთვლაში არ შედის
     public const MIN_NORM_DAYS = 20; // ამდენ ადამიან-დღეზე ნაკლებზე ნორმას არ ვაჩვენებთ
+    public const ROAD_DAY = 28800;   // მიწოდებაზე გზაში გატარებული 8 საათი = ერთი დღის ნორმა
+    public const ROAD_MAX = 43200;   // 12 საათზე გრძელი „გზაში“ ჩანაწერი დავიწყებულ ღილაკად ითვლება და არ შედის
     public const BANDS = ['1–2 ცალი', '3–5 ცალი', '6–10 ცალი', '11 და მეტი'];
 
     public static function day(int $ts): int
@@ -157,7 +159,12 @@ class GmPickStats
             }
         } else {
             $w = min($x['G'], $x['E'] * $ru); $A['w'] += $w; $A['nc'] += count($x['m']);
-            if ($x['c'] === 'l') { $A['x'] += $x['G'] - $w; $A['np']++; $A['tu']++; } else { $A['b'] += $x['G'] - $w; }
+            if ($x['c'] === 'l') {
+                // 2026-12-25 (Claude): პაუზის ის ნაწილი, როცა მიწოდებაზე გზაში იყო, დაკარგულ დროდ არ ითვლება
+                $lost = $x['G'] - $w;
+                if (!empty($ctx['road']['iv'][$x['u']])) { $lost = max(0.0, $lost - self::roadOverlap($ctx['road']['iv'][$x['u']], $x['t1'] - $x['G'], $x['t1'])); }
+                $A['x'] += $lost; $A['np']++; $A['tu']++;
+            } else { $A['b'] += $x['G'] - $w; }
         }
         $start = $x['t0'] ?? ($x['t1'] - $w);
         if ($A['f'] === null || $start < $A['f']) { $A['f'] = (int) $start; }
@@ -165,6 +172,40 @@ class GmPickStats
         return $w;
     }
 
+
+
+    /**
+     * 2026-12-25 (Claude): მიწოდება. $road: [[user, გასვლა ts, მიტანა ts, საწყობი, შეკვეთა], ...].
+     * აბრუნებს ['iv' => [user => [[t0, t1, stock], ...] გაერთიანებული (ერთ გასვლაზე რამდენიმე შეკვეთა ერთი მონაკვეთია)], 'n' => [user => [day => [stock => მიწოდება]]]].
+     */
+    public static function roadPrep(array $road): array
+    {
+        $by = []; $n = [];
+        foreach ($road as $r) {
+            [$u, $a, $b, $s] = [(int) $r[0], (int) $r[1], (int) $r[2], (int) $r[3]];
+            if ($b <= $a || $b - $a > self::ROAD_MAX) { continue; }
+            $by[$u][] = [$a, $b, $s];
+            $d = self::day($a); $n[$u][$d][$s] = ($n[$u][$d][$s] ?? 0) + 1;
+        }
+        $iv = [];
+        foreach ($by as $u => $list) {
+            usort($list, fn ($p, $q) => $p[0] <=> $q[0]);
+            $o = [];
+            foreach ($list as $x) {
+                $k = count($o) - 1;
+                if ($k >= 0 && $x[0] <= $o[$k][1]) { $o[$k][1] = max($o[$k][1], $x[1]); } else { $o[] = $x; }
+            }
+            $iv[$u] = $o;
+        }
+        return ['iv' => $iv, 'n' => $n];
+    }
+
+    private static function roadOverlap(array $iv, float $a, float $b): float
+    {
+        $t = 0.0;
+        foreach ($iv as $x) { $t += max(0.0, min($b, $x[1]) - max($a, $x[0])); }
+        return $t;
+    }
 
     /** Ymd დღეების სია d0..d1 */
     public static function dayList(int $d0, int $d1): array
@@ -190,16 +231,28 @@ class GmPickStats
         return count($full) >= self::MIN_NORM_DAYS ? self::median($full) : null;
     }
 
-    /** დღეებად: ['by' => [user => [day => [სტრიქონი, ცალი]]], 'team' => [day => სტრიქონი]] */
+    /** დღეებად: ['by' => [user => [day => [სტრიქონი, ცალი, გზაში წამი, მიწოდება]]], 'team' => [day => საწყობის აქტივობა]] */
     public static function daily(array $ctx, int $d0, int $d1, ?int $stock): array
     {
         $by = []; $team = [];
         foreach ($ctx['units'] as $x) {
             if ($x['d'] < $d0 || $x['d'] > $d1 || ($stock !== null && $x['s'] !== $stock)) { continue; }
             $n = count($x['m']); $q = 0; foreach ($x['m'] as $i) { $q += $ctx['rows'][$i][3]; }
-            $a = $by[$x['u']][$x['d']] ?? [0, 0];
-            $by[$x['u']][$x['d']] = [$a[0] + $n, $a[1] + $q];
+            $a = $by[$x['u']][$x['d']] ?? [0, 0, 0, 0];
+            $a[0] += $n; $a[1] += $q; $by[$x['u']][$x['d']] = $a;
             $team[$x['d']] = ($team[$x['d']] ?? 0) + $n;
+        }
+        foreach (($ctx['road']['iv'] ?? []) as $u => $list) {
+            foreach ($list as $x) {
+                $d = self::day($x[0]);
+                if ($d < $d0 || $d > $d1 || ($stock !== null && $x[2] !== $stock)) { continue; }
+                $a = $by[$u][$d] ?? [0, 0, 0, 0];
+                $a[2] += $x[1] - $x[0]; $by[$u][$d] = $a;
+                $team[$d] = ($team[$d] ?? 0) + 1;
+            }
+        }
+        foreach (($ctx['road']['n'] ?? []) as $u => $days) {
+            foreach ($days as $d => $st) { if (isset($by[$u][$d])) { foreach ($st as $sid => $c) { if ($stock === null || $sid === $stock) { $by[$u][$d][3] += $c; } } } }
         }
         return ['by' => $by, 'team' => $team];
     }
@@ -215,9 +268,15 @@ class GmPickStats
         return max(1, min($w, (int) round(count($days) * self::WEEK_DAYS / 7)));
     }
 
-    public static function pct(int $lines, ?float $norm, int $days): ?int
+    /** ნორმის პროცენტი: აგროვება ნორმასთან + გზაში დრო (ROAD_DAY = ერთი დღე), გაყოფილი სათვლელ დღეებზე */
+    public static function pct(int $lines, ?float $norm, int $days, int $road = 0): ?int
     {
-        return $norm !== null && $norm > 0 && $days > 0 ? (int) round(100 * $lines / ($norm * $days)) : null;
+        return $norm !== null && $norm > 0 && $days > 0 ? (int) round(100 * ($lines / $norm + $road / self::ROAD_DAY) / $days) : null;
+    }
+
+    public static function emptyFigures(): array
+    {
+        return self::figures(self::blank());
     }
 
     /** მთვლელიდან საჩვენებელი რიცხვები */

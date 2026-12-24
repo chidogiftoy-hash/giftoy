@@ -104,12 +104,16 @@ class GmPickStatsPage
         $O = self::outModel($ctx, $d0, $d1, $stock, $today);
         $single = $d0 === $d1;
         $P = PS::period($ctx, $d0, $d1, $stock, $single);
+        // 2026-12-25 (Claude): ვინც ამ პერიოდში მხოლოდ მიწოდებაზე იყო, სიაში ისიც ჩანს
+        foreach ($O['by'] as $u => $dd) { if (!isset($P['users'][$u])) { $P['users'][$u] = PS::emptyFigures() + ['user' => $u, 'share' => 0]; } }
         $rows = array_values($P['users']);
         $t0 = null; $t1 = null;
         foreach ($rows as $i => $r) {
             $rows[$i]['name'] = $names[$r['user']] ?? ('№' . $r['user']);
             $rows[$i]['tag'] = PS::tag($r['speed'], $r['cont'], $P['team']['cont']);
-            $rows[$i]['pct'] = PS::pct($r['lines'], $O['norm'], $O['expect']);
+            [$rd, $dl, $dy] = self::roadSum($O, $r['user']);
+            $rows[$i]['road'] = $rd; $rows[$i]['deliv'] = $dl; $rows[$i]['days'] = $r['days'] = $dy;
+            $rows[$i]['pct'] = PS::pct($r['lines'], $O['norm'], $O['expect'], $rd);
             $rows[$i]['perday'] = $r['days'] > 0 ? (int) round($r['lines'] / $r['days']) : 0;
             $rows[$i]['lostp'] = ($r['work'] + $r['lost']) > 0 ? (int) round(100 * $r['lost'] / ($r['work'] + $r['lost'])) : null;
             $rows[$i]['cells'] = self::cells($O, $r['user']);
@@ -129,7 +133,8 @@ class GmPickStatsPage
         $P = PS::period($ctx, $d0, $d1, $stock);
         $D['single'] = $d0 === $d1;
         $D['out'] = $O;
-        $D['pct'] = PS::pct($D['lines'], $O['norm'], $O['expect']);
+        [$D['road'], $D['deliv'], $D['days']] = self::roadSum($O, $user);
+        $D['pct'] = PS::pct($D['lines'], $O['norm'], $O['expect'], $D['road']);
         $D['perday'] = $D['days'] > 0 ? (int) round($D['lines'] / $D['days']) : 0;
         $D['lostp'] = ($D['work'] + $D['lost']) > 0 ? (int) round(100 * $D['lost'] / ($D['work'] + $D['lost'])) : null;
         $D['weeks'] = $d0 === $d1 ? [] : self::weeks($O, $user);
@@ -150,13 +155,26 @@ class GmPickStatsPage
             'expect' => PS::expectDays($days, $dl['team']), 'today' => $today, 'open' => $d1 >= $today];
     }
 
+    /** [გზაში წამი, მიწოდება, ნამუშევარი დღე (აგროვება ან მიწოდება)] პერიოდში */
+    public static function roadSum(array $O, int $user): array
+    {
+        $r = 0; $n = 0; foreach (($O['by'][$user] ?? []) as $a) { $r += $a[2]; $n += $a[3]; }
+        return [$r, $n, count($O['by'][$user] ?? [])];
+    }
+
+    /** „გზაში 3 სთ 20 წთ · 4 მიწოდება“ ან '' */
+    public static function roadText(int $road, int $deliv): string
+    {
+        return $road > 0 ? 'მიწოდებაზე გზაში ' . PS::dur($road) . ' · ' . $deliv . ' მიწოდება' : '';
+    }
+
     /** ერთი დღის უჯრა: ['d','lines','qty','pct','k'] k: hi|lo|mid|zero|off */
     private static function cell(array $O, int $user, int $d): array
     {
         $a = $O['by'][$user][$d] ?? null;
-        if ($a === null) { return ['d' => $d, 'lines' => 0, 'qty' => 0, 'pct' => null, 'k' => ($O['team'][$d] ?? 0) > 0 ? 'zero' : 'off']; }
-        $pc = PS::pct($a[0], $O['norm'], 1);
-        return ['d' => $d, 'lines' => $a[0], 'qty' => $a[1], 'pct' => $pc, 'k' => $pc === null ? 'mid' : ($pc >= 110 ? 'hi' : ($pc < 90 ? 'lo' : 'mid'))];
+        if ($a === null) { return ['d' => $d, 'lines' => 0, 'qty' => 0, 'road' => 0, 'on' => false, 'pct' => null, 'k' => ($O['team'][$d] ?? 0) > 0 ? 'zero' : 'off']; }
+        $pc = PS::pct($a[0], $O['norm'], 1, $a[2]);
+        return ['d' => $d, 'lines' => $a[0], 'qty' => $a[1], 'road' => $a[2], 'on' => true, 'pct' => $pc, 'k' => $pc === null ? 'mid' : ($pc >= 110 ? 'hi' : ($pc < 90 ? 'lo' : 'mid'))];
     }
 
     /** სიის ცხრილისთვის: დღეები, როცა საწყობში აგროვება იყო */
@@ -181,9 +199,9 @@ class GmPickStatsPage
         $out = [];
         foreach ($W as $w) {
             $lines = 0; $wk = 0;
-            foreach ($w['cells'] as $c) { if ($c && $c['lines'] > 0) { $lines += $c['lines']; $wk++; } }
+            $road = 0; foreach ($w['cells'] as $c) { if ($c && $c['on']) { $lines += $c['lines']; $road += $c['road']; $wk++; } }
             $e = PS::expectDays($w['in'], $O['team']);
-            $out[] = ['cells' => $w['cells'], 'from' => $w['in'][0], 'to' => $w['in'][count($w['in']) - 1], 'lines' => $lines, 'worked' => $wk, 'expect' => $e, 'pct' => PS::pct($lines, $O['norm'], $e)];
+            $out[] = ['cells' => $w['cells'], 'from' => $w['in'][0], 'to' => $w['in'][count($w['in']) - 1], 'lines' => $lines, 'worked' => $wk, 'expect' => $e, 'road' => $road, 'pct' => PS::pct($lines, $O['norm'], $e, $road)];
         }
         return $out;
     }
@@ -202,6 +220,7 @@ class GmPickStatsPage
         $n = count($O['days']);
         return '100% = საწყობის ჩვეულებრივი დღიური გამომუშავება: ' . (int) round($O['norm']) . ' სტრიქონი ერთ ნამუშევარ დღეზე. '
             . ($n === 1 ? 'ეს ერთი დღეა.' : 'ამ ' . $n . ' დღეში ნორმა ითვლება ' . $O['expect'] . ' სამუშაო დღეზე (კვირაში ' . PS::WEEK_DAYS . '). გაცდენილი დღე პროცენტს აკლებს, ზედმეტი ნამუშევარი დღე უმატებს.')
+            . ' მიწოდებაზე გზაში გატარებული დრო სამუშაოდ ითვლება: ' . intdiv(PS::ROAD_DAY, 3600) . ' საათი = ერთი დღის ნორმა.'
             . ($O['open'] ? ' დღევანდელი დღე ჯერ არ დასრულებულა.' : '');
     }
 }

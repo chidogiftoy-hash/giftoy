@@ -114,6 +114,7 @@ a.gp-nm:hover{color:var(--fast)}
 .gp-uw b{display:block;font-size:14px;color:var(--ink);font-weight:700}
 .gp-uw .bad b{color:var(--slow)}
 .gp-us{margin-top:10px}
+.gp-rd{color:var(--fast);font-weight:600}
 .gp-hero{padding:14px 16px}
 .gp-hl{font-size:15px;font-weight:600}
 .gp-wk{padding:12px 14px;border-top:1px solid var(--line)}

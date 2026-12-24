@@ -21,7 +21,7 @@ $one = fn ($v) => $v === null ? '–' : $v . '%';
     <?php foreach (PG::PERIODS as $k => $lab) { ?><a class="gp-chip<?= $p === $k ? ' on' : '' ?>" href="<?= e($url(['p' => $k])) ?>"><?= e($lab) ?></a><?php } ?>
   </div>
 
-  <?php if (!$D['lines']) { ?>
+  <?php if (!$D['lines'] && !$D['road']) { ?>
     <div class="gp-panel gp-empty"><?= $mine ? 'ამ პერიოდში აგროვება არ გაქვს.' : 'ამ პერიოდში აგროვება არ აქვს.' ?></div>
   <?php } else { ?>
   <div class="gp-panel gp-hero">
@@ -33,6 +33,7 @@ $one = fn ($v) => $v === null ? '–' : $v . '%';
       <div class="gp-ub big"><?= $D['pct'] === null ? '–' : $D['pct'] . '%' ?><small>ნორმის</small></div>
     </div>
     <?= PG::outBar($D['pct']) ?>
+    <?php if ($D['road'] > 0) { ?><div class="gp-ud gp-rd" style="margin-top:8px"><?= e(PG::roadText($D['road'], $D['deliv'])) ?></div><?php } ?>
     <div class="gp-ud" style="margin-top:8px"><?= e(PG::outNote($D['out'])) ?></div>
   </div>
   <?php if ($D['weeks']) { ?>
@@ -43,7 +44,7 @@ $one = fn ($v) => $v === null ? '–' : $v . '%';
       <div class="gp-wkh"><span><?= e(PG::rangeLabel($w['from'], $w['to'])) ?> · <?= (int) $w['worked'] ?> დღე <?= (int) $w['expect'] ?>-დან · <?= PG::num($w['lines']) ?> სტრიქონი</span><b><?= $w['pct'] === null ? '–' : $w['pct'] . '%' ?></b></div>
       <div class="gp-dg"><?php foreach ($w['cells'] as $i => $c) { ?>
         <?php if ($c === null) { ?><span class="gp-d off"><s><?= $dn[$i] ?></s></span>
-        <?php } elseif ($c['lines'] > 0) { ?><a class="gp-d <?= $c['k'] ?>" href="<?= e($url(['p' => 'day', 'd' => $c['d']])) ?>"><s><?= $dn[$i] ?></s><b><?= $c['pct'] === null ? '·' : $c['pct'] . '%' ?></b><span><?= PG::num($c['lines']) ?></span></a>
+        <?php } elseif ($c['on']) { ?><a class="gp-d <?= $c['k'] ?>" href="<?= e($url(['p' => 'day', 'd' => $c['d']])) ?>"><s><?= $dn[$i] ?></s><b><?= $c['pct'] === null ? '·' : $c['pct'] . '%' ?></b><span><?= PG::num($c['lines']) ?><?= $c['road'] > 0 ? ' +გზა' : '' ?></span></a>
         <?php } else { ?><span class="gp-d <?= $c['k'] ?>"><s><?= $dn[$i] ?></s><b><?= $c['k'] === 'zero' ? '0' : '–' ?></b></span><?php } ?>
       <?php } ?></div>
     </div>
@@ -51,6 +52,7 @@ $one = fn ($v) => $v === null ? '–' : $v . '%';
   </div>
   <div class="gp-note">დღეზე დაჭერით იხსნება ის დღე დაწვრილებით: საათები, სიჩქარე, დაკარგული დრო. 0: საწყობი მუშაობდა, აგროვება არ ჰქონია.</div>
   <?php } ?>
+  <?php if ($D['lines']) { ?>
   <div class="gp-panel gp-three">
     <div><span>სიჩქარე</span><b><?= $one($D['speed']) ?></b><em><?= $D['speed'] === null ? 'შედარება ცოტაა' : ($D['speed'] >= 108 ? 'ჩვეულებრივზე<br>სწრაფი' : ($D['speed'] <= 92 ? 'ჩვეულებრივზე<br>ნელი' : 'ჩვეულებრივი<br>ტემპი')) ?></em></div>
     <div><span>უწყვეტობა</span><b><?= $one($D['cont']) ?></b><em><?= $D['cont'] === null ? 'მონაცემი ცოტაა' : 'დრო<br>აგროვებაზე' ?></em></div>
@@ -130,6 +132,7 @@ $one = fn ($v) => $v === null ? '–' : $v . '%';
   </div>
 
   <div class="gp-note">სიჩქარე დათვლილია <?= PG::num($D['cmp']) ?> შედარებაზე. <?= PG::num($D['nocmp']) ?> სტრიქონი არ ჩაითვალა: ნივთი ამ რაოდენობით სხვებს იშვიათად აუგროვებიათ, ან დრო პაუზას დაემთხვა.</div>
+  <?php } ?>
   <?php } ?>
   <div class="gp-note">100% გუნდის ჩვეულებრივი ტემპია იმავე ნივთზე იმავე რაოდენობით. გაცდენილია დრო შეკვეთის შიგნით, როცა ნივთიდან ნივთამდე ჩვეულებრივზე <?= (int) $K ?>-ჯერ მეტი გავიდა. რიცხვები დათვლილია შენახვის დროებიდან და არა გაზომილი.</div>
 </div>

@@ -42,6 +42,7 @@ class GmPickStatsController extends Controller
         $q = array_map(fn ($v) => is_scalar($v) ? (string) $v : '', $q);
         $rows = $data['rows'];
         $ctx = PS::prepare($rows);
+        $ctx['road'] = PS::roadPrep($data['road'] ?? []);   // მიწოდება: გასვლიდან მიტანამდე
 
         // საწყობი: ადმინისტრატორი ირჩევს; თანამშრომელს მხოლოდ თავისი საწყობი აქვს
         $cnt = []; $inStock = [];
@@ -98,6 +99,7 @@ class GmPickStatsController extends Controller
         if ($uid === null) {
             $ids = [];
             foreach ($ctx['units'] as $x) { if ($x['d'] >= $d0 && $x['d'] <= $d1 && ($st === null || $x['s'] === $st)) { $ids[$x['u']] = 1; } }
+            foreach (array_keys($ctx['road']['iv']) as $ru) { $ids[$ru] = 1; }
             $M = PG::listModel($ctx, $d0, $d1, $st, $sort, $names(array_keys($ids)), $today);
             return ['tpl' => 'list', 'vars' => $common + ['M' => $M, 'stockNames' => $stockList, 'sort' => $sort]];
         }
@@ -158,7 +160,7 @@ class GmPickStatsController extends Controller
     /** ბოლო NORM_DAYS დღის შეგროვებული სტრიქონები: [id, order, product, qty, user, ts, stock]. ქეში 5 წუთი. */
     public static function data(): array
     {
-        return Cache::remember('gm.pick.data.v1', 300, function () {
+        return Cache::remember('gm.pick.data.v2', 300, function () {
             $from = time() - (PS::NORM_DAYS + 1) * 86400;
             // აგროვება მხოლოდ გადაზიდვის შეკვეთებზეა (order_type = 3); ძებნა შეკვეთებიდან მიდის, რომ დიდი ცხრილი არ გადაითვალოს
             $orders = DB::table('orders')->where('order_type', 3)->where('created_at', '>=', date('Y-m-d H:i:s', $from - 45 * 86400))->pluck('stock_id', 'id')->all();
@@ -173,8 +175,30 @@ class GmPickStatsController extends Controller
                     $rows[] = [(int) $r->id, (int) $r->order_id, (int) $r->product_id, (int) $r->quantity, (int) $r->admin_id, $ts, (int) ($orders[$r->order_id] ?? 0)];
                 }
             }
-            return ['rows' => $rows, 'at' => time()];
+            return ['rows' => $rows, 'road' => self::road($from), 'at' => time()];
         });
+    }
+
+    /**
+     * 2026-12-25 (Claude): მიწოდებები, სადაც „გასვლა“ და „მიტანა“ ორივე ჩაწერილია: [user, გასვლა ts, მიტანა ts, გამგზავნი საწყობი, შეკვეთა].
+     * ვისზე: შეკვეთაზე გაწერილი მძღოლები; თუ მძღოლი არ არის გაწერილი, ის, ვინც „გასვლა“ დააჭირა. მხოლოდ კითხულობს.
+     */
+    private static function road(int $from): array
+    {
+        try {
+            $q = DB::table('order_deliveries as d')->join('orders as o', 'o.id', '=', 'd.order_id')
+                ->whereNotNull('d.departed_at')->whereNotNull('d.delivered_at')->where('d.departed_at', '>=', date('Y-m-d H:i:s', $from))
+                ->get(['d.order_id', 'd.departed_at', 'd.departed_by', 'd.delivered_at', 'o.stock_id']);
+            if (!count($q)) { return []; }
+            $drv = [];
+            foreach (DB::table('order_delivery_drivers')->whereIn('order_id', $q->pluck('order_id')->all())->get(['order_id', 'user_id']) as $r) { $drv[(int) $r->order_id][] = (int) $r->user_id; }
+            $out = [];
+            foreach ($q as $r) {
+                $who = $drv[(int) $r->order_id] ?? ($r->departed_by ? [(int) $r->departed_by] : []);
+                foreach (array_unique($who) as $u) { $out[] = [$u, strtotime($r->departed_at), strtotime($r->delivered_at), (int) $r->stock_id, (int) $r->order_id]; }
+            }
+            return $out;
+        } catch (\Throwable $e) { return []; }   // ცხრილი ან სვეტი არ არის: სტატისტიკა მიწოდების გარეშე მუშაობს
     }
 
     private static function names(array $ids): array
