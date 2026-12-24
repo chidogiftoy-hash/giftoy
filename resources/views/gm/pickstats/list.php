@@ -37,41 +37,46 @@ $team = $M['team'];
   </div>
 
   <div class="gp-panel gp-leg">
-    <p><b>სიჩქარე:</b> 100% გუნდის ჩვეულებრივი ტემპია. თანამშრომლის დრო დარდება სხვების დროს იმავე ნივთზე იმავე რაოდენობით.</p>
-    <p><b><?= $M['single'] ? 'დღის ზოლი' : 'უწყვეტობა' ?>:</b> <span class="gp-sw w"></span>აგროვება <span class="gp-sw l"></span>გაცდენილი დრო<?php if ($M['single']) { ?> <span class="gp-sw b"></span>შეკვეთებს შორის, არ ითვლება<?php } ?></p>
-    <p>გაცდენილია დრო შეკვეთის შიგნით, როცა ნივთიდან ნივთამდე ჩვეულებრივზე <?= (int) $K ?>-ჯერ მეტი გავიდა.<?= $team['cont'] !== null ? ' გუნდის უწყვეტობა ამ პერიოდში: ' . $team['cont'] . '%.' : '' ?></p>
+    <p><b><?= e(PG::outNote($M['out'])) ?></b></p>
+    <p><b>სიჩქარე:</b> თანამშრომლის დრო დარდება სხვების დროს იმავე ნივთზე იმავე რაოდენობით. <b>დაკარგული დრო:</b> შეკვეთის შიგნით ნივთიდან ნივთამდე ჩვეულებრივზე <?= (int) $K ?>-ჯერ მეტი რომ გავიდა.</p>
   </div>
 
   <?php if (!$M['rows']) { ?>
     <div class="gp-panel gp-empty">ამ პერიოდში აგროვება არ ყოფილა.</div>
   <?php } else { ?>
-  <div class="gp-sort">დალაგება
-    <div class="gp-segc">
-      <a class="<?= $sort === 'out' ? 'on' : '' ?>" href="<?= e($url(['sort' => 'out'])) ?>">შედეგი</a>
-      <a class="<?= $sort === 'speed' ? 'on' : '' ?>" href="<?= e($url(['sort' => 'speed'])) ?>">სიჩქარე</a>
-      <a class="<?= $sort === 'cont' ? 'on' : '' ?>" href="<?= e($url(['sort' => 'cont'])) ?>">უწყვეტობა</a>
-    </div>
-  </div>
   <div class="gp-panel">
     <?php foreach ($M['rows'] as $r) { ?>
-    <div class="gp-row<?= $r['user'] === $me ? ' gp-mine' : '' ?>">
-      <div class="gp-who">
-        <a class="gp-nm" href="<?= e($url(['u' => $r['user']])) ?>"><?= e($r['name']) ?><?php if ($r['user'] === $me) { ?> <span class="gp-me">შენ</span><?php } ?></a>
-        <?php if ($r['tag'] !== '') { ?><div class="gp-tag"><?= e($r['tag']) ?></div><?php } ?>
-      </div>
-      <div class="gp-out"><b><?= PG::num($r['lines']) ?></b><small>სტრიქონი</small><div><?= PG::num($r['qty']) ?> ცალი, <?= $st === null ? 'საერთოს' : 'საწყობის' ?> <?= (int) $r['share'] ?>%</div></div>
-      <?php if ($r['speed'] === null && $r['cont'] === null) { ?>
-        <div class="gp-few">პროცენტს არ ვაჩვენებ: მხოლოდ <?= (int) $r['cmp'] ?> შედარებაა.</div>
-      <?php } else { ?>
-        <div class="gp-m"><span class="gp-l">სიჩქარე</span><?= PG::meter($r['speed']) ?><span class="gp-v"><?= $r['speed'] === null ? '–' : $r['speed'] . '%' ?></span></div>
-        <div class="gp-c">
-          <div class="gp-m"><span class="gp-l">უწყვეტობა</span><?= $M['single'] ? PG::strip($r['segs'], $M['axis'][0], $M['axis'][1]) : PG::share($r['work'], $r['lost']) ?><span class="gp-v"><?= $r['cont'] === null ? '–' : $r['cont'] . '%' ?></span></div>
-          <div class="gp-under"><span></span><span><span><?= $M['single'] ? e(date('H:i', $r['first']) . '–' . date('H:i', $r['last'])) : e($r['days'] . ' დღე') ?></span><span>გაცდენა <b><?= e(PS::dur($r['lost'])) ?></b></span></span></div>
+    <div class="gp-u<?= $r['user'] === $me ? ' gp-mine' : '' ?>">
+      <div class="gp-ut">
+        <div>
+          <a class="gp-nm" href="<?= e($url(['u' => $r['user']])) ?>"><?= e($r['name']) ?><?php if ($r['user'] === $me) { ?> <span class="gp-me">შენ</span><?php } ?></a>
+          <div class="gp-ud"><?= $M['single'] ? e(date('H:i', $r['first']) . '–' . date('H:i', $r['last'])) : e($r['days'] . ' დღე იმუშავა ' . $M['out']['expect'] . '-დან · დღეში ' . PG::num($r['perday']) . ' სტრიქონი') ?></div>
         </div>
-      <?php } ?>
+        <div class="gp-ub"><?= $r['pct'] === null ? '–' : $r['pct'] . '%' ?><small>ნორმის</small></div>
+      </div>
+      <?= PG::outBar($r['pct']) ?>
+      <div class="gp-uw">
+        <div><b><?= PG::num($r['lines']) ?></b>სტრიქონი · <?= PG::num($r['qty']) ?> ცალი</div>
+        <div class="<?= $r['speed'] !== null && $r['speed'] < 90 ? 'bad' : '' ?>"><b><?= $r['speed'] === null ? '–' : $r['speed'] . '%' ?></b>სიჩქარე</div>
+        <div class="<?= $r['lostp'] !== null && $M['team']['cont'] !== null && $r['lostp'] > 100 - $M['team']['cont'] + 6 ? 'bad' : '' ?>"><b><?= e(PS::dur($r['lost'])) ?></b>დაკარგული დრო<?= $r['lostp'] !== null ? ' · ' . $r['lostp'] . '%' : '' ?></div>
+      </div>
+      <?php if ($M['single'] && !empty($r['segs'])) { ?><div class="gp-us"><?= PG::strip($r['segs'], $M['axis'][0], $M['axis'][1]) ?></div><?php } ?>
     </div>
     <?php } ?>
   </div>
+
+  <?php if (!$M['single']) { $days = []; foreach ($M['out']['days'] as $d) { if (($M['out']['team'][$d] ?? 0) > 0) { $days[] = $d; } } $days = array_reverse($days); ?>
+  <h2 style="margin:18px 0 0">დღეებად: ვის რა აქვს</h2>
+  <div class="gp-panel gp-mx"><table>
+    <tr><th></th><?php foreach ($days as $d) { ?><th><?= (int) substr((string) $d, 6, 2) ?>.<?= substr((string) $d, 4, 2) ?></th><?php } ?></tr>
+    <?php foreach ($M['rows'] as $r) { ?>
+    <tr><td class="n"><?= e($r['name']) ?></td><?php foreach (array_reverse($r['cells']) as $c) { ?>
+      <td><?php if ($c['lines'] > 0) { ?><a class="gp-d <?= $c['k'] ?>" href="<?= e($url(['u' => $r['user'], 'p' => 'day', 'd' => $c['d']])) ?>"><b><?= $c['pct'] === null ? '·' : $c['pct'] . '%' ?></b><span><?= PG::num($c['lines']) ?></span></a><?php } else { ?><span class="gp-d zero"><b>0</b></span><?php } ?></td>
+    <?php } ?></tr>
+    <?php } ?>
+  </table></div>
+  <div class="gp-note">უჯრაში: ნორმის პროცენტი და სტრიქონები იმ დღეს. იისფერი ნორმაზე მეტია, ნარინჯისფერი ნაკლები, 0 ნიშნავს, რომ საწყობი მუშაობდა და მას არ აუგროვებია. უჯრაზე დაჭერით იხსნება ის დღე დაწვრილებით.</div>
+  <?php } ?>
   <?php } ?>
   <div class="gp-note">რიცხვები დათვლილია შენახვის დროებიდან და არა გაზომილი. ნივთი, რომელიც იმავე რაოდენობით სხვებს იშვიათად აუგროვებიათ, სიჩქარეში არ ითვლება.</div>
 </div>

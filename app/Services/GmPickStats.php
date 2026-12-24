@@ -31,6 +31,9 @@ class GmPickStats
     public const MIN_CMP = 30;       // ამდენ შედარებაზე ნაკლებზე სიჩქარეს არ ვაჩვენებთ
     public const MIN_UNITS = 20;     // ამდენ ერთეულზე ნაკლებზე უწყვეტობას არ ვაჩვენებთ
     public const DAY_SHIFT = 18000;  // სამუშაო დღე 05:00-ზე იწყება (ღამის 4-მდე მუშაობენ)
+    public const WEEK_DAYS = 5;      // კვირაში 5 სამუშაო დღე: ამდენ დღეზე ითვლება ნორმა
+    public const MIN_DAY_LINES = 10; // ამაზე ნაკლები სტრიქონის დღე ნორმის გამოთვლაში არ შედის
+    public const MIN_NORM_DAYS = 20; // ამდენ ადამიან-დღეზე ნაკლებზე ნორმას არ ვაჩვენებთ
     public const BANDS = ['1–2 ცალი', '3–5 ცალი', '6–10 ცალი', '11 და მეტი'];
 
     public static function day(int $ts): int
@@ -160,6 +163,61 @@ class GmPickStats
         if ($A['f'] === null || $start < $A['f']) { $A['f'] = (int) $start; }
         if ($A['e'] === null || $x['t1'] > $A['e']) { $A['e'] = $x['t1']; }
         return $w;
+    }
+
+
+    /** Ymd დღეების სია d0..d1 */
+    public static function dayList(int $d0, int $d1): array
+    {
+        $o = []; $t = mktime(12, 0, 0, (int) substr((string) $d0, 4, 2), (int) substr((string) $d0, 6, 2), (int) substr((string) $d0, 0, 4));
+        for ($i = 0; $i < 400; $i++) { $d = (int) date('Ymd', $t + $i * 86400); if ($d > $d1) { break; } $o[] = $d; }
+        return $o;
+    }
+
+    /**
+     * 2026-12-25 (Claude): დღიური ნორმა = ჩვეულებრივი (შუა) ნამუშევარი ადამიან-დღე საწყობში, სტრიქონებით (მთელი ფანჯარა, დაუმთავრებელი დღის გარეშე).
+     * null, თუ მონაცემი ცოტაა.
+     */
+    public static function dayNorm(array $ctx, ?int $stock, ?int $skipDay = null): ?float
+    {
+        $pd = []; $tot = 0;
+        foreach ($ctx['units'] as $x) {
+            if (($stock !== null && $x['s'] !== $stock) || $x['d'] === $skipDay) { continue; }
+            $k = $x['u'] . ':' . $x['d']; $n = count($x['m']);
+            $pd[$k] = ($pd[$k] ?? 0) + $n; $tot += $n;
+        }
+        $full = []; foreach ($pd as $n) { if ($n >= self::MIN_DAY_LINES) { $full[] = $n; } }
+        return count($full) >= self::MIN_NORM_DAYS ? self::median($full) : null;
+    }
+
+    /** დღეებად: ['by' => [user => [day => [სტრიქონი, ცალი]]], 'team' => [day => სტრიქონი]] */
+    public static function daily(array $ctx, int $d0, int $d1, ?int $stock): array
+    {
+        $by = []; $team = [];
+        foreach ($ctx['units'] as $x) {
+            if ($x['d'] < $d0 || $x['d'] > $d1 || ($stock !== null && $x['s'] !== $stock)) { continue; }
+            $n = count($x['m']); $q = 0; foreach ($x['m'] as $i) { $q += $ctx['rows'][$i][3]; }
+            $a = $by[$x['u']][$x['d']] ?? [0, 0];
+            $by[$x['u']][$x['d']] = [$a[0] + $n, $a[1] + $q];
+            $team[$x['d']] = ($team[$x['d']] ?? 0) + $n;
+        }
+        return ['by' => $by, 'team' => $team];
+    }
+
+    /**
+     * რამდენ დღეზე ითვლება ნორმა ამ დღეებში: კვირაში WEEK_DAYS დღე, მაგრამ არა იმაზე მეტი, რამდენ დღესაც საწყობში აგროვება იყო.
+     * ნამუშევარი და გაცდენილი დღე ერთნაირად მოქმედებს: პროცენტი = ნამუშევარი / (ნორმა × ეს რიცხვი).
+     */
+    public static function expectDays(array $days, array $team): int
+    {
+        $w = 0; foreach ($days as $d) { if (($team[$d] ?? 0) > 0) { $w++; } }
+        if ($w === 0) { return 0; }
+        return max(1, min($w, (int) round(count($days) * self::WEEK_DAYS / 7)));
+    }
+
+    public static function pct(int $lines, ?float $norm, int $days): ?int
+    {
+        return $norm !== null && $norm > 0 && $days > 0 ? (int) round(100 * $lines / ($norm * $days)) : null;
     }
 
     /** მთვლელიდან საჩვენებელი რიცხვები */

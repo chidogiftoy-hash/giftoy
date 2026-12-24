@@ -98,13 +98,13 @@ class GmPickStatsController extends Controller
         if ($uid === null) {
             $ids = [];
             foreach ($ctx['units'] as $x) { if ($x['d'] >= $d0 && $x['d'] <= $d1 && ($st === null || $x['s'] === $st)) { $ids[$x['u']] = 1; } }
-            $M = PG::listModel($ctx, $d0, $d1, $st, $sort, $names(array_keys($ids)));
+            $M = PG::listModel($ctx, $d0, $d1, $st, $sort, $names(array_keys($ids)), $today);
             return ['tpl' => 'list', 'vars' => $common + ['M' => $M, 'stockNames' => $stockList, 'sort' => $sort]];
         }
         $pids = [];
         foreach ($rows as $r) { if ($r[4] === $uid) { $pids[$r[2]] = 1; } }
         $mt = $pids ? $meta(array_keys($pids)) : ['title' => [], 'cat' => []];
-        $D = PG::showModel($ctx, $uid, $d0, $d1, $st, $mt['cat']);
+        $D = PG::showModel($ctx, $uid, $d0, $d1, $st, $mt['cat'], $today);
         $nm = $names([$uid]);
         return ['tpl' => 'show', 'vars' => $common + ['D' => $D, 'name' => $nm[$uid] ?? ('№' . $uid), 'mine' => $uid === $meId, 'stockName' => $st !== null ? ($stockList[$st] ?? '') : '', 'titles' => $mt['title']]];
     }

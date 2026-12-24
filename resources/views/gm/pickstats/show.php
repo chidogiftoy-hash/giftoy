@@ -24,6 +24,33 @@ $one = fn ($v) => $v === null ? '–' : $v . '%';
   <?php if (!$D['lines']) { ?>
     <div class="gp-panel gp-empty"><?= $mine ? 'ამ პერიოდში აგროვება არ გაქვს.' : 'ამ პერიოდში აგროვება არ აქვს.' ?></div>
   <?php } else { ?>
+  <div class="gp-panel gp-hero">
+    <div class="gp-ut">
+      <div>
+        <div class="gp-hl">დღიური გამომუშავება</div>
+        <div class="gp-ud"><?= $D['single'] ? e(PG::num($D['lines']) . ' სტრიქონი ამ დღეს') : e($D['days'] . ' დღე იმუშავა ' . $D['out']['expect'] . '-დან · დღეში ' . PG::num($D['perday']) . ' სტრიქონი') ?></div>
+      </div>
+      <div class="gp-ub big"><?= $D['pct'] === null ? '–' : $D['pct'] . '%' ?><small>ნორმის</small></div>
+    </div>
+    <?= PG::outBar($D['pct']) ?>
+    <div class="gp-ud" style="margin-top:8px"><?= e(PG::outNote($D['out'])) ?></div>
+  </div>
+  <?php if ($D['weeks']) { ?>
+  <h2 style="margin:16px 0 0">კვირები დღეებად</h2>
+  <div class="gp-panel">
+    <?php $dn = [1 => 'ორშ', 'სამ', 'ოთხ', 'ხუთ', 'პარ', 'შაბ', 'კვ']; foreach ($D['weeks'] as $w) { ?>
+    <div class="gp-wk">
+      <div class="gp-wkh"><span><?= e(PG::rangeLabel($w['from'], $w['to'])) ?> · <?= (int) $w['worked'] ?> დღე <?= (int) $w['expect'] ?>-დან · <?= PG::num($w['lines']) ?> სტრიქონი</span><b><?= $w['pct'] === null ? '–' : $w['pct'] . '%' ?></b></div>
+      <div class="gp-dg"><?php foreach ($w['cells'] as $i => $c) { ?>
+        <?php if ($c === null) { ?><span class="gp-d off"><s><?= $dn[$i] ?></s></span>
+        <?php } elseif ($c['lines'] > 0) { ?><a class="gp-d <?= $c['k'] ?>" href="<?= e($url(['p' => 'day', 'd' => $c['d']])) ?>"><s><?= $dn[$i] ?></s><b><?= $c['pct'] === null ? '·' : $c['pct'] . '%' ?></b><span><?= PG::num($c['lines']) ?></span></a>
+        <?php } else { ?><span class="gp-d <?= $c['k'] ?>"><s><?= $dn[$i] ?></s><b><?= $c['k'] === 'zero' ? '0' : '–' ?></b></span><?php } ?>
+      <?php } ?></div>
+    </div>
+    <?php } ?>
+  </div>
+  <div class="gp-note">დღეზე დაჭერით იხსნება ის დღე დაწვრილებით: საათები, სიჩქარე, დაკარგული დრო. 0: საწყობი მუშაობდა, აგროვება არ ჰქონია.</div>
+  <?php } ?>
   <div class="gp-panel gp-three">
     <div><span>სიჩქარე</span><b><?= $one($D['speed']) ?></b><em><?= $D['speed'] === null ? 'შედარება ცოტაა' : ($D['speed'] >= 108 ? 'ჩვეულებრივზე<br>სწრაფი' : ($D['speed'] <= 92 ? 'ჩვეულებრივზე<br>ნელი' : 'ჩვეულებრივი<br>ტემპი')) ?></em></div>
     <div><span>უწყვეტობა</span><b><?= $one($D['cont']) ?></b><em><?= $D['cont'] === null ? 'მონაცემი ცოტაა' : 'დრო<br>აგროვებაზე' ?></em></div>

@@ -96,4 +96,43 @@ a.gp-nm:hover{color:var(--fast)}
   .gp-grid{grid-template-columns:1fr}
   .gp-segc{max-width:none}
 }
+/* 2026-12-25 (Claude): ერთიანი რიცხვი (დღიური გამომუშავება) და დღეების უჯრები */
+.gp-u{padding:14px 16px 13px;border-top:1px solid var(--line)}
+.gp-u:first-child{border-top:0}
+.gp-u.gp-mine{background:#faf8ff}
+.gp-ut{display:flex;justify-content:space-between;align-items:flex-end;gap:12px}
+.gp-ud{font-size:12.5px;color:var(--mut);margin-top:2px}
+.gp-ub{font-size:28px;font-weight:700;line-height:1;white-space:nowrap;text-align:right}
+.gp-ub.big{font-size:38px}
+.gp-ub small{font-size:12px;font-weight:500;color:var(--mut);display:block;margin-top:3px}
+.gp-ob{display:block;position:relative;height:12px;border-radius:6px;background:var(--track);margin:10px 0 0}
+.gp-ob i{position:absolute;left:0;top:0;bottom:0;border-radius:6px;background:var(--fast)}
+.gp-ob i.lo{background:var(--slow)}
+.gp-ob u{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--ink);left:40%}
+.gp-uw{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-top:12px}
+.gp-uw div{background:#faf7fc;border-radius:9px;padding:7px 9px;font-size:11.5px;color:var(--mut)}
+.gp-uw b{display:block;font-size:14px;color:var(--ink);font-weight:700}
+.gp-uw .bad b{color:var(--slow)}
+.gp-us{margin-top:10px}
+.gp-hero{padding:14px 16px}
+.gp-hl{font-size:15px;font-weight:600}
+.gp-wk{padding:12px 14px;border-top:1px solid var(--line)}
+.gp-wk:first-child{border-top:0}
+.gp-wkh{display:flex;justify-content:space-between;gap:10px;font-size:12.5px;color:var(--mut);margin-bottom:8px}
+.gp-wkh b{color:var(--ink);font-size:14px}
+.gp-dg{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;max-width:560px}
+.gps .gp-d{display:block;border-radius:8px;padding:5px 2px 6px;text-align:center;background:#faf7fc;min-height:58px;min-width:44px}
+.gp-d s{text-decoration:none;font-size:10px;color:var(--mut);display:block}
+.gp-d b{display:block;font-size:13px;margin-top:3px}
+.gp-d span{font-size:10px;color:var(--mut);display:block}
+.gp-d.hi{background:#ece6fa}.gp-d.hi b{color:var(--fast)}
+.gp-d.lo{background:var(--slowbg)}.gp-d.lo b{color:var(--slow)}
+.gp-d.zero{background:transparent;border:1px solid var(--slowbg)}.gp-d.zero b{color:var(--slow);font-weight:600}
+.gp-d.off{background:transparent;border:1px dashed var(--line)}.gp-d.off b{color:#c5bfd0;font-weight:400}
+.gp-mx{overflow-x:auto;padding:8px 10px}
+.gp-mx table{border-collapse:separate;border-spacing:3px}
+.gp-mx th{font-size:10.5px;font-weight:500;color:var(--mut);padding:2px 0}
+.gp-mx td.n{font-size:12.5px;font-weight:600;white-space:nowrap;padding-right:10px;position:sticky;left:0;background:#fff}
+.gp-mx .gp-d{min-height:40px;padding:4px 2px}
+@media(max-width:900px){.gp-u{padding:14px 14px 12px}}
 </style>

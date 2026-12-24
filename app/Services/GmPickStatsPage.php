@@ -99,8 +99,9 @@ class GmPickStatsPage
     }
 
     /** სია: ყველა თანამშრომელი პერიოდში */
-    public static function listModel(array $ctx, int $d0, int $d1, ?int $stock, string $sort, array $names): array
+    public static function listModel(array $ctx, int $d0, int $d1, ?int $stock, string $sort, array $names, ?int $today = null): array
     {
+        $O = self::outModel($ctx, $d0, $d1, $stock, $today);
         $single = $d0 === $d1;
         $P = PS::period($ctx, $d0, $d1, $stock, $single);
         $rows = array_values($P['users']);
@@ -108,24 +109,99 @@ class GmPickStatsPage
         foreach ($rows as $i => $r) {
             $rows[$i]['name'] = $names[$r['user']] ?? ('№' . $r['user']);
             $rows[$i]['tag'] = PS::tag($r['speed'], $r['cont'], $P['team']['cont']);
+            $rows[$i]['pct'] = PS::pct($r['lines'], $O['norm'], $O['expect']);
+            $rows[$i]['perday'] = $r['days'] > 0 ? (int) round($r['lines'] / $r['days']) : 0;
+            $rows[$i]['lostp'] = ($r['work'] + $r['lost']) > 0 ? (int) round(100 * $r['lost'] / ($r['work'] + $r['lost'])) : null;
+            $rows[$i]['cells'] = self::cells($O, $r['user']);
             if ($r['first'] !== null) { $t0 = $t0 === null ? $r['first'] : min($t0, $r['first']); $t1 = $t1 === null ? $r['last'] : max($t1, $r['last']); }
         }
-        $key = $sort === 'speed' ? 'speed' : ($sort === 'cont' ? 'cont' : 'lines');
+        $key = $sort === 'speed' ? 'speed' : ($sort === 'cont' ? 'cont' : 'pct');
         usort($rows, fn ($a, $b) => [($b[$key] ?? -1), $b['lines']] <=> [($a[$key] ?? -1), $a['lines']]);
         $axis = $t0 === null ? [0, 1] : [intdiv($t0, 3600) * 3600, (int) ceil($t1 / 3600) * 3600];
-        return ['rows' => $rows, 'team' => $P['team'], 'single' => $single, 'axis' => $axis, 'stocks' => $P['stocks']];
+        return ['rows' => $rows, 'team' => $P['team'], 'single' => $single, 'axis' => $axis, 'stocks' => $P['stocks'], 'out' => $O];
     }
 
     /** ერთი თანამშრომელი */
-    public static function showModel(array $ctx, int $user, int $d0, int $d1, ?int $stock, array $cat): array
+    public static function showModel(array $ctx, int $user, int $d0, int $d1, ?int $stock, array $cat, ?int $today = null): array
     {
+        $O = self::outModel($ctx, $d0, $d1, $stock, $today);
         $D = PS::detail($ctx, $user, $d0, $d1, $stock, $cat);
         $P = PS::period($ctx, $d0, $d1, $stock);
         $D['single'] = $d0 === $d1;
+        $D['out'] = $O;
+        $D['pct'] = PS::pct($D['lines'], $O['norm'], $O['expect']);
+        $D['perday'] = $D['days'] > 0 ? (int) round($D['lines'] / $D['days']) : 0;
+        $D['lostp'] = ($D['work'] + $D['lost']) > 0 ? (int) round(100 * $D['lost'] / ($D['work'] + $D['lost'])) : null;
+        $D['weeks'] = $d0 === $d1 ? [] : self::weeks($O, $user);
         $D['team_cont'] = $P['team']['cont'];
         $D['tag'] = PS::tag($D['speed'], $D['cont'], $P['team']['cont']);
         $D['trend'] = PS::trend($ctx, $user, $stock);
         $D['axis'] = $D['first'] === null ? [0, 1] : [intdiv($D['first'], 3600) * 3600, (int) ceil($D['last'] / 3600) * 3600];
         return $D;
+    }
+
+    /** 2026-12-25 (Claude): დღიური გამომუშავების საერთო ნაწილი: ნორმა, დღეები, რამდენ დღეზე ითვლება */
+    public static function outModel(array $ctx, int $d0, int $d1, ?int $stock, ?int $today = null): array
+    {
+        $today = $today ?? PS::day(time());
+        $days = PS::dayList($d0, $d1);
+        $dl = PS::daily($ctx, $d0, $d1, $stock);
+        return ['norm' => PS::dayNorm($ctx, $stock, $today), 'days' => $days, 'by' => $dl['by'], 'team' => $dl['team'],
+            'expect' => PS::expectDays($days, $dl['team']), 'today' => $today, 'open' => $d1 >= $today];
+    }
+
+    /** ერთი დღის უჯრა: ['d','lines','qty','pct','k'] k: hi|lo|mid|zero|off */
+    private static function cell(array $O, int $user, int $d): array
+    {
+        $a = $O['by'][$user][$d] ?? null;
+        if ($a === null) { return ['d' => $d, 'lines' => 0, 'qty' => 0, 'pct' => null, 'k' => ($O['team'][$d] ?? 0) > 0 ? 'zero' : 'off']; }
+        $pc = PS::pct($a[0], $O['norm'], 1);
+        return ['d' => $d, 'lines' => $a[0], 'qty' => $a[1], 'pct' => $pc, 'k' => $pc === null ? 'mid' : ($pc >= 110 ? 'hi' : ($pc < 90 ? 'lo' : 'mid'))];
+    }
+
+    /** სიის ცხრილისთვის: დღეები, როცა საწყობში აგროვება იყო */
+    public static function cells(array $O, int $user): array
+    {
+        $o = [];
+        foreach ($O['days'] as $d) { if (($O['team'][$d] ?? 0) > 0) { $o[] = self::cell($O, $user, $d); } }
+        return $o;
+    }
+
+    /** კვირები დღეებად (ორშაბათიდან), ახლიდან ძველისკენ */
+    public static function weeks(array $O, int $user): array
+    {
+        $W = [];
+        foreach ($O['days'] as $d) {
+            $t = mktime(12, 0, 0, (int) substr((string) $d, 4, 2), (int) substr((string) $d, 6, 2), (int) substr((string) $d, 0, 4));
+            $wd = (int) date('N', $t); $k = (int) date('Ymd', $t - ($wd - 1) * 86400);
+            if (!isset($W[$k])) { $W[$k] = ['cells' => array_fill(1, 7, null), 'in' => []]; }
+            $W[$k]['cells'][$wd] = self::cell($O, $user, $d); $W[$k]['in'][] = $d;
+        }
+        krsort($W);
+        $out = [];
+        foreach ($W as $w) {
+            $lines = 0; $wk = 0;
+            foreach ($w['cells'] as $c) { if ($c && $c['lines'] > 0) { $lines += $c['lines']; $wk++; } }
+            $e = PS::expectDays($w['in'], $O['team']);
+            $out[] = ['cells' => $w['cells'], 'from' => $w['in'][0], 'to' => $w['in'][count($w['in']) - 1], 'lines' => $lines, 'worked' => $wk, 'expect' => $e, 'pct' => PS::pct($lines, $O['norm'], $e)];
+        }
+        return $out;
+    }
+
+    /** ერთიანი რიცხვის ზოლი: ნიშნული = 100%, სკალა 0..250% */
+    public static function outBar(?int $v): string
+    {
+        if ($v === null) { return '<span class="gp-ob"><u></u></span>'; }
+        return '<span class="gp-ob"><i class="' . ($v < 90 ? 'lo' : '') . '" style="width:' . round(min(100, $v * 0.4), 1) . '%"></i><u></u></span>';
+    }
+
+    /** სიის მოკლე ახსნა */
+    public static function outNote(array $O): string
+    {
+        if ($O['norm'] === null) { return 'ნორმის გამოსათვლელად მონაცემი ჯერ ცოტაა.'; }
+        $n = count($O['days']);
+        return '100% = საწყობის ჩვეულებრივი დღიური გამომუშავება: ' . (int) round($O['norm']) . ' სტრიქონი ერთ ნამუშევარ დღეზე. '
+            . ($n === 1 ? 'ეს ერთი დღეა.' : 'ამ ' . $n . ' დღეში ნორმა ითვლება ' . $O['expect'] . ' სამუშაო დღეზე (კვირაში ' . PS::WEEK_DAYS . '). გაცდენილი დღე პროცენტს აკლებს, ზედმეტი ნამუშევარი დღე უმატებს.')
+            . ($O['open'] ? ' დღევანდელი დღე ჯერ არ დასრულებულა.' : '');
     }
 }
