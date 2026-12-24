@@ -740,3 +740,5 @@ require __DIR__.'/gm_restrict.php';
 
 // ღილაკების სტატისტიკა (2026-12-19)
 require __DIR__ . '/gm_uistats.php';
+// 2026-12-25 (Claude): აგროვების სტატისტიკა
+require __DIR__ . '/gm_pickstats.php';

@@ -53,6 +53,8 @@ class GmFunctions
             ['orders', 'შეკვეთები', 'ყველა შეკვეთა', 'bag', 'lnk', ['admin.orders.index', []], 'all'],
             ['receive', 'შეკვეთები', 'შეკვეთის მიღება', 'down', 'lnk', ['admin.orders.index', [3, 1]], 'all'],
             ['send', 'შეკვეთები', 'შეკვეთის გაგზავნა', 'up', 'lnk', ['admin.orders.index', [3, 2]], 'all'],
+            // 2026-12-25 (Claude): აგროვების სტატისტიკა — თანამშრომელი ხედავს თავისას, ადმინისტრატორი ყველას (GmPickStatsController)
+            ['pick_stats', 'შეკვეთები', 'აგროვების სტატისტიკა', 'chart', 'lnk', ['admin.pick_stats.index', []], 'all'],
             ['transactions', 'შეკვეთები', 'შეკვეთების ტრანზაქციები', 'card', 'lnk', ['admin.transactions.index', []], 'full'],
             ['reports', 'შეკვეთები', 'შეკვეთების რეპორტები', 'chart', 'lnk', ['admin.reports.orders', []], 'full'],
 

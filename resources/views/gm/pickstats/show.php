@@ -1,0 +1,108 @@
+<?php
+/**
+ * 2026-12-25 (Claude): აგროვების სტატისტიკა — ერთი თანამშრომელი.
+ * თანამშრომელი ხსნის მხოლოდ საკუთარს; ადმინისტრატორი ნებისმიერს (შემოწმება კონტროლერშია).
+ * ცვლადები: $D (GmPickStatsPage::showModel), $name, $all, $p, $d0, $d1, $st, $stockName, $titles, $url (callable), $K.
+ */
+use App\Services\GmPickStats as PS;
+use App\Services\GmPickStatsPage as PG;
+
+$one = fn ($v) => $v === null ? '–' : $v . '%';
+?>
+<div class="gps">
+  <div class="gp-head">
+    <div>
+      <?php if ($all) { ?><a class="gp-back" href="<?= e($url(['u' => null])) ?>">‹ აგროვების სტატისტიკა</a><?php } ?>
+      <h1><?= e($all ? $name : 'ჩემი აგროვება') ?></h1>
+    </div>
+    <span class="gp-sub"><?= e(($stockName !== '' ? $stockName . ', ' : '') . PG::rangeLabel($d0, $d1)) ?></span>
+  </div>
+  <div class="gp-chips">
+    <?php foreach (PG::PERIODS as $k => $lab) { ?><a class="gp-chip<?= $p === $k ? ' on' : '' ?>" href="<?= e($url(['p' => $k])) ?>"><?= e($lab) ?></a><?php } ?>
+  </div>
+
+  <?php if (!$D['lines']) { ?>
+    <div class="gp-panel gp-empty"><?= $all ? 'ამ პერიოდში აგროვება არ აქვს.' : 'ამ პერიოდში აგროვება არ გაქვს.' ?></div>
+  <?php } else { ?>
+  <div class="gp-panel gp-three">
+    <div><span>სიჩქარე</span><b><?= $one($D['speed']) ?></b><em><?= $D['speed'] === null ? 'შედარება ცოტაა' : ($D['speed'] >= 108 ? 'ჩვეულებრივზე<br>სწრაფი' : ($D['speed'] <= 92 ? 'ჩვეულებრივზე<br>ნელი' : 'ჩვეულებრივი<br>ტემპი')) ?></em></div>
+    <div><span>უწყვეტობა</span><b><?= $one($D['cont']) ?></b><em><?= $D['cont'] === null ? 'მონაცემი ცოტაა' : 'დრო<br>აგროვებაზე' ?></em></div>
+    <div><span>შედეგი</span><b><?= PG::num($D['lines']) ?></b><em>სტრიქონი<br><span style="white-space:nowrap;color:var(--mut)"><?= PG::num($D['qty']) ?> ცალი</span></em></div>
+  </div>
+
+  <div class="gp-grid">
+  <div>
+  <?php if ($D['single']) { ?>
+  <div class="gp-panel gp-sec">
+    <h2>დღე საათებით</h2>
+    <?= PG::strip($D['segs'], $D['axis'][0], $D['axis'][1], 'tall') ?>
+    <div class="gp-axis">
+      <?php $a0 = $D['axis'][0]; $a1 = $D['axis'][1]; $hrs = max(1, (int) round(($a1 - $a0) / 3600)); $step = $hrs <= 4 ? 1 : ($hrs <= 9 ? 3 : 4);
+      for ($h = 0; $h < $hrs; $h += $step) { ?><span style="left:<?= round($h / $hrs * 100, 2) ?>%"><?= date('H:i', $a0 + $h * 3600) ?></span><?php } ?>
+      <span style="left:100%"><?= date('H:i', $a1) ?></span>
+    </div>
+    <div class="gp-two">
+      <div><span><span class="gp-sw w"></span>აგროვება</span><b><?= e(PS::dur($D['work'])) ?></b></div>
+      <div><span><span class="gp-sw l"></span>გაცდენილი დრო<?= $D['pauses'] ? ', ' . $D['pauses'] . ' პაუზა' : '' ?></span><b><?= e(PS::dur($D['lost'])) ?></b></div>
+      <div><span><span class="gp-sw b"></span>შეკვეთებს შორის, არ ითვლება</span><b><?= e(PS::dur($D['between'])) ?></b></div>
+    </div>
+    <?php if ($D['pause_list']) { $top = array_slice($D['pause_list'], 0, 3); $rest = array_slice($D['pause_list'], 3); ?>
+    <ul class="gp-pl">
+      <?php foreach ($top as $q) { ?><li><?= date('H:i', $q[0]) ?>–<?= date('H:i', $q[1]) ?> <span><?= e(PS::dur($q[2])) ?></span></li><?php } ?>
+      <?php if ($rest) { ?><li style="color:var(--mut)">კიდევ <?= count($rest) ?> პაუზა <span><?= e(PS::dur(array_sum(array_column($rest, 2)))) ?></span></li><?php } ?>
+    </ul>
+    <?php } ?>
+  </div>
+  <?php } else { ?>
+  <div class="gp-panel gp-sec">
+    <h2>დღეების მიხედვით</h2>
+    <table class="gp-tbl">
+      <tr><th>დღე</th><th>სტრიქონი</th><th>სიჩქარე</th><th>უწყვეტობა</th><th>გაცდენა</th></tr>
+      <?php foreach (array_reverse($D['by_day'], true) as $day => $x) { ?>
+      <tr><td><a href="<?= e($url(['p' => 'day', 'd' => $day])) ?>" style="color:var(--fast)"><?= e(PG::dayLabel((int) $day)) ?></a></td><td><?= PG::num($x['lines']) ?></td><td class="x"><?= $one($x['speed']) ?></td><td class="x"><?= $one($x['cont']) ?></td><td><?= e(PS::dur($x['lost'])) ?></td></tr>
+      <?php } ?>
+    </table>
+  </div>
+  <?php } ?>
+
+  <?php if ($D['slow']) { ?>
+  <div class="gp-panel gp-sec">
+    <h2><?= $all ? 'სად დაკარგა დრო ნივთებზე' : 'სად დავკარგე დრო ნივთებზე' ?></h2>
+    <table class="gp-tbl">
+      <tr><th>ნივთი</th><th><?= $all ? 'მისი დრო' : 'ჩემი დრო' ?></th><th style="width:64px">ნორმა</th></tr>
+      <?php foreach ($D['slow'] as $s) { ?>
+      <tr><td><?= e(mb_substr((string) ($titles[$s['product']] ?? ('№' . $s['product'])), 0, 46)) ?><small><?= (int) $s['qty'] ?> ცალი</small></td><td class="x"><?= PS::clock($s['time']) ?></td><td><?= PS::clock($s['norm']) ?></td></tr>
+      <?php } ?>
+    </table>
+  </div>
+  <?php } ?>
+  </div>
+
+  <div>
+  <?php if ($D['groups'] || $D['bands']) { ?>
+  <div class="gp-panel gp-sec">
+    <h2><?= $all ? 'რაზეა ძლიერი' : 'რაზე ვარ ძლიერი' ?></h2>
+    <?php if ($D['groups']) { ?>
+    <div class="gp-subh" style="margin-top:0">ნივთების ჯგუფით</div>
+    <?php foreach ($D['groups'] as $g) { ?><div class="gp-g"><span class="gp-gl"><?= e($g['name']) ?><small><?= (int) $g['cmp'] ?> შედარება</small></span><?= PG::meter($g['speed']) ?><span class="gp-v"><?= (int) $g['speed'] ?>%</span></div><?php } ?>
+    <?php } ?>
+    <?php if ($D['bands']) { ?>
+    <div class="gp-subh"<?= $D['groups'] ? '' : ' style="margin-top:0"' ?>>რაოდენობით</div>
+    <?php foreach ($D['bands'] as $g) { ?><div class="gp-g"><span class="gp-gl"><?= e($g['name']) ?><small><?= (int) $g['cmp'] ?> შედარება</small></span><?= PG::meter($g['speed']) ?><span class="gp-v"><?= (int) $g['speed'] ?>%</span></div><?php } ?>
+    <?php } ?>
+  </div>
+  <?php } ?>
+
+  <?php if (count($D['trend']) >= 2) { ?>
+  <div class="gp-panel gp-sec">
+    <h2>სიჩქარე ბოლო დღეებში</h2>
+    <?= PG::trendSvg($D['trend']) ?>
+  </div>
+  <?php } ?>
+  </div>
+  </div>
+
+  <div class="gp-note">სიჩქარე დათვლილია <?= PG::num($D['cmp']) ?> შედარებაზე. <?= PG::num($D['nocmp']) ?> სტრიქონი არ ჩაითვალა: ნივთი ამ რაოდენობით სხვებს იშვიათად აუგროვებიათ, ან დრო პაუზას დაემთხვა.</div>
+  <?php } ?>
+  <div class="gp-note">100% გუნდის ჩვეულებრივი ტემპია იმავე ნივთზე იმავე რაოდენობით. გაცდენილია დრო შეკვეთის შიგნით, როცა ნივთიდან ნივთამდე ჩვეულებრივზე <?= (int) $K ?>-ჯერ მეტი გავიდა. რიცხვები დათვლილია შენახვის დროებიდან და არა გაზომილი.</div>
+</div>
