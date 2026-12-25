@@ -182,12 +182,14 @@ class GmPickStats
      */
     public static function roadPrep(array $road): array
     {
-        $by = []; $n = [];
+        // სტრიქონი: [user, გასვლა, დაბრუნება ან მიტანა, საწყობი, შეკვეთა, მიწოდებების რაოდენობა = 1, დაუსრულებელი (დაბრუნება არ დაუჭერია) = 0]
+        $by = []; $n = []; $open = [];
         foreach ($road as $r) {
             [$u, $a, $b, $s] = [(int) $r[0], (int) $r[1], (int) $r[2], (int) $r[3]];
             if ($b <= $a || $b - $a > self::ROAD_MAX) { continue; }
             $by[$u][] = [$a, $b, $s];
-            $d = self::day($a); $n[$u][$d][$s] = ($n[$u][$d][$s] ?? 0) + 1;
+            $d = self::day($a); $n[$u][$d][$s] = ($n[$u][$d][$s] ?? 0) + (int) ($r[5] ?? 1);
+            if (!empty($r[6])) { $open[$u][$d][$s] = ($open[$u][$d][$s] ?? 0) + 1; }
         }
         $iv = [];
         foreach ($by as $u => $list) {
@@ -199,7 +201,14 @@ class GmPickStats
             }
             $iv[$u] = $o;
         }
-        return ['iv' => $iv, 'n' => $n];
+        return ['iv' => $iv, 'n' => $n, 'open' => $open];
+    }
+
+    /** ერთეულის სამუშაო წამები (იგივე წესი, რაც add()-ში) */
+    private static function unitWork(array $x, array $ctx): float
+    {
+        $ru = $ctx['ru'][$x['u']] ?? 1.0;
+        return $x['c'] === 'f' ? $x['E'] * $ru : ($x['c'] === 'w' ? (float) $x['G'] : min($x['G'], $x['E'] * $ru));
     }
 
     private static function roadOverlap(array $iv, float $a, float $b): float
@@ -233,28 +242,34 @@ class GmPickStats
         return count($full) >= self::MIN_NORM_DAYS ? self::median($full) : null;
     }
 
-    /** დღეებად: ['by' => [user => [day => [სტრიქონი, ცალი, გზაში წამი, მიწოდება]]], 'team' => [day => საწყობის აქტივობა]] */
+    /** დღეებად: ['by' => [user => [day => [სტრიქონი, ცალი, გზაში წამი, მიწოდება, დაუსრულებელი გასვლა]]], 'team' => [day => საწყობის აქტივობა]] */
     public static function daily(array $ctx, int $d0, int $d1, ?int $stock): array
     {
-        $by = []; $team = [];
+        $by = []; $team = []; $ovl = [];
+        $iv = $ctx['road']['iv'] ?? [];
         foreach ($ctx['units'] as $x) {
             if ($x['d'] < $d0 || $x['d'] > $d1 || ($stock !== null && $x['s'] !== $stock)) { continue; }
             $n = count($x['m']); $q = 0; foreach ($x['m'] as $i) { $q += $ctx['rows'][$i][3]; }
-            $a = $by[$x['u']][$x['d']] ?? [0, 0, 0, 0];
+            $a = $by[$x['u']][$x['d']] ?? [0, 0, 0, 0, 0];
             $a[0] += $n; $a[1] += $q; $by[$x['u']][$x['d']] = $a;
             $team[$x['d']] = ($team[$x['d']] ?? 0) + $n;
+            // გზაში ყოფნისას დაფიქსირებული აგროვება ორჯერ არ ითვლება: ამ დროს გზის დროს ვაკლებთ
+            if (!empty($iv[$x['u']])) { $w = self::unitWork($x, $ctx); $o = self::roadOverlap($iv[$x['u']], $x['t1'] - $w, $x['t1']); if ($o > 0) { $ovl[$x['u']][$x['d']] = ($ovl[$x['u']][$x['d']] ?? 0) + $o; } }
         }
-        foreach (($ctx['road']['iv'] ?? []) as $u => $list) {
+        foreach ($iv as $u => $list) {
             foreach ($list as $x) {
                 $d = self::day($x[0]);
                 if ($d < $d0 || $d > $d1 || ($stock !== null && $x[2] !== $stock)) { continue; }
-                $a = $by[$u][$d] ?? [0, 0, 0, 0];
+                $a = $by[$u][$d] ?? [0, 0, 0, 0, 0];
                 $a[2] += $x[1] - $x[0]; $by[$u][$d] = $a;
                 $team[$d] = ($team[$d] ?? 0) + 1;
             }
         }
-        foreach (($ctx['road']['n'] ?? []) as $u => $days) {
-            foreach ($days as $d => $st) { if (isset($by[$u][$d])) { foreach ($st as $sid => $c) { if ($stock === null || $sid === $stock) { $by[$u][$d][3] += $c; } } } }
+        foreach ($ovl as $u => $dd) { foreach ($dd as $d => $o) { if (isset($by[$u][$d]) && $by[$u][$d][2] > 0) { $by[$u][$d][2] = (int) max(0, round($by[$u][$d][2] - $o)); } } }
+        foreach ([3 => 'n', 4 => 'open'] as $ix => $key) {
+            foreach (($ctx['road'][$key] ?? []) as $u => $days) {
+                foreach ($days as $d => $st) { if (isset($by[$u][$d])) { foreach ($st as $sid => $c) { if ($stock === null || $sid === $stock) { $by[$u][$d][$ix] += $c; } } } }
+            }
         }
         return ['by' => $by, 'team' => $team];
     }

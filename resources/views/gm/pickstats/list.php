@@ -51,9 +51,9 @@ $team = $M['team'];
         <div>
           <a class="gp-nm" href="<?= e($url(['u' => $r['user']])) ?>"><?= e($r['name']) ?><?php if ($r['user'] === $me) { ?> <span class="gp-me">შენ</span><?php } ?></a>
           <div class="gp-ud"><?= $M['single'] ? ($r['first'] === null ? '' : e(date('H:i', $r['first']) . '–' . date('H:i', $r['last']))) : e($r['days'] . ' დღე იმუშავა ' . $M['out']['expect'] . '-დან · დღეში ' . PG::num($r['perday']) . ' სტრიქონი') ?></div>
-        <?php if ($r['road'] > 0) { ?><div class="gp-ud gp-rd"><?= e(PG::roadText($r['road'], $r['deliv'])) ?></div><?php } ?>
+        <?php if ($r['road'] > 0) { ?><div class="gp-ud gp-rd"><?= e(PG::roadText($r['road'], $r['deliv'], $r['ropen'])) ?></div><?php } ?>
         </div>
-        <div class="gp-ub"><?= $r['pct'] === null ? '–' : $r['pct'] . '%' ?><small>ნორმის</small></div>
+        <div class="gp-ub"><?= $r['pct'] === null ? '–' : $r['pct'] . '%' ?><small>ნორმის<?= $M['single'] && $M['out']['open'] ? ' · დღე გრძელდება' : '' ?></small></div>
       </div>
       <?= PG::outBar($r['pct']) ?>
       <div class="gp-uw">
@@ -66,6 +66,7 @@ $team = $M['team'];
     <?php } ?>
   </div>
 
+  <?php if ($M['single']) { ?><div class="gp-note"><span class="gp-sw w"></span>აგროვება <span class="gp-sw l"></span>პაუზა შეკვეთის შიგნით <span class="gp-sw b"></span>შეკვეთებს შორის, არ ითვლება</div><?php } ?>
   <?php if (!$M['single']) { $days = []; foreach ($M['out']['days'] as $d) { if (($M['out']['team'][$d] ?? 0) > 0) { $days[] = $d; } } $days = array_reverse($days); ?>
   <h2 style="margin:18px 0 0">დღეებად: ვის რა აქვს</h2>
   <div class="gp-panel gp-mx"><table>
@@ -78,6 +79,7 @@ $team = $M['team'];
   </table></div>
   <div class="gp-note">უჯრაში: ნორმის პროცენტი და სტრიქონები იმ დღეს. იისფერი ნორმაზე მეტია, ნარინჯისფერი ნაკლები, 0 ნიშნავს, რომ საწყობი მუშაობდა და მას არ აუგროვებია. უჯრაზე დაჭერით იხსნება ის დღე დაწვრილებით.</div>
   <?php } ?>
+  <?= PG::tripsHtml($trips, $d0, $d1, $st, null, $tripNames) ?>
   <?php } ?>
   <div class="gp-note">რიცხვები დათვლილია შენახვის დროებიდან და არა გაზომილი. ნივთი, რომელიც იმავე რაოდენობით სხვებს იშვიათად აუგროვებიათ, სიჩქარეში არ ითვლება.</div>
 </div>

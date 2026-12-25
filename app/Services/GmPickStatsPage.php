@@ -111,8 +111,8 @@ class GmPickStatsPage
         foreach ($rows as $i => $r) {
             $rows[$i]['name'] = $names[$r['user']] ?? ('№' . $r['user']);
             $rows[$i]['tag'] = PS::tag($r['speed'], $r['cont'], $P['team']['cont']);
-            [$rd, $dl, $dy] = self::roadSum($O, $r['user']);
-            $rows[$i]['road'] = $rd; $rows[$i]['deliv'] = $dl; $rows[$i]['days'] = $r['days'] = $dy;
+            [$rd, $dl, $dy, $op] = self::roadSum($O, $r['user']);
+            $rows[$i]['road'] = $rd; $rows[$i]['deliv'] = $dl; $rows[$i]['ropen'] = $op; $rows[$i]['days'] = $r['days'] = $dy;
             $rows[$i]['pct'] = PS::pct($r['lines'], $O['norm'], $O['expect'], $rd);
             $rows[$i]['perday'] = $r['days'] > 0 ? (int) round($r['lines'] / $r['days']) : 0;
             $rows[$i]['lostp'] = ($r['work'] + $r['lost']) > 0 ? (int) round(100 * $r['lost'] / ($r['work'] + $r['lost'])) : null;
@@ -133,7 +133,7 @@ class GmPickStatsPage
         $P = PS::period($ctx, $d0, $d1, $stock);
         $D['single'] = $d0 === $d1;
         $D['out'] = $O;
-        [$D['road'], $D['deliv'], $D['days']] = self::roadSum($O, $user);
+        [$D['road'], $D['deliv'], $D['days'], $D['ropen']] = self::roadSum($O, $user);
         $D['pct'] = PS::pct($D['lines'], $O['norm'], $O['expect'], $D['road']);
         $D['perday'] = $D['days'] > 0 ? (int) round($D['lines'] / $D['days']) : 0;
         $D['lostp'] = ($D['work'] + $D['lost']) > 0 ? (int) round(100 * $D['lost'] / ($D['work'] + $D['lost'])) : null;
@@ -158,14 +158,40 @@ class GmPickStatsPage
     /** [გზაში წამი, მიწოდება, ნამუშევარი დღე (აგროვება ან მიწოდება)] პერიოდში */
     public static function roadSum(array $O, int $user): array
     {
-        $r = 0; $n = 0; foreach (($O['by'][$user] ?? []) as $a) { $r += $a[2]; $n += $a[3]; }
-        return [$r, $n, count($O['by'][$user] ?? [])];
+        $r = 0; $n = 0; $op = 0; foreach (($O['by'][$user] ?? []) as $a) { $r += $a[2]; $n += $a[3]; $op += $a[4]; }
+        return [$r, $n, count($O['by'][$user] ?? []), $op];
     }
 
     /** „გზაში 3 სთ 20 წთ · 4 მიწოდება“ ან '' */
-    public static function roadText(int $road, int $deliv): string
+    public static function roadText(int $road, int $deliv, int $open = 0): string
     {
-        return $road > 0 ? 'მიწოდებაზე გზაში ' . PS::dur($road) . ' · ' . $deliv . ' მიწოდება' : '';
+        return $road > 0 ? 'მიწოდებაზე გზაში ' . PS::dur($road) . ' · ' . $deliv . ' მიწოდება' . ($open > 0 ? ' · დაბრუნება არ დაუჭერია: ' . $open : '') : '';
+    }
+
+    /**
+     * 2026-12-25 (Claude): გასვლების სია (ვინ როდის გავიდა და როდის დაბრუნდა საწყობში), ახლიდან ძველისკენ.
+     * $trips: [[user, გასვლა ts, დაბრუნება ts, საწყობი, შეკვეთა, მიტანილი, [ფოტოს მისამართები], ავტომატურად დახურული], ...]
+     */
+    public static function tripsHtml(array $trips, int $d0, int $d1, ?int $stock, ?int $user, array $names, int $max = 30): string
+    {
+        $rows = [];
+        foreach ($trips as $t) {
+            $d = PS::day((int) $t[1]);
+            if ($d < $d0 || $d > $d1 || ($stock !== null && (int) $t[3] !== $stock) || ($user !== null && (int) $t[0] !== $user)) { continue; }
+            $rows[] = $t;
+        }
+        if (!$rows) { return ''; }
+        usort($rows, fn ($a, $b) => $b[1] <=> $a[1]);
+        $h = '<h2 style="margin:18px 0 0">გასვლები: ვინ როდის დაბრუნდა საწყობში</h2><div class="gp-panel gp-tr">';
+        foreach (array_slice($rows, 0, $max) as $t) {
+            $ph = '';
+            foreach (array_slice((array) $t[6], 0, 6) as $i => $u) { $ph .= ' <a href="' . e($u) . '" target="_blank" rel="noopener">ფოტო ' . ($i + 1) . '</a>'; }
+            $h .= '<div class="gp-trr"><div><b>' . e($user !== null ? self::dayLabel(PS::day((int) $t[1])) : ($names[(int) $t[0]] ?? ('№' . (int) $t[0]))) . '</b>'
+                . '<span>' . ($user !== null ? '' : e(self::dayLabel(PS::day((int) $t[1]))) . ' · ') . 'გავიდა ' . date('H:i', (int) $t[1]) . ' · დაბრუნდა ' . date('H:i', (int) $t[2]) . (!empty($t[7]) ? ' (ავტომატურად)' : '') . '</span></div>'
+                . '<div><b>' . e(PS::dur(max(0, (int) $t[2] - (int) $t[1]))) . '</b><span>' . (int) $t[4] . ' შეკვეთა · მიტანილი ' . (int) $t[5] . ($ph !== '' ? ' ·' . $ph : '') . '</span></div></div>';
+        }
+        if (count($rows) > $max) { $h .= '<div class="gp-trr"><div><span>კიდევ ' . (count($rows) - $max) . ' გასვლა</span></div></div>'; }
+        return $h . '</div>';
     }
 
     /** ერთი დღის უჯრა: ['d','lines','qty','pct','k'] k: hi|lo|mid|zero|off */

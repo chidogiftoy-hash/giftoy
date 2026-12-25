@@ -138,6 +138,8 @@ html:root body .page-content .card:has(#blogs)>.card-body{padding:0!important}
                         <h4 class="mb-sm-0 font-size-18">შეკვეთის აგროვება</h4>
                         {{-- 2026-12-25 (Claude): აგროვების სტატისტიკის პატარა ნაწილი --}}
                         <script src="/gm-pick-mini.js?v=1" defer></script>
+                        {{-- 2026-12-25 (Claude): მძღოლის გასვლის დასრულება („დავბრუნდი, მანქანა ჩავაბარე“) --}}
+                        <script src="/gm-trip.js?v=1" defer></script>
 @endif
 @if($gmRecvT)
                         <h4 class="mb-sm-0 font-size-18 rc-h-m">შეკვეთების მიღება</h4>

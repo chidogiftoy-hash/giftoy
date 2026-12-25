@@ -33,7 +33,7 @@ $one = fn ($v) => $v === null ? '–' : $v . '%';
       <div class="gp-ub big"><?= $D['pct'] === null ? '–' : $D['pct'] . '%' ?><small>ნორმის</small></div>
     </div>
     <?= PG::outBar($D['pct']) ?>
-    <?php if ($D['road'] > 0) { ?><div class="gp-ud gp-rd" style="margin-top:8px"><?= e(PG::roadText($D['road'], $D['deliv'])) ?></div><?php } ?>
+    <?php if ($D['road'] > 0) { ?><div class="gp-ud gp-rd" style="margin-top:8px"><?= e(PG::roadText($D['road'], $D['deliv'], $D['ropen'])) ?></div><?php } ?>
     <div class="gp-ud" style="margin-top:8px"><?= e(PG::outNote($D['out'])) ?></div>
   </div>
   <?php if ($D['weeks']) { ?>
@@ -52,6 +52,7 @@ $one = fn ($v) => $v === null ? '–' : $v . '%';
   </div>
   <div class="gp-note">დღეზე დაჭერით იხსნება ის დღე დაწვრილებით: საათები, სიჩქარე, დაკარგული დრო. 0: საწყობი მუშაობდა, აგროვება არ ჰქონია.</div>
   <?php } ?>
+  <?= PG::tripsHtml($trips, $d0, $d1, $st, $uid, []) ?>
   <?php if ($D['lines']) { ?>
   <div class="gp-panel gp-three">
     <div><span>სიჩქარე</span><b><?= $one($D['speed']) ?></b><em><?= $D['speed'] === null ? 'შედარება ცოტაა' : ($D['speed'] >= 108 ? 'ჩვეულებრივზე<br>სწრაფი' : ($D['speed'] <= 92 ? 'ჩვეულებრივზე<br>ნელი' : 'ჩვეულებრივი<br>ტემპი')) ?></em></div>

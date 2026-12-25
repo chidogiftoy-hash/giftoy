@@ -115,6 +115,12 @@ a.gp-nm:hover{color:var(--fast)}
 .gp-uw .bad b{color:var(--slow)}
 .gp-us{margin-top:10px}
 .gp-rd{color:var(--fast);font-weight:600}
+.gp-trr{display:flex;justify-content:space-between;gap:12px;padding:10px 14px;border-top:1px solid var(--line);font-size:13px}
+.gp-trr:first-child{border-top:0}
+.gp-trr>div:last-child{text-align:right}
+.gp-trr b{display:block;font-size:14px}
+.gp-trr span{color:var(--mut);font-size:12.5px}
+.gp-trr a{color:var(--fast)!important;text-decoration:underline!important}
 .gp-hero{padding:14px 16px}
 .gp-hl{font-size:15px;font-weight:600}
 .gp-wk{padding:12px 14px;border-top:1px solid var(--line)}
