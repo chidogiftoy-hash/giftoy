@@ -18,7 +18,7 @@ $one = fn ($v) => $v === null ? '–' : $v . '%';
     <span class="gp-sub"><?= e(($stockName !== '' ? $stockName . ', ' : '') . PG::rangeLabel($d0, $d1)) ?></span>
   </div>
   <div class="gp-chips">
-    <?php foreach (PG::PERIODS as $k => $lab) { ?><a class="gp-chip<?= $p === $k ? ' on' : '' ?>" href="<?= e($url(['p' => $k])) ?>"><?= e($lab) ?></a><?php } ?>
+    <?php foreach (PG::PERIODS as $k => $lab) { ?><a class="gp-chip<?= $p === (string) $k ? ' on' : '' ?>" href="<?= e($url(['p' => $k])) ?>"><?= e($lab) ?></a><?php } ?>
   </div>
 
   <?php if (!$D['lines'] && !$D['road']) { ?>
@@ -73,6 +73,7 @@ $one = fn ($v) => $v === null ? '–' : $v . '%';
     <div class="gp-two">
       <div><span><span class="gp-sw w"></span>აგროვება</span><b><?= e(PS::dur($D['work'])) ?></b></div>
       <div><span><span class="gp-sw l"></span>გაცდენილი დრო<?= $D['pauses'] ? ', ' . $D['pauses'] . ' პაუზა' : '' ?></span><b><?= e(PS::dur($D['lost'])) ?></b></div>
+      <?php if ($D['break'] > 0) { ?><div><span>შესვენება (დღეში 1 საათამდე), არ ითვლება</span><b><?= e(PS::dur($D['break'])) ?></b></div><?php } ?>
       <div><span><span class="gp-sw b"></span>შეკვეთებს შორის, არ ითვლება</span><b><?= e(PS::dur($D['between'])) ?></b></div>
     </div>
     <?php if ($D['pause_list']) { $top = array_slice($D['pause_list'], 0, 3); $rest = array_slice($D['pause_list'], 3); ?>

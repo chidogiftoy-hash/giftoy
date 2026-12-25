@@ -84,7 +84,7 @@ class GmPickStatsController extends Controller
             $p = $has ? 'today' : 'yday';
             [$d0, $d1] = PG::range($p, $now);
         }
-        $sort = in_array($q['sort'] ?? '', ['speed', 'cont'], true) ? $q['sort'] : 'out';
+        $sort = 'out';   // 2026-12-25: სია ყოველთვის ერთი რიცხვით (ნორმის პროცენტი) ლაგდება; ძველი ბმულის sort= აღარ მოქმედებს
 
         $base = ['p' => $p, 'd' => $p === 'day' ? $d0 : null, 'st' => $all && $stParam !== '' ? $stParam : null, 'sort' => $sort !== 'out' ? $sort : null, 'u' => $list ? $uid : null];
         $url = function (array $over) use ($base, $route, $all, $list) {

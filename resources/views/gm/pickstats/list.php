@@ -25,7 +25,7 @@ $team = $M['team'];
     <span class="gp-sel" style="border-color:transparent;background:transparent;padding-left:0"><?= e($stockNames[$st] ?? '') ?></span>
     <?php } ?>
     <div class="gp-chips" style="margin-top:0">
-      <?php foreach (PG::PERIODS as $k => $lab) { ?><a class="gp-chip<?= $p === $k ? ' on' : '' ?>" href="<?= e($url(['p' => $k])) ?>"><?= e($lab) ?></a><?php } ?>
+      <?php foreach (PG::PERIODS as $k => $lab) { ?><a class="gp-chip<?= $p === (string) $k ? ' on' : '' ?>" href="<?= e($url(['p' => $k])) ?>"><?= e($lab) ?></a><?php } ?>
     </div>
   </div>
 
@@ -38,7 +38,7 @@ $team = $M['team'];
 
   <div class="gp-panel gp-leg">
     <p><b><?= e(PG::outNote($M['out'])) ?></b></p>
-    <p><b>სიჩქარე:</b> თანამშრომლის დრო დარდება სხვების დროს იმავე ნივთზე იმავე რაოდენობით. <b>დაკარგული დრო:</b> შეკვეთის შიგნით ნივთიდან ნივთამდე ჩვეულებრივზე <?= (int) $K ?>-ჯერ მეტი რომ გავიდა.</p>
+    <p><b>სიჩქარე:</b> თანამშრომლის დრო დარდება სხვების დროს იმავე ნივთზე იმავე რაოდენობით. <b>დაკარგული დრო:</b> შეკვეთის შიგნით ნივთიდან ნივთამდე ჩვეულებრივზე <?= (int) $K ?>-ჯერ მეტი რომ გავიდა. სამუშაო დღე 9 საათია 1-საათიანი შესვენებით, ამიტომ დღეში პირველი 1 საათი პაუზა შესვენებაა და დაკარგულში არ ითვლება.</p>
   </div>
 
   <?php if (!$M['rows']) { ?>

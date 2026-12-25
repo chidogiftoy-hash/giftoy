@@ -34,6 +34,7 @@ class GmPickStats
     public const WEEK_DAYS = 5;      // კვირაში 5 სამუშაო დღე: ამდენ დღეზე ითვლება ნორმა
     public const MIN_DAY_LINES = 10; // ამაზე ნაკლები სტრიქონის დღე ნორმის გამოთვლაში არ შედის
     public const MIN_NORM_DAYS = 20; // ამდენ ადამიან-დღეზე ნაკლებზე ნორმას არ ვაჩვენებთ
+    public const BREAK = 3600;       // სამუშაო დღე 9 საათია 1-საათიანი შესვენებით: დღეში ამდენი პაუზა დაკარგულ დროდ არ ითვლება
     public const ROAD_DAY = 28800;   // მიწოდებაზე გზაში გატარებული 8 საათი = ერთი დღის ნორმა
     public const ROAD_MAX = 43200;   // 12 საათზე გრძელი „გზაში“ ჩანაწერი დავიწყებულ ღილაკად ითვლება და არ შედის
     public const BANDS = ['1–2 ცალი', '3–5 ცალი', '6–10 ცალი', '11 და მეტი'];
@@ -137,7 +138,7 @@ class GmPickStats
 
     private static function blank(): array
     {
-        return ['l' => 0, 'q' => 0, 'o' => [], 'd' => [], 'T' => 0.0, 'N' => 0.0, 'c' => 0, 'nc' => 0, 'w' => 0.0, 'x' => 0.0, 'b' => 0.0, 'tu' => 0, 'np' => 0, 'f' => null, 'e' => null];
+        return ['l' => 0, 'q' => 0, 'o' => [], 'd' => [], 'T' => 0.0, 'N' => 0.0, 'c' => 0, 'nc' => 0, 'w' => 0.0, 'x' => 0.0, 'b' => 0.0, 'tu' => 0, 'np' => 0, 'xd' => [], 'f' => null, 'e' => null];
     }
 
     /** ერთეულის ჩაწერა მთვლელში. აბრუნებს [სამუშაო ნაწილი წამებში] სეგმენტებისთვის. */
@@ -164,6 +165,7 @@ class GmPickStats
                 $lost = $x['G'] - $w;
                 if (!empty($ctx['road']['iv'][$x['u']])) { $lost = max(0.0, $lost - self::roadOverlap($ctx['road']['iv'][$x['u']], $x['t1'] - $x['G'], $x['t1'])); }
                 $A['x'] += $lost; $A['np']++; $A['tu']++;
+                $k = $x['u'] . ':' . $x['d']; $A['xd'][$k] = ($A['xd'][$k] ?? 0.0) + $lost;
             } else { $A['b'] += $x['G'] - $w; }
         }
         $start = $x['t0'] ?? ($x['t1'] - $w);
@@ -282,11 +284,14 @@ class GmPickStats
     /** მთვლელიდან საჩვენებელი რიცხვები */
     public static function figures(array $A, int $minCmp = self::MIN_CMP): array
     {
+        // 2026-12-25 (Claude): თითო ადამიანის თითო დღეზე პაუზების პირველი BREAK წამი შესვენებაა და დაკარგულში არ შედის
+        $brk = 0.0; foreach ($A['xd'] as $v) { $brk += min($v, self::BREAK); }
+        $lost = max(0.0, $A['x'] - $brk);
         return [
             'lines' => $A['l'], 'qty' => $A['q'], 'orders' => count($A['o']), 'days' => count($A['d']),
             'speed' => $A['c'] >= $minCmp && $A['T'] > 0 ? (int) round(100 * $A['N'] / $A['T']) : null,
-            'cont' => $A['tu'] >= self::MIN_UNITS && ($A['w'] + $A['x']) > 0 ? (int) round(100 * $A['w'] / ($A['w'] + $A['x'])) : null,
-            'cmp' => $A['c'], 'nocmp' => $A['nc'], 'work' => (int) round($A['w']), 'lost' => (int) round($A['x']), 'between' => (int) round($A['b']),
+            'cont' => $A['tu'] >= self::MIN_UNITS && ($A['w'] + $lost) > 0 ? (int) round(100 * $A['w'] / ($A['w'] + $lost)) : null,
+            'cmp' => $A['c'], 'nocmp' => $A['nc'], 'work' => (int) round($A['w']), 'lost' => (int) round($lost), 'break' => (int) round($brk), 'between' => (int) round($A['b']),
             'pauses' => $A['np'], 'first' => $A['f'], 'last' => $A['e'],
         ];
     }
