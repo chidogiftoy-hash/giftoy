@@ -13,7 +13,8 @@ class Kernel extends ConsoleKernel
     protected function schedule(Schedule $schedule): void
     {
         // 2026-12-10: missing Infinati discount cards of new customers (see App\Console\Commands\GtInfinatiCards)
-        $schedule->command('gt:infinati-cards')->hourly()->withoutOverlapping();
+        // 2026-12-25 (cg248): ყოველ წუთს, 55 წამი უყურებს ახალ რეგისტრაციებს (ადრე საათში ერთხელ იყო და ბარათი 1 საათამდე იგვიანებდა)
+        $schedule->command('gt:infinati-cards --watch=55')->everyMinute()->withoutOverlapping(5);
         // HR: ავტომატური მოსვლა-წასვლა გრაფიკით (თანამშრომლის ბარათში მონიშნულებზე)
         $schedule->exec(config('hr.node_binary'), [base_path('hr-engine/auto-att.mjs'), config('hr.data_dir') . '/bucket'])->everyTwoMinutes();
         // HR: ცარიელი პირადი ნომერი საიტის პროფილიდან (არსებულს არ ცვლის)

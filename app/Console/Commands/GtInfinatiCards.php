@@ -15,20 +15,52 @@ use Illuminate\Support\Facades\Http;
  */
 class GtInfinatiCards extends Command
 {
-    protected $signature = 'gt:infinati-cards {--dry : only report}';
+    // 2026-12-25 (cg248): --watch=N: N წამის განმავლობაში ყოველ 3 წამში ამოწმებს ახალ რეგისტრაციებს (ბარათი რეგისტრაციისთანავე იხსნება,
+    // როგორც ძველ საიტზე; ახალი საიტი რეგისტრაციისას Infinati-ს თვითონ არ მიმართავს). --hours=N: რამდენი საათის რეგისტრაციებს უყურებს.
+    protected $signature = 'gt:infinati-cards {--dry : only report} {--watch=0 : keep checking for this many seconds} {--hours=48 : look back this many hours}';
     protected $description = 'Attach missing Infinati discount cards to customers registered in the last 48 hours';
 
     public function handle(): int
     {
-        $users = DB::table('users')->whereNull('acc_id')->where('created_at', '>=', now()->subHours(48))
-            ->whereNotNull('personal_num')->orderBy('id')->limit(20)->get(['id', 'name', 'surname', 'personal_num', 'address']);
+        $watch = $this->option('dry') ? 0 : max(0, min(58, (int) $this->option('watch')));
+        $until = time() + $watch;
+        $checked = 0;
+        $done = 0;
+        do {
+            [$c, $d] = $this->pass();
+            $checked += $c;
+            $done += $d;
+            if (time() + 3 > $until) {
+                break;
+            }
+            sleep(3);
+        } while (true);
+        $this->line('checked ' . $checked . ', fixed ' . $done);
+
+        return self::SUCCESS;
+    }
+
+    /** One look at the recent registrations without an Infinati account. A customer whose step failed waits 10 minutes before the next try. */
+    private function pass(): array
+    {
+        $hours = max(1, min(24 * 30, (int) $this->option('hours')));
+        $users = DB::table('users')->whereNull('acc_id')->where('created_at', '>=', now()->subHours($hours))
+            ->whereNotNull('personal_num')->orderByDesc('id')->limit(60)->get(['id', 'name', 'surname', 'personal_num', 'address'])
+            ->filter(fn ($u) => ! $this->waiting((int) $u->id))->take(20)->values();
+        if (! count($users)) {
+            return [0, 0];
+        }
         $s = new InfinatiIntegrationService();
         $http = Http::withoutVerifying()->timeout(30)->withOptions(['base_uri' => 'http://93.177.157.189:8385/infapi/']);
         $done = 0;
         foreach ($users as $u) {
             $pn = preg_replace('/\D/', '', (string) $u->personal_num);
             if (strlen($pn) !== 11) {
+                $this->wait((int) $u->id, 3600);
                 continue;
+            }
+            if (! $this->option('dry')) {
+                $this->wait((int) $u->id, 600);
             }
             try {
                 $card = $s->getCard($pn);
@@ -67,9 +99,34 @@ class GtInfinatiCards extends Command
                 $this->log($u->id, 'error: ' . substr($e->getMessage(), 0, 150));
             }
         }
-        $this->line('checked ' . count($users) . ', fixed ' . $done);
+        return [count($users), $done];
+    }
 
-        return self::SUCCESS;
+    // who was tried and until when the next try waits; kept next to the log (the scheduler can write there)
+    private ?array $waits = null;
+
+    private function waitFile(): string
+    {
+        return storage_path('logs/gt-infinati-cards.wait.json');
+    }
+
+    private function waiting(int $uid): bool
+    {
+        if ($this->waits === null) {
+            $this->waits = (array) json_decode((string) @file_get_contents($this->waitFile()), true);
+        }
+
+        return (int) ($this->waits[$uid] ?? 0) > time();
+    }
+
+    private function wait(int $uid, int $seconds): void
+    {
+        $this->waiting($uid);
+        $now = time();
+        $this->waits = array_filter($this->waits, fn ($t) => (int) $t > $now);
+        $this->waits[$uid] = $now + $seconds;
+        @file_put_contents($this->waitFile(), json_encode($this->waits), LOCK_EX);
+        @chmod($this->waitFile(), 0666);
     }
 
     private function log(int $uid, string $msg): void
