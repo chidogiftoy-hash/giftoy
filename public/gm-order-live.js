@@ -13,7 +13,8 @@
   window.__gmOrdLive = 1;
   var ID = mm[1], d = document;
 
-  function mode() { var m = d.querySelector('.mobile-orders'); return m && getComputedStyle(m).display !== 'none' ? 'm' : 'd'; }
+  // 2026-12-25 (Claude): ტელეფონზე „პარამეტრების“ გახსნისას სია დამალულია; მაშინ რეჟიმს არ ვცვლით, თორემ ეკრანის მოძრაობაზე (resize) გვერდი თავიდან იტვირთებოდა და „პარამეტრები“ იხურებოდა
+  function mode() { if (d.documentElement.classList.contains('oe-pop')) return ck() || 'm'; var m = d.querySelector('.mobile-orders'); return m && getComputedStyle(m).display !== 'none' ? 'm' : 'd'; }
   function ck() { var r = /(?:^|;\s*)gm_ov=([md])/.exec(d.cookie); return r ? r[1] : ''; }
   function setCk(v) { d.cookie = 'gm_ov=' + v + '; path=/admin/orders; max-age=31536000; SameSite=Lax'; }
   function hasItems(m) { return m === 'm' ? !!d.querySelector('.mobile-orders .order-card-new') : !!d.querySelector('#orderTable tbody tr'); }

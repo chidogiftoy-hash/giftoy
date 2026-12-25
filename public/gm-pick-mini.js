@@ -65,7 +65,8 @@
     return h;
   }
   function phone(j, panel) {
-    if (d.getElementById('gm-pm-card') || (!j.order && !j.day)) return;
+    var old = d.getElementById('gm-pm-card');
+    if (!j.order && !j.day) return;
     css();
     var el = d.createElement('div'); el.className = 'oe-pc gm-pm'; el.id = 'gm-pm-card';
     var body = j.all ? (j.order ? '<div class="oe-pr">' + orderRows(j) + '</div>' : mine(j).replace(/CLS/g, 'oe-pr')) : mine(j).replace(/CLS/g, 'oe-pr');
@@ -73,6 +74,7 @@
     el.innerHTML = '<div class="oe-pt gm-pm-pt">' + (j.all ? 'აგროვება' : 'ჩემი აგროვება') + '<a href="' + esc(j.url) + '">სრულად ›</a></div>' + body;
     var cs = panel.querySelectorAll(':scope>.oe-pc'), last = null, i;
     for (i = 0; i < cs.length; i++) { if (cs[i].offsetParent !== null && !cs[i].classList.contains('oe-cour')) last = cs[i]; }
+    if (old) { old.parentNode.replaceChild(el, old); return; }   // 2026-12-25: ხელახლა გახსნისას ბარათი ახლდება
     if (last) last.parentNode.insertBefore(el, last.nextSibling); else panel.appendChild(el);
   }
   function desk(j) {
@@ -95,10 +97,11 @@
     var q = '?order=' + ed[1], isPhone = window.matchMedia && window.matchMedia('(max-width: 767px)').matches;
     if (!isPhone) { load(q, desk); return; }
     // ტელეფონი: მონაცემი მოდის მაშინ, როცა „პარამეტრებს“ პირველად ხსნიან
-    var done = false;
+    // 2026-12-25: ყოველ გახსნაზე, თუ ბოლო მონაცემი 30 წამზე ძველია, ბარათი ახლდება (ადრე მხოლოდ ერთხელ იტვირთებოდა)
+    var at = 0;
     d.addEventListener('click', function (e) {
       var b = e.target && e.target.closest ? e.target.closest('.oe-set') : null;
-      if (!b || done) return; done = true;
+      if (!b || Date.now() - at < 30000) return; at = Date.now();
       load(q, function (j) { var n = 0; (function put() { var pn = d.querySelector('.oe-panel'); if (pn) { phone(j, pn); } else if (n++ < 40) { setTimeout(put, 100); } })(); });
     }, true);
   }
