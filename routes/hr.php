@@ -723,3 +723,10 @@ Route::any('/hr/{path?}', [HrController::class, 'handle'])
     return response()->view('hr.survey-share', ['s' => $s, 'n' => $n, 'total' => $total, 'few' => $n < 3, 'choice' => $choice, 'texts' => $texts, 'maxc' => $maxc])
         ->header('X-Robots-Tag', 'noindex, nofollow')->header('Referrer-Policy', 'no-referrer')->header('Cache-Control', 'private, max-age=60');
 })->middleware('throttle:60,1')->name('hr.survey.share');
+
+// ახალი საიტის მართვის გვერდები (დიზაინი, SEO) იხსნება აქვე, შიდა ადმინის ჩარჩოში, ცალკე მენიუს გარეშე.
+Route::get('/admin/site-panel/{page}', function (string $page) {
+    abort_unless(auth()->user()->roles->contains('name', 'ადმინისტრატორი') && Route::has('staff.next'), 403);
+
+    return view('admin.pages.next-panel', ['page' => $page, 'title' => ['site' => 'დიზაინი', 'seo' => 'SEO'][$page]]);
+})->whereIn('page', ['site', 'seo'])->middleware(['auth', 'is_admin'])->name('admin.next.panel');
